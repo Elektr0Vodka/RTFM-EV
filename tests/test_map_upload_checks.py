@@ -107,7 +107,9 @@ async def test_a_refused_advert_is_not_sent_again(module):
 
 
 @pytest.mark.asyncio
-async def test_an_advert_that_could_not_be_sent_is_tried_again(module):
+async def test_an_advert_that_could_not_be_sent_is_tried_again(module, monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(map_upload.time, "monotonic", lambda: clock[0])
     key = SigningKey.generate()
     _pub, event = _advert(key)
     module._client.post = AsyncMock(  # type: ignore[union-attr,method-assign]
@@ -115,6 +117,7 @@ async def test_an_advert_that_could_not_be_sent_is_tried_again(module):
     )
     await module.on_raw(event)
 
+    clock[0] += map_upload._RETRY_SECONDS + 1
     post = _post(module)
     await module.on_raw(event)
 
@@ -169,3 +172,130 @@ async def test_the_table_of_seen_nodes_has_a_ceiling(module, monkeypatch):
         await module.on_raw(event)
 
     assert len(module._seen) == 10
+
+
+def _long_advert(key: SigningKey, tail: bytes) -> dict:
+    """A signed advert with 32 bytes of app data and more bytes after them."""
+    public = bytes(key.verify_key)
+    stamp = (1_800_000_000).to_bytes(4, "little")
+    app_data = (
+        bytes([0x80 | 0x10 | 2])
+        + (52_370_000).to_bytes(4, "little", signed=True)
+        + (4_890_000).to_bytes(4, "little", signed=True)
+        + b"R" * 23
+    )
+    assert len(app_data) == 32
+    signature = key.sign(public + stamp + app_data).signature
+    raw = bytes([ADVERT_FLOOD, 0x00]) + public + stamp + signature + app_data + tail
+    return {"payload_type": "ADVERT", "data": raw.hex(), "timestamp": 1, "id": 1}
+
+
+@pytest.mark.asyncio
+async def test_only_signed_bytes_are_sent_on(module):
+    post = _post(module)
+    key = SigningKey.generate()
+
+    await module.on_raw(_long_advert(key, b"tail that nobody signed"))
+
+    assert post.await_count == 0
+
+    await module.on_raw(_long_advert(key, b""))
+    assert post.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_one_node_is_uploaded_once_an_hour_by_our_own_clock(module, monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(map_upload.time, "monotonic", lambda: clock[0])
+    post = _post(module)
+    key = SigningKey.generate()
+
+    # The advert's own time moves an hour each time; ours a second.
+    for step in range(5):
+        clock[0] += 1
+        await module.on_raw(_advert(key, timestamp=1_800_000_000 + step * 3600)[1])
+    assert post.await_count == 1
+
+    clock[0] += 3600
+    await module.on_raw(_advert(key, timestamp=1_800_000_000 + 6 * 3600)[1])
+    assert post.await_count == 2
+
+
+@pytest.mark.parametrize("status", [408, 429])
+@pytest.mark.asyncio
+async def test_a_please_wait_answer_is_tried_again(module, monkeypatch, status):
+    clock = [1000.0]
+    monkeypatch.setattr(map_upload.time, "monotonic", lambda: clock[0])
+    key = SigningKey.generate()
+    _pubkey, event = _advert(key)
+
+    refused = _post(module, status)
+    await module.on_raw(event)
+    assert refused.await_count == 1
+
+    clock[0] += map_upload._RETRY_SECONDS + 1
+    accepted = _post(module, 200)
+    await module.on_raw(event)
+    assert accepted.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_failed_attempts_do_not_use_up_the_hour(module, monkeypatch):
+    monkeypatch.setattr(map_upload, "_MAX_UPLOADS_PER_HOUR", 3)
+    failing = _post(module, 503)
+    for _ in range(5):
+        await module.on_raw(_advert()[1])
+    assert failing.await_count == 5
+
+    working = _post(module, 200)
+    for _ in range(5):
+        await module.on_raw(_advert()[1])
+    assert working.await_count == 3
+
+
+@pytest.mark.asyncio
+async def test_a_failing_node_is_not_tried_with_every_copy(module, monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(map_upload.time, "monotonic", lambda: clock[0])
+    failing = _post(module, 503)
+    _pubkey, event = _advert()
+
+    for _ in range(10):
+        clock[0] += 1
+        await module.on_raw(event)
+
+    assert failing.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_a_restart_of_the_module_keeps_the_count_of_the_hour(module, monkeypatch):
+    monkeypatch.setattr(map_upload, "_MAX_UPLOADS_PER_HOUR", 3)
+    post = _post(module)
+    for _ in range(3):
+        await module.on_raw(_advert()[1])
+
+    await module.stop()
+    await module.start()
+    post = _post(module)
+    await module.on_raw(_advert()[1])
+
+    assert post.await_count == 0
+
+
+@pytest.mark.asyncio
+async def test_the_ceiling_shows_in_the_status_and_ends_after_an_hour(module, monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(map_upload.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(map_upload, "_MAX_UPLOADS_PER_HOUR", 2)
+    post = _post(module)
+    for _ in range(3):
+        clock[0] += 1
+        await module.on_raw(_advert()[1])
+
+    assert post.await_count == 2
+    assert module.last_error is not None and "hour" in module.last_error
+
+    clock[0] += 3600
+    await module.on_raw(_advert()[1])
+    assert post.await_count == 3
+    assert module.last_error is None

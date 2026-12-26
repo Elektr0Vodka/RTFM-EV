@@ -36,6 +36,7 @@ geofence_radius_km : float, default 0.0
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import logging
@@ -54,13 +55,20 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_API_URL = "https://map.meshcore.io/api/v1/uploader/node"
 
-# Re-upload guard: skip re-uploading a pubkey seen within this window (AU parity)
+# Re-upload guard: one node at most once in this window, by the advert's own
+# time (AU parity) and by our clock.
 _REUPLOAD_SECONDS = 3600
-# Uploads in any one hour, over all nodes. Far above what a mesh sends by
-# itself (each node is uploaded at most once an hour), so it only ever stops a
-# run of adverts from ever new keys.
+# Accepted uploads in any one hour, over all nodes.
 _MAX_UPLOADS_PER_HOUR = 600
 _HOUR_SECONDS = 3600.0
+# After an upload that could not be delivered, the least time before the same
+# node is tried again.
+_RETRY_SECONDS = 60.0
+# Answers that mean "not now": the advert is tried again later.
+_RETRYABLE_STATUS = frozenset({408, 425, 429})
+# The longest advert payload whose every byte is covered by its signature:
+# key, time and signature (100 bytes) and the app data the signature covers.
+_MAX_SIGNED_PAYLOAD = 100 + 32
 # Nodes whose last upload is remembered; the longest unseen one goes first.
 _MAX_SEEN_NODES = 20000
 
@@ -124,6 +132,9 @@ class MapUploadModule(FanoutModule):
         # Nodes with an upload on its way, and when the uploads of the last hour went out.
         self._in_flight: set[str] = set()
         self._sent_at: deque[float] = deque()
+        # By our own clock: when each node was last uploaded, and last tried in vain.
+        self._uploaded_at: OrderedDict[str, float] = OrderedDict()
+        self._tried_at: OrderedDict[str, float] = OrderedDict()
 
     async def start(self) -> None:
         self._client = httpx.AsyncClient(
@@ -133,7 +144,9 @@ class MapUploadModule(FanoutModule):
         self._last_error = None
         self._seen.clear()
         self._in_flight.clear()
-        self._sent_at.clear()
+        # The limits by our own clock (``_sent_at``, ``_uploaded_at``,
+        # ``_tried_at``) count on over a restart of the module, which also
+        # happens after a slow request.
 
     async def stop(self) -> None:
         if self._client:
@@ -162,10 +175,15 @@ class MapUploadModule(FanoutModule):
         if advert is None:
             return
 
-        # The raw packet log holds what was heard, also adverts the firmware
-        # drops for a signature that does not fit. Those are not ours to pass on.
+        # Only adverts whose signature fits are passed on, and only ones in
+        # which every byte is covered by that signature.
         if not verify_advert_signature(packet_info.payload):
             logger.debug("MapUpload: skipping %s - signature does not fit", advert.public_key[:12])
+            return
+        if len(packet_info.payload) > _MAX_SIGNED_PAYLOAD:
+            logger.debug(
+                "MapUpload: skipping %s - longer than what is signed", advert.public_key[:12]
+            )
             return
 
         # Only process repeaters (2) and rooms (3) - any other role is rejected
@@ -202,6 +220,16 @@ class MapUploadModule(FanoutModule):
                 )
                 return
 
+        # The same limit by our own clock, whatever time the advert carries,
+        # and a pause after an upload that could not be delivered.
+        now = time.monotonic()
+        uploaded = self._uploaded_at.get(pubkey)
+        if uploaded is not None and now - uploaded < _REUPLOAD_SECONDS:
+            return
+        tried = self._tried_at.get(pubkey)
+        if tried is not None and now - tried < _RETRY_SECONDS:
+            return
+
         # A further copy of an advert that is being uploaded right now.
         if pubkey in self._in_flight:
             return
@@ -219,6 +247,13 @@ class MapUploadModule(FanoutModule):
         self._seen.move_to_end(pubkey)
         while len(self._seen) > _MAX_SEEN_NODES:
             self._seen.popitem(last=False)
+
+    @staticmethod
+    def _note(table: OrderedDict[str, float], pubkey: str) -> None:
+        table[pubkey] = time.monotonic()
+        table.move_to_end(pubkey)
+        while len(table) > _MAX_SEEN_NODES:
+            table.popitem(last=False)
 
     def _room_this_hour(self) -> bool:
         """Whether one more upload fits in the hourly ceiling."""
@@ -331,8 +366,15 @@ class MapUploadModule(FanoutModule):
 
         if not self._room_this_hour():
             logger.debug("MapUpload: skipping %s - hourly ceiling reached", pubkey[:12])
+            self._set_last_error(
+                f"{_MAX_UPLOADS_PER_HOUR} uploads in the last hour: further nodes wait"
+            )
             return
-        self._sent_at.append(time.monotonic())
+        # The place is taken while the request runs and given back when it
+        # could not be delivered.
+        slot = time.monotonic()
+        self._sent_at.append(slot)
+        delivered = False
 
         try:
             resp = await self._client.post(
@@ -341,7 +383,9 @@ class MapUploadModule(FanoutModule):
                 headers={"Content-Type": "application/json"},
             )
             resp.raise_for_status()
+            delivered = True
             self._remember(pubkey, advert_timestamp)
+            self._note(self._uploaded_at, pubkey)
             self._set_last_error(None)
             logger.info(
                 "MapUpload: uploaded %s (%s) → HTTP %d",
@@ -350,10 +394,13 @@ class MapUploadModule(FanoutModule):
                 resp.status_code,
             )
         except httpx.HTTPStatusError as exc:
-            if 400 <= exc.response.status_code < 500:
+            status = exc.response.status_code
+            if 400 <= status < 500 and status not in _RETRYABLE_STATUS:
                 # The server said no to this advert: a further copy gets the same answer.
+                delivered = True
                 self._remember(pubkey, advert_timestamp)
-            self._set_last_error(f"HTTP {exc.response.status_code}")
+                self._note(self._uploaded_at, pubkey)
+            self._set_last_error(f"HTTP {status}")
             logger.warning(
                 "MapUpload: server returned %d for %s: %s",
                 exc.response.status_code,
@@ -363,6 +410,11 @@ class MapUploadModule(FanoutModule):
         except httpx.RequestError as exc:
             self._set_last_error(str(exc))
             logger.warning("MapUpload: request error for %s: %s", pubkey[:12], exc)
+        finally:
+            if not delivered:
+                self._note(self._tried_at, pubkey)
+                with contextlib.suppress(ValueError):
+                    self._sent_at.remove(slot)
 
     @property
     def status(self) -> str:
