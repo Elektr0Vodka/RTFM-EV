@@ -59,5 +59,4 @@ async def add_lan_node_as_contact(new: LanContactAdd) -> Contact | JSONResponse:
     name = shown_name(new.name) or None
     if not await ContactRepository.add_if_new(new.public_key, name, new.type):
         return _refused(409, "already_contact", "This node is in your contacts already")
-    stored = await ContactRepository.get_by_key(new.public_key)
-    return await finish_new_contact(new.public_key, stored.name if stored else name)
+    return await finish_new_contact(new.public_key)
