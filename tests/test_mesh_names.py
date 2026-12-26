@@ -37,3 +37,25 @@ def test_a_list_matches_every_way_of_writing_a_name():
 
 def test_look_alike_letters_stay_different():
     assert name_key("\u0410lice") != name_key("Alice")
+
+
+def test_the_sql_form_gives_the_same_key_as_the_function():
+    import sqlite3
+
+    from app.mesh_names import sql_name_key_expr
+
+    calls: list[str] = []
+
+    def counted(value):
+        calls.append(value)
+        return sql_name_key(value)
+
+    conn = sqlite3.connect(":memory:")
+    conn.create_function("mesh_name_key", 1, counted, deterministic=True)
+    names = [c["name"] for c in CASES] + [" Bob", "Bob ", "Bob~1", "A\x7fB", "plain name 42"]
+    for name in names:
+        (key,) = conn.execute(f"SELECT {sql_name_key_expr('?1')}", (name,)).fetchone()
+        assert key == name_key(name), repr(name)
+    # A plain name never reaches the function.
+    assert not {"Alice", "Bob~1", "plain name 42", "[NL] Bob-1 #2"} & set(calls)
+    assert conn.execute(f"SELECT {sql_name_key_expr('NULL')}").fetchone() == (None,)

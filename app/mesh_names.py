@@ -19,6 +19,7 @@ are held together by the shared cases in ``tests/data/mesh_name_cases.json``.
 
 import unicodedata
 from collections.abc import Iterable
+from functools import lru_cache
 
 _ZWJ = 0x200D  # joins emoji such as families; dropped anywhere else
 _KEYCAP = 0x20E3
@@ -86,6 +87,26 @@ def name_key(name: str | None) -> str:
     """
     if not name:
         return ""
+    return _name_key(name)
+
+
+def _is_plain(name: str) -> bool:
+    """Printable ASCII with single spaces and none at an end: already its own key."""
+    return (
+        name.isascii()
+        and name.isprintable()
+        and "  " not in name
+        and not name.startswith(" ")
+        and not name.endswith(" ")
+    )
+
+
+# The same few thousand names come by again and again (every stored row of a
+# list query, every incoming message).
+@lru_cache(maxsize=16384)
+def _name_key(name: str) -> str:
+    if _is_plain(name):
+        return name
     text = unicodedata.normalize("NFC", name)
     kept: list[str] = []
     in_flag = False
@@ -129,3 +150,17 @@ def name_listed(name: str | None, names: Iterable[str] | None) -> bool:
 def sql_name_key(value: object) -> str | None:
     """``name_key`` as an SQLite function: NULL stays NULL."""
     return name_key(value) if isinstance(value, str) else None
+
+
+def sql_name_key_expr(expr: str) -> str:
+    """SQL for the key of ``expr``, calling the function only where it can differ.
+
+    A name of printable ASCII with single spaces and none at an end is its own
+    key (``_is_plain``); SQLite decides that itself, so the scan of a large
+    table does not call back into Python for nearly every row.
+    """
+    return (
+        f"(CASE WHEN {expr} GLOB '*[^ -~]*' OR instr({expr}, '  ') > 0"
+        f" OR substr({expr}, 1, 1) = ' ' OR substr({expr}, -1) = ' '"
+        f" THEN mesh_name_key({expr}) ELSE {expr} END)"
+    )

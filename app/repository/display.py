@@ -8,7 +8,7 @@ query here can return a direct or room server message.
 """
 
 from app.database import db
-from app.mesh_names import name_keys
+from app.mesh_names import name_keys, sql_name_key_expr
 from app.meshcomod_contact import MESHCOMOD_COMMAND_CONTACT_PREFIX
 from app.repository.messages import MessageRepository
 
@@ -108,7 +108,8 @@ class DisplayRepository:
             params.extend(blocked_names)
             if keys:
                 where += (
-                    f" AND COALESCE(mesh_name_key(name), '') NOT IN ({','.join('?' for _ in keys)})"
+                    f" AND COALESCE({sql_name_key_expr('name')}, '') NOT IN"
+                    f" ({','.join('?' for _ in keys)})"
                 )
                 params.extend(keys)
         # One (type, last_seen) index seek per type, instead of sorting the table.

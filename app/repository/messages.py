@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from app.database import db
-from app.mesh_names import name_keys
+from app.mesh_names import name_keys, sql_name_key_expr
 from app.models import (
     ContactAnalyticsHourlyBucket,
     ContactAnalyticsWeeklyBucket,
@@ -651,7 +651,7 @@ class MessageRepository:
             key_placeholders = ",".join("?" for _ in keys) or "NULL"
             blocked_matchers.append(
                 f"({prefix}sender_name IS NOT NULL AND ({prefix}sender_name IN ({placeholders})"
-                f" OR mesh_name_key({prefix}sender_name) IN ({key_placeholders})))"
+                f" OR {sql_name_key_expr(f'{prefix}sender_name')} IN ({key_placeholders})))"
             )
             params.extend(blocked_names)
             params.extend(keys)
@@ -664,7 +664,7 @@ class MessageRepository:
                 f" AND instr({prefix}text, ': ') BETWEEN 2 AND 50"
                 f" AND instr({shown_sender}, ':') = 0"
                 f" AND ({shown_sender} IN ({placeholders})"
-                f" OR mesh_name_key({shown_sender}) IN ({key_placeholders})))"
+                f" OR {sql_name_key_expr(shown_sender)} IN ({key_placeholders})))"
             )
             params.extend(blocked_names)
             params.extend(keys)
