@@ -28,7 +28,7 @@ import {
   type CockpitInstrumentId,
 } from './cockpitSettings';
 import { instrumentsOfCockpit, useActiveCockpit } from './setup/activeCockpit';
-import { startCockpitScreensaver } from './startNow';
+import { canStartFullScreen, startCockpitScreensaver } from './startNow';
 import { tellStartRefusal } from './startNowNotice';
 
 /** The name of each instrument, as a key of the locale files. */
@@ -126,16 +126,18 @@ export function CockpitSettingsPanel({ webgl = true }: { webgl?: boolean }) {
             <Play className="h-4 w-4" aria-hidden="true" />
             {t('cockpit_start_now')}
           </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => tellStartRefusal(startCockpitScreensaver({ fullScreen: true }), t)}
-            data-testid="cockpit-set-start-now-full"
-          >
-            <Maximize className="h-4 w-4" aria-hidden="true" />
-            {t('cockpit_start_full_screen')}
-          </Button>
+          {canStartFullScreen() && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => tellStartRefusal(startCockpitScreensaver({ fullScreen: true }), t)}
+              data-testid="cockpit-set-start-now-full"
+            >
+              <Maximize className="h-4 w-4" aria-hidden="true" />
+              {t('cockpit_start_full_screen')}
+            </Button>
+          )}
         </div>
         <p className="text-xs text-muted-foreground">{t('cockpit_start_now_hint')}</p>
       </div>

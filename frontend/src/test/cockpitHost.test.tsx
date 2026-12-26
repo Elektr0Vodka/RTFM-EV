@@ -1285,6 +1285,111 @@ describe('cockpit screensaver: started by hand', () => {
     }
   });
 
+  it('a call during a run started from the Cockpit page is said at once, and the page gives way to the banner', async () => {
+    const onClose = vi.fn();
+    render(<App pageOpen onClosePage={onClose} />);
+    await pass(10);
+    mouseClick(screen.getByTestId('cockpit-start-now'));
+    await pass(1500);
+    expect(saver()?.dataset.state).toBe('on');
+    // Everything the announcer says from here on, whether or not it is still there later.
+    const said: string[] = [];
+    const watch = new MutationObserver(() => {
+      const text = screen.queryByTestId('cockpit-alarm-announce')?.textContent ?? '';
+      if (text) said.push(text);
+    });
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+    act(() => mergeDistressEvents([alarm(9)]));
+    await pass(50);
+    watch.disconnect();
+    expect(said.join('|')).toMatch(/Distress call from Ann/);
+    expect(screen.getByTestId('cockpit-alarm-announce').textContent).toMatch(/Ann/);
+    // The Cockpit page would lie over the distress banner: it is left.
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('a new call while the Cockpit page is open leaves the page, so the banner is seen', async () => {
+    const onClose = vi.fn();
+    render(<App pageOpen onClosePage={onClose} />);
+    await pass(10);
+    act(() => mergeDistressEvents([alarm(4)]));
+    await pass(10);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('a call that was already open does not keep the Cockpit page from being opened', async () => {
+    const onClose = vi.fn();
+    act(() => mergeDistressEvents([alarm(4)]));
+    render(<App pageOpen onClosePage={onClose} />);
+    await pass(50);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('cockpit-page-layer')).toBeTruthy();
+  });
+
+  it('leaving the full screen it asked for (Escape, which the page never sees) ends it at once', async () => {
+    const onKey = vi.fn();
+    const request = vi.fn(async () => {});
+    const exit = vi.fn(async () => {});
+    Object.assign(document.documentElement, { requestFullscreen: request });
+    Object.assign(document, { exitFullscreen: exit });
+    const fullScreen = (element: Element | null) => {
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        get: () => element,
+      });
+      act(() => {
+        document.dispatchEvent(new Event('fullscreenchange'));
+      });
+    };
+    try {
+      const view = render(<App onKey={onKey} />);
+      expect(start({ fullScreen: true })).toBe('started');
+      await pass(100);
+      fullScreen(document.documentElement);
+      await pass(2000);
+      expect(saver()?.dataset.state).toBe('on');
+      // The browser takes Escape for itself: only this reaches the page.
+      fullScreen(null);
+      await pass(10);
+      expect(saver()).toBeNull();
+      expect(exit).not.toHaveBeenCalled();
+      // The app is back at once: the next click is the user's.
+      mouseClick(view.getByText('send'));
+      expect(onKey).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (document.documentElement as { requestFullscreen?: unknown }).requestFullscreen;
+      delete (document as { exitFullscreen?: unknown }).exitFullscreen;
+    }
+  });
+
+  it('full screen that arrives after the run has ended is left again', async () => {
+    const request = vi.fn(async () => {});
+    const exit = vi.fn(async () => {});
+    Object.assign(document.documentElement, { requestFullscreen: request });
+    Object.assign(document, { exitFullscreen: exit });
+    try {
+      render(<App />);
+      expect(start({ fullScreen: true })).toBe('started');
+      await pass(50);
+      // A call ends the run before the browser has gone full screen.
+      act(() => mergeDistressEvents([alarm(5)]));
+      await pass(6000);
+      expect(saver()).toBeNull();
+      expect(exit).not.toHaveBeenCalled();
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        get: () => document.documentElement,
+      });
+      act(() => {
+        document.dispatchEvent(new Event('fullscreenchange'));
+      });
+      expect(exit).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (document.documentElement as { requestFullscreen?: unknown }).requestFullscreen;
+      delete (document as { exitFullscreen?: unknown }).exitFullscreen;
+    }
+  });
+
   it('the buttons in the settings start it', async () => {
     render(
       <>

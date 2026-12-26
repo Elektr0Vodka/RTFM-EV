@@ -1024,6 +1024,80 @@ describe('wake guard: a screensaver started by hand', () => {
     expect(woke).toBe(1);
   });
 
+  it('Enter held from the start through a wake by the mouse is still not for the page after the guard has gone', () => {
+    byHand();
+    let at = 0;
+    const repeat = () => key('keydown', 'Enter', { repeat: true });
+    // Held on the button that started it, and repeating all the while.
+    for (; at < WAKE_START_MAX_MS + 500; at += 40) {
+      expect(repeat()).toBe(false);
+      pass(40);
+    }
+    expect(woke).toBe(0);
+    // The mouse moves: a wake.
+    move(100, 100);
+    move(160, 130);
+    expect(woke).toBe(1);
+    // The guard goes while Enter is still down; its repeats must not press the button again.
+    for (let more = 0; more < 3000; more += 40) {
+      expect(repeat()).toBe(false);
+      pass(40);
+    }
+    expect(cleared).toBe(1);
+    expect(repeat()).toBe(false);
+    expect(seen).toEqual([]);
+    // Let go: the next press of Enter is the user's.
+    expect(key('keyup', 'Enter')).toBe(false);
+    expect(key('keydown', 'Enter')).toBe(true);
+  });
+
+  it('a held key whose first repeat comes late (a slow repeat setting) does not end the run it started', () => {
+    for (const firstRepeatAt of [900, 1000, 1800, 2600]) {
+      woke = 0;
+      byHand();
+      pass(firstRepeatAt);
+      // Enter was pressed before the guard came up: this is its first repeat.
+      expect(key('keydown', 'Enter', { repeat: true })).toBe(false);
+      pass(400);
+      key('keydown', 'Enter', { repeat: true });
+      expect(woke, `first repeat at ${firstRepeatAt}`).toBe(0);
+      key('keyup', 'Enter');
+      // A key pressed anew is a wake.
+      key('keydown', 'KeyA');
+      expect(woke).toBe(1);
+      end();
+    }
+  });
+
+  it('a held key let go in another window is forgotten: the next press of it is a wake', () => {
+    byHand();
+    for (let at = 0; at < WAKE_START_MIN_MS + 400; at += 40) {
+      key('keydown', 'Enter', { repeat: true });
+      pass(40);
+    }
+    // Alt+Tab away with Enter down; it is let go there, unseen.
+    window.dispatchEvent(new Event('blur'));
+    pass(500);
+    window.dispatchEvent(new Event('focus'));
+    expect(woke).toBe(0);
+    key('keydown', 'Enter');
+    expect(woke).toBe(1);
+  });
+
+  it('the pointer counts anew when the window goes full screen under it', () => {
+    byHand();
+    pass(WAKE_START_MIN_MS + WAKE_START_QUIET_MS + STEP);
+    move(100, 100);
+    // The page is laid out again in full screen: the resting pointer is reported somewhere else.
+    document.dispatchEvent(new Event('fullscreenchange'));
+    move(100, 160);
+    expect(woke).toBe(0);
+    move(101, 161);
+    expect(woke).toBe(0);
+    move(140, 190);
+    expect(woke).toBe(1);
+  });
+
   it('somebody who keeps moving the mouse wakes it after the longest wait', () => {
     byHand();
     let x = 0;

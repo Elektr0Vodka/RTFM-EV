@@ -256,7 +256,7 @@ describe('CommandPalette tools, settings and repeaters', () => {
   it('offers "Start cockpit screensaver" for its words, and starts it once the list is gone', async () => {
     resetCockpitStartForTests();
     const starter = vi.fn(() => 'started' as const);
-    const forget = registerCockpitStarter(starter);
+    const forget = registerCockpitStarter({ start: starter, end: () => {} });
     try {
       renderPalette([]);
       const field = screen.getByPlaceholderText(/./) as HTMLInputElement;
