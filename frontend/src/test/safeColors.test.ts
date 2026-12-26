@@ -103,9 +103,11 @@ function unsafe(base: string, colors: ThemeColors, status?: StatusColors): strin
   const before = status ? { ...usual, ...status(toneOf(usual.card)) } : usual;
   const shown = shownOn(base, colors, status);
   const tokens = PAIRS.map(([text, ground]) => {
-    // A weak button of a built-in theme may be a little weaker over another page.
-    const room = ground.includes(' ') ? 0.9 : 1;
-    const least = Math.min(3, contrastOf(before, [text, ground]) * room);
+    // Only a weak button of a built-in theme may be a little weaker over another
+    // page, and none of the distress banner or for deleting.
+    const own = contrastOf(before, [text, ground]);
+    const room = own < 3 && ground.includes(' ') && !text.startsWith('destructive') ? 0.9 : 1;
+    const least = Math.min(3, own * room);
     return [text, ground, least] as const;
   });
   const mixesBefore = shownOn(base, {}, status);

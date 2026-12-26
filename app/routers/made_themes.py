@@ -7,11 +7,11 @@ over RF, and no field can hold an address.
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from app.models import MADE_THEME_PREFIX, InterfaceSettings, MadeTheme
 from app.repository import AppSettingsRepository
-from app.repository.made_themes import MadeThemeRepository
+from app.repository.made_themes import REVISION_MAX, MadeThemeRepository
 from app.routers.settings import broadcast_shared_settings
 from app.theme_documents import THEME_BYTES_MAX, ThemeError, parse_theme
 from app.websocket import broadcast_event
@@ -49,6 +49,7 @@ async def _theme_in_body(request: Request) -> dict[str, Any]:
 
 
 ThemeBody = Annotated[dict[str, Any], Depends(_theme_in_body)]
+Revision = Annotated[int, Query(ge=1, le=REVISION_MAX)]
 
 
 def _not_found() -> HTTPException:
@@ -92,7 +93,7 @@ async def create_made_theme(theme: ThemeBody) -> MadeTheme:
 
 
 @router.put("/{theme_id}", response_model=MadeTheme, openapi_extra=_BODY)
-async def update_made_theme(theme_id: str, theme: ThemeBody, revision: int) -> MadeTheme:
+async def update_made_theme(theme_id: str, theme: ThemeBody, revision: Revision) -> MadeTheme:
     """Replace a theme. ``revision`` is the one that was changed; 409 when it is not the last."""
     made = await MadeThemeRepository.update(theme_id, theme, revision)
     if made is None:

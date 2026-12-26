@@ -186,6 +186,9 @@ export function readableOn(
 /** Status text: an error stays red and a warning amber, whatever the theme had. */
 const OWN_HUE_LAST = ['destructive', 'warning'];
 
+/** Text on the distress banner and on delete buttons. */
+const ALARM = ['destructive-foreground'];
+
 /**
  * The colours of a made theme as they are painted over a built-in one that has
  * the colours `builtIn`. A pair that the theme does not touch stays as it is in
@@ -203,10 +206,12 @@ export function safeColors(
     let min = least.get(pair);
     if (min === undefined) {
       const { text, ground } = pair;
-      // A weak pair of the built-in theme has some room on a see-through fill: a
-      // page that is a little darker is no reason to repaint its button.
-      const room = ground.includes(' ') ? 0.9 : 1;
-      const before = (pairContrast(text, ground, builtIn) ?? SAFE_RATIO) * room;
+      const own = pairContrast(text, ground, builtIn) ?? SAFE_RATIO;
+      // A weak button of the built-in theme has some room under the pointer: a page
+      // that is a little darker is no reason to repaint it. Not the distress banner
+      // and the delete buttons.
+      const room = own < SAFE_RATIO && ground.includes(' ') && !ALARM.includes(parts(text).top);
+      const before = room ? own * 0.9 : own;
       const written = pairContrast(text, ground, wrote) ?? 0;
       min = Math.min(SAFE_RATIO, Math.max(before, written));
       least.set(pair, min);
