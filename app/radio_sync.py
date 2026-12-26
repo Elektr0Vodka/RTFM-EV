@@ -438,11 +438,8 @@ async def _resolve_channel_for_pending_message(
         logger.debug("Failed to fetch channel slot %s for pending message: %s", channel_idx, exc)
     else:
         if radio_manager.kept_slots is not None:
-            if channel_put_back.content_of(result) is None:
-                logger.warning(
-                    "A waiting message is not stored: channel slot %d could not be read",
-                    channel_idx,
-                )
+            if channel_put_back.content_of(result) in (None, ("", "")):
+                return "", None
             key_hex = await channel_keep.copy_to_database(result)
             channel = await ChannelRepository.get_by_key(key_hex) if key_hex else None
             # Deleted in RTFM-EV: the message is not stored either.
@@ -492,6 +489,13 @@ async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
     channel_key, channel_name = await _resolve_channel_for_pending_message(
         mc, normalized_channel_idx, check_slot=kept or put_back
     )
+    if kept and channel_key == "":
+        if not await is_stored_elsewhere(channel_key, payload):
+            logger.warning(
+                "Not stored from the radio's queue: channel slot %d is empty or could not be read",
+                normalized_channel_idx,
+            )
+        return
     if kept and (channel_key is None or await is_stored_copy(channel_key, payload)):
         return
     if channel_key is None:
@@ -729,7 +733,7 @@ async def audit_channel_send_cache(mc: MeshCore) -> bool:
 
     mismatches: list[str] = []
     for channel_key, slot in cached_slots:
-        result = await mc.commands.get_channel(slot)
+        result = await channel_put_back.get_channel(mc, slot)
         if result.type != EventType.CHANNEL_INFO:
             mismatches.append(
                 f"slot {slot}: expected {channel_key[:8]} but radio returned {result.type}"

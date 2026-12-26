@@ -75,7 +75,8 @@ This one gets the channels back afterwards. RTFM-EV then remembers what was on t
 - It works when you press **Disconnect** and when RTFM-EV shuts down normally. It cannot work when the Wi-Fi drops, the radio restarts or RTFM-EV crashes. The channels are then kept, and go back at the next planned disconnect.
 - If another app puts a channel in a slot RTFM-EV needs for sending, RTFM-EV saves that channel first and puts it back at the disconnect too. When it cannot read the slot or save the channel, it does not send and gives an error.
 - When putting channels back, a slot with another app's channel is not written. Your channel then goes to a free slot; without a free slot it stays saved.
-- If you turn the option off and RTFM-EV connects again, the saved list is dropped. Old channels do not come back when you turn it on later.
+- Turning the option on or off counts from the next connect. Turn it off while connected and the channels still go back at the next planned disconnect. The connect after that drops the saved list, so old channels do not come back when you turn it on later.
+- RTFM-EV relies on the radio answering its own questions, in order. Behind a TCP proxy that also passes on the answers to other clients, it can take such an answer for its own and be wrong about what is in a slot.
 - A channel you delete in RTFM-EV does not go back.
 - With **Keep channels on the radio** on as well there is nothing to put back. A planned disconnect then only removes the channels RTFM-EV loaded for its own sends.
 - A radio that does not answer cannot hold up the disconnect: the step takes at most 15 seconds, and 6 seconds at a shutdown.

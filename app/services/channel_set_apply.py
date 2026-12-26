@@ -30,7 +30,7 @@ from app.models import (
     ChannelSetEntry,
     Contact,
 )
-from app.services.channel_put_back import is_empty_slot, read_slot, write_slot
+from app.services.channel_put_back import content_of, is_empty_slot, read_slot, write_slot
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +80,13 @@ async def apply_channel_set(
         if result is None or result.type != EventType.CHANNEL_INFO:
             # Unknown contents: neither free nor a match.
             continue
-        key = _slot_key(result.payload or {})
+        if check_before_write:
+            name, held = content_of(result) or ("", "")
+            if held and not name:
+                continue
+            key = held or None
+        else:
+            key = _slot_key(result.payload or {})
         if key is None:
             free_slots.append(idx)
         else:

@@ -68,7 +68,8 @@ def _channel_key_for_slot(slot: object) -> str | None:
     except (TypeError, ValueError):
         return None
     if radio_manager.kept_slots is not None:
-        return radio_manager.kept_slots.held.get(index) or None
+        # "" when nothing is known to be there: looked at again when it is stored.
+        return radio_manager.kept_slots.held.get(index, "")
     key = radio_manager._channel_key_by_slot.get(index)
     if key is None:
         key = radio_manager.get_pending_message_channel_key(index)
@@ -156,6 +157,11 @@ async def is_stored_copy(channel_key: str, payload: dict) -> bool:
 async def _kept_channel(channel_key: str, slot: object, arrived_at: float | None) -> str | None:
     """Where a message from a kept slot belongs; None for a channel deleted in RTFM-EV."""
     key = await channel_keep.channel_in_slot(slot, channel_key, arrived_at)
+    if not key:
+        logger.warning(
+            "Not stored from the radio's queue: channel slot %s is empty or could not be read", slot
+        )
+        return None
     return key if await ChannelRepository.get_by_key(key) is not None else None
 
 

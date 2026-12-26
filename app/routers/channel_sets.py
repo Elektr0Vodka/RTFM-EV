@@ -217,13 +217,13 @@ async def apply_channel_set_to_radio(set_id: str) -> ChannelSetApplyResult:
         if not isinstance(kept, KeptSlots):
             kept = None
         reuse_enabled = radio_manager.channel_slot_reuse_enabled()
-        app_settings = await AppSettingsRepository.get()
+
         items = await apply_channel_set(
             mc,
             entries,
             channel_limit=get_radio_channel_limit(),
             reuse_enabled=reuse_enabled or kept is not None,
-            check_before_write=kept is not None or app_settings.channels_put_back is True,
+            check_before_write=kept is not None or await channel_put_back.is_on(mc),
         )
         for item in items:
             if item.slot is not None:

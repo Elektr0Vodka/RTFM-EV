@@ -1,6 +1,7 @@
 """Option A: the channels stay on the radio while RTFM-EV is connected."""
 
 import asyncio
+import contextlib
 import time
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -20,7 +21,7 @@ from app.repository.radio_channels import RadioChannelRepository
 from app.services import channel_keep, channel_put_back
 from app.services import queued_channel_ingest as queue
 from app.services.message_send import send_channel_message_with_effective_scope
-from tests.fake_channel_radio import FakeChannelRadio, LateRadio, key_of
+from tests.fake_channel_radio import FakeChannelRadio, HeldLink, LateRadio, key_of
 
 FAMILY = ("Family", key_of("own key of Family"))
 WORK = ("Work", key_of("own key of Work"))
@@ -496,7 +497,7 @@ async def test_a_datagram_copy_that_is_fetched_after_its_slot_changed(kept):
 async def test_queued_messages_find_their_channel_by_the_slot(kept, link):
     await _connect(FakeChannelRadio(KEPT))
     assert queue._channel_key_for_slot(1) == WORK[1]
-    assert queue._channel_key_for_slot(5) is None
+    assert queue._channel_key_for_slot(5) == ""
 
 
 @pytest.mark.parametrize("body", ["hello", "x" * 162], ids=["short", "cut off by the frame"])
@@ -565,6 +566,42 @@ async def test_a_queued_message_of_a_slot_another_client_changed(kept):
         await queue.store_channel_message(WORK[1], queued)
     assert [m.conversation_key for m in await _messages()] == [key_of("Theirs")]
     assert await _name(chan("Theirs")) == "Theirs"
+
+
+@pytest.mark.parametrize("stored_already", [False, True])
+@pytest.mark.parametrize("live", [True, False])
+async def test_a_message_from_an_empty_slot_is_not_dropped_without_a_word(
+    kept, caplog, monkeypatch, live, stored_already
+):
+    monkeypatch.setattr(queue, "QUEUED_FRAME_GRACE_SECONDS", 0.01)
+    radio = FakeChannelRadio(KEPT)
+    await _connect(radio)
+    now = int(time.time())
+    if stored_already:
+        await _stored_on_a("Bob: secret", now)
+    queued = {"channel_idx": 5, "text": "Bob: secret", "sender_timestamp": now}
+    with patch.object(queue, "broadcast_event"):
+        if live:
+            await queue.on_channel_message(SimpleNamespace(payload=queued))
+            await asyncio.gather(*queue._pending)
+        else:
+            await _store_pending_channel_message(radio, queued)
+    assert len(await _messages()) == stored_already
+    warned = [r.getMessage() for r in caplog.records if "slot 5" in r.getMessage()]
+    assert len(warned) == (not stored_already)
+    assert "secret" not in caplog.text
+
+
+async def test_a_message_from_a_slot_filled_since_the_last_check(kept, monkeypatch):
+    monkeypatch.setattr(queue, "QUEUED_FRAME_GRACE_SECONDS", 0.01)
+    radio = FakeChannelRadio(KEPT)
+    await _connect(radio)
+    radio.put(5, "Theirs")
+    queued = {"channel_idx": 5, "text": "Bob: hi", "sender_timestamp": int(time.time())}
+    with patch.object(queue, "broadcast_event"):
+        await queue.on_channel_message(SimpleNamespace(payload=queued))
+        await asyncio.gather(*queue._pending)
+    assert [m.conversation_key for m in await _messages()] == [key_of("Theirs")]
 
 
 # -- deleting and renaming in RTFM-EV --
@@ -796,3 +833,40 @@ async def test_a_waiting_message_of_an_unreadable_slot_is_logged(kept, caplog):
     )
     logged = " ".join(r.getMessage() for r in caplog.records if r.levelname == "WARNING")
     assert "slot 1" in logged and "secret text" not in logged
+
+
+async def test_two_waits_in_a_row_do_not_send_with_the_key_of_another_client(kept, monkeypatch):
+    monkeypatch.setattr(radio_manager, "_connection_info", LINKS["tcp"])
+    for name in ("COMMAND_SECONDS", "CONNECT_SECONDS"):
+        monkeypatch.setattr(channel_put_back, name, 0.2)
+    async with HeldLink({0: FAMILY, 1: WORK}) as radio:
+        radio.commands.default_timeout = 0.6
+        await _connect(radio)
+        # The first read, and what comes after the read that follows it.
+        radio.hold_answers({1: 0.3, 3: 0.75})
+        with contextlib.suppress(HTTPException):
+            await _send(radio, FAMILY)
+        radio.put(0, *CLUB)
+        with contextlib.suppress(HTTPException):
+            await _send(radio, FAMILY)
+        await asyncio.sleep(0.8)
+        await _send(radio, FAMILY)
+        assert set(radio.sent_on) == {FAMILY[1]}
+
+
+async def test_the_debug_report_and_the_check_count_their_reads(kept):
+    radio = LateRadio(KEPT)
+    async with radio:
+        await _connect(radio)
+        radio.commands.default_timeout = 0.05
+        radio.stalls = [("get", 0, 0.1)]
+        await channel_put_back.get_channel(radio, 0)
+        assert 0 in channel_put_back._connection.open_reads
+
+
+async def test_a_channel_without_a_key_is_loaded_once(kept):
+    radio = FakeChannelRadio()
+    await _connect(radio)
+    for _ in range(3):
+        await _apply(radio, ("Open", "0" * 32))
+    assert radio.names == {0: "Open"}

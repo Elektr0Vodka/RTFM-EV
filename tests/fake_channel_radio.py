@@ -159,3 +159,49 @@ class LateRadio(FakeChannelRadio):
             else:
                 answer = _event(EventType.NO_MORE_MSGS)
             await self.dispatcher.dispatch(Event(answer.type, answer.payload, answer.payload))
+
+
+class HeldLink(LateRadio):
+    """The radio handles and answers every command at once and in order; the link back can
+    hold an answer, and so all after it, or lose one."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._number = 0
+        self._holds: dict[int, float] = {}
+        self._to_lose = 0
+
+    def hold_answers(self, holds: dict[int, float]) -> None:
+        """Seconds to hold by number, counted from now: 1 is the next answer."""
+        self._number, self._holds = 0, dict(holds)
+
+    def lose_answers(self, count: int) -> None:
+        self._to_lose = count
+
+    async def _run(self):
+        out: asyncio.Queue = asyncio.Queue()
+
+        async def deliver():
+            while True:
+                event, seconds = await out.get()
+                await asyncio.sleep(seconds or 0.02)
+                await self.dispatcher.dispatch(event)
+
+        async with asyncio.TaskGroup() as tasks:
+            tasks.create_task(deliver())
+            while True:
+                data = await self._inbox.get()
+                if data[0] == 31:
+                    answer = await FakeChannelRadio.get_channel(self, data[1])
+                elif data[0] == 32:
+                    answer = await FakeChannelRadio.send(self, data)
+                elif data[0] == 3:
+                    answer = await self.send_chan_msg(data[2], data[7:], data[3:7])
+                else:
+                    answer = _event(EventType.NO_MORE_MSGS)
+                self._number += 1
+                if self._to_lose:
+                    self._to_lose -= 1
+                    continue
+                event = Event(answer.type, answer.payload, answer.payload)
+                out.put_nowait((event, self._holds.pop(self._number, 0)))
