@@ -60,6 +60,20 @@ export type CockpitLabel =
   | 'cockpit_i_watch_silent'
   | 'cockpit_i_watch_battery'
   | 'cockpit_i_watch_snr'
+  | 'cockpit_i_clock'
+  | 'cockpit_i_clock_radio_up'
+  | 'cockpit_i_clock_radio_down'
+  | 'cockpit_i_text'
+  | 'cockpit_i_text_empty'
+  | 'cockpit_i_kinds'
+  | 'cockpit_i_protection'
+  | 'cockpit_i_protection_guard'
+  | 'cockpit_i_protection_on'
+  | 'cockpit_i_protection_off'
+  | 'cockpit_i_protection_lockdown'
+  | 'cockpit_i_protection_unknown'
+  | 'cockpit_i_watches'
+  | 'cockpit_i_watches_quiet'
   | 'cockpit_i_cabin'
   | 'cockpit_i_standby';
 
@@ -91,6 +105,8 @@ export interface InstrumentFrame {
   label: LabelFn;
   /** The window is small: draw less, and draw it larger. */
   compact: boolean;
+  /** The line the user gave this slot, for the text instrument. */
+  text?: string;
 }
 
 /** A steady colour round the glass. */

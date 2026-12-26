@@ -1,11 +1,16 @@
 import type { CockpitState } from '../data/cockpitState';
 import { cabinInstrument, standbyInstrument } from './cabin';
 import { chatInstrument } from './chat';
+import { clockInstrument } from './clock';
 import { nodeFactsInstrument } from './nodeFacts';
+import { packetKindsInstrument } from './packetKinds';
+import { protectionInstrument } from './protection';
 import { radioInstrument } from './radio';
 import { scopeInstrument } from './scope';
 import { slotOf, type CockpitArrangement, type SlotId } from './slots';
 import { speedInstrument } from './speed';
+import { textInstrument } from './textLine';
+import { watchesInstrument } from './watches';
 import {
   MIN_REDRAW_MS,
   type Instrument,
@@ -15,9 +20,9 @@ import {
 } from './types';
 
 /**
- * The catalogue of instruments, and which one stands where. Phase 1 has five
- * instruments in fixed places; the editor of phase 2 lets the user fill a
- * `CockpitSetup` from this catalogue.
+ * The catalogue of instruments, and which one stands where. A cockpit starts
+ * with five of them in fixed places; the editor fills a `CockpitSetup` from
+ * this catalogue (`setup/applyCockpit.ts`).
  */
 
 export const INSTRUMENTS: Readonly<Record<string, InstrumentDef>> = {
@@ -26,6 +31,11 @@ export const INSTRUMENTS: Readonly<Record<string, InstrumentDef>> = {
   [chatInstrument.id]: chatInstrument,
   [speedInstrument.id]: speedInstrument,
   [nodeFactsInstrument.id]: nodeFactsInstrument,
+  [protectionInstrument.id]: protectionInstrument,
+  [watchesInstrument.id]: watchesInstrument,
+  [clockInstrument.id]: clockInstrument,
+  [packetKindsInstrument.id]: packetKindsInstrument,
+  [textInstrument.id]: textInstrument,
 };
 
 /** What a user can put in a slot. The cabin screen and standby are not in it. */
@@ -39,6 +49,8 @@ export const CATALOGUE_IDS = Object.keys(INSTRUMENTS);
 export interface SlotSetup {
   instruments: readonly string[];
   turnSeconds?: number;
+  /** The line of the text instrument. */
+  text?: string;
 }
 
 export type CockpitSetup = Partial<Record<SlotId, SlotSetup>>;
@@ -102,6 +114,7 @@ export class SlotScreen {
   private lastDraw = -Infinity;
   private lastNews: string | number | undefined;
   private shown = -1;
+  private readonly text: string | undefined;
 
   constructor(
     readonly slot: SlotId,
@@ -113,6 +126,7 @@ export class SlotScreen {
       return { def, instrument: def.create() };
     });
     this.turnMs = Math.max(4, setup?.turnSeconds ?? 12) * 1000;
+    this.text = setup?.text;
   }
 
   private index(nowMs: number): number {
@@ -134,7 +148,9 @@ export class SlotScreen {
     const index = this.index(nowMs);
     this.lastDraw = nowMs;
     this.shown = index;
-    this.parts[index].instrument.draw(frame);
+    this.parts[index].instrument.draw(
+      this.text === undefined ? frame : { ...frame, text: this.text }
+    );
     if (this.parts.length > 1) {
       // Small marks in the corner: which of the turns is on.
       const { ctx, width: w, style } = frame;

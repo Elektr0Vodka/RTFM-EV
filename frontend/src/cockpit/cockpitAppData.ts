@@ -119,5 +119,6 @@ export function radioStateOf(
       typeof stats?.battery_mv === 'number' && stats.battery_mv > 0
         ? stats.battery_mv / 1000
         : null,
+    upForS: typeof uptime === 'number' && uptime >= 0 ? uptime : null,
   };
 }

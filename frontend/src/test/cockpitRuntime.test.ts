@@ -5,10 +5,15 @@ import { DEFAULT_COCKPIT_PREFS, type CockpitPrefs } from '../cockpit/cockpitSett
 import type { ChatContext, ChatMessageLike } from '../cockpit/data/chatModel';
 import { EMPTY_RADIO } from '../cockpit/data/cockpitState';
 import { SLOTS } from '../cockpit/instruments/slots';
+import { checkCockpit } from '../cockpit/setup/parseCockpit';
 import { FALLBACK_TOKENS, buildCockpitPalette } from '../cockpit/scene/cockpitPalette';
 
 /** Every string an instrument draws on its glass, in order. */
-const drawn = vi.hoisted(() => ({ texts: [] as string[] }));
+const drawn = vi.hoisted(() => ({
+  texts: [] as string[],
+  hulls: [] as string[],
+  warps: [] as string[],
+}));
 
 // The scene needs WebGL. Its stand-in gives every slot a glass that notes what
 // is written on it; the runtime and the instruments are the real ones.
@@ -46,6 +51,12 @@ vi.mock('../cockpit/scene/cockpitScene', () => {
       }
     }
     setPalette() {}
+    setHull(style: string) {
+      drawn.hulls.push(style);
+    }
+    setWarpStyle(style: string) {
+      drawn.warps.push(style);
+    }
     setPilot() {}
     setSlotUsed() {}
     setArrangement() {}
@@ -279,5 +290,104 @@ describe('a message in the chat that is open under the screensaver', () => {
     expect(countAt(texts, 'cockpit_i_chat_channels')).toBe('0');
     expect(runtime.pilotControl?.isTurned).toBe(false);
     runtime.dispose();
+  });
+});
+
+describe('the cockpit the user set up', () => {
+  const file = (over: object) => ({ format: 'rtfm-ev-cockpit', version: 1, name: 't', ...over });
+  const started = () => {
+    const runtime = runtimeOf(new FakeSource());
+    runtime.setContext(context());
+    return runtime;
+  };
+
+  it('starts with the five instruments, and shows another cockpit at once when it is set', () => {
+    const runtime = started();
+    const first = draw(runtime);
+    expect(shows(first, 'cockpit_i_radio')).toBe(true);
+    expect(shows(first, 'cockpit_i_clock')).toBe(false);
+    runtime.setCockpit(
+      file({
+        slots: {
+          left: { instruments: ['clock'] },
+          overhead: { instruments: ['text'], text: 'CALL SIGN' },
+        },
+      }) as never
+    );
+    const next = draw(runtime);
+    expect(shows(next, 'cockpit_i_clock')).toBe(true);
+    expect(shows(next, 'call sign')).toBe(true);
+    // The radio instrument stood in the left place: it is gone. The others stay.
+    expect(next).not.toContain('COCKPIT_I_RADIO');
+    expect(shows(next, 'cockpit_i_chat')).toBe(true);
+    // And back to the starting cockpit.
+    runtime.setCockpit(null);
+    const again = draw(runtime);
+    expect(again).toContain('COCKPIT_I_RADIO');
+    expect(shows(again, 'call sign')).toBe(false);
+  });
+
+  const last = (list: string[]) => list[list.length - 1];
+
+  it('a cockpit without a hull or a warp style, or with one that was left out, gets the starting ones', () => {
+    drawn.hulls = [];
+    drawn.warps = [];
+    const runtime = started();
+    expect(drawn.hulls).toEqual(['dart']);
+    expect(drawn.warps).toEqual(['streaks']);
+    runtime.setCockpit(file({ hull: 'pod', warp: { style: 'field' } }) as never);
+    expect(last(drawn.hulls)).toBe('pod');
+    expect(last(drawn.warps)).toBe('field');
+    // What the file check makes of a hull and a warp style of a newer app: they are not there.
+    const later = checkCockpit(file({ hull: 'catamaran', warp: { style: 'ribbons' } }));
+    expect(later).toMatchObject({ ok: true, ignored: ['hull: catamaran', 'warp.style: ribbons'] });
+    if (!later.ok) return;
+    expect(later.cockpit.hull).toBeUndefined();
+    runtime.setCockpit(later.cockpit);
+    expect(last(drawn.hulls)).toBe('dart');
+    expect(last(drawn.warps)).toBe('streaks');
+    // And a name that reaches the scene without the check does no more.
+    runtime.setCockpit({ ...later.cockpit, hull: 'catamaran' });
+    expect(last(drawn.hulls)).toBe('dart');
+  });
+
+  it('an instrument switched off in the settings stays off in a cockpit that names it', () => {
+    const runtime = runtimeOf(new FakeSource(), { hidden: ['clock'] });
+    runtime.setContext(context());
+    runtime.setCockpit(file({ slots: { left: { instruments: ['clock'] } } }) as never);
+    expect(shows(draw(runtime), 'cockpit_i_clock')).toBe(false);
+  });
+
+  it('an empty place shows nothing, and stands by while the editor is open', () => {
+    const runtime = started();
+    runtime.setCockpit(file({ slots: { left: { instruments: [] } } }) as never);
+    const closed = draw(runtime);
+    expect(closed).not.toContain('COCKPIT_I_RADIO');
+    expect(shows(closed, 'cockpit_i_standby')).toBe(false);
+    runtime.setEditing(true);
+    expect(shows(draw(runtime), 'cockpit_i_standby')).toBe(true);
+    runtime.setEditing(false);
+    expect(shows(draw(runtime), 'cockpit_i_standby')).toBe(false);
+  });
+
+  it('Spam Guard state reaches the protection instrument as the app tells it', () => {
+    let tell: (event: CockpitEvent) => void = () => {};
+    const source: CockpitSource = {
+      onPacket: () => () => {},
+      onEvent: (handler) => {
+        tell = handler;
+        return () => {};
+      },
+    };
+    const runtime = runtimeOf(source);
+    runtime.setContext(context());
+    runtime.setCockpit(file({ slots: { left: { instruments: ['protection'] } } }) as never);
+    expect(shows(draw(runtime), 'cockpit_i_protection_unknown')).toBe(true);
+    tell({ type: 'lockdown', on: false, enabled: true });
+    expect(shows(draw(runtime), 'cockpit_i_protection_on')).toBe(true);
+    tell({ type: 'lockdown', on: true, enabled: true });
+    expect(shows(draw(runtime), 'cockpit_i_protection_lockdown')).toBe(true);
+    tell({ type: 'lockdown', on: false, enabled: false });
+    expect(shows(draw(runtime), 'cockpit_i_protection_off')).toBe(true);
   });
 });

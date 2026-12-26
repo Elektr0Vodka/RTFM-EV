@@ -142,6 +142,7 @@ import type {
   DashboardDoc,
   DashboardSummary,
   MadeBuddy,
+  MadeCockpit,
   BookmarkEntry,
   DmOutboxItem,
   MessageTranslation,
@@ -1268,6 +1269,20 @@ export const api = {
     }),
   deleteMadeBuddy: (id: string) =>
     fetchJson<{ deleted: boolean }>(`/buddies/made/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  /** Saved cockpits (local only: a layout and a look, nothing from the mesh). */
+  listMadeCockpits: () => fetchJson<MadeCockpit[]>('/cockpits/made'),
+  createMadeCockpit: (cockpit: object) =>
+    fetchJson<MadeCockpit>('/cockpits/made', { method: 'POST', body: JSON.stringify(cockpit) }),
+  /** Save over `revision` of a cockpit; rejects (409) when another browser saved it since. */
+  saveMadeCockpit: (id: string, cockpit: object, revision: number) =>
+    fetchJson<MadeCockpit>(
+      `/cockpits/made/${encodeURIComponent(id)}?revision=${encodeURIComponent(revision)}`,
+      { method: 'PUT', body: JSON.stringify(cockpit) }
+    ),
+  deleteMadeCockpit: (id: string) =>
+    fetchJson<{ deleted: boolean }>(`/cockpits/made/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     }),
   /** All dashboards, in sidebar order (local only). */

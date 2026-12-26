@@ -177,6 +177,7 @@ export class FakeMesh implements CockpitSource {
             txShare: 0.014,
             rxShare: 0.083,
             batteryV: 4.02,
+            upForS: 3 * 86400 + 4 * 3600,
           }
         : { ...EMPTY_RADIO, connected: false, lostForS: this.lostAt ? now - this.lostAt : 0 },
       chat: {

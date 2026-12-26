@@ -17,6 +17,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { CABIN, cowlFrame, cowlSpot } from './cabin';
 import type { CockpitPalette } from './cockpitPalette';
 import { bar, loft, slab, v3, type V3 } from './geometry';
+import { DEFAULT_HULL, HULL_STYLES, type HullStyle, type HullStyleId } from './hullStyles';
 
 /**
  * The ship's cabin, built from code: a dashboard that wraps round the pilot,
@@ -86,6 +87,8 @@ export interface Hull {
   tallSeat: Group;
   /** The whip antenna on the nose; it sways. */
   whip: Group;
+  /** Another canopy frame and nose; the dashboard, the seat and the slots stay. */
+  setStyle(style: HullStyleId): void;
   dispose(): void;
 }
 
@@ -141,7 +144,195 @@ function cowlPath(): PathFrame[] {
   return frames;
 }
 
-export function buildHull(materials: CockpitMaterials): Hull {
+/** The canopy frame and the nose of one hull style. */
+function buildShell(
+  materials: CockpitMaterials,
+  style: HullStyle,
+  whip: Group
+): { group: Group; dispose(): void } {
+  const group = new Group();
+  const disposables: BufferGeometry[] = [];
+  const add = <T extends BufferGeometry>(geometry: T, material: Material): Mesh<T> => {
+    disposables.push(geometry);
+    const mesh = new Mesh(geometry, material);
+    group.add(mesh);
+    return mesh;
+  };
+  const addBar = (points: V3[], radius: number, material: Material) =>
+    add(bar(points, radius), material);
+  const both = (make: (side: 1 | -1) => void) => {
+    make(1);
+    make(-1);
+  };
+  const deg = Math.PI / 180;
+
+  // ---- canopy frame --------------------------------------------------------
+  const { header } = CABIN;
+  const headerEnd = (side: number): V3 => [
+    side * header.halfWidth,
+    header.y - 0.25,
+    header.z + 0.35,
+  ];
+  addBar(
+    [
+      headerEnd(-1),
+      [-1.3, header.y - 0.04, header.z + 0.05],
+      [0, header.y, header.z],
+      [1.3, header.y - 0.04, header.z + 0.05],
+      headerEnd(1),
+    ],
+    0.09,
+    materials.trim
+  );
+  both((side) => {
+    const base = cowlSpot(side * 58 * deg, CABIN.cowl.farEdge, 1.42);
+    const top = headerEnd(side);
+    const { low, high, radius } = style.pillar;
+    // The pillar bulges outward on its way up.
+    addBar(
+      [
+        [base.x, base.y, base.z],
+        [side * low[0], low[1], low[2]],
+        [side * high[0], high[1], high[2]],
+        top,
+      ],
+      radius,
+      materials.trim
+    );
+    const foot = add(new SphereGeometry(radius + 0.055, 14, 10), materials.trim);
+    foot.position.set(base.x, base.y, base.z);
+    const joint = add(new SphereGeometry(radius + 0.035, 14, 10), materials.trim);
+    joint.position.set(top[0], top[1], top[2]);
+    if (style.brow) {
+      // A thin strut that splits the windscreen into a centre pane and a corner pane.
+      const brow = cowlSpot(side * 31 * deg, CABIN.cowl.farEdge, 1.43);
+      addBar(
+        [
+          [side * 1.28, header.y - 0.03, header.z + 0.04],
+          [side * 1.74, 3.05, -2.05],
+          [brow.x, brow.y, brow.z],
+        ],
+        0.04,
+        materials.trim
+      );
+    }
+    // Roof rail, running back over the pilot.
+    addBar(
+      [top, [side * 2.55, header.y - 0.2, 1.5], [side * 2.4, header.y - 0.45, CABIN.wallEnd]],
+      0.075,
+      materials.trim
+    );
+  });
+  if (style.centrePost) {
+    const foot = cowlSpot(0, CABIN.cowl.farEdge, 1.43);
+    addBar(
+      [
+        [0, header.y - 0.02, header.z],
+        // Well behind the instruments: the post stands in the glass, not in front of a screen.
+        [0, 3.4, foot.z + 0.55],
+        [foot.x, foot.y, foot.z],
+      ],
+      0.06,
+      materials.trim
+    );
+  }
+  if (style.hoop) {
+    const left = cowlSpot(-40 * deg, CABIN.cowl.farEdge, 1.43);
+    const right = cowlSpot(40 * deg, CABIN.cowl.farEdge, 1.43);
+    addBar(
+      [
+        [left.x, left.y, left.z],
+        [-1.55, 3.3, -2.7],
+        [0, 3.78, -2.95],
+        [1.55, 3.3, -2.7],
+        [right.x, right.y, right.z],
+      ],
+      0.045,
+      materials.trim
+    );
+  }
+
+  // ---- nose ------------------------------------------------------------------
+  const { nose: shape } = style;
+  const noseSections: Vector3[][] = [];
+  const noseSteps = 14;
+  const noseAt = (t: number) => ({
+    z: -3.0 - t * shape.length,
+    half: shape.halfNear - (shape.halfNear - shape.halfFar) * t ** shape.taper,
+    crown: 1.36 - shape.crownFall * t ** shape.crownPower,
+  });
+  for (let i = 0; i <= noseSteps; i++) {
+    const { z, half, crown } = noseAt(i / noseSteps);
+    const row: Vector3[] = [];
+    for (let j = 0; j <= 8; j++) {
+      const u = j / 8 - 0.5;
+      // A flat crown that rolls off toward both edges.
+      const drop = 0.5 * Math.abs(u * 2) ** shape.roll;
+      row.push(v3(u * 2 * half, crown - drop, z));
+    }
+    noseSections.push(row);
+  }
+  const nose = add(loft(noseSections), materials.hull);
+  (nose.material as MeshStandardMaterial).side = DoubleSide;
+  // Panel seams across the nose.
+  for (const t of shape.seams) {
+    const row = noseSections[Math.round(t * noseSteps)];
+    add(
+      bar(
+        row.map((p): V3 => [p.x, p.y + 0.004, p.z]),
+        0.012,
+        24,
+        5
+      ),
+      materials.rubber
+    );
+  }
+  if (style.rails === 'long') {
+    both((side) => {
+      addBar(
+        [
+          [side * 2.75, 1.12, -3.1],
+          [side * 2.5, 1.06, -5.4],
+          [side * 2.05, 0.98, -8.2],
+        ],
+        0.1,
+        materials.trim
+      );
+      const tip = add(new SphereGeometry(0.07, 10, 8), materials.lamp);
+      tip.position.set(side * 2.05, 0.98, -8.3);
+    });
+  } else if (style.rails === 'bumper') {
+    // A bar across the blunt end, with a row of lamps on it.
+    const end = noseAt(1);
+    const y = end.crown - 0.16;
+    addBar(
+      [
+        [-end.half * 0.96, y - 0.2, end.z + 0.25],
+        [-end.half * 0.7, y, end.z - 0.12],
+        [end.half * 0.7, y, end.z - 0.12],
+        [end.half * 0.96, y - 0.2, end.z + 0.25],
+      ],
+      0.11,
+      materials.trim
+    );
+    for (const share of [-0.6, -0.2, 0.2, 0.6]) {
+      const lamp = add(new SphereGeometry(0.08, 10, 8), materials.lamp);
+      lamp.position.set(end.half * 0.7 * share, y + 0.02, end.z - 0.22);
+    }
+  }
+  // A whip antenna on a spring, as a radio should have.
+  whip.visible = style.whip !== null;
+  if (style.whip) whip.position.set(style.whip[0], style.whip[1], style.whip[2]);
+
+  return {
+    group,
+    dispose() {
+      for (const geometry of disposables) geometry.dispose();
+    },
+  };
+}
+
+export function buildHull(materials: CockpitMaterials, style: HullStyleId = DEFAULT_HULL): Hull {
   const group = new Group();
   const disposables: BufferGeometry[] = [];
   const add = <T extends BufferGeometry>(
@@ -220,105 +411,8 @@ export function buildHull(materials: CockpitMaterials): Hull {
     });
   }
 
-  // ---- canopy frame --------------------------------------------------------
-  const { header } = CABIN;
-  const headerEnd = (side: number): V3 => [
-    side * header.halfWidth,
-    header.y - 0.25,
-    header.z + 0.35,
-  ];
-  addBar(
-    [
-      headerEnd(-1),
-      [-1.3, header.y - 0.04, header.z + 0.05],
-      [0, header.y, header.z],
-      [1.3, header.y - 0.04, header.z + 0.05],
-      headerEnd(1),
-    ],
-    0.09,
-    materials.trim
-  );
-  both((side) => {
-    const base = cowlSpot((side * 58 * Math.PI) / 180, CABIN.cowl.farEdge, 1.42);
-    const top = headerEnd(side);
-    // The pillar bulges outward on its way up.
-    addBar(
-      [[base.x, base.y, base.z], [side * 3.36, 2.6, -1.4], [side * 3.0, 3.7, -0.95], top],
-      0.095,
-      materials.trim
-    );
-    const foot = add(new SphereGeometry(0.15, 14, 10), materials.trim);
-    foot.position.set(base.x, base.y, base.z);
-    const joint = add(new SphereGeometry(0.13, 14, 10), materials.trim);
-    joint.position.set(top[0], top[1], top[2]);
-
-    // A thin strut that splits the windscreen into a centre pane and a corner pane.
-    const brow = cowlSpot((side * 31 * Math.PI) / 180, CABIN.cowl.farEdge, 1.43);
-    addBar(
-      [
-        [side * 1.28, header.y - 0.03, header.z + 0.04],
-        [side * 1.74, 3.05, -2.05],
-        [brow.x, brow.y, brow.z],
-      ],
-      0.04,
-      materials.trim
-    );
-    // Roof rail, running back over the pilot.
-    addBar(
-      [top, [side * 2.55, header.y - 0.2, 1.5], [side * 2.4, header.y - 0.45, CABIN.wallEnd]],
-      0.075,
-      materials.trim
-    );
-  });
-
-  // ---- nose ------------------------------------------------------------------
-  const noseSections: Vector3[][] = [];
-  const noseSteps = 14;
-  for (let i = 0; i <= noseSteps; i++) {
-    const t = i / noseSteps;
-    const z = -3.0 - t * 6.6;
-    const half = 3.5 - 2.5 * t ** 0.8;
-    const crown = 1.36 - 0.42 * t;
-    const row: Vector3[] = [];
-    for (let j = 0; j <= 8; j++) {
-      const u = j / 8 - 0.5;
-      // A flat crown that rolls off toward both edges.
-      const drop = 0.5 * Math.abs(u * 2) ** 2.6;
-      row.push(v3(u * 2 * half, crown - drop, z));
-    }
-    noseSections.push(row);
-  }
-  const nose = add(loft(noseSections), materials.hull);
-  (nose.material as MeshStandardMaterial).side = DoubleSide;
-  // Panel seams across the nose.
-  for (const t of [0.22, 0.5, 0.78]) {
-    const row = noseSections[Math.round(t * noseSteps)];
-    add(
-      bar(
-        row.map((p): V3 => [p.x, p.y + 0.004, p.z]),
-        0.012,
-        24,
-        5
-      ),
-      materials.rubber
-    );
-  }
+  // ---- canopy frame and nose: the part that differs per hull style ------------
   const whip = new Group();
-  both((side) => {
-    addBar(
-      [
-        [side * 2.75, 1.12, -3.1],
-        [side * 2.5, 1.06, -5.4],
-        [side * 2.05, 0.98, -8.2],
-      ],
-      0.1,
-      materials.trim
-    );
-    const tip = add(new SphereGeometry(0.07, 10, 8), materials.lamp);
-    tip.position.set(side * 2.05, 0.98, -8.3);
-  });
-  // A whip antenna on a spring, as a radio should have.
-  whip.position.set(-2.5, 1.14, -5.4);
   for (let i = 0; i < 4; i++) {
     const coil = add(new TorusGeometry(0.05, 0.016, 6, 14), materials.rubber, whip);
     coil.rotation.x = Math.PI / 2;
@@ -337,6 +431,8 @@ export function buildHull(materials: CockpitMaterials): Hull {
   const bead = add(new SphereGeometry(0.035, 10, 8), materials.strip, whip);
   bead.position.set(0.05, 2.12, -0.35);
   group.add(whip);
+  let outer = buildShell(materials, HULL_STYLES[style], whip);
+  group.add(outer.group);
 
   // ---- floor -----------------------------------------------------------------
   const well = add(new CylinderGeometry(1.25, 1.25, 0.04, 40), materials.rubber);
@@ -433,7 +529,14 @@ export function buildHull(materials: CockpitMaterials): Hull {
     pilotMount,
     tallSeat,
     whip,
+    setStyle(next: HullStyleId) {
+      group.remove(outer.group);
+      outer.dispose();
+      outer = buildShell(materials, HULL_STYLES[next], whip);
+      group.add(outer.group);
+    },
     dispose() {
+      outer.dispose();
       for (const geometry of disposables) geometry.dispose();
     },
   };

@@ -20,8 +20,19 @@ import type { Channel, Contact, HealthStatus, Message } from '../types';
 import { emitLiveMessageEvent } from '../utils/messageEvents';
 
 describe('the instrument catalogue', () => {
-  it('has the five instruments of the first cockpit', () => {
-    expect([...CATALOGUE_IDS].sort()).toEqual(['chat', 'node-facts', 'radio', 'scope', 'speed']);
+  it('has the five instruments of the first cockpit, and the five the editor adds', () => {
+    expect([...CATALOGUE_IDS].sort()).toEqual([
+      'chat',
+      'clock',
+      'node-facts',
+      'packet-kinds',
+      'protection',
+      'radio',
+      'scope',
+      'speed',
+      'text',
+      'watches',
+    ]);
   });
 
   it('no instrument redraws more than three times a second', () => {
@@ -53,9 +64,9 @@ describe('the instrument catalogue', () => {
         }
       }
     }
-    // The five default instruments are all in the default cockpit.
+    // The cockpit starts with five of them.
     const placed = Object.values(DEFAULT_SETUP).flatMap((entry) => entry.instruments);
-    expect([...placed].sort()).toEqual([...CATALOGUE_IDS].sort());
+    expect([...placed].sort()).toEqual(['chat', 'node-facts', 'radio', 'scope', 'speed']);
   });
 
   it('a phone held upright gets the scope, one screen that takes turns and the strip', () => {
@@ -254,6 +265,7 @@ describe('what the app hands the cockpit', () => {
       txShare: 0.01,
       rxShare: 0.1,
       batteryV: 3.97,
+      upForS: 3600,
     });
     const gone = radioStateOf({ ...health, radio_connected: false }, 400, 1000);
     expect(gone.connected).toBe(false);
