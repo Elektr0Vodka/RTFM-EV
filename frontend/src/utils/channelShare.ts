@@ -110,6 +110,33 @@ export function findNameClash(
 }
 
 /**
+ * For a list of channels about to be added (a file, a catalog): the names
+ * that more than one channel would then have with different keys. Those are
+ * the names of channels the user already has, in the order of `channels`,
+ * and then the names two entries of the list itself share.
+ */
+export function findNameClashes(
+  adding: readonly Pick<Channel, 'name' | 'key'>[],
+  channels: readonly Pick<Channel, 'name' | 'key'>[]
+): string[] {
+  const found = new Set<string>();
+  const among: string[] = [];
+  const firstOfName = new Map<string, { name: string; key: string }>();
+  for (const item of adding) {
+    const key = item.key.toUpperCase();
+    const clash = findNameClash({ name: item.name, key, regionScope: null }, channels);
+    if (clash) {
+      found.add(clash.name);
+      continue;
+    }
+    const first = firstOfName.get(nameKey(item.name));
+    if (!first) firstOfName.set(nameKey(item.name), { name: item.name, key });
+    else if (first.key !== key && !among.includes(first.name)) among.push(first.name);
+  }
+  return [...channels.map((c) => c.name).filter((name) => found.has(name)), ...among];
+}
+
+/**
  * Add the channel from a share link. A channel with the same key is returned
  * as it is, so a link never renames or rescopes one you already have.
  *

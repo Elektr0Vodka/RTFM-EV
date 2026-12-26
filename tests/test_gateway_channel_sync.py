@@ -59,6 +59,10 @@ async def test_every_radio_ends_up_with_every_channel(tmp_path):
         assert app.state.channels[HASHTAG["key"]] == HASHTAG
         assert app.state.channels[KEY_PRIVATE] == PRIVATE
         assert app.state.channels[KEY_CUSTOM] == CUSTOM
+    # The user's own channels: the import is told not to ask about a name they
+    # may have here under another key.
+    assert ("import allows a name clash", True) in a.state.calls
+    assert ("import allows a name clash", False) not in a.state.calls
 
     before = [list(app.state.calls) for app in (a, b, c)]
     await sync.reconcile()
