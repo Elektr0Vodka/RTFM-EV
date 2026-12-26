@@ -10,6 +10,7 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Loading } from '../ui/loading';
 import { toast } from '../ui/sonner';
+import { SpamSiteSource } from './SpamSiteSource';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -238,9 +239,13 @@ export function EventSources() {
     <div className="max-w-3xl space-y-2">
       <p className="text-sm text-muted-foreground">{t('event_sources_intro')}</p>
       <ul className="divide-y divide-border">
-        {sources.map((source) => (
-          <SourceRow key={source.id} source={source} reload={load} />
-        ))}
+        {sources.map((source) =>
+          source.id === 'spam_site' ? (
+            <SpamSiteSource key={source.id} source={source} reload={load} />
+          ) : (
+            <SourceRow key={source.id} source={source} reload={load} />
+          )
+        )}
       </ul>
     </div>
   );

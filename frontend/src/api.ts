@@ -307,6 +307,8 @@ import type {
   HistoricalGroupSamples,
   WordlistSyncResult,
   MentionSoundMeta,
+  SpamSiteImportResult,
+  SpamSiteKind,
 } from './types';
 import { reportHttpFailure } from './utils/authRedirect';
 import { fleetVaultHeaders } from './utils/fleetVault';
@@ -1445,6 +1447,9 @@ export const api = {
       lang?: string;
       multiple?: number;
       minimum?: number;
+      url?: string;
+      kinds?: SpamSiteKind[];
+      from_day?: string;
     }
   ) =>
     fetchJson<EventSource>(`/event-marks/sources/${id}`, {
@@ -1456,6 +1461,16 @@ export const api = {
     body: { look_back: boolean; multiple?: number; minimum?: number }
   ) =>
     fetchJson<EventSourcePreview>(`/event-marks/sources/${id}/preview`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  importSpamSiteData: (body: {
+    content: string;
+    kinds: SpamSiteKind[];
+    from_day: string;
+    lang: string;
+  }) =>
+    fetchJson<SpamSiteImportResult>('/event-marks/sources/spam_site/import', {
       method: 'POST',
       body: JSON.stringify(body),
     }),

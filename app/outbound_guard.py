@@ -56,6 +56,7 @@ class OutboundPath(StrEnum):
     WEB_PUSH = "web_push"
     COMPANION_BRIDGE = "companion_bridge"
     TAK_STREAM = "tak_stream"
+    SPAM_SITE = "spam_site"
 
 
 class LanDataRefused(BaseException):

@@ -4,7 +4,7 @@ Write down what you changed or noticed (a firmware update, a new antenna, an out
 
 Back to the [documentation index](../README.md).
 
-Nothing is recorded by itself. A new or upgraded install has no events, shows no marks and has no extra button on any graph until you add an event or turn on an [automatic source](#automatic-sources). Events are stored in this app only. Nothing is sent over the radio or to another server.
+Nothing is recorded by itself. A new or upgraded install has no events, shows no marks and has no extra button on any graph until you add an event or turn on an [automatic source](#automatic-sources). Events are stored in this app only. Nothing is sent over the radio. The one thing that contacts another server is the optional [spam site history](#spam-site-history), and only after you give it an address and switch it on.
 
 ## The Event log page
 
@@ -19,7 +19,7 @@ Filter the list by category, subject and time. Press the name of a node, channel
 
 ## Automatic sources
 
-The **Automatic** tab (`#event-log/sources`) lists sources that add events from what this install already stores. **Every source is off** until you tick it, and no source sends anything, over the radio or to a server.
+The **Automatic** tab (`#event-log/sources`) lists sources that add events from what this install already stores, and the [spam site history](#spam-site-history). **Every source is off** until you tick it. No source sends anything over the radio, and only the spam site history contacts a server.
 
 | Source | Event | Read from | Look back |
 | --- | --- | --- | --- |
@@ -47,6 +47,35 @@ The last three need what they read: the copy, chatter and forged path sources se
 - The time is when the app saw the change, on this server's clock.
 - Titles are written in the language you had when you turned the source on.
 - A source that fails shows its error on the tab, and the others keep running.
+
+### Spam site history
+
+Optional. It adds the spam waves that a Dutch spam site has documented, so you can see them on your graphs, also from before this install ran. It reads the site's data file, `data/data.json`. There is no address filled in: you type the one you want to use.
+
+Two ways, you pick:
+
+- **Fetch from this address once a day.** Type the address and tick the switch. The app fetches it at once and then once a day, until you untick it.
+- **Import a downloaded file.** Choose a `data.json` from your computer. Nothing is fetched.
+
+**Which waves** and **Only waves from this day** apply to both. **Save** stores a changed choice; a fetch that is on then runs again.
+
+| Wave | A day counts when the site has | Period |
+| --- | --- | --- |
+| Packet spikes | at least one spike hour | days in a row |
+| Direct message floods | flooded direct messages in bursts | days in a row |
+| Copy waves | at least 10 copies | days in a row |
+| Chatter waves | at least 10 messages | days in a row |
+| Bursts of new nodes | at least 10 adverts from made-up nodes | days in a row |
+
+- The counts and what counts as spam are the site's, not this app's. Nothing here feeds Spam Guard or the host repeater.
+- Events have the category **Spam** and are about **Netherlands (spam site)**. Like events about the whole install they show on every graph; hide them in the list if you only want your own.
+- Whole days in UTC.
+- Only days and counts are read from the file. Names and messages in it are not looked at or stored.
+- The events are ordinary events, labelled **Found by the app**, with the same daily limits as other sources. A later fetch or import brings the text and period up to date, keeps what you changed and does not add a deleted one again. Removing a wave from your choice does not remove its events, and nor does switching the source off.
+
+**What the request says.** A plain `GET` of the address you typed, with a generic client name (`RTFM-EV`, no version). No node names, keys, counts or identifiers. The server you contact sees your IP address, as any web server does.
+
+**Limits.** At most 4 MB and 5000 days, 20 seconds per download, at most once a minute per address. A redirect is followed only on the same host (or from `http` to `https`). A public host name must lead to a public address. An address of your own network (such as `http://192.168.1.10/data.json`) works because you typed it; link-local addresses never do. A failure shows on the tab, and the next try is a day later, or when you save or switch the source on again.
 
 ## Marks on graphs
 

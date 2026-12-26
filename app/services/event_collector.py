@@ -10,7 +10,7 @@ import logging
 import time
 from typing import Any, NamedTuple
 
-from app.event_sources import sources
+from app.event_sources import sources, spam_site
 from app.event_sources.model import Candidate, RunContext, Source
 from app.perf.recorders import loops as perf_loops
 from app.repository.event_sources import EventSourceRepository, StoredSource
@@ -117,7 +117,7 @@ async def _found(
         # A period with no length has no end.
         if event.ends_at is not None and event.ends_at <= event.starts_at:
             event.ends_at = None
-        if not event.open and (event.ends_at or event.starts_at) < since:
+        if not source.imports and not event.open and (event.ends_at or event.starts_at) < since:
             continue
         if event.merge_gap is None:
             events.append(event)
@@ -160,6 +160,10 @@ class EventCollector:
         stored.last_run_at = now
         try:
             seen = await _found(source, stored, self._hours, now, look_back=looking_back)
+            if source.imports:
+                seen = seen._replace(
+                    events=spam_site.adopt(seen.events, stored.state.setdefault("periods", {}))
+                )
             added, updated, refused = await EventSourceRepository.pending(
                 source.id, seen.events, DAY_CAP, TOTAL_DAY_CAP, sources.UNCAPPED
             )
@@ -219,9 +223,17 @@ class EventCollector:
         lang: str | None = None,
         multiple: float | None = None,
         minimum: int | None = None,
+        url: str | None = None,
+        kinds: list[str] | None = None,
+        from_day: str | None = None,
         now: int | None = None,
     ) -> None:
-        """Change a source. One that is switched on runs at once."""
+        """Change a source. One that is switched on runs at once.
+
+        ``url``, ``kinds`` and ``from_day`` are the spam site importer's; an empty
+        text clears the address or the first day. ValueError when the importer
+        would be switched on without an address.
+        """
         source = sources.SOURCES[source_id]
         now = int(time.time()) if now is None else now
         changed = False
@@ -232,6 +244,13 @@ class EventCollector:
             if source.level is not None:
                 given = {"multiple": multiple, "minimum": minimum}
                 stored.settings.update({k: v for k, v in given.items() if v is not None})
+            if source.imports:
+                chosen = {"url": url, "kinds": kinds, "from_day": from_day}
+                stored.settings.update({k: v for k, v in chosen.items() if v is not None})
+                if (enabled or (enabled is None and stored.enabled)) and not stored.settings.get(
+                    "url"
+                ):
+                    raise ValueError("Enter the address of the spam site's data first")
             turned_on = enabled is True and not stored.enabled
             turned_off = enabled is False and stored.enabled
             if enabled is not None:
@@ -239,7 +258,11 @@ class EventCollector:
             if turned_on:
                 stored.since = now
                 # What it saw before being off is not a change it may report now.
-                stored.state = {"spans": stored.state.get("spans", [])}
+                # The periods of imported history stay: a deleted one stays deleted.
+                stored.state = {
+                    key: stored.state.get(key, empty)
+                    for key, empty in (("spans", []), ("periods", {}))
+                }
                 if look_back and source.history:
                     stored.state["look_back"] = True
             stored.last_error = stored.last_error_at = None
@@ -261,6 +284,9 @@ class EventCollector:
     ) -> list[Candidate]:
         """The events switching on with these values would add now. Stores nothing."""
         source = sources.SOURCES[source_id]
+        # Nothing is fetched before an importer is switched on.
+        if source.imports:
+            return []
         now = int(time.time())
         stored = await EventSourceRepository.get(source_id)
         given = {"multiple": multiple, "minimum": minimum}
@@ -275,6 +301,48 @@ class EventCollector:
             source_id, seen.events, DAY_CAP, TOTAL_DAY_CAP, sources.UNCAPPED
         )
         return added
+
+    async def import_data(
+        self,
+        content: str,
+        *,
+        kinds: list[str] | None = None,
+        from_day: str | None = None,
+        lang: str | None = None,
+    ) -> dict[str, int]:
+        """Add the events of a data file the user chose. Nothing is fetched.
+
+        The counts of what was added, brought up to date, already there and left
+        out by a daily limit. SpamSiteError when the file is not the data.
+        """
+        days = await asyncio.to_thread(spam_site.read, content)
+        source_id = "spam_site"
+        changed = False
+        async with self._lock:
+            stored = await EventSourceRepository.get(source_id)
+            choice = sources.spam_site_choice(stored.settings)
+            events = spam_site.events(
+                days,
+                kinds=choice["kinds"] if kinds is None else kinds,
+                lang=lang or stored.lang or "en",
+                from_day=choice["from_day"] if from_day is None else from_day or None,
+            )
+            periods = stored.state.setdefault("periods", {})
+            known = copy.deepcopy(periods)
+            events = spam_site.adopt(events, periods)
+            added, updated, refused = await EventSourceRepository.pending(
+                source_id, events, DAY_CAP, TOTAL_DAY_CAP, sources.UNCAPPED
+            )
+            if added or updated or periods != known:
+                changed = await EventSourceRepository.save(stored, added + updated)
+        if changed:
+            broadcast_event("event_marks", {})
+        return {
+            "added": len(added),
+            "updated": len(updated),
+            "unchanged": len(events) - len(added) - len(updated) - len(refused),
+            "refused": len(refused),
+        }
 
     async def _loop(self) -> None:
         await asyncio.sleep(FIRST_RUN_SECONDS)

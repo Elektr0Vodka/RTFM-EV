@@ -68,3 +68,6 @@ class Source(NamedTuple):
     # It reads stored data, so "look back" has something to read.
     history: bool = False
     level: Level | None = None
+    # Its events are history from somewhere else: they count whenever they were,
+    # and there is nothing to preview without fetching.
+    imports: bool = False

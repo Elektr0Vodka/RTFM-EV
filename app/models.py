@@ -1439,7 +1439,10 @@ EventSourceId = Literal[
     "spam_forged_path",
     "spam_lockdown",
     "host_repeater",
+    "spam_site",
 ]
+
+SpamSiteKind = Literal["packet_flood", "direct_flood", "copies", "chatter", "new_nodes"]
 
 
 class EventSourceLevel(BaseModel):
@@ -1447,6 +1450,14 @@ class EventSourceLevel(BaseModel):
 
     multiple: float = Field(ge=1, le=1000, description="Times the median hour")
     minimum: int = Field(ge=1, le=1_000_000, description="And at least this many")
+
+
+class SpamSiteChoice(BaseModel):
+    """What the spam site importer takes, and from where."""
+
+    url: str
+    kinds: list[SpamSiteKind]
+    from_day: str | None = None
 
 
 class EventSource(BaseModel):
@@ -1461,6 +1472,7 @@ class EventSource(BaseModel):
     last_error: str | None = None
     last_error_at: int | None = None
     capped: bool = Field(default=False, description="The daily limit left events out today")
+    site: SpamSiteChoice | None = Field(default=None, description="The spam site importer only")
 
 
 class EventSourceUpdate(BaseModel):
@@ -1471,6 +1483,31 @@ class EventSourceUpdate(BaseModel):
     lang: Literal["en", "nl", "de"] | None = Field(default=None, description="Language of titles")
     multiple: float | None = Field(default=None, ge=1, le=1000)
     minimum: int | None = Field(default=None, ge=1, le=1_000_000)
+    url: str | None = Field(default=None, max_length=2048, description="Spam site importer only")
+    kinds: list[SpamSiteKind] | None = Field(default=None, max_length=5)
+    from_day: str | None = Field(
+        default=None,
+        pattern=r"^$|^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$",
+        description="Leave out waves that ended before this day; empty for all",
+    )
+
+
+class SpamSiteImportRequest(BaseModel):
+    """A data file of the spam site, chosen from disk."""
+
+    content: str
+    kinds: list[SpamSiteKind] | None = Field(default=None, max_length=5)
+    from_day: str | None = Field(
+        default=None, pattern=r"^$|^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$"
+    )
+    lang: Literal["en", "nl", "de"] | None = None
+
+
+class SpamSiteImportResult(BaseModel):
+    added: int
+    updated: int
+    unchanged: int
+    refused: int = Field(description="Left out by a daily limit")
 
 
 class EventSourcePreviewRequest(BaseModel):

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { layoutMarks, FLAG_WIDTH } from '../components/charts/markLayout';
-import { eventWhen } from '../eventMarks/labels';
+import { eventSubject, eventWhen } from '../eventMarks/labels';
 import type { TFn } from '../i18n';
 import { binScale, binSeconds, indexScale, timeScale } from '../components/charts/markScale';
 import {
@@ -198,5 +198,19 @@ describe('which graph draws which categories', () => {
     // One that is off by default and picked here.
     setCategoryOnGraph('snmp', category(4, { shown_by_default: false }), true);
     expect(choice()).toEqual({ show: [4], hide: null });
+  });
+});
+
+describe('events of the spam site', () => {
+  const imported = event(9, 100, { subject_type: 'region', subject_key: 'nl' });
+
+  it('belong on every graph, like events about the whole install', () => {
+    expect(eventFitsSubject(imported, INSTALL)).toBe(true);
+    expect(eventFitsSubject(imported, contactSubject(NODE))).toBe(true);
+  });
+
+  it('are named as what the site saw', () => {
+    const t = ((key: string) => key) as TFn;
+    expect(eventSubject(imported, t)).toBe('event_subject_spam_site');
   });
 });

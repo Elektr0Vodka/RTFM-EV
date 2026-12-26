@@ -6,6 +6,7 @@ event is added by the user, or by an automatic source the user switched on.
 
 import asyncio
 import time
+from datetime import date
 from typing import Annotated, Any, Literal, TypeVar
 
 import aiosqlite
@@ -14,7 +15,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ValidationError
 
 from app import event_transfer as transfer
-from app.event_sources import sources
+from app.event_sources import sources, spam_site
 from app.models import (
     EVENT_CATEGORY_MAX,
     EventCategory,
@@ -34,12 +35,16 @@ from app.models import (
     EventSourcePreviewRequest,
     EventSourceUpdate,
     EventSubjectType,
+    SpamSiteChoice,
+    SpamSiteImportRequest,
+    SpamSiteImportResult,
     SqliteInt,
 )
 from app.repository.event_marks import EventCategoryRepository, EventMarkRepository
 from app.repository.event_sources import EventSourceRepository, StoredSource
 from app.services.event_collector import event_collector
 from app.services.new_nodes import resolve_zone
+from app.services.spam_site_fetch import check_url
 from app.websocket import broadcast_event
 
 router = APIRouter(prefix="/event-marks", tags=["event-marks"])
@@ -310,7 +315,18 @@ def _source(source: sources.Source, stored: StoredSource, events: int) -> EventS
         last_error_at=stored.last_error_at,
         capped=stored.enabled
         and stored.state.get("capped_at", -86_400) // 86_400 == int(time.time()) // 86_400,
+        site=SpamSiteChoice(**sources.spam_site_choice(stored.settings))
+        if source.imports
+        else None,
     )
+
+
+def _check_day(day: str | None) -> None:
+    if day:
+        try:
+            date.fromisoformat(day)
+        except ValueError:
+            raise HTTPException(status_code=422, detail="That day does not exist") from None
 
 
 async def _sources() -> list[EventSource]:
@@ -332,8 +348,26 @@ async def list_sources() -> list[EventSource]:
 @router.put("/sources/{source_id}", response_model=EventSource)
 async def update_source(source_id: EventSourceId, body: EventSourceUpdate) -> EventSource:
     """Switch a source on or off, or change its levels. One that is on runs at once."""
-    await event_collector.configure(source_id, **body.model_dump())
+    changes = body.model_dump()
+    _check_day(body.from_day)
+    try:
+        if body.url:
+            changes["url"] = check_url(body.url)
+        await event_collector.configure(source_id, **changes)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return next(source for source in await _sources() if source.id == source_id)
+
+
+@router.post("/sources/spam_site/import", response_model=SpamSiteImportResult)
+async def import_spam_site(body: SpamSiteImportRequest) -> SpamSiteImportResult:
+    """Add the waves of a spam site data file the user chose. Nothing is fetched."""
+    _check_day(body.from_day)
+    try:
+        counts = await event_collector.import_data(**body.model_dump())
+    except spam_site.SpamSiteError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return SpamSiteImportResult(**counts)
 
 
 @router.post("/sources/{source_id}/preview", response_model=EventSourcePreview)

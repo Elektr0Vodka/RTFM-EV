@@ -149,3 +149,85 @@ describe('Automatic sources', () => {
     await waitFor(() => expect(save).toHaveBeenCalledWith('app_update', { enabled: false }));
   });
 });
+
+describe('the spam site importer', () => {
+  const site = (patch: Partial<EventSource> = {}) =>
+    source('spam_site', {
+      site: {
+        url: '',
+        kinds: ['packet_flood', 'direct_flood', 'copies', 'chatter', 'new_nodes'],
+        from_day: null,
+      },
+      ...patch,
+    });
+  const ADDRESS = 'https://site.example/data/data.json';
+
+  it('is off with an empty address and cannot be switched on without one', async () => {
+    sources = [site()];
+    page();
+    const card = await row('spam_site');
+    expect(within(card).getByLabelText(/Address of the data file/)).toHaveValue('');
+    expect(within(card).getByRole('checkbox', { name: /once a day/ })).toBeDisabled();
+  });
+
+  it('sends the typed address when switched on', async () => {
+    sources = [site()];
+    const put = update();
+    page();
+    const card = await row('spam_site');
+    fireEvent.change(within(card).getByLabelText(/Address of the data file/), {
+      target: { value: ` ${ADDRESS} ` },
+    });
+    fireEvent.click(within(card).getByRole('checkbox', { name: /once a day/ }));
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(put).toHaveBeenCalledWith('spam_site', {
+      enabled: true,
+      lang: 'en',
+      url: ADDRESS,
+      kinds: ['packet_flood', 'direct_flood', 'copies', 'chatter', 'new_nodes'],
+      from_day: '',
+    });
+  });
+
+  it('saves a changed choice without switching anything', async () => {
+    sources = [site()];
+    const put = update();
+    page();
+    const card = await row('spam_site');
+    expect(within(card).queryByRole('button', { name: 'Save' })).toBeNull();
+    fireEvent.click(within(card).getByRole('checkbox', { name: 'Copy waves' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(put).toHaveBeenCalledWith('spam_site', {
+      url: '',
+      kinds: ['packet_flood', 'direct_flood', 'chatter', 'new_nodes'],
+      from_day: '',
+    });
+  });
+
+  it('imports a chosen file with the choices shown', async () => {
+    sources = [site()];
+    const send = vi
+      .spyOn(api, 'importSpamSiteData')
+      .mockResolvedValue({ added: 2, updated: 0, unchanged: 1, refused: 0 });
+    page();
+    const card = await row('spam_site');
+    const file = new File(['{"core":{}}'], 'data.json', { type: 'application/json' });
+    fireEvent.change(within(card).getByTestId('spam-site-file'), { target: { files: [file] } });
+    await waitFor(() => expect(send).toHaveBeenCalled());
+    expect(send).toHaveBeenCalledWith({
+      content: '{"core":{}}',
+      kinds: ['packet_flood', 'direct_flood', 'copies', 'chatter', 'new_nodes'],
+      from_day: '',
+      lang: 'en',
+    });
+  });
+
+  it('shows why the last download failed, as text', async () => {
+    sources = [site({ enabled: true, last_error: 'SpamSiteError: <b>status 500</b>' })];
+    page();
+    const card = await row('spam_site');
+    expect(within(card).getByRole('alert')).toHaveTextContent('<b>status 500</b>');
+    expect(card.querySelector('b')).toBeNull();
+  });
+});

@@ -16,11 +16,13 @@ export function contactSubject(...keys: (string | null | undefined)[]): MarkSubj
 }
 
 /**
- * An event about the whole install belongs on every graph, and a graph of the
- * whole install shows every event. Otherwise both must be about the same thing.
+ * An event about the whole install or about a region belongs on every graph, and
+ * a graph of the whole install shows every event. Otherwise both must be about
+ * the same thing.
  */
 export function eventFitsSubject(event: EventMark, subject: MarkSubject): boolean {
-  if (subject.type === 'install' || event.subject_type === 'install') return true;
+  if (subject.type === 'install') return true;
+  if (event.subject_type === 'install' || event.subject_type === 'region') return true;
   if (event.subject_type !== subject.type || !event.subject_key) return false;
   if (!subject.keys) return true;
   const key = event.subject_key.toLowerCase();

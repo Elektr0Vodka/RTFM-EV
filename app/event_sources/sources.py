@@ -10,12 +10,13 @@ from typing import Any
 
 from app.database import db
 from app.decoder import parse_packet
-from app.event_sources import waves
+from app.event_sources import spam_site, waves
 from app.event_sources.model import Candidate, Level, RunContext, Source
 from app.event_sources.texts import text
 from app.radio import radio_manager
 from app.services.host_repeater_tx import host_repeater_tx
 from app.services.spam_guard import spam_guard
+from app.services.spam_site_fetch import fetch as fetch_spam_site
 from app.version_info import get_app_build_info
 
 HOUR = waves.HOUR
@@ -416,8 +417,25 @@ async def _forged_path(ctx: RunContext) -> list[Candidate]:
 
 _WAVE_EVERY = 600
 
+
 # The user's own radio and nodes. A change there is noticed once, so the limit
 # over all sources together does not apply to them.
+def spam_site_choice(settings: dict[str, Any]) -> dict[str, Any]:
+    """The importer's address, kinds and first day as set, or their defaults."""
+    return {
+        "url": settings.get("url") or "",
+        "kinds": list(settings.get("kinds", spam_site.KINDS)),
+        "from_day": settings.get("from_day") or None,
+    }
+
+
+async def _spam_site(ctx: RunContext) -> list[Candidate]:
+    """The waves the spam site at the user's address has published."""
+    choice = spam_site_choice(ctx.settings)
+    days = await fetch_spam_site(choice["url"])
+    return spam_site.events(days, kinds=choice["kinds"], lang=ctx.lang, from_day=choice["from_day"])
+
+
 UNCAPPED = frozenset({"firmware", "radio_settings", "app_update", "radio_identity"})
 
 SOURCES: dict[str, Source] = {
@@ -436,6 +454,8 @@ SOURCES: dict[str, Source] = {
         Source("spam_forged_path", _forged_path, _WAVE_EVERY, True, Level(5, 20)),
         Source("spam_lockdown", _lockdown, 60, history=True),
         Source("host_repeater", _host_repeater, 60),
+        # Optional, from a site elsewhere; fetched once a day while it is on.
+        Source("spam_site", _spam_site, 86_400, imports=True),
     )
 }
 
