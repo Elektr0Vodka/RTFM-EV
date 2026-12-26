@@ -480,7 +480,11 @@ export default function ChannelRegistryView({
         confirmLabel: t('channel_import_add_anyway'),
         destructive: true,
       });
-      if (!ok) return;
+      if (!ok) {
+        // The list entries are there; the channels themselves were not added.
+        showToast(t('channel_import_not_added'), 'info');
+        return;
+      }
     }
     const hashtagNames = missing.filter((p) => p.hashtag).map((p) => p.name);
     const keyed = missing.filter((p) => !p.hashtag);

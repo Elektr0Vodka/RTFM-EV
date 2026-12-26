@@ -1,4 +1,5 @@
 import logging
+import unicodedata
 from datetime import UTC, datetime
 from hashlib import sha256
 from typing import Annotated
@@ -13,6 +14,7 @@ from app.channel_constants import (
     is_public_channel_name,
 )
 from app.decoder import parse_packet, try_decrypt_packet_with_channel_key
+from app.mesh_names import name_key
 from app.models import (
     Channel,
     ChannelDetail,
@@ -617,12 +619,64 @@ async def export_channels(
     )
 
 
+def _import_entry(stripped: str, prefixed: bool) -> tuple[str, str] | None:
+    """``(channel name, key hex)`` of one import line, None when it is no entry."""
+    name_part, sep, key_candidate = stripped.rpartition(" - ")
+    key_part = key_candidate.strip().lower()
+    try:
+        key_bytes = bytes.fromhex(key_part) if sep and len(key_part) == 32 else None
+    except ValueError:
+        key_bytes = None
+    if key_bytes is None:
+        return None
+    key_hex = key_bytes.hex().upper()
+    channel_name, _is_hashtag = _imported_channel_identity(name_part.strip(), key_hex, prefixed)
+    return channel_name, key_hex
+
+
+def _channel_name_key(name: str) -> str:
+    """A channel name as it is compared: the name key on the compatibility
+    form, without '#' and case (as ``findNameClash`` in the frontend)."""
+    return name_key(unicodedata.normalize("NFKC", name)).removeprefix("#").strip().lower()
+
+
+async def _import_name_clashes(content: str, prefixed: bool) -> list[str]:
+    """Names under which the file would add a second channel with another key.
+
+    Against the channels there are (their names are returned), and between
+    two new lines of the file itself (the first line's name is returned).
+    """
+    channels = await ChannelRepository.get_all()
+    have: dict[str, tuple[str, str]] = {}
+    for channel in channels:
+        have.setdefault(_channel_name_key(channel.name), (channel.name, channel.key.upper()))
+    known_keys = {channel.key.upper() for channel in channels}
+    clashes: list[str] = []
+    for line in content.splitlines():
+        entry = _import_entry(line.strip(), prefixed)
+        if entry is None:
+            continue
+        name, key_hex = entry
+        if key_hex in known_keys:
+            continue  # the same channel: skipped as a duplicate
+        key = _channel_name_key(name)
+        if not key:
+            continue
+        held = have.get(key)
+        if held is None:
+            have[key] = (name, key_hex)
+        elif held[1] != key_hex and held[0] not in clashes:
+            clashes.append(held[0])
+    return clashes
+
+
 @router.post("/import", response_model=ChannelImportResponse)
 async def import_channels(
     background_tasks: BackgroundTasks,
     response: Response,
     file: Annotated[UploadFile, File()],
     try_historical: bool = False,
+    allow_name_clash: bool = False,
 ) -> ChannelImportResponse:
     """Import channels from a plain-text file (one 'name - key' per line).
 
@@ -630,6 +684,12 @@ async def import_channels(
     Skips channels whose key already exists in the database.
     Optionally triggers a background historical-packet decrypt sweep for the
     newly imported channels.
+
+    A file that would add a second channel under a name the user already has
+    with another key (or two such lines of its own) is refused as a whole with
+    409 and the names, unless ``allow_name_clash`` is set: the caller sets it
+    only after the user was shown those names and agreed. The check is made
+    here, on the lines as the server reads them.
     """
     raw = await file.read()
     try:
@@ -642,6 +702,19 @@ async def import_channels(
     invalid_lines: list[str] = []
     decrypt_targets: list[tuple[bytes, str, str]] = []
     prefixed = any(line.strip() == _PREFIXED_EXPORT_FORMAT_LINE for line in content.splitlines())
+
+    if not allow_name_clash:
+        clashes = await _import_name_clashes(content, prefixed)
+        if clashes:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "name_clash",
+                    "names": clashes,
+                    "message": "You already have a channel with this name and another key: "
+                    + ", ".join(clashes),
+                },
+            )
 
     for line in content.splitlines():
         stripped = line.strip()
