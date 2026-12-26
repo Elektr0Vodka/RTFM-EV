@@ -2,7 +2,7 @@ import asyncio
 import json
 import re
 import time
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Collection, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -1633,9 +1633,17 @@ class MessageRepository:
 
     @staticmethod
     async def has_recent_copy_in_other_channel(
-        text: str, sender_timestamp: int, conversation_key: str, since: int
+        text: str,
+        sender_timestamp: int,
+        conversation_key: str,
+        since: int,
+        cut_sender: str | None = None,
+        ignore: Collection[int] = (),
     ) -> bool:
         """True if another channel stored this text + timestamp since ``since``.
+
+        ``cut_sender``: the text is incomplete, so this sender with that time counts too.
+        ``ignore``: message ids that do not count.
 
         Bounded by ``received_at`` so the (type, received_at, ...) index serves it
         instead of scanning every stored channel message.
@@ -1643,14 +1651,13 @@ class MessageRepository:
         async with db.readonly() as conn:
             async with conn.execute(
                 """
-                SELECT 1 FROM messages
+                SELECT id FROM messages
                 WHERE type = 'CHAN' AND received_at >= ? AND conversation_key <> ?
-                  AND text = ? AND sender_timestamp = ?
-                LIMIT 1
+                  AND sender_timestamp = ? AND (text = ? OR sender_name = ?)
                 """,
-                (since, conversation_key, text, sender_timestamp),
+                (since, conversation_key, sender_timestamp, text, cut_sender),
             ) as cursor:
-                return await cursor.fetchone() is not None
+                return any(row["id"] not in ignore for row in await cursor.fetchall())
 
     @staticmethod
     async def get_read_cursor_state(

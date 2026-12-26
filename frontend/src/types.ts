@@ -960,6 +960,18 @@ export interface ChannelSetApplyResult {
   failed: number;
 }
 
+/** What putting channels back on the radio before a disconnect did. */
+export interface ChannelPutBackResult {
+  restored: number;
+  failed: {
+    name: string;
+    reason: 'no_free_slot' | 'radio_error' | 'no_answer' | 'no_time';
+  }[];
+  timed_out: boolean;
+}
+
+export type ChannelsPutBackWhat = 'original' | 'loadout' | 'both';
+
 export interface Community {
   id: string;
   short_id: string;
@@ -1953,6 +1965,12 @@ export interface AppSettings {
   /** Use a contact's hand-set location instead of the advertised one (migration _193).
    *  Optional: older servers lack it. */
   manual_location_first?: boolean;
+  /** Put channels back on the radio at a planned disconnect (migration _208).
+   *  Optional: older servers lack these three. */
+  channels_put_back?: boolean;
+  channels_put_back_what?: ChannelsPutBackWhat;
+  /** Id of the default loadout ('' = none). */
+  channels_put_back_set?: string;
   /** Show MeshCoreNG Location packets (sent without a key) as trackers (migration _206).
    *  Optional: older servers lack it. */
   keyless_tracker_reports?: boolean;
@@ -2469,6 +2487,9 @@ export interface AppSettingsUpdate {
   map_home_lon?: number | null;
   map_home_zoom?: number | null;
   manual_location_first?: boolean;
+  channels_put_back?: boolean;
+  channels_put_back_what?: ChannelsPutBackWhat;
+  channels_put_back_set?: string;
   keyless_tracker_reports?: boolean;
   los_elevation_source?: LosElevationSource;
   los_custom_tiles_url?: string;
@@ -5370,12 +5391,17 @@ export interface MadeBuddy {
   updated_at: number;
 }
 
-/** A cockpit saved on the server; `cockpit` is read with `checkCockpit`. */
+/**
+ * A cockpit saved on the server; `cockpit` is read with `checkCockpit`, and is
+ * null for a stored one the server could not read.
+ */
 export interface MadeCockpit {
   id: string;
   cockpit: unknown;
   /** Unix seconds. */
   updated_at: number;
+  /** Goes up with every save; a save names the one it changes. */
+  revision: number;
 }
 
 export interface DashboardSummary {

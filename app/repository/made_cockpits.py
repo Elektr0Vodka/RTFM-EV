@@ -12,7 +12,9 @@ from app.models import MadeCockpit
 
 logger = logging.getLogger(__name__)
 
-_COLUMNS = "id, cockpit, updated_at"
+# The text is read as bytes: a row whose text is not UTF-8 cannot be read as text at
+# all, and one such row must not take the list down with it.
+_COLUMNS = "id, CAST(cockpit AS BLOB) AS cockpit, updated_at, revision"
 
 
 def _stored(cockpit: dict[str, Any]) -> str:
@@ -27,11 +29,13 @@ def _made_cockpit(row) -> MadeCockpit:
     towards the limit, so it has to be seen to be deleted.
     """
     try:
-        cockpit = parse_cockpit(row["cockpit"].encode("utf-8"))
+        cockpit = parse_cockpit(bytes(row["cockpit"]))
     except (CockpitError, ValueError, ArithmeticError, RecursionError, AttributeError, TypeError):
         logger.warning("Stored cockpit %s does not read as a cockpit", row["id"])
         cockpit = None
-    return MadeCockpit(id=row["id"], cockpit=cockpit, updated_at=row["updated_at"])
+    return MadeCockpit(
+        id=row["id"], cockpit=cockpit, updated_at=row["updated_at"], revision=row["revision"]
+    )
 
 
 class MadeCockpitRepository:
@@ -69,20 +73,23 @@ class MadeCockpitRepository:
             ) as cursor:
                 if cursor.rowcount == 0:
                     return None
-        return MadeCockpit(id=cockpit_id, cockpit=cockpit, updated_at=now)
+        return MadeCockpit(id=cockpit_id, cockpit=cockpit, updated_at=now, revision=1)
 
     @staticmethod
-    async def update(cockpit_id: str, cockpit: dict[str, Any]) -> MadeCockpit | None:
-        """Replace a cockpit. None when there is no such cockpit."""
+    async def update(cockpit_id: str, cockpit: dict[str, Any], revision: int) -> MadeCockpit | None:
+        """Replace ``revision`` of a cockpit. None when that is not the stored one."""
         now = int(time.time())
         async with db.tx() as conn:
             async with conn.execute(
-                "UPDATE made_cockpits SET cockpit = ?, updated_at = ? WHERE id = ?",
-                (_stored(cockpit), now, cockpit_id),
+                """
+                UPDATE made_cockpits SET cockpit = ?, updated_at = ?, revision = revision + 1
+                WHERE id = ? AND revision = ?
+                """,
+                (_stored(cockpit), now, cockpit_id, revision),
             ) as cursor:
                 if cursor.rowcount == 0:
                     return None
-        return MadeCockpit(id=cockpit_id, cockpit=cockpit, updated_at=now)
+        return MadeCockpit(id=cockpit_id, cockpit=cockpit, updated_at=now, revision=revision + 1)
 
     @staticmethod
     async def delete(cockpit_id: str) -> bool:

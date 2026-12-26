@@ -142,14 +142,31 @@ class TestRepository:
             "Night shift",
             "Second",
         ]
-        updated = await MadeCockpitRepository.update(first.id, {**COCKPIT, "name": "Day shift"})
-        assert updated and updated.cockpit["name"] == "Day shift"
+        assert first.revision == 1
+        updated = await MadeCockpitRepository.update(first.id, {**COCKPIT, "name": "Day shift"}, 1)
+        assert updated and updated.cockpit["name"] == "Day shift" and updated.revision == 2
         fetched = await MadeCockpitRepository.get(first.id)
         assert fetched and fetched.cockpit["name"] == "Day shift"
-        assert await MadeCockpitRepository.update("nope", COCKPIT) is None
+        assert await MadeCockpitRepository.update("nope", COCKPIT, 1) is None
         assert await MadeCockpitRepository.delete(first.id) is True
         assert await MadeCockpitRepository.delete(first.id) is False
         assert [c.cockpit["name"] for c in await MadeCockpitRepository.list()] == ["Second"]
+
+    @pytest.mark.asyncio
+    async def test_a_save_names_the_revision_it_changes(self, test_db):
+        made = await MadeCockpitRepository.create(COCKPIT, 40)
+        assert made is not None
+        # Two browsers have revision 1 open. The first one saves.
+        first = await MadeCockpitRepository.update(made.id, {**COCKPIT, "name": "First"}, 1)
+        assert first is not None and first.revision == 2
+        # The second one still names revision 1: nothing is written.
+        assert await MadeCockpitRepository.update(made.id, {**COCKPIT, "name": "Second"}, 1) is None
+        stored = await MadeCockpitRepository.get(made.id)
+        assert stored is not None
+        assert (stored.cockpit["name"], stored.revision) == ("First", 2)
+        # With the revision it has now seen, it saves.
+        third = await MadeCockpitRepository.update(made.id, {**COCKPIT, "name": "Second"}, 2)
+        assert third is not None and third.revision == 3
 
     @pytest.mark.asyncio
     async def test_the_limit_is_kept_in_one_statement(self, test_db):
@@ -205,9 +222,31 @@ class TestRepository:
                 "INSERT INTO made_cockpits (id, cockpit, created_at, updated_at) VALUES (?, ?, 5, 5)",
                 rows,
             )
+            # Text that is not UTF-8, and a value that is not text at all: reading
+            # such a row as text fails in the driver, before any check of ours.
+            await conn.execute(
+                "INSERT INTO made_cockpits (id, cockpit, created_at, updated_at) "
+                "VALUES ('not-utf8', CAST(x'7bff' AS TEXT), 6, 6)"
+            )
+            await conn.execute(
+                "INSERT INTO made_cockpits (id, cockpit, created_at, updated_at) "
+                "VALUES ('blob', x'00ff00', 7, 7)"
+            )
+            await conn.execute(
+                "INSERT INTO made_cockpits (id, cockpit, created_at, updated_at) "
+                "VALUES ('number', 12, 8, 8)"
+            )
+        kept = await MadeCockpitRepository.create(COCKPIT, 40)
         listed = await MadeCockpitRepository.list()
-        assert [c.id for c in listed] == [row[0] for row in rows]
-        assert all(c.cockpit is None for c in listed)
+        ids = [row[0] for row in rows] + ["not-utf8", "blob", "number"]
+        assert [c.id for c in listed] == [*ids, kept.id]
+        assert [c.cockpit for c in listed] == [None] * len(ids) + [COCKPIT]
+        # Each of them can be read on its own and deleted.
+        for bad in ids:
+            one = await MadeCockpitRepository.get(bad)
+            assert one is not None and one.cockpit is None
+            assert await MadeCockpitRepository.delete(bad) is True
+        assert [c.id for c in await MadeCockpitRepository.list()] == [kept.id]
 
     @pytest.mark.asyncio
     async def test_a_cockpit_full_of_text_outside_ascii_reads_back(self, test_db):
@@ -243,11 +282,13 @@ class TestRouter:
             made = resp.json()
             assert made["cockpit"] == {**COCKPIT, "hull": "pod"}
 
+            assert made["revision"] == 1
             resp = await client.put(
-                f"/api/cockpits/made/{made['id']}", json={**COCKPIT, "name": "Day shift"}
+                f"/api/cockpits/made/{made['id']}?revision=1", json={**COCKPIT, "name": "Day shift"}
             )
             assert resp.status_code == 200
             assert resp.json()["cockpit"]["name"] == "Day shift"
+            assert resp.json()["revision"] == 2
 
             resp = await client.get("/api/cockpits/made")
             assert [c["cockpit"]["name"] for c in resp.json()] == ["Day shift"]
@@ -255,7 +296,7 @@ class TestRouter:
             resp = await client.delete(f"/api/cockpits/made/{made['id']}")
             assert resp.json() == {"deleted": True}
             assert (await client.delete(f"/api/cockpits/made/{made['id']}")).status_code == 404
-            resp = await client.put(f"/api/cockpits/made/{made['id']}", json=COCKPIT)
+            resp = await client.put(f"/api/cockpits/made/{made['id']}?revision=2", json=COCKPIT)
             assert resp.status_code == 404
 
     @pytest.mark.asyncio
@@ -323,7 +364,7 @@ class TestRouter:
             assert resp.status_code == 200
             made = resp.json()
             resp = await client.put(
-                f"/api/cockpits/made/{made['id']}",
+                f"/api/cockpits/made/{made['id']}?revision=1",
                 content=body,
                 headers={"content-type": "text/plain"},
             )
@@ -344,6 +385,43 @@ class TestRouter:
             assert (await client.post("/api/cockpits/made", json=COCKPIT)).status_code == 409
             assert (await client.delete("/api/cockpits/made/bad0")).json() == {"deleted": True}
             assert (await client.post("/api/cockpits/made", json=COCKPIT)).status_code == 200
+
+    @pytest.mark.asyncio
+    async def test_a_stale_save_is_409_and_changes_nothing(self, test_db, client):
+        async with client:
+            made = (await client.post("/api/cockpits/made", json=COCKPIT)).json()
+            url = f"/api/cockpits/made/{made['id']}"
+            first = await client.put(f"{url}?revision=1", json={**COCKPIT, "name": "First"})
+            assert first.status_code == 200
+            stale = await client.put(f"{url}?revision=1", json={**COCKPIT, "name": "Second"})
+            assert stale.status_code == 409
+            assert (await client.get("/api/cockpits/made")).json()[0]["cockpit"]["name"] == "First"
+            # A save has to say which revision it changes.
+            assert (await client.put(url, json=COCKPIT)).status_code == 422
+            assert (await client.put(f"{url}?revision=x", json=COCKPIT)).status_code == 422
+
+    @pytest.mark.asyncio
+    async def test_every_change_tells_the_open_browsers_and_carries_nothing(
+        self, test_db, client, monkeypatch
+    ):
+        events: list[tuple[str, dict]] = []
+        monkeypatch.setattr(
+            "app.routers.made_cockpits.broadcast_event",
+            lambda kind, data: events.append((kind, data)),
+        )
+        async with client:
+            made = (await client.post("/api/cockpits/made", json=COCKPIT)).json()
+            url = f"/api/cockpits/made/{made['id']}"
+            await client.put(f"{url}?revision=1", json=COCKPIT)
+            # What changes nothing tells nobody.
+            await client.put(f"{url}?revision=1", json=COCKPIT)
+            await client.get("/api/cockpits/made")
+            await client.post(
+                "/api/cockpits/made", content=b"{", headers={"content-type": "application/json"}
+            )
+            await client.delete(url)
+            await client.delete(url)
+        assert events == [("made_cockpits", {})] * 3
 
     @pytest.mark.asyncio
     async def test_limit_is_409(self, test_db, client):

@@ -3253,6 +3253,21 @@ class ChannelSetApplyResult(BaseModel):
     failed: int = Field(description="Channels plus contacts that failed")
 
 
+class ChannelPutBackFailure(BaseModel):
+    """A channel that did not get back on the radio at a disconnect; it stays saved."""
+
+    name: str
+    reason: Literal["no_free_slot", "radio_error", "no_answer", "no_time"]
+
+
+class ChannelPutBackResult(BaseModel):
+    """What putting the channels back on the radio before a disconnect did."""
+
+    restored: int = Field(description="Channels that are on the radio again")
+    failed: list[ChannelPutBackFailure] = Field(default_factory=list)
+    timed_out: bool = Field(default=False, description="The step ran out of time")
+
+
 class MarkUnreadRequest(BaseModel):
     """Request to mark a conversation unread from a specific message onward."""
 
@@ -3997,6 +4012,21 @@ class AppSettings(BaseModel):
             "Use a contact's hand-set location (manual_lat/manual_lon) instead of the "
             "advertised one. Off: the hand-set one only fills in when none is advertised"
         ),
+    )
+    channels_put_back: bool = Field(
+        default=False,
+        description=(
+            "Remember the channels found on the radio before its slots are cleared, and put "
+            "channels back on it before a planned disconnect"
+        ),
+    )
+    channels_put_back_what: Literal["original", "loadout", "both"] = Field(
+        default="original",
+        description="What goes on the radio at a planned disconnect",
+    )
+    channels_put_back_set: str = Field(
+        default="",
+        description="Id of the default loadout for 'loadout' and 'both' ('' = none)",
     )
     keyless_tracker_reports: bool = Field(
         default=False,
@@ -4790,6 +4820,7 @@ class MadeCockpit(BaseModel):
     id: str
     cockpit: dict[str, Any] | None
     updated_at: int
+    revision: int = Field(description="Goes up with every save; a save names the one it changes")
 
 
 class MadeBuddyWrite(BaseModel):

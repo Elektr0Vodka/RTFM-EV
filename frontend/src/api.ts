@@ -57,6 +57,7 @@ import type {
   CatalogRegionCountriesResponse,
   CatalogRegionsResponse,
   ChannelImportResult,
+  ChannelPutBackResult,
   ChannelSet,
   ChannelSetApplyResult,
   Community,
@@ -823,12 +824,16 @@ export const api = {
       method: 'POST',
     }),
   disconnectRadio: () =>
-    fetchJson<{ status: string; message: string; connected: boolean; paused: boolean }>(
-      '/radio/disconnect',
-      {
-        method: 'POST',
-      }
-    ),
+    fetchJson<{
+      status: string;
+      message: string;
+      connected: boolean;
+      paused: boolean;
+      /** Null when the option is off; older servers lack it. */
+      channels_put_back?: ChannelPutBackResult | null;
+    }>('/radio/disconnect', {
+      method: 'POST',
+    }),
   reconnectRadio: () =>
     fetchJson<{ status: string; message: string; connected: boolean }>('/radio/reconnect', {
       method: 'POST',
@@ -1270,11 +1275,12 @@ export const api = {
   listMadeCockpits: () => fetchJson<MadeCockpit[]>('/cockpits/made'),
   createMadeCockpit: (cockpit: object) =>
     fetchJson<MadeCockpit>('/cockpits/made', { method: 'POST', body: JSON.stringify(cockpit) }),
-  saveMadeCockpit: (id: string, cockpit: object) =>
-    fetchJson<MadeCockpit>(`/cockpits/made/${encodeURIComponent(id)}`, {
-      method: 'PUT',
-      body: JSON.stringify(cockpit),
-    }),
+  /** Save over `revision` of a cockpit; rejects (409) when another browser saved it since. */
+  saveMadeCockpit: (id: string, cockpit: object, revision: number) =>
+    fetchJson<MadeCockpit>(
+      `/cockpits/made/${encodeURIComponent(id)}?revision=${encodeURIComponent(revision)}`,
+      { method: 'PUT', body: JSON.stringify(cockpit) }
+    ),
   deleteMadeCockpit: (id: string) =>
     fetchJson<{ deleted: boolean }>(`/cockpits/made/${encodeURIComponent(id)}`, {
       method: 'DELETE',
