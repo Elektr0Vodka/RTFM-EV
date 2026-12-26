@@ -350,7 +350,7 @@
    ]
   },
   {
-   "name": "more instruments than a slot takes: the first four",
+   "name": "more instruments than a slot takes: the first four, the rest is listed",
    "doc": {
     "format": "rtfm-ev-cockpit",
     "version": 1,
@@ -383,10 +383,13 @@
      }
     }
    },
-   "ignored": []
+   "ignored": [
+    "slots.centre.instruments: clock",
+    "slots.centre.instruments: text"
+   ]
   },
   {
-   "name": "more trinkets than a cockpit takes: the first eight",
+   "name": "more trinkets than a cockpit takes: the first eight, the rest is listed",
    "doc": {
     "format": "rtfm-ev-cockpit",
     "version": 1,
@@ -501,7 +504,12 @@
      }
     ]
    },
-   "ignored": []
+   "ignored": [
+    "trinkets: duck, shelf",
+    "trinkets: duck, shelf",
+    "trinkets: duck, shelf",
+    "trinkets: duck, shelf"
+   ]
   },
   {
    "name": "what cannot be seen is taken out of texts, and a text that shows nothing is no text",

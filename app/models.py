@@ -4820,6 +4820,7 @@ class MadeCockpit(BaseModel):
     id: str
     cockpit: dict[str, Any] | None
     updated_at: int
+    revision: int = Field(description="Goes up with every save; a save names the one it changes")
 
 
 class MadeBuddyWrite(BaseModel):

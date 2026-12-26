@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from app.cockpit_documents import COCKPIT_BYTES_MAX, CockpitError, parse_cockpit
 from app.models import MadeCockpit
 from app.repository.made_cockpits import MadeCockpitRepository
+from app.websocket import broadcast_event
 
 MADE_COCKPIT_MAX = 40
 
@@ -54,6 +55,15 @@ def _not_found() -> HTTPException:
     return HTTPException(status_code=404, detail="Cockpit not found")
 
 
+def _changed() -> None:
+    """Tell the open browsers of this install to read the saved cockpits again.
+
+    An empty note to this server's own WebSocket clients: it carries nothing of
+    a cockpit, and events of this kind are not handed to MQTT or any other way out.
+    """
+    broadcast_event("made_cockpits", {})
+
+
 @router.get("", response_model=list[MadeCockpit])
 async def list_made_cockpits() -> list[MadeCockpit]:
     """Every saved cockpit, oldest first."""
@@ -69,15 +79,19 @@ async def create_made_cockpit(cockpit: CockpitBody) -> MadeCockpit:
     made = await MadeCockpitRepository.create(cockpit, MADE_COCKPIT_MAX)
     if made is None:
         raise HTTPException(status_code=409, detail=f"At most {MADE_COCKPIT_MAX} cockpits")
+    _changed()
     return made
 
 
 @router.put("/{cockpit_id}", response_model=MadeCockpit, openapi_extra=_BODY)
-async def update_made_cockpit(cockpit_id: str, cockpit: CockpitBody) -> MadeCockpit:
-    """Replace a saved cockpit."""
-    made = await MadeCockpitRepository.update(cockpit_id, cockpit)
+async def update_made_cockpit(cockpit_id: str, cockpit: CockpitBody, revision: int) -> MadeCockpit:
+    """Replace a saved cockpit. ``revision`` is the one that was changed; 409 when it is not the last."""
+    made = await MadeCockpitRepository.update(cockpit_id, cockpit, revision)
     if made is None:
-        raise _not_found()
+        if await MadeCockpitRepository.get(cockpit_id) is None:
+            raise _not_found()
+        raise HTTPException(status_code=409, detail="The cockpit was changed somewhere else")
+    _changed()
     return made
 
 
@@ -86,4 +100,5 @@ async def delete_made_cockpit(cockpit_id: str) -> dict[str, bool]:
     """Delete a saved cockpit."""
     if not await MadeCockpitRepository.delete(cockpit_id):
         raise _not_found()
+    _changed()
     return {"deleted": True}

@@ -5391,12 +5391,17 @@ export interface MadeBuddy {
   updated_at: number;
 }
 
-/** A cockpit saved on the server; `cockpit` is read with `checkCockpit`. */
+/**
+ * A cockpit saved on the server; `cockpit` is read with `checkCockpit`, and is
+ * null for a stored one the server could not read.
+ */
 export interface MadeCockpit {
   id: string;
   cockpit: unknown;
   /** Unix seconds. */
   updated_at: number;
+  /** Goes up with every save; a save names the one it changes. */
+  revision: number;
 }
 
 export interface DashboardSummary {

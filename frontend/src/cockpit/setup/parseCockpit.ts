@@ -181,6 +181,11 @@ function readSlot(fields: Fields, path: string, ignored: Ignored): CockpitSlot {
     if (!schema.instruments.includes(name)) ignored.add(`${path}instruments: ${name}`);
     else if (!known.includes(name)) known.push(name);
   }
+  // More than a place takes: the rest is left out, and said so (a later
+  // version may take more, and an older app must not lose them silently).
+  for (const name of known.slice(schema.limits.perSlot)) {
+    ignored.add(`${path}instruments: ${name}`);
+  }
   const slot: CockpitSlot = { instruments: known.slice(0, schema.limits.perSlot) };
   const turn = integer(fields, path, 'turnSeconds', schema.turnSeconds, ignored);
   if (turn !== undefined) slot.turnSeconds = turn;
@@ -285,6 +290,9 @@ function read(value: unknown, ignored: Ignored): CockpitDocument {
       const trinket = readTrinket(entry, `trinkets.${index}.`, ignored);
       return trinket ? [trinket] : [];
     });
+    for (const trinket of kept.slice(schema.limits.trinkets)) {
+      ignored.add(`trinkets: ${trinket.kind}, ${trinket.zone}`);
+    }
     cockpit.trinkets = kept.slice(0, schema.limits.trinkets);
   }
   cockpit.version = lowestVersion(cockpit);
