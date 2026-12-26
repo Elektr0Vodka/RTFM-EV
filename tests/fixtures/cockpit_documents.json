@@ -898,13 +898,13 @@
   {
    "name": "a colour with eight digits",
    "code": "bad-value",
-   "path": "colors.text",
+   "path": "colors.screen",
    "doc": {
     "format": "rtfm-ev-cockpit",
     "version": 1,
     "name": "Night shift",
     "colors": {
-     "text": "#11223344"
+     "screen": "#11223344"
     }
    }
   },
