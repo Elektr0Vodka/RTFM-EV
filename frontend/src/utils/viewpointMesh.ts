@@ -144,7 +144,7 @@ export function mergeLinks(
   for (const report of newestFirst) {
     const [from, to] = [resolve(report.from_id), resolve(report.to_id)];
     if (from === null || to === null) {
-      unknown += 1;
+      unknown += report.reports;
       continue;
     }
     if (from === to) continue;
@@ -188,7 +188,7 @@ export function neighboursOf(
   for (const link of [...lan].sort((x, y) => y.last_seen - x.last_seen)) {
     const [from, to] = [resolve(link.from_id), resolve(link.to_id)];
     if (from !== node && to !== node) {
-      unsure += 1;
+      unsure += link.reports;
       continue;
     }
     if (from === to) continue;

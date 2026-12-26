@@ -170,6 +170,27 @@ class ContactRepository:
         return ContactUpsert.model_validate(contact)
 
     @staticmethod
+    async def add_if_new(public_key: str, name: str | None, contact_type: int) -> bool:
+        """Add a contact, or change nothing when there is one with this key already.
+
+        A contact with only the start of this key, and of no other, is about to become this
+        one (``promote_prefix_placeholders``): a name it has is kept.
+        """
+        key = public_key.lower()
+        async with db.tx() as conn:
+            async with conn.execute(
+                "INSERT INTO contacts (public_key, name, type) VALUES (?, COALESCE(("
+                "SELECT p.name FROM contacts p WHERE length(p.public_key) < 64 "
+                "AND ? LIKE p.public_key || '%' AND p.name <> '' AND NOT EXISTS ("
+                "SELECT 1 FROM contacts f WHERE length(f.public_key) = 64 "
+                "AND f.public_key LIKE p.public_key || '%') "
+                "ORDER BY length(p.public_key) DESC LIMIT 1), ?), ?) "
+                "ON CONFLICT(public_key) DO NOTHING",
+                (key, key, name, contact_type),
+            ) as cursor:
+                return cursor.rowcount == 1
+
+    @staticmethod
     async def upsert(contact: ContactUpsert | Contact | Mapping[str, Any]) -> None:
         contact_row = ContactRepository._coerce_contact_upsert(contact)
         if (

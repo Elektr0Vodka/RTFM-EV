@@ -221,6 +221,40 @@
    "ignored": []
   },
   {
+   "name": "line breaks and tabs become spaces",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North\nSea",
+    "author": "Some\tone",
+    "description": "one\r\ntwo\u0085three\u2028four\n",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    }
+   },
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "author": "Some one",
+    "description": "one two three four",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    }
+   },
+   "ignored": []
+  },
+  {
    "name": "markup in a name is only text",
    "doc": {
     "format": "rtfm-ev-theme",
