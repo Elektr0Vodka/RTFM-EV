@@ -1,0 +1,52 @@
+{
+  "format": "rtfm-ev-cockpit",
+  "version": 1,
+  "limits": {
+    "bytes": 8192,
+    "name": 40,
+    "author": 40,
+    "description": 200,
+    "text": 48,
+    "note": 60,
+    "perSlot": 4,
+    "listed": 16,
+    "trinkets": 8,
+    "trinketsListed": 32
+  },
+  "id": "^[a-z][a-z0-9-]{0,23}$",
+  "slots": ["left", "centre", "right", "overhead", "side-left", "side-right"],
+  "instruments": [
+    "scope",
+    "radio",
+    "chat",
+    "speed",
+    "node-facts",
+    "protection",
+    "watches",
+    "clock",
+    "packet-kinds",
+    "text"
+  ],
+  "turnSeconds": [5, 120],
+  "hulls": ["fighter", "hauler", "pod"],
+  "colors": [
+    "hull",
+    "trim",
+    "cabin-light",
+    "glow",
+    "text",
+    "space",
+    "streak-advert",
+    "streak-channel",
+    "streak-direct",
+    "streak-request",
+    "streak-other"
+  ],
+  "warp": {
+    "styles": ["streaks", "stars", "field"],
+    "intensity": [0, 100]
+  },
+  "trinkets": ["bobblehead", "mug", "hanger", "plant", "note", "lamp", "duck", "globe", "board"],
+  "zones": ["dash-left", "dash-right", "shelf", "canopy"],
+  "place": [0, 100]
+}

@@ -5370,6 +5370,14 @@ export interface MadeBuddy {
   updated_at: number;
 }
 
+/** A cockpit saved on the server; `cockpit` is read with `checkCockpit`. */
+export interface MadeCockpit {
+  id: string;
+  cockpit: unknown;
+  /** Unix seconds. */
+  updated_at: number;
+}
+
 export interface DashboardSummary {
   id: string;
   name: string;

@@ -1,0 +1,1244 @@
+{
+ "_comment": "Cockpit files and what both sides make of them: frontend/src/test/parseCockpit.test.ts and tests/test_made_cockpits.py. 'doc' or 'text' is the file.",
+ "accepted": [
+  {
+   "name": "smallest",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift"
+   },
+   "cockpit": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift"
+   },
+   "ignored": []
+  },
+  {
+   "name": "everything",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "  Night shift  ",
+    "author": "someone",
+    "description": "Dark hull, slow stars",
+    "hull": "hauler",
+    "slots": {
+     "centre": {
+      "instruments": [
+       "scope"
+      ]
+     },
+     "right": {
+      "instruments": [
+       "radio",
+       "chat",
+       "node-facts"
+      ],
+      "turnSeconds": 12
+     },
+     "overhead": {
+      "instruments": [
+       "text"
+      ],
+      "text": "PA0XYZ"
+     },
+     "left": {
+      "instruments": []
+     }
+    },
+    "colors": {
+     "hull": "#1F2A33",
+     "glow": "#39ff88",
+     "streak-advert": "#ffaa00"
+    },
+    "warp": {
+     "style": "stars",
+     "intensity": 35
+    },
+    "trinkets": [
+     {
+      "kind": "mug",
+      "zone": "dash-left",
+      "x": 20
+     },
+     {
+      "kind": "note",
+      "zone": "dash-right",
+      "x": 70,
+      "text": "call home"
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf"
+     }
+    ]
+   },
+   "cockpit": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "author": "someone",
+    "description": "Dark hull, slow stars",
+    "hull": "hauler",
+    "slots": {
+     "centre": {
+      "instruments": [
+       "scope"
+      ]
+     },
+     "right": {
+      "instruments": [
+       "radio",
+       "chat",
+       "node-facts"
+      ],
+      "turnSeconds": 12
+     },
+     "overhead": {
+      "instruments": [
+       "text"
+      ],
+      "text": "PA0XYZ"
+     },
+     "left": {
+      "instruments": []
+     }
+    },
+    "colors": {
+     "hull": "#1f2a33",
+     "glow": "#39ff88",
+     "streak-advert": "#ffaa00"
+    },
+    "warp": {
+     "style": "stars",
+     "intensity": 35
+    },
+    "trinkets": [
+     {
+      "kind": "mug",
+      "zone": "dash-left",
+      "x": 20
+     },
+     {
+      "kind": "note",
+      "zone": "dash-right",
+      "x": 70,
+      "text": "call home"
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf"
+     }
+    ]
+   },
+   "ignored": []
+  },
+  {
+   "name": "unknown fields are left out",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "future": {
+     "a": 1
+    },
+    "slots": {
+     "centre": {
+      "instruments": [
+       "scope"
+      ],
+      "glow": true
+     },
+     "attic": {
+      "instruments": [
+       "scope"
+      ]
+     }
+    },
+    "colors": {
+     "hull": "#000000",
+     "canopy": "#ffffff"
+    },
+    "warp": {
+     "style": "field",
+     "spin": 3
+    }
+   },
+   "cockpit": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "centre": {
+      "instruments": [
+       "scope"
+      ]
+     }
+    },
+    "colors": {
+     "hull": "#000000"
+    },
+    "warp": {
+     "style": "field"
+    }
+   },
+   "ignored": [
+    "future",
+    "slots.attic",
+    "slots.centre.glow",
+    "colors.canopy",
+    "warp.spin"
+   ]
+  },
+  {
+   "name": "an instrument this version does not have leaves its place empty",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "left": {
+      "instruments": [
+       "hologram"
+      ]
+     },
+     "right": {
+      "instruments": [
+       "radio",
+       "hologram",
+       "radio",
+       "chat"
+      ]
+     }
+    }
+   },
+   "cockpit": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "left": {
+      "instruments": []
+     },
+     "right": {
+      "instruments": [
+       "radio",
+       "chat"
+      ]
+     }
+    }
+   },
+   "ignored": [
+    "slots.left.instruments: hologram",
+    "slots.right.instruments: hologram"
+   ]
+  },
+  {
+   "name": "a trinket or a zone this version does not have is left out",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "trinkets": [
+     {
+      "kind": "cactus",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "ceiling"
+     },
+     {
+      "kind": "lamp",
+      "zone": "canopy",
+      "x": 0
+     }
+    ]
+   },
+   "cockpit": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "trinkets": [
+     {
+      "kind": "lamp",
+      "zone": "canopy",
+      "x": 0
+     }
+    ]
+   },
+   "ignored": [
+    "trinkets.0.kind: cactus, shelf",
+    "trinkets.1.kind: mug, ceiling"
+   ]
+  },
+  {
+   "name": "more instruments than a slot takes: the first four",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "centre": {
+      "instruments": [
+       "scope",
+       "radio",
+       "chat",
+       "speed",
+       "clock",
+       "text"
+      ]
+     }
+    }
+   },
+   "cockpit": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "centre": {
+      "instruments": [
+       "scope",
+       "radio",
+       "chat",
+       "speed"
+      ]
+     }
+    }
+   },
+   "ignored": []
+  },
+  {
+   "name": "more trinkets than a cockpit takes: the first eight",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "trinkets": [
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 0
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 1
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 2
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 3
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 4
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 5
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 6
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 7
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 8
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 9
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 10
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 11
+     }
+    ]
+   },
+   "cockpit": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "trinkets": [
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 0
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 1
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 2
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 3
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 4
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 5
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 6
+     },
+     {
+      "kind": "duck",
+      "zone": "shelf",
+      "x": 7
+     }
+    ]
+   },
+   "ignored": []
+  },
+  {
+   "name": "invisible characters and spaces are taken out of texts",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "\u202eNight\u200b shift\u0007 ",
+    "author": " \u2066 ",
+    "slots": {
+     "overhead": {
+      "instruments": [
+       "text"
+      ],
+      "text": "\u200f  "
+     }
+    },
+    "trinkets": [
+     {
+      "kind": "note",
+      "zone": "shelf",
+      "text": "\u0000hi\u2028"
+     }
+    ]
+   },
+   "cockpit": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "overhead": {
+      "instruments": [
+       "text"
+      ]
+     }
+    },
+    "trinkets": [
+     {
+      "kind": "note",
+      "zone": "shelf",
+      "text": "hi"
+     }
+    ]
+   },
+   "ignored": []
+  },
+  {
+   "name": "whole numbers written with a fraction of zero",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1.0,
+    "name": "Night shift",
+    "warp": {
+     "intensity": 40.0
+    }
+   },
+   "cockpit": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "warp": {
+     "intensity": 40
+    }
+   },
+   "ignored": []
+  },
+  {
+   "name": "empty parts stay empty",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {},
+    "colors": {},
+    "warp": {},
+    "trinkets": []
+   },
+   "cockpit": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {},
+    "colors": {},
+    "trinkets": []
+   },
+   "ignored": []
+  },
+  {
+   "name": "a name of forty characters, counted by character",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80"
+   },
+   "cockpit": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80\ud83d\ude80"
+   },
+   "ignored": []
+  }
+ ],
+ "refused": [
+  {
+   "name": "not an object",
+   "code": "not-a-cockpit",
+   "path": "",
+   "doc": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "another format",
+   "code": "not-a-cockpit",
+   "path": "",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "x"
+   }
+  },
+  {
+   "name": "no format",
+   "code": "not-a-cockpit",
+   "path": "",
+   "doc": {
+    "version": 1,
+    "name": "x"
+   }
+  },
+  {
+   "name": "not JSON",
+   "code": "not-json",
+   "path": "",
+   "text": "{format: cockpit"
+  },
+  {
+   "name": "a newer version",
+   "code": "newer-version",
+   "path": "",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 2,
+    "name": "Night shift"
+   }
+  },
+  {
+   "name": "version zero",
+   "code": "bad-value",
+   "path": "version",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 0,
+    "name": "Night shift"
+   }
+  },
+  {
+   "name": "version as text",
+   "code": "bad-value",
+   "path": "version",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": "1",
+    "name": "Night shift"
+   }
+  },
+  {
+   "name": "version true",
+   "code": "bad-value",
+   "path": "version",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": true,
+    "name": "Night shift"
+   }
+  },
+  {
+   "name": "version with a fraction",
+   "code": "bad-value",
+   "path": "version",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1.5,
+    "name": "Night shift"
+   }
+  },
+  {
+   "name": "no name",
+   "code": "bad-value",
+   "path": "name",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1
+   }
+  },
+  {
+   "name": "an empty name",
+   "code": "bad-value",
+   "path": "name",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": " \u200b "
+   }
+  },
+  {
+   "name": "a name that is too long",
+   "code": "bad-value",
+   "path": "name",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   }
+  },
+  {
+   "name": "a name that is not text",
+   "code": "bad-value",
+   "path": "name",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": [
+     "x"
+    ]
+   }
+  },
+  {
+   "name": "a description that is too long",
+   "code": "bad-value",
+   "path": "description",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "description": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+   }
+  },
+  {
+   "name": "a hull that does not exist",
+   "code": "bad-value",
+   "path": "hull",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "hull": "saucer"
+   }
+  },
+  {
+   "name": "slots as a list",
+   "code": "bad-value",
+   "path": "slots",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": []
+   }
+  },
+  {
+   "name": "a slot that is not an object",
+   "code": "bad-value",
+   "path": "slots.centre",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "centre": "scope"
+    }
+   }
+  },
+  {
+   "name": "a slot without instruments",
+   "code": "bad-value",
+   "path": "slots.centre.instruments",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "centre": {}
+    }
+   }
+  },
+  {
+   "name": "instruments that are not a list",
+   "code": "bad-value",
+   "path": "slots.centre.instruments",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "centre": {
+      "instruments": "scope"
+     }
+    }
+   }
+  },
+  {
+   "name": "too many instruments listed",
+   "code": "bad-value",
+   "path": "slots.centre.instruments",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "centre": {
+      "instruments": [
+       "scope",
+       "scope",
+       "scope",
+       "scope",
+       "scope",
+       "scope",
+       "scope",
+       "scope",
+       "scope",
+       "scope",
+       "scope",
+       "scope",
+       "scope",
+       "scope",
+       "scope",
+       "scope",
+       "scope"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "an instrument that is not a name",
+   "code": "bad-value",
+   "path": "slots.centre.instruments.1",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "centre": {
+      "instruments": [
+       "scope",
+       "<img src=x>"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "an instrument that is an address",
+   "code": "bad-value",
+   "path": "slots.left.instruments.0",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "left": {
+      "instruments": [
+       "https://example.invalid/a.js"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "an instrument that is not text",
+   "code": "bad-value",
+   "path": "slots.centre.instruments.0",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "centre": {
+      "instruments": [
+       {
+        "id": "scope"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "turn seconds too short",
+   "code": "bad-value",
+   "path": "slots.right.turnSeconds",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "right": {
+      "instruments": [
+       "radio"
+      ],
+      "turnSeconds": 1
+     }
+    }
+   }
+  },
+  {
+   "name": "turn seconds as text",
+   "code": "bad-value",
+   "path": "slots.right.turnSeconds",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "right": {
+      "instruments": [
+       "radio"
+      ],
+      "turnSeconds": "12"
+     }
+    }
+   }
+  },
+  {
+   "name": "a slot text that is too long",
+   "code": "bad-value",
+   "path": "slots.overhead.text",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "slots": {
+     "overhead": {
+      "instruments": [
+       "text"
+      ],
+      "text": "ttttttttttttttttttttttttttttttttttttttttttttttttt"
+     }
+    }
+   }
+  },
+  {
+   "name": "a colour that is a name",
+   "code": "bad-value",
+   "path": "colors.hull",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "colors": {
+     "hull": "red"
+    }
+   }
+  },
+  {
+   "name": "a colour that is a CSS function",
+   "code": "bad-value",
+   "path": "colors.glow",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "colors": {
+     "glow": "url(https://example.invalid/x)"
+    }
+   }
+  },
+  {
+   "name": "a colour with eight digits",
+   "code": "bad-value",
+   "path": "colors.text",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "colors": {
+     "text": "#11223344"
+    }
+   }
+  },
+  {
+   "name": "a colour that is a number",
+   "code": "bad-value",
+   "path": "colors.space",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "colors": {
+     "space": 0
+    }
+   }
+  },
+  {
+   "name": "a warp style that does not exist",
+   "code": "bad-value",
+   "path": "warp.style",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "warp": {
+     "style": "vortex"
+    }
+   }
+  },
+  {
+   "name": "warp intensity out of range",
+   "code": "bad-value",
+   "path": "warp.intensity",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "warp": {
+     "intensity": 101
+    }
+   }
+  },
+  {
+   "name": "warp intensity with a fraction",
+   "code": "bad-value",
+   "path": "warp.intensity",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "warp": {
+     "intensity": 10.5
+    }
+   }
+  },
+  {
+   "name": "trinkets as an object",
+   "code": "bad-value",
+   "path": "trinkets",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "trinkets": {
+     "0": {
+      "kind": "mug",
+      "zone": "shelf"
+     }
+    }
+   }
+  },
+  {
+   "name": "too many trinkets listed",
+   "code": "bad-value",
+   "path": "trinkets",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "trinkets": [
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a trinket that is not an object",
+   "code": "bad-value",
+   "path": "trinkets.1",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "trinkets": [
+     {
+      "kind": "mug",
+      "zone": "shelf"
+     },
+     "duck"
+    ]
+   }
+  },
+  {
+   "name": "a trinket without a kind",
+   "code": "bad-value",
+   "path": "trinkets.0.kind",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "trinkets": [
+     {
+      "zone": "shelf"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a trinket kind that is not a name",
+   "code": "bad-value",
+   "path": "trinkets.0.kind",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "trinkets": [
+     {
+      "kind": "Mug!",
+      "zone": "shelf"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a trinket without a zone",
+   "code": "bad-value",
+   "path": "trinkets.0.zone",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "trinkets": [
+     {
+      "kind": "mug"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a trinket place out of range",
+   "code": "bad-value",
+   "path": "trinkets.0.x",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "trinkets": [
+     {
+      "kind": "mug",
+      "zone": "shelf",
+      "x": -1
+     }
+    ]
+   }
+  },
+  {
+   "name": "a note that is too long",
+   "code": "bad-value",
+   "path": "trinkets.0.text",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "trinkets": [
+     {
+      "kind": "note",
+      "zone": "shelf",
+      "text": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a wrong value in a trinket this version does not have still refuses",
+   "code": "bad-value",
+   "path": "trinkets.0.x",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "Night shift",
+    "trinkets": [
+     {
+      "kind": "cactus",
+      "zone": "shelf",
+      "x": 500
+     }
+    ]
+   }
+  },
+  {
+   "name": "too large",
+   "code": "too-large",
+   "path": "",
+   "text": "{\"format\": \"rtfm-ev-cockpit\", \"version\": 1, \"name\": \"Night shift\", \"description\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}"
+  }
+ ]
+}

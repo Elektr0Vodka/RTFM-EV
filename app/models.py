@@ -4780,6 +4780,14 @@ class MadeBuddy(BaseModel):
     updated_at: int
 
 
+class MadeCockpit(BaseModel):
+    """A cockpit saved from the cockpit editor: the cockpit file, rebuilt from checked values."""
+
+    id: str
+    cockpit: dict[str, Any]
+    updated_at: int
+
+
 class MadeBuddyWrite(BaseModel):
     """Create or replace a made buddy.
 
