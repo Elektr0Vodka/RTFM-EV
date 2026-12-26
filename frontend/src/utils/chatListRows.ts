@@ -10,7 +10,7 @@ import type { SegmentedUnread } from '../components/ui/segmented';
 import type { ChatListSort } from './chatListPreference';
 import { getStateKey, type ConversationTimes } from './conversationState';
 import { contactMatchesQuery, getContactDisplayName } from './pubkey';
-import { nameKey, nameKeySet } from './meshNames';
+import { nameListed } from './meshNames';
 
 /** One conversation in the chat list column. */
 export interface ChatListEntry {
@@ -55,7 +55,6 @@ const nameCollator = new Intl.Collator(undefined, { sensitivity: 'base' });
 export function buildChatListEntries(input: ChatListInput): ChatListEntry[] {
   const { contacts, channels, lastMessageTimes, unreadCounts, mentions } = input;
   const blockedKeys = new Set(input.blockedKeys);
-  const blockedNames = nameKeySet(input.blockedNames);
   const entries: ChatListEntry[] = [];
   const seen = new Set<string>();
 
@@ -83,7 +82,7 @@ export function buildChatListEntries(input: ChatListInput): ChatListEntry[] {
   for (const contact of contacts) {
     if (!contact.public_key) continue;
     if (blockedKeys.has(contact.public_key.toLowerCase())) continue;
-    if (contact.name != null && blockedNames.has(nameKey(contact.name))) continue;
+    if (nameListed(input.blockedNames, contact.name)) continue;
     const key = getStateKey('contact', contact.public_key);
     if (seen.has(key)) continue;
     seen.add(key);
