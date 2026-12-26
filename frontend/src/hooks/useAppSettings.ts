@@ -11,6 +11,7 @@ import { reportIfUnhandled } from '../utils/settingsSaveError';
 import { useT } from '../i18n';
 import { receiveSharedSettings } from '../utils/sharedSettings';
 import type { AppSettings, AppSettingsUpdate, SharedSettingsPayload } from '../types';
+import { nameListed, withoutName } from '../utils/meshNames';
 
 export function useAppSettings() {
   const t = useT();
@@ -226,8 +227,9 @@ export function useAppSettings() {
     setAppSettings((prev) => {
       if (!prev) return prev;
       const current = prev.blocked_names ?? [];
-      const wasBlocked = current.includes(name);
-      const optimistic = wasBlocked ? current.filter((n) => n !== name) : [...current, name];
+      // As the server decides it: blocked when an entry reads like the name.
+      const wasBlocked = nameListed(current, name);
+      const optimistic = wasBlocked ? withoutName(current, name) : [...current, name];
       return { ...prev, blocked_names: optimistic };
     });
 

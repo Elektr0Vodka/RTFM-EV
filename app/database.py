@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 import time
 from collections.abc import AsyncIterator
@@ -10,10 +11,14 @@ import aiosqlite
 
 from app.config import settings
 from app.location_payloads import may_contain_location
+from app.mesh_names import sql_name_key
 from app.perf.recorders import db_calls
 from app.reaction_payloads import is_reaction_text
 
 logger = logging.getLogger(__name__)
+
+# The shared theme a new database starts with (THEMES in frontend/src/utils/theme.ts).
+FRESH_INSTALL_THEME = "mceu-follow-os"
 
 SCHEMA_TABLES = """
 CREATE TABLE IF NOT EXISTS contacts (
@@ -686,6 +691,13 @@ class Database:
         # constraints, then re-enabled for all subsequent application queries.
         await self._connection.execute("PRAGMA foreign_keys = OFF")
 
+        # Asked before the schema is created: a database without any table is a
+        # new install. One that was ever used has tables, however old it is.
+        async with self._connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' LIMIT 1"
+        ) as cursor:
+            new_install = await cursor.fetchone() is None
+
         await self._connection.executescript(SCHEMA_TABLES)
         await self._connection.commit()
         logger.debug("Database tables initialized")
@@ -695,6 +707,15 @@ class Database:
         from app.migrations import run_migrations
 
         await run_migrations(self._connection)
+
+        # A new install starts with the MCEU look, as a shared setting that can be
+        # changed like any other. An existing install is never given one: there
+        # "nothing chosen" goes on meaning the theme it has always meant.
+        if new_install:
+            await self._connection.execute(
+                "UPDATE app_settings SET interface_settings = ? WHERE id = 1",
+                (json.dumps({"theme": FRESH_INSTALL_THEME}),),
+            )
 
         await self._connection.executescript(SCHEMA_INDEXES)
         await self._connection.commit()
@@ -730,6 +751,8 @@ class Database:
         await conn.create_function(
             "may_contain_location", 1, may_contain_location, deterministic=True
         )
+        # A name as a person reads it, for comparing with the user's lists.
+        await conn.create_function("mesh_name_key", 1, sql_name_key, deterministic=True)
 
     async def _open_reader(self, cache_kb: int) -> aiosqlite.Connection:
         # Opened after migrations, so readers always see the final schema.

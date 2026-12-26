@@ -23,7 +23,7 @@ import { emitBuddyEvent } from '../buddy/buddyEvents';
 import { emitLiveMessageEvent } from '../utils/messageEvents';
 import { conversationMessageCache } from './useConversationMessages';
 import { isMessageHiddenByHopWidth } from '../utils/pathUtils';
-import { isBotMessage, loadBotLists } from '../utils/botLists';
+import { botSenderName, isBotMessage, loadBotLists } from '../utils/botLists';
 import { loadTempRadio } from '../utils/tempRadio';
 import { sfBucket } from '../utils/radioSf';
 import { isMeshcomodCommandContact } from '../utils/meshcomodContact';
@@ -42,6 +42,7 @@ import type {
 import { TXT_TYPE_CLI_COMMAND } from '../types';
 import type { NewNodePayload, ReadStatePayload } from '../wsEvents';
 import { useT } from '../i18n';
+import { nameListed } from '../utils/meshNames';
 
 interface UseRealtimeAppStateArgs {
   prevHealthRef: MutableRefObject<HealthStatus | null>;
@@ -138,7 +139,8 @@ function isMessageBlocked(msg: Message, blockedKeys: string[], blockedNames: str
     }
   }
 
-  return blockedNames.length > 0 && !!msg.sender_name && blockedNames.includes(msg.sender_name);
+  // The name chat shows: for a name with brackets that is the prefix of the text.
+  return nameListed(blockedNames, botSenderName(msg));
 }
 
 export function useRealtimeAppState({

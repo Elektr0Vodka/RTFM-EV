@@ -7,6 +7,7 @@ import { useT } from '../../i18n';
 import type { Contact } from '../../types';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
+import { nameListed } from '../../utils/meshNames';
 
 export function ContactBlockedNotice({
   contact,
@@ -25,7 +26,7 @@ export function ContactBlockedNotice({
 }) {
   const t = useT();
   const byKey = blockedKeys.includes(contact.public_key.toLowerCase());
-  const byName = !!contact.name && blockedNames.includes(contact.name);
+  const byName = nameListed(blockedNames, contact.name);
   const blocked = byKey || byName;
   const [asked, setAsked] = useState(false);
   const doneRef = useRef<HTMLParagraphElement>(null);

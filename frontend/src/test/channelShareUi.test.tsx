@@ -7,6 +7,7 @@ import { ChannelLinkToken } from '../components/ChannelLinkToken';
 import { ChannelShareSection } from '../components/ChannelShareSection';
 import { NewMessageModal } from '../components/NewMessageModal';
 import { ConfirmProvider } from '../components/ui/confirm-dialog';
+import { toast } from '../components/ui/sonner';
 import { tokenizeMessageText } from '../utils/chatEntities';
 import { copyText } from '../utils/clipboard';
 import type { Channel } from '../types';
@@ -113,6 +114,110 @@ describe('importing a channel link in the new conversation dialog', () => {
     expect(onCreateChannel).not.toHaveBeenCalled();
   });
 
+  it('says under the field when a channel of that name exists with another key', async () => {
+    vi.mocked(api.getChannels).mockResolvedValue([{ ...channel, key: 'AB'.repeat(16) }]);
+    const user = await openPrivateTab();
+    await user.click(screen.getByLabelText('Channel link'));
+    await user.paste(LINK);
+
+    expect(await screen.findByTestId('channel-link-clash')).toHaveTextContent(
+      'You already have a channel named Team, with another key'
+    );
+  });
+
+  it('says so when the channels could not be checked', async () => {
+    vi.mocked(api.getChannels).mockRejectedValue(new Error('offline'));
+    const user = await openPrivateTab();
+    await user.click(screen.getByLabelText('Channel link'));
+    await user.paste(LINK);
+
+    expect(await screen.findByTestId('channel-link-clash')).toHaveTextContent(
+      'Could not check your channels'
+    );
+  });
+
+  it('has no such note when the name is free', async () => {
+    const user = await openPrivateTab();
+    await user.click(screen.getByLabelText('Channel link'));
+    await user.paste(LINK);
+
+    await waitFor(() => expect(api.getChannels).toHaveBeenCalled());
+    expect(screen.queryByTestId('channel-link-clash')).toBeNull();
+  });
+
+  it('does not add a clashing channel when Create is clicked before the check is back', async () => {
+    let answer: (channels: Channel[]) => void = () => {};
+    vi.mocked(api.getChannels).mockImplementation(
+      () => new Promise<Channel[]>((resolve) => (answer = resolve))
+    );
+    const user = await openPrivateTab();
+    await user.click(screen.getByLabelText('Channel link'));
+    await user.paste(LINK);
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    expect(onImportChannelLink).not.toHaveBeenCalled();
+
+    vi.mocked(api.getChannels).mockResolvedValue([{ ...channel, key: 'AB'.repeat(16) }]);
+    answer([{ ...channel, key: 'AB'.repeat(16) }]);
+
+    expect(await screen.findByTestId('channel-link-clash')).toHaveTextContent(
+      'You already have a channel named Team, with another key'
+    );
+    expect(onImportChannelLink).not.toHaveBeenCalled();
+
+    // The second click is the answer to the warning.
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await waitFor(() =>
+      expect(onImportChannelLink).toHaveBeenCalledWith(
+        { name: 'Team', key: KEY, regionScope: null },
+        true,
+        true
+      )
+    );
+  });
+
+  it('checks again on Create after a check that failed', async () => {
+    vi.mocked(api.getChannels).mockRejectedValueOnce(new Error('offline'));
+    const user = await openPrivateTab();
+    await user.click(screen.getByLabelText('Channel link'));
+    await user.paste(LINK);
+    await screen.findByTestId('channel-link-clash');
+
+    vi.mocked(api.getChannels).mockResolvedValue([{ ...channel, key: 'AB'.repeat(16) }]);
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+
+    expect(await screen.findByTestId('channel-link-clash')).toHaveTextContent(
+      'You already have a channel named Team, with another key'
+    );
+    expect(onImportChannelLink).not.toHaveBeenCalled();
+  });
+
+  it('adds nothing on Create while the channels cannot be read', async () => {
+    vi.mocked(api.getChannels).mockRejectedValue(new Error('offline'));
+    const user = await openPrivateTab();
+    await user.click(screen.getByLabelText('Channel link'));
+    await user.paste(LINK);
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+
+    await waitFor(() => expect(api.getChannels).toHaveBeenCalledTimes(2));
+    expect(onImportChannelLink).not.toHaveBeenCalled();
+    expect(onCreateChannel).not.toHaveBeenCalled();
+  });
+
+  it('still warns after the filled name got a space and Create trims it back', async () => {
+    vi.mocked(api.getChannels).mockResolvedValue([{ ...channel, key: 'AB'.repeat(16) }]);
+    const user = await openPrivateTab();
+    await user.click(screen.getByLabelText('Channel link'));
+    await user.paste(LINK);
+    await user.type(screen.getByLabelText('Channel name'), ' ');
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+
+    expect(await screen.findByTestId('channel-link-clash')).toHaveTextContent(
+      'You already have a channel named Team, with another key'
+    );
+    expect(onCreateChannel).not.toHaveBeenCalled();
+    expect(onImportChannelLink).not.toHaveBeenCalled();
+  });
+
   it('falls back to a normal create once the filled name is edited', async () => {
     const user = await openPrivateTab();
     await user.click(screen.getByLabelText('Channel link'));
@@ -157,5 +262,85 @@ describe('a channel link in a message', () => {
     await user.click(confirmButton);
 
     await waitFor(() => expect(api.createChannel).toHaveBeenCalledWith('Team', KEY));
+  });
+
+  it('says so when a channel of that name exists with another key', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getChannels).mockResolvedValue([{ ...channel, key: 'AB'.repeat(16) }]);
+    render(
+      <ConfirmProvider>
+        <ChannelLinkToken share={{ name: 'team', key: KEY, regionScope: null }} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add channel' }));
+
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('You already have a channel with this name');
+    expect(dialog).toHaveTextContent('You already have a channel named Team, with another key');
+    expect(api.createChannel).not.toHaveBeenCalled();
+  });
+
+  it('does not ask when the channels could not be read', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getChannels).mockRejectedValue(new Error('offline'));
+    render(
+      <ConfirmProvider>
+        <ChannelLinkToken share={{ name: 'Team', key: KEY, regionScope: null }} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add channel' }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(api.createChannel).not.toHaveBeenCalled();
+  });
+
+  it('shows the start of the key in the question', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ChannelLinkToken share={{ name: 'Team', key: KEY, regionScope: null }} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add channel' }));
+
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Key starts with 0011 2233');
+  });
+
+  it('asks the plain question when the name is free', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getChannels).mockResolvedValue([
+      { ...channel, name: 'Other', key: 'AB'.repeat(16) },
+    ]);
+    render(
+      <ConfirmProvider>
+        <ChannelLinkToken share={{ name: 'Team', key: KEY, regionScope: null }} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add channel' }));
+
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Add this channel?');
+    expect(dialog).not.toHaveTextContent('another key');
+  });
+
+  it('does not ask at all when the channel is already there', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getChannels).mockResolvedValue([channel]);
+    render(
+      <ConfirmProvider>
+        <ChannelLinkToken share={{ name: 'Anything', key: KEY, regionScope: null }} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add channel' }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(api.createChannel).not.toHaveBeenCalled();
   });
 });

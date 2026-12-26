@@ -9,7 +9,7 @@ import {
   writeTheme,
   type MadeTheme,
 } from '../lib/themes/parseTheme';
-import { FOLLOW_OS_THEME_ID, THEMES } from '../utils/theme';
+import { FOLLOW_OS_THEME_ID, MCEU_FOLLOW_OS_THEME_ID, THEMES } from '../utils/theme';
 
 interface Example {
   name: string;
@@ -78,7 +78,9 @@ describe('the theme schema', () => {
   });
 
   it('can build on every built-in theme', () => {
-    const builtIn = THEMES.map((theme) => theme.id).filter((id) => id !== FOLLOW_OS_THEME_ID);
+    // The two that follow the system are choices between bases, not bases.
+    const pairs = [FOLLOW_OS_THEME_ID, MCEU_FOLLOW_OS_THEME_ID];
+    const builtIn = THEMES.map((theme) => theme.id).filter((id) => !pairs.includes(id));
     expect([...THEME_SCHEMA.bases].sort()).toEqual(builtIn.sort());
   });
 
