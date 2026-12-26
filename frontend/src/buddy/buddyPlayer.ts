@@ -53,6 +53,11 @@ export interface BuddyBody {
    * host can have it say why it was gone. Returns a function that stops that.
    */
   onBack?(handler: () => void): () => void;
+  /**
+   * The window changed: stand at (x, y) from now on. For a figure that walks,
+   * which has a home and errands of its own to move along.
+   */
+  settleAt?(x: number, y: number): void;
   /** A buddy that wanders off by itself does not set off while `held`. */
   holdStill?(held: boolean): void;
   /** What the character does for a mood, a direction or a trip. */
@@ -157,6 +162,21 @@ export class BuddyPlayer {
     const x = parseFloat(this.el.style.left);
     const y = parseFloat(this.el.style.top);
     return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+  }
+
+  /** Stand at this spot, or as near to it as the window allows. */
+  settleAt({ x, y }: { x: number; y: number }): void {
+    const { width, height } = this.size;
+    const left = Math.max(SCREEN_EDGE_PX, Math.min(x, window.innerWidth - width - SCREEN_EDGE_PX));
+    const top = Math.max(SCREEN_EDGE_PX, Math.min(y, window.innerHeight - height - SCREEN_EDGE_PX));
+    if (this.body.settleAt) {
+      this.body.settleAt(left, top);
+      return;
+    }
+    this.el.style.transition = '';
+    this.el.style.left = `${left}px`;
+    this.el.style.top = `${top}px`;
+    this.body.reposition();
   }
 
   show(): void {

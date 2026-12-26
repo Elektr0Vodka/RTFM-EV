@@ -245,41 +245,35 @@ class EvFigure implements BuddyFigure {
   /** He left by himself and has not come back yet: his element goes with him. */
   private roaming = false;
 
-  /** His spot when he last stood still; he walks back to it from a wander. */
-  private home: { left: number; top: number } | null = null;
-
   /**
-   * The window changed size: he, the spot he is walking to and the one he
-   * returns to are brought inside it.
+   * The window changed: (left, top), inside it, is his spot from now on. An
+   * errand and a walk end there, and a walk he is on to a place is kept
+   * inside.
    */
-  resized(): void {
-    const maxLeft = window.innerWidth - this.size.width - SCREEN_EDGE_PX;
-    const maxTop = window.innerHeight - this.size.height - SCREEN_EDGE_PX;
-    const inside = (left: number, top: number) => ({
-      left: Math.max(SCREEN_EDGE_PX, Math.min(left, maxLeft)),
-      top: Math.max(SCREEN_EDGE_PX, Math.min(top, maxTop)),
-    });
-    if (this.trip) {
-      const to = inside(this.trip.x, this.trip.y);
-      this.trip.x = to.left;
-      this.trip.y = to.top;
+  settleAt(left: number, top: number): void {
+    if (this.trip?.until === 'arrived') {
+      const inside = (value: number, room: number) =>
+        Math.max(SCREEN_EDGE_PX, Math.min(value, room - SCREEN_EDGE_PX));
+      this.trip.x = inside(this.trip.x, window.innerWidth - this.size.width);
+      this.trip.y = inside(this.trip.y, window.innerHeight - this.size.height);
+    } else if (this.trip) {
+      this.trip.x = left;
+      this.trip.y = top;
     } else if (this.roaming || this.buddy.animator.isAway) {
       // Gone for a walk in a window that is not there any more: back he comes.
-      if (this.home) this.wanderFrom(inside(this.home.left, this.home.top));
+      this.wanderFrom({ left, top });
       this.buddy.comeBack();
     } else {
-      const { left, top } = this.corner();
-      const spot = inside(left, top);
-      this.el.style.left = `${spot.left}px`;
-      this.el.style.top = `${spot.top}px`;
+      this.el.style.transition = '';
+      this.el.style.left = `${left}px`;
+      this.el.style.top = `${top}px`;
       this.standHere();
-      if (this.shown) this.wanderFrom(spot);
+      if (this.shown) this.wanderFrom({ left, top });
     }
     this.moved();
   }
 
   private wanderFrom(home: { left: number; top: number }): void {
-    this.home = home;
     this.buddy.setWander({
       stage: { width: window.innerWidth, height: window.innerHeight },
       home: this.feetAt(home.left, home.top),
@@ -477,11 +471,9 @@ export function createOwnPlayer(
   el.style.height = `${size.height}px`;
 
   const stopDragging = makeDraggable(el, balloon.place);
-  // Where he stands is his home; it moves with a drag and with the window.
+  // Where he stands is his home; it moves with a drag (the host moves it with the window).
   const settle = () => window.setTimeout(() => figure.settle(), 0);
   el.addEventListener('mouseup', settle);
-  const resized = () => window.setTimeout(() => figure.resized(), 0);
-  window.addEventListener('resize', resized);
   const onTheme = () => buddy.setOptions({ outline: outlineForPage() });
   window.addEventListener(THEME_CHANGE_EVENT, onTheme);
   // He looks with the user: what is focused or clicked, or where the pointer rests.
@@ -504,6 +496,7 @@ export function createOwnPlayer(
     figure,
     motion: look.motion,
     holdStill: (held) => buddy.animator.setStayPut(held),
+    settleAt: (left, top) => figure.settleAt(left, top),
     reposition() {
       // From where the host put him (his style), not from a layout box.
       const x = parseFloat(el.style.left);
@@ -524,7 +517,6 @@ export function createOwnPlayer(
     },
     dispose() {
       window.removeEventListener(THEME_CHANGE_EVENT, onTheme);
-      window.removeEventListener('resize', resized);
       stopDragging();
       balloon.dispose();
       buddy.dispose();

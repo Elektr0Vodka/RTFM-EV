@@ -38,7 +38,7 @@ import {
   pageHelpSection,
 } from './buddyLogic';
 import { BuddyMenu, type BuddyMenuView } from './BuddyMenu';
-import { SCREEN_EDGE_PX, type BuddyPlayer } from './buddyPlayer';
+import type { BuddyPlayer } from './buddyPlayer';
 import {
   BUDDY_PREFS_CHANGE_EVENT,
   BUDDY_THEME_ID,
@@ -409,16 +409,19 @@ function ActiveBuddy({
     let cancelled = false;
     let created: BuddyPlayer | null = null;
     let clickTimer = 0;
-    // A window that got smaller (or a turned phone) also corrects the saved spot.
-    const keepSpotInWindow = () => {
-      const saved = getBuddyPosition();
-      if (!saved || !created) return;
-      const { width, height } = created.size;
-      const inside = (value: number, room: number) =>
-        Math.max(SCREEN_EDGE_PX, Math.min(value, room - SCREEN_EDGE_PX));
-      const x = inside(saved.x, window.innerWidth - width);
-      const y = inside(saved.y, window.innerHeight - height);
-      if (x !== saved.x || y !== saved.y) setBuddyPosition({ x, y });
+    // Where it rests: the spot the user gave it, or the default corner.
+    const restingSpot = ({ width, height }: { width: number; height: number }) =>
+      getBuddyPosition() ?? {
+        x: window.innerWidth - width - DEFAULT_RIGHT_GAP,
+        y: window.innerHeight - height - DEFAULT_BOTTOM_GAP,
+      };
+    // Another window size (or a turned phone) only changes where it is shown:
+    // the saved spot stays, so it is back there once there is room again. The
+    // walkthrough has it elsewhere, so then it is only kept on screen.
+    const onResize = () => {
+      if (!created) return;
+      const spot = isBuddyTourRunning() ? created.spot() : restingSpot(created.size);
+      if (spot) created.settleAt(spot);
     };
     loadBuddyAgent(agentId, look)
       .then((a) => {
@@ -433,10 +436,9 @@ function ActiveBuddy({
         el.style.zIndex = BUDDY_Z_INDEX;
 
         // Saved spot, or bottom-right above the message composer.
-        const pos = getBuddyPosition();
-        const { width, height } = a.size;
-        el.style.left = `${pos ? pos.x : window.innerWidth - width - DEFAULT_RIGHT_GAP}px`;
-        el.style.top = `${pos ? pos.y : window.innerHeight - height - DEFAULT_BOTTOM_GAP}px`;
+        const pos = restingSpot(a.size);
+        el.style.left = `${pos.x}px`;
+        el.style.top = `${pos.y}px`;
 
         // The library moves the buddy on mousedown + drag; its own mouseup
         // listener (registered first) clamps the position, then we save it.
@@ -446,9 +448,14 @@ function ActiveBuddy({
           setMenu(null);
           window.addEventListener(
             'mouseup',
-            () => {
+            (up) => {
               // The walkthrough moves the buddy around; its own spot is kept.
               if (isBuddyTourRunning()) return;
+              // Only a drag is a new spot: a click must not save where a small
+              // window happens to show it.
+              if (Math.hypot(up.clientX - e.clientX, up.clientY - e.clientY) <= CLICK_SLOP_PX) {
+                return;
+              }
               const spot = a.spot();
               if (spot) setBuddyPosition(spot);
             },
@@ -488,7 +495,7 @@ function ActiveBuddy({
           openTarget(target);
         });
 
-        window.addEventListener('resize', keepSpotInWindow);
+        window.addEventListener('resize', onResize);
         a.show();
         liveAgentRef.current = a;
         setAgent(a);
@@ -501,7 +508,7 @@ function ActiveBuddy({
     return () => {
       cancelled = true;
       window.clearTimeout(clickTimer);
-      window.removeEventListener('resize', keepSpotInWindow);
+      window.removeEventListener('resize', onResize);
       liveAgentRef.current = null;
       created?.dispose();
       targetRef.current = null;

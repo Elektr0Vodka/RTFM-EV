@@ -51,23 +51,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('a 3D buddy when the window shrinks', () => {
-  it('is put back inside it', () => {
-    vi.useFakeTimers();
-    const player = createOwnPlayer('elektrovodka');
-    player.el.style.left = '900px';
-    player.el.style.top = '600px';
-    player.show();
-    vi.advanceTimersByTime(5000);
-    windowSize(400, 500);
-    window.dispatchEvent(new Event('resize'));
-    vi.advanceTimersByTime(100);
-    const { width, height } = player.size;
-    expect(parseFloat(player.el.style.left)).toBe(400 - width - 5);
-    expect(parseFloat(player.el.style.top)).toBe(500 - height - 5);
-    player.dispose();
-  });
-
+describe('a 3D buddy’s balloon', () => {
   it.each([
     ['there is room neither above nor below', 0],
     ['it is below the window', 700],
@@ -144,15 +128,75 @@ describe('the buddy on the page', () => {
     return fake;
   };
 
-  it('corrects its stored position when the window shrinks', async () => {
-    localStorage.setItem('rtfm-buddy-position', JSON.stringify({ x: 900, y: 600 }));
-    await mount();
-    windowSize(400, 500);
-    await act(async () => window.dispatchEvent(new Event('resize')));
-    expect(JSON.parse(localStorage.getItem('rtfm-buddy-position')!)).toEqual({
-      x: 400 - 124 - 5,
-      y: 500 - 93 - 5,
+  const resize = async (width: number, height: number) => {
+    windowSize(width, height);
+    await act(async () => {
+      window.dispatchEvent(new Event('resize'));
     });
+  };
+  const at = (el: HTMLElement) => [parseFloat(el.style.left), parseFloat(el.style.top)];
+
+  /** The real players: a sprite on stand-in library elements, and the 3D one. */
+  const real = {
+    sprite: async () => {
+      stubSheets();
+      const el = document.createElement('div');
+      document.body.append(el);
+      initAgentMock.mockResolvedValue({
+        _el: el,
+        _animator: { _data: { framesize: [124, 93], animations: {} }, _mapUrl: '' },
+        _balloon: {
+          _balloon: document.createElement('div'),
+          _content: document.createElement('div'),
+          _tip: document.createElement('div'),
+          reposition() {},
+          hide() {},
+        },
+        // As the library: it keeps its element on screen, from where it is.
+        reposition() {
+          const inside = (value: string, room: number) =>
+            `${Math.max(5, Math.min(parseFloat(value), room - 5))}px`;
+          el.style.left = inside(el.style.left, window.innerWidth - 124);
+          el.style.top = inside(el.style.top, window.innerHeight - 93);
+        },
+        dispose: () => el.remove(),
+      });
+      return loadBuddyAgent('clippy');
+    },
+    '3D': async () => createOwnPlayer('elektrovodka'),
+  };
+
+  it.each(['sprite', '3D'] as const)(
+    'keeps the saved spot of a %s buddy and shows it there again when the window grows back',
+    async (kind) => {
+      localStorage.setItem('rtfm-buddy-position', JSON.stringify({ x: 900, y: 600 }));
+      const player = await real[kind]();
+      const show = vi.spyOn(player, 'show');
+      loadBuddyAgentMock.mockResolvedValueOnce(player);
+      const { unmount } = render(<BuddyHost {...props} />);
+      await waitFor(() => expect(show).toHaveBeenCalled());
+      expect(at(player.el)).toEqual([900, 600]);
+      const { width, height } = player.size;
+
+      await resize(400, 500);
+      expect(at(player.el)).toEqual([400 - width - 5, 500 - height - 5]);
+      // A click on it where the small window shows it is not a new spot.
+      fireEvent.mouseDown(player.el, { clientX: 10, clientY: 10 });
+      fireEvent.mouseUp(window, { clientX: 10, clientY: 10 });
+
+      await resize(1120, 846);
+      expect(at(player.el)).toEqual([900, 600]);
+      expect(JSON.parse(localStorage.getItem('rtfm-buddy-position')!)).toEqual({ x: 900, y: 600 });
+      unmount();
+    }
+  );
+
+  it('takes a buddy without a saved spot back to its corner when the window grows', async () => {
+    const fake = await mount();
+    const settled = vi.spyOn(fake.agent, 'settleAt');
+    await resize(400, 500);
+    await resize(1120, 846);
+    expect(settled).toHaveBeenLastCalledWith({ x: 1120 - 124 - 40, y: expect.any(Number) });
   });
 
   it('stays put while its menu is open', async () => {

@@ -907,10 +907,10 @@ describe('BuddyHost', () => {
     render(<BuddyHost {...hostProps()} />);
     await waitFor(() => expect(fake.agent.show).toHaveBeenCalled());
 
-    fireEvent.mouseDown(fake.el);
+    fireEvent.mouseDown(fake.el, { clientX: 50, clientY: 50 });
     fake.el.style.left = '120px';
     fake.el.style.top = '340px';
-    fireEvent.mouseUp(window);
+    fireEvent.mouseUp(window, { clientX: 120, clientY: 340 });
     expect(getBuddyPosition()).toEqual({ x: 120, y: 340 });
   });
 
