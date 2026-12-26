@@ -988,7 +988,7 @@ _CLOCK_WRAP_TIMEOUT = 3.0
 async def _query_radio_time(mc: MeshCore) -> int | None:
     """Return the radio's current epoch, or None if it can't be read."""
     try:
-        result = await mc.commands.get_time()
+        result = await channel_put_back.get_time(mc)
     except Exception:
         return None
     if result.payload is None:

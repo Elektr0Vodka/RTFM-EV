@@ -55,8 +55,8 @@ def _over_tcp(monkeypatch):
 async def _connect(radio):
     radio.is_connected = True
     radio_manager._meshcore = radio
+    radio_manager._reset_connected_runtime_state()
     radio_manager.max_channels = len(radio.slots)
-    radio_manager.reset_channel_send_cache()
     return await sync_and_offload_channels(radio)
 
 
@@ -1155,3 +1155,81 @@ async def test_a_channel_without_a_key_is_loaded_once(on):
             check_before_write=True,
         )
     assert radio.names == {0: "Open"} and items[0].status == "already_loaded"
+
+
+async def test_the_choice_stands_when_the_contacts_are_synced_in_between(on):
+    """A full contact sync, at any time while connected, syncs the channels too."""
+    radio = FakeChannelRadio({0: FAMILY})
+    await _connect(radio)
+    await AppSettingsRepository.update(channels_put_back=False)
+    await sync_and_offload_channels(radio)
+    await radio_manager.pause_connection()
+    assert radio.held == {0: FAMILY}
+
+
+# -- a radio that answers again, or that is shared through a proxy --
+
+
+@pytest.mark.parametrize("size", [1, 2, 8])
+async def test_sending_works_again_after_many_lost_answers(on, impatient, monkeypatch, size):
+    _over_tcp(monkeypatch)
+    async with HeldLink(size=size) as radio:
+        await _connect(radio)
+        radio.commands.default_timeout = 0.05
+        monkeypatch.setattr(channel_put_back, "SEND_SECONDS", 0.05)
+        radio.lose_answers(1000)
+        for _ in range(size + 2):
+            with pytest.raises(HTTPException):
+                await _send(radio, A)
+        radio.lose_answers(0)
+        radio.commands.default_timeout = 1
+        monkeypatch.setattr(channel_put_back, "SEND_SECONDS", 1)
+        await _send(radio, A)
+        assert radio.sent_on == [A[1]]
+
+
+async def test_the_answer_to_another_client_does_not_make_our_channel_the_users(
+    on, impatient, monkeypatch
+):
+    _over_tcp(monkeypatch)
+    async with HeldLink() as radio:
+        await _connect(radio)
+        await _send(radio, A)
+        radio.commands.default_timeout = 0.1
+        radio.hold_next_read(0, 0.2)  # so the write is not confirmed in time
+        task = asyncio.create_task(_send(radio, B))
+        await asyncio.sleep(0.06)
+        await radio.pass_on_read(0)
+        await asyncio.gather(task, return_exceptions=True)
+        radio.commands.default_timeout = 1
+        await _send(radio, B)
+        await radio_manager.pause_connection()
+        assert radio.held == {}
+
+
+async def test_a_read_before_the_choice_is_known_is_counted_too(on, impatient):
+    async with HeldLink({0: FAMILY}) as radio:
+        radio_manager._meshcore = radio
+        radio_manager._reset_connected_runtime_state()
+        radio.commands.default_timeout = 0.05
+        radio.hold_answers({1: 0.15})
+        with patch.object(AppSettingsRepository, "get", side_effect=OSError("locked")):
+            await channel_put_back.get_channel(radio, 0)
+        radio.put(0, *CLUB)
+        radio.commands.default_timeout = 1
+        event = await channel_put_back.read_slot(radio, 0, 1)
+        assert channel_put_back.content_of(event) == CLUB
+
+
+async def test_a_late_answer_about_the_clock_is_not_taken_for_the_current_one(on, impatient):
+    async with HeldLink({0: FAMILY}) as radio:
+        await _connect(radio)
+        radio.put(0, *FAMILY)
+        radio.commands.default_timeout = 0.05
+        radio.hold_answers({1: 0.2, 2: 0.2})
+        assert (await channel_put_back.get_time(radio)).type == EventType.ERROR
+        await channel_put_back.read_slot(radio, 0, 0.05)
+        radio.put(0, *CLUB)
+        radio.commands.default_timeout = 1
+        event = await channel_put_back.read_slot(radio, 0, 1)
+        assert channel_put_back.content_of(event) == CLUB

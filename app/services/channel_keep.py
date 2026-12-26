@@ -88,7 +88,6 @@ async def copy_to_database(event: Any) -> str | None:
 
 async def begin(mc: Any, radio_manager: Any, limit: int) -> dict:
     """In place of the clearing at connect: read every slot and copy its channel."""
-    slots.choose_again(mc)
     await slots.save_loaded(mc)
     synced = await _read_all(mc, radio_manager.kept_slots, limit)
     radio = slots.radio_key_of(mc)

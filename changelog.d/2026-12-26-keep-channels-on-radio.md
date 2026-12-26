@@ -10,3 +10,4 @@ Branch `feat/keep-channels-on-radio`. Migration `_209` (one setting, one small t
 - A channel deleted in RTFM-EV stays on the radio and out of the app. Names given in RTFM-EV stay. Changes other apps make show up within an hour or at the next connect.
 - With **Put channels back when disconnecting** on as well, a planned disconnect only removes what RTFM-EV loaded for its own sends.
 - Local radio commands only, nothing is transmitted. With the option off nothing changes on the radio.
+- Fixes for **Put channels back when disconnecting**: sending no longer stays blocked until a new connect after a radio left many commands unanswered, turning the option off while connected no longer drops the list before the disconnect, and an answer a TCP proxy passes on for another app no longer hides that RTFM-EV's own one is late.

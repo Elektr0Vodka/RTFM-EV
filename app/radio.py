@@ -267,6 +267,8 @@ class RadioManager:
         self._pending_message_channel_key_by_slot: dict[int, str] = {}
         # Set at connect when the channels stay on the radio; then nothing uses the two above.
         self.kept_slots: KeptSlots | None = None
+        # The option to put channels back, for this connection; None: not read yet.
+        self.puts_channels_back: bool | None = None
         # Whether this connection knows if the channels are kept; the setup can fail first.
         self.kept_slots_decided = False
         # Live view of the radio lock (Performance > Radio queue): who holds it
@@ -352,9 +354,10 @@ class RadioManager:
         self.clear_pending_message_channel_slots()
 
     def forget_kept_slots(self) -> None:
-        """A new connection: decide again whether the radio keeps its channels."""
+        """A new connection: decide again what happens to the channels on the radio."""
         self.kept_slots = None
         self.kept_slots_decided = False
+        self.puts_channels_back = None
 
     @asynccontextmanager
     async def radio_operation(

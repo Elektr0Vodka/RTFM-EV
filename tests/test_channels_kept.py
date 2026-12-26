@@ -881,3 +881,37 @@ async def test_the_choice_to_put_back_is_made_again_at_every_connect(kept):
     await _connect(radio)
     await radio_manager.pause_connection()
     assert radio.held == KEPT
+
+
+async def test_the_answer_to_another_client_does_not_hide_that_ours_is_late(kept, monkeypatch):
+    """Behind a proxy that passes on every answer to every client."""
+    monkeypatch.setattr(radio_manager, "_connection_info", LINKS["tcp"])
+    monkeypatch.setattr(channel_put_back, "COMMAND_SECONDS", 0.6)
+    async with HeldLink({0: FAMILY, 1: WORK}) as radio:
+        radio.commands.default_timeout = 0.3
+        await _connect(radio)
+        radio.hold_next_read(0, 0.5)
+        task = asyncio.create_task(_send(radio, FAMILY))
+        await asyncio.sleep(0.05)
+        await radio.pass_on_read(0)
+        await asyncio.gather(task, return_exceptions=True)
+        assert radio.sent_on == [FAMILY[1]]
+        radio.put(0, *CLUB)
+        for _ in range(2):
+            with contextlib.suppress(HTTPException):
+                await _send(radio, FAMILY)
+        assert set(radio.sent_on) == {FAMILY[1]}
+
+
+async def test_sending_works_again_after_many_lost_answers(kept, monkeypatch):
+    monkeypatch.setattr(channel_put_back, "COMMAND_SECONDS", 0.05)
+    async with HeldLink(KEPT, size=4) as radio:
+        await _connect(radio)
+        radio.lose_answers(1000)
+        for _ in range(4):
+            with pytest.raises(HTTPException):
+                await _send(radio, FAMILY)
+        radio.lose_answers(0)
+        monkeypatch.setattr(channel_put_back, "COMMAND_SECONDS", 1)
+        await _send(radio, FAMILY)
+        assert radio.sent_on == [FAMILY[1]]

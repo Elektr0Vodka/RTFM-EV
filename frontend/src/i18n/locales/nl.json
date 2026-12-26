@@ -6396,7 +6396,7 @@
   "loadout_disconnect_anyway": "Toch verbreken",
   "channels_kept_label": "Kanalen op de radio laten staan",
   "channels_kept_desc": "Normaal maakt RTFM-EV de kanaalslots van je radio leeg bij het verbinden, dus andere apps op dezelfde radio zien je kanalen niet. Aan: de kanalen blijven staan en worden alleen gekopieerd. Aan- of uitzetten telt vanaf de volgende verbinding. Er wordt niets uitgezonden.",
-  "channels_kept_limits": "Om te zenden op een kanaal dat niet op de radio staat, heeft RTFM-EV een vrij kanaalslot nodig. Zijn alle slots bezet, dan geeft zenden een foutmelding. Een kanaal dat je in RTFM-EV verwijdert, blijft op de radio staan.",
+  "channels_kept_limits": "Om te zenden op een kanaal dat niet op de radio staat, heeft RTFM-EV een vrij kanaalslot nodig. Zijn alle slots bezet, dan geeft zenden een foutmelding. Een kanaal dat je in RTFM-EV verwijdert, blijft op de radio staan. Achter een TCP-proxy die je met andere apps deelt, kan een bericht in zeldzame gevallen op een ander kanaal uitgaan.",
   "channels_put_back_desc_kept": "Met 'Kanalen op de radio laten staan' aan is er niets om terug te zetten. Bij een geplande verbreking haalt dit dan alleen de kanalen weg die RTFM-EV zelf heeft geladen om te zenden.",
   "channels_put_back_label": "Kanalen terugzetten bij verbreken van de verbinding",
   "channels_put_back_desc": "RTFM-EV maakt de kanaalslots van je radio leeg zolang het verbonden is, dus andere apps op dezelfde radio zien je kanalen in die tijd niet. Aan: het onthoudt welke kanalen op de radio stonden en zet ze terug als je op Verbinding verbreken drukt of als RTFM-EV normaal afsluit. Dit begint bij de volgende verbinding. Er wordt niets uitgezonden.",

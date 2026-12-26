@@ -385,7 +385,10 @@ async def send_channel_message_with_effective_scope(
             if claim is None:
                 raise HTTPException(
                     status_code=422,
-                    detail=f"Could not save the channel in the radio's slot before {action_label}",
+                    detail=(
+                        "The radio did not answer, or the channel in its slot could not be "
+                        f"saved, before {action_label}. Try again in a moment."
+                    ),
                 )
             try:
                 set_result = await mc.commands.set_channel(
