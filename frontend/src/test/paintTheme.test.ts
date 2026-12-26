@@ -15,6 +15,7 @@ import {
   getSavedTheme,
   getThemeLayout,
   initFollowOSListener,
+  resolveTheme,
   THEMES,
 } from '../utils/theme';
 
@@ -110,6 +111,15 @@ describe('painting a made theme', () => {
       applyTheme(id);
       expect(style()).toBeNull();
     }
+  });
+
+  it('resolves the pairs that follow the system, and an unknown made theme to Original', () => {
+    expect(resolveTheme('mceu-follow-os')).toEqual({ base: 'mceu-dark', made: null });
+    expect(resolveTheme('follow-os')).toEqual({ base: 'original', made: null });
+    osLight = true;
+    expect(resolveTheme('mceu-follow-os')).toEqual({ base: 'mceu-light', made: null });
+    expect(resolveTheme('follow-os')).toEqual({ base: 'light', made: null });
+    expect(resolveTheme(ID)).toEqual({ base: 'original', made: null });
   });
 
   it('is the default theme while it is not known, and keeps the choice', () => {

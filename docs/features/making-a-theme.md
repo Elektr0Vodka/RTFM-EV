@@ -29,7 +29,7 @@ There are no user accounts, so everybody who can open the app can change and del
 
 ## The way back
 
-Open the app with `?theme=reset` before the `#`, for example `http://<server>:8000/?theme=reset`. This browser then has the default theme for itself; other browsers do not change.
+Open the app with `?theme=reset` before the `#`, for example `http://<server>:8000/?theme=reset`. This browser then has the **Original** theme for itself, also where a new install started with an MCEU theme; other browsers do not change.
 
 ## What a theme cannot do
 

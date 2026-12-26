@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MadeThemes } from '../components/themeEditor/MadeThemes';
 import { ThemeEditorHost } from '../components/themeEditor/ThemeEditorHost';
@@ -19,7 +19,7 @@ import {
   resetThemeDraftForTests,
   undoTheme,
 } from '../lib/themes/themeDraft';
-import { resetSharedSettingsForTests } from '../utils/sharedSettings';
+import { receiveSharedSettings, resetSharedSettingsForTests } from '../utils/sharedSettings';
 import {
   applyTheme,
   DEFAULT_THEME_ID,
@@ -106,6 +106,12 @@ const paintedColor = (name: string) => {
     .pop();
 };
 const colorField = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
+
+// The editor is loaded on demand; on a busy machine the first load takes longer
+// than a findBy waits.
+beforeAll(async () => {
+  await import('../components/themeEditor/ThemeEditor');
+}, 30_000);
 
 beforeEach(() => {
   localStorage.clear();
@@ -365,6 +371,14 @@ describe('the way out of a theme that cannot be read', () => {
     expect(getSavedTheme()).toBe(DEFAULT_THEME_ID);
     expect(localStorage.getItem(THEME_KEY)).toBe(DEFAULT_THEME_ID);
     expect(window.location.search + window.location.hash).toBe('?a=1#settings');
+  });
+
+  it('goes to Original too where the server shares the theme of a new install', () => {
+    window.history.replaceState(null, '', '/?theme=reset');
+    receiveSharedSettings({ theme: 'mceu-follow-os' });
+    expect(getSavedTheme()).toBe('mceu-follow-os');
+    resetThemeFromAddress();
+    expect(getSavedTheme()).toBe('original');
   });
 
   it('leaves the theme alone without it', () => {
