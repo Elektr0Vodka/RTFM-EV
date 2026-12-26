@@ -24,6 +24,16 @@ const IDLE_CHECK_MS = 1000;
 /** The Cockpit page's buttons fade after this long without a pointer move. */
 const BAR_HIDE_MS = 3500;
 
+/** Whether two nodes are in the same layer on the body (the app, or one dialog). */
+function sameLayer(a: Node, b: Node): boolean {
+  const top = (node: Node) => {
+    let at: Node = node;
+    while (at.parentNode && at.parentNode !== document.body) at = at.parentNode;
+    return at;
+  };
+  return top(a) === top(b);
+}
+
 export interface CockpitHostProps {
   data: CockpitAppData;
   /** The Cockpit page is the open page. */
@@ -163,8 +173,6 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       },
     });
     guardRef.current = guard;
-    // An alarm that was open before the layer was up.
-    if (alarmOpenRef.current) guard.wake();
     return () => {
       guardRef.current = null;
       guard.stop();
@@ -186,24 +194,50 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
         page.focus({ preventScroll: true });
         return;
       }
-      if (!free || !before?.isConnected) return;
-      before.focus({ preventScroll: true });
-      if (
-        selection &&
-        (before instanceof HTMLTextAreaElement || before instanceof HTMLInputElement)
-      ) {
-        try {
-          before.setSelectionRange(selection.start, selection.end);
-        } catch {
-          /* an input type without a selection */
+      if (!before?.isConnected) return;
+      const giveBack = () => {
+        before.focus({ preventScroll: true });
+        if (
+          selection &&
+          (before instanceof HTMLTextAreaElement || before instanceof HTMLInputElement)
+        ) {
+          try {
+            before.setSelectionRange(selection.start, selection.end);
+          } catch {
+            /* an input type without a selection */
+          }
         }
+      };
+      if (free) {
+        giveBack();
+        return;
       }
+      // Something that came up while the screensaver ran has the focus (a
+      // dialog). What it took the focus from was the layer, which is gone, so
+      // when it closes the focus would be left on nothing: it goes back then.
+      const taker = active;
+      const watch = new MutationObserver(() => {
+        if (taker.isConnected) return;
+        stopWatching();
+        if (document.activeElement === document.body && before.isConnected) giveBack();
+      });
+      const onFocus = (event: FocusEvent) => {
+        // The focus went somewhere else by itself: nothing to put right.
+        if (event.target instanceof Node && !sameLayer(taker, event.target)) stopWatching();
+      };
+      function stopWatching() {
+        watch.disconnect();
+        document.removeEventListener('focusin', onFocus, true);
+      }
+      watch.observe(document.body, { childList: true, subtree: true });
+      document.addEventListener('focusin', onFocus, true);
     };
   }, [guarding]);
-  // An alarm ends the screensaver, as an input would: the guard stays until it has settled.
+  // An alarm ends the screensaver: the guard stays until the first input after
+  // it has settled. Also for an alarm that opened just as the layer came up.
   useEffect(() => {
-    if (alarmOpen) guardRef.current?.wake();
-  }, [alarmOpen]);
+    if (alarmOpen && guarding) guardRef.current?.wake();
+  }, [alarmOpen, guarding]);
   // Switched off, or the page opened, while it runs.
   useEffect(() => {
     if (saver === 'on' && (!prefs.screensaver || pageOpen)) setSaver('off');
