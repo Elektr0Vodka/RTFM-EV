@@ -82,6 +82,11 @@ def _kind_route_size(head: bytes) -> tuple[int, int, int]:
     return kind, route, (path_byte >> 6) + 1
 
 
+def kind_name(head: bytes) -> str:
+    """The kind of the packet these bytes start, as ``cells()`` names it."""
+    return KINDS.get(_kind_route_size(head)[0], "Unknown")
+
+
 async def count_receptions(
     conn, receptions: list, own: set[bytes], unknown: Collection[bytes] = ()
 ) -> None:

@@ -2297,6 +2297,13 @@ export interface LinkEndpoint {
   lon: number | null;
 }
 
+/** A link of our own data between two nodes, by their public keys (`a` < `b`). */
+export interface LinkPair {
+  a: string;
+  b: string;
+  last_seen: number;
+}
+
 export interface LinkSummary {
   a: LinkEndpoint;
   b: LinkEndpoint;
@@ -2992,6 +2999,93 @@ export interface LanLinks extends LanItem {
   /** The most reported first. */
   links: LanLink[];
   more: boolean;
+  filling: boolean;
+}
+
+/** Adverts of one node, each counted once however many reports there are of it. */
+export interface LanAdvertCount extends LanItem {
+  node_key: string;
+  observers: string[];
+  adverts: number;
+  /** Of those, heard from the node itself. */
+  direct: number;
+  first_seen: number;
+  last_seen: number;
+  /** Fewest relays of any. */
+  hops: number;
+  /** Bytes per hop in the paths; null without one. */
+  hash_size: number | null;
+}
+
+/** Worked out from the stored packets, which go back less far than the rest. */
+export interface LanAdverts extends LanItem {
+  /** From here on every stored report is in it. */
+  since: number;
+  nodes: LanAdvertCount[];
+  more: boolean;
+  /** Left out of `extra`, because our own radio may have had them. */
+  unknown: number;
+  filling: boolean;
+}
+
+/** What one relay delivered to one observer. */
+export interface LanRelay extends LanItem {
+  observer: string;
+  /** First bytes of the relay's key; null when the sender itself was heard. */
+  relay_id: string | null;
+  receptions: number;
+  packets: number;
+  first_arrivals: number;
+  only_way: number;
+  /** Receptions with an SNR: the weight of the average. */
+  measured: number;
+  best_snr: number | null;
+  avg_snr: number | null;
+  best_rssi: number | null;
+  last_seen: number;
+}
+
+export interface LanRelayCopy extends LanItem {
+  observer: string;
+  relay_id: string | null;
+  snr: number | null;
+  rssi: number | null;
+  received_at: number;
+}
+
+export interface LanRelayPacket extends LanItem {
+  hash: string;
+  payload_type: string;
+  first_seen: number;
+  /** All of them; `copies` has the first ones. */
+  reports: number;
+  copies: LanRelayCopy[];
+}
+
+export interface LanRelays extends LanItem {
+  since: number;
+  relays: LanRelay[];
+  /** The newest packets with more than one report. */
+  packets: LanRelayPacket[];
+}
+
+/** One packet that went over a link, as one observer reported it. */
+export interface LanLinkReport extends LanItem {
+  observer: string;
+  hash: string;
+  payload_type: string;
+  kind: 'path' | 'heard';
+  from_id: string;
+  to_id: string;
+  snr: number | null;
+  rssi: number | null;
+  received_at: number;
+}
+
+export interface LanLinkHistory extends LanItem {
+  since: number;
+  links: LanLink[];
+  packets: LanLinkReport[];
   filling: boolean;
 }
 

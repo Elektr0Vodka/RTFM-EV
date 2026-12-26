@@ -28,7 +28,7 @@
     "src/test/": "tests: rewritten with the code they assert on, never reported"
   },
   "classExceptions": {
-    "src/components/MeshPrefixCollisionsPanel.tsx": {
+    "src/components/PrefixMatrix.tsx": {
       "8px": "glyph inside a fixed-size px grid cell"
     },
     "src/components/visualizer/VisualizerControls.tsx": {
