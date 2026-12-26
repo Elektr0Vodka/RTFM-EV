@@ -538,7 +538,7 @@ Data read from a LAN observer (`app/lan_observer/`: nodes on the user's own netw
 - The marker does not follow data through a queue, an event or the database to a task that already runs, nor into `run_in_executor`. Check where something is put in, not where the worker takes it out.
 - `LanDataRefused` is a `BaseException`, so an `except Exception` around sending code does not swallow it. `gather(return_exceptions=True)` still does; the counter and the log line do not depend on it.
 
-### LAN observers (`app/lan_observer/`, migrations `_199`, `_201`, `_204`, `_205`, `_211`)
+### LAN observers (`app/lan_observer/`, migrations `_199`, `_201`, `_204`, `_205`, `_212`)
 
 Reads `status` and `config` of listed nodes from the user's own MQTT broker, and `packets` when `read_packets` is on (off by default, like the whole feature). Router `routers/lan_observers.py` (under `/lan-observers`). User docs: `docs/integrations/lan-observers.md`.
 

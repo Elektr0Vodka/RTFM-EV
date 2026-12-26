@@ -1,6 +1,6 @@
 ## Update 2026-12-26 (chat as an observer heard it)
 
-Branch: `feat/observer-chat`. Migration `_211`: tables `lan_messages` and `lan_channels`, and two switches in `lan_observer_settings`, all off.
+Branch: `feat/observer-chat`. Migration `_212`: tables `lan_messages` and `lan_channels`, and two switches in `lan_observer_settings`, all off.
 
 ### LAN observers
 

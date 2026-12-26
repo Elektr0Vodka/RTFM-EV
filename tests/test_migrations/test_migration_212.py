@@ -1,9 +1,9 @@
-"""Tests for migration 211: chat as LAN observers heard it."""
+"""Tests for migration 212: chat as LAN observers heard it."""
 
 import aiosqlite
 
 from app.migrations._199_create_lan_observers import migrate as settings
-from app.migrations._211_lan_messages import migrate
+from app.migrations._212_lan_messages import migrate
 
 NEW = {"lan_messages", "lan_channels"}
 
