@@ -2881,6 +2881,10 @@ export interface LanObserverSettings {
   packet_max_rows: number;
   /** Off by default: look through an observer on the pages that can. */
   viewpoints: boolean;
+  /** Off by default: offer to make a contact of a node only an observer heard. */
+  add_contacts: boolean;
+  /** Off by default: offer to answer a message only an observer heard. */
+  reply: boolean;
   password_set: boolean;
 }
 
@@ -2946,6 +2950,36 @@ export interface LanTraffic extends LanItem {
 }
 
 /** A node as one observer heard it, from its adverts. Not a `Contact`, on purpose. */
+/** A channel message as one observer heard it. */
+export interface LanMessageReport extends LanItem {
+  observer: string;
+  received_at: number;
+  hops: number | null;
+  snr: number | null;
+  rssi: number | null;
+}
+
+/** A channel message observers heard. A stranger typed it: plain text only. */
+export interface LanMessage extends LanItem {
+  hash: string;
+  channel_key: string;
+  sender: string | null;
+  text: string;
+  /** By the sender's clock. */
+  sent_at: number;
+  /** The first report. */
+  received_at: number;
+  own_radio: boolean;
+  reports: LanMessageReport[];
+}
+
+export interface LanMessages extends LanItem {
+  /** Newest first. */
+  messages: LanMessage[];
+  more: boolean;
+  filling: boolean;
+}
+
 export interface LanNode extends LanItem {
   observer: string;
   node_key: string;

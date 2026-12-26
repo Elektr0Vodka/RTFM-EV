@@ -131,6 +131,10 @@ class _BrokerFields(BaseModel):
     packet_max_rows: Annotated[int, Field(ge=1000, le=1_000_000)] = 100_000
     # Pages can look through an observer; needs ``read_packets``.
     viewpoints: bool = False
+    # What a user may do with something only an observer heard, each asking once more.
+    # The app itself never does any of it.
+    add_contacts: bool = False
+    reply: bool = False
 
 
 class LanObserverSettings(_BrokerFields):
@@ -384,4 +388,34 @@ class LanLink(LanItem):
 class LanLinks(LanItem):
     links: list[LanLink]
     more: bool = Field(description="More than fit in one answer; the most reported are here")
+    filling: bool
+
+
+class LanMessageReport(LanItem):
+    """One observer that heard a message."""
+
+    observer: str
+    received_at: int
+    hops: int | None  # None: not a flood packet
+    snr: float | None
+    rssi: int | None
+
+
+class LanMessage(LanItem):
+    """A channel message. Everything in it is what a stranger typed: plain text only."""
+
+    hash: str
+    channel_key: str
+    sender: str | None
+    text: str
+    sent_at: int  # by the sender's clock
+    received_at: int  # the first report
+    own_radio: bool
+    reports: list[LanMessageReport]
+
+
+class LanMessages(LanItem):
+    messages: list[LanMessage]
+    more: bool
+    # Stored packets are still being read.
     filling: bool

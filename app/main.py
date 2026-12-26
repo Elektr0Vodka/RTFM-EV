@@ -220,6 +220,20 @@ async def _own_radio_gaps(hours: list[int]) -> set[int]:
     return await PacketTypeMinutesRepository.hours_with_deleted_packets(hours)
 
 
+async def _own_channel_keys() -> set[str]:
+    """Keys of the user's channels, to open channel messages that observers heard."""
+    from app.repository import ChannelRepository
+
+    return {channel.key.upper() for channel in await ChannelRepository.get_all()}
+
+
+async def _own_chat_has(texts: list[tuple[str, str, int]]) -> set[tuple[str, str, int]]:
+    """Which of these channel messages our own chat has stored."""
+    from app.repository import MessageRepository
+
+    return await MessageRepository.stored_channel_messages(texts)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Manage database and radio connection lifecycle."""
@@ -451,7 +465,9 @@ async def _services(app: FastAPI):
     # LAN observers: reads nodes on the user's own network over their own broker
     # (off unless set up; subscribes only, never sends).
     try:
-        await lan_observer_service.start(_own_radio_keys, _own_radio_has, _own_radio_gaps)
+        await lan_observer_service.start(
+            _own_radio_keys, _own_radio_has, _own_radio_gaps, _own_channel_keys, _own_chat_has
+        )
     except Exception:
         logger.exception("Could not start the LAN observers")
 

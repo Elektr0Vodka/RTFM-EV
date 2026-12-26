@@ -256,6 +256,7 @@ import type {
   SnmpDiscoverAddressResponse,
   LanObserver,
   LanLinks,
+  LanMessages,
   LanNodes,
   LanObserverOverview,
   LanObserverSettingsUpdate,
@@ -2455,6 +2456,29 @@ export const api = {
     params.set('since', String(question.since));
     if (question.node) params.set('node', question.node);
     return fetchJson<LanLinks>(`/lan-observers/links?${params}`, { signal });
+  },
+  /** `extra`: only what our own radio does not have. `before`: older than this message. */
+  lanMessages: (
+    question: {
+      observers: string[];
+      extra: boolean;
+      channel?: string;
+      query?: string;
+      before?: { at: number; hash: string };
+      limit: number;
+    },
+    signal?: AbortSignal
+  ) => {
+    const params = new URLSearchParams(question.observers.map((key) => ['observer', key]));
+    params.set('extra', String(question.extra));
+    params.set('limit', String(question.limit));
+    if (question.channel) params.set('channel', question.channel);
+    if (question.query) params.set('q', question.query);
+    if (question.before) {
+      params.set('before_ts', String(question.before.at));
+      params.set('before_hash', question.before.hash);
+    }
+    return fetchJson<LanMessages>(`/lan-observers/messages?${params}`, { signal });
   },
   lookupLanPacket: (data: string) =>
     fetchJson<LanPacket[]>('/lan-observers/lookup', {

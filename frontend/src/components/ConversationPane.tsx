@@ -61,11 +61,15 @@ import { PageBody, PageHeader, PageShell } from './ui/page';
 import { PaneSkeleton } from './ui/skeleton';
 import { PAGE_VIEWS } from '../navigation/pageRegistry';
 import { useViewpoint } from '../stores/viewpointStore';
+import { isBotMessage, useBotLists } from '../utils/botLists';
 import type { ContactsViewProps } from './contacts/ContactsView';
 
-// The map and the node list of a viewpoint: their own components, see ViewpointMap.
+// The map, the node list and the channels of a viewpoint: their own components, see ViewpointMap.
 const ViewpointMap = lazy(() =>
   import('./viewpoint/ViewpointMap').then((m) => ({ default: m.ViewpointMap }))
+);
+const ViewpointChat = lazy(() =>
+  import('./viewpoint/ViewpointChat').then((m) => ({ default: m.ViewpointChat }))
 );
 const ViewpointNodes = lazy(() =>
   import('./viewpoint/ViewpointNodes').then((m) => ({ default: m.ViewpointNodes }))
@@ -506,6 +510,19 @@ export function ConversationPane({
   );
 
   const { isOwn: isOwnViewpoint } = useViewpoint();
+  // For the chat of a viewpoint: the filters of the regular one.
+  const botLists = useBotLists();
+  const hidesOwn = useCallback(
+    (message: Message) =>
+      Boolean(
+        !message.outgoing &&
+        ((hideMalformed && message.malformed) ||
+          (hideNameFiltered && message.name_filtered) ||
+          (spamGuardEnabled && hideSpam && message.spam) ||
+          (hideBots && botLists !== null && isBotMessage(message)))
+      ),
+    [hideMalformed, hideNameFiltered, spamGuardEnabled, hideSpam, hideBots, botLists]
+  );
 
   if (!activeConversation) {
     return (
@@ -543,6 +560,24 @@ export function ConversationPane({
     return (
       <Suspense fallback={<LoadingPane label={t('common_loading')} />}>
         <ViewpointNodes contacts={contacts} config={config} onOpenLinkWalk={openLinkWalk} />
+      </Suspense>
+    );
+  }
+  if (!isOwnViewpoint && activeConversation.type === 'channel') {
+    return (
+      <Suspense fallback={<LoadingPane label={t('common_loading')} />}>
+        <ViewpointChat
+          key={activeConversation.id}
+          channelKey={activeConversation.id}
+          channelName={activeConversation.name}
+          blockedNames={blockedNames}
+          hidesOwn={hidesOwn}
+          ownMessages={messages}
+          radioName={config?.name}
+          radioConnected={health?.radio_connected ?? false}
+          smaz={smazSend && canSendSmaz(activeConversation, activeContact)}
+          onSend={onSendMessage}
+        />
       </Suspense>
     );
   }

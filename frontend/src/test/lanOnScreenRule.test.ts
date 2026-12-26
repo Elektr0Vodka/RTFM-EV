@@ -50,4 +50,33 @@ describe('LAN observer data on the screen', () => {
     expect(entries).toContain('components/lanObservers/LanObserversView');
     expect(unmarked.sort()).toEqual(NO_DATA);
   });
+
+  it('is not next to anything that sends or writes, but for what is listed', () => {
+    const source = read('api.ts');
+    const writers = source
+      .slice(source.indexOf('export const api'))
+      .split(/\n {2}(?=[A-Za-z]\w*: )/)
+      .filter((member) => /method: '(POST|PUT|PATCH|DELETE)'/.test(member))
+      .map((member) => /^\w+/.exec(member)![0]);
+    expect(writers).toContain('sendChannelMessage');
+    const used = files
+      .filter((path) => LAN_FOLDER.test(path) || path.startsWith('components/viewpoint/'))
+      .flatMap((path) =>
+        [...read(path).matchAll(/\bapi\s*\.(\w+)/g)]
+          .filter(([, name]) => writers.includes(name))
+          .map(([, name]) => `${path.split('/').pop()} ${name}`)
+      );
+    expect([...new Set(used)].sort()).toEqual([
+      // Setting observers up.
+      'LanBrokerForm.tsx saveLanObserverSettings',
+      'LanObserverEditor.tsx addLanObserver',
+      'LanObserverEditor.tsx updateLanObserver',
+      'LanObserverTitle.tsx updateLanObserver',
+      'LanObserversView.tsx deleteLanObserver',
+      // Reads, with the packet in the body.
+      'LanReports.tsx lookupLanPacket',
+      // The user's own choice: a switch that is off, and a question.
+      'viewpointActions.ts createContact',
+    ]);
+  });
 });

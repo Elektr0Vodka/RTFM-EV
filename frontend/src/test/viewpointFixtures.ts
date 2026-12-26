@@ -47,6 +47,8 @@ export function lanOverview(settings: Partial<LanObserverSettings> = {}): LanObs
       packet_days: 3,
       packet_max_rows: 100_000,
       viewpoints: true,
+      add_contacts: false,
+      reply: false,
       password_set: false,
       ...settings,
     },

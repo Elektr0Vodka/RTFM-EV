@@ -26,12 +26,21 @@ interface State {
   observers: ViewpointObserver[];
   /** How long the counts of observers are kept ("Keep history"). */
   historyDays: number;
+  actions: ViewpointActions;
   view: Viewpoint;
   /** Sources left out of Merged: observer keys, or OWN_SOURCE. */
   leftOut: ReadonlySet<string>;
   /** The node Link walk is at while the view is not our own radio, else null. */
   walkNode: string | null;
 }
+
+/** What the user may do with something only an observer heard. All off by default. */
+export interface ViewpointActions {
+  addContacts: boolean;
+  reply: boolean;
+}
+
+const NO_ACTIONS: ViewpointActions = { addContacts: false, reply: false };
 
 /** Our own radio in the list of sources of Merged. */
 export const OWN_SOURCE = 'own';
@@ -54,6 +63,7 @@ const initial = (): State => ({
   available: false,
   observers: [],
   historyDays: 1,
+  actions: NO_ACTIONS,
   view: OWN,
   leftOut: loadLeftOut(),
   walkNode: null,
@@ -91,6 +101,7 @@ export function applyViewpointOverview({ settings, observers }: LanObserverOverv
     available,
     observers: available ? usable : [],
     historyDays: settings.history_days,
+    actions: available ? { addContacts: settings.add_contacts, reply: settings.reply } : NO_ACTIONS,
     view: gone ? OWN : view,
   };
   // This runs with every refresh of the LAN Observers page; mostly nothing changed.
@@ -149,6 +160,7 @@ export interface ViewpointInfo {
   observers: ViewpointObserver[];
   /** How many days back the counts of observers go. */
   historyDays: number;
+  actions: ViewpointActions;
   view: Viewpoint;
   /** The pages show our own radio, as they do without viewpoints. */
   isOwn: boolean;
@@ -165,6 +177,7 @@ function describe({
   available,
   observers,
   historyDays,
+  actions,
   view,
   leftOut,
   walkNode,
@@ -181,6 +194,7 @@ function describe({
     available,
     observers,
     historyDays,
+    actions,
     view,
     isOwn: view.kind === 'own',
     ownRadio,
