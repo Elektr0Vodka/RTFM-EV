@@ -47,7 +47,7 @@ setCountryFlagFontActive(
 applyTheme(getSavedTheme());
 // Stamp CRT phosphor/effect attributes (idempotent; applyTheme also does this).
 applyCrt();
-// Re-apply when the OS color-scheme preference changes, if on "Follow OS".
+// Re-apply when the OS color-scheme preference changes, on a theme that follows it.
 initFollowOSListener();
 // Repaint when the shared look changes on the server or in another tab.
 followSharedLook();

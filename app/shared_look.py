@@ -65,6 +65,12 @@ async def shared_look_json(fields: set[str] | None = None) -> str:
     return json.dumps(look, separators=(",", ":"))
 
 
+def read_shared_look(page: str) -> str:
+    """What ``page`` carries in its placeholder, or "" for none."""
+    match = _META_RE.search(page)
+    return html.unescape(match.group(0)[len(match.group(1)) : -1]) if match else ""
+
+
 def insert_shared_look(page: str, look: str) -> str:
     """``page`` with its placeholder filled; unchanged when it has none."""
     escaped = html.escape(look, quote=True)

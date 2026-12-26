@@ -179,7 +179,7 @@ export const StatusBar = memo(function StatusBar({
             ? t('status_radio_ok')
             : t('status_radio_disconnected');
   const [reconnecting, setReconnecting] = useState(false);
-  // Track the *effective* theme (follow-os is resolved to original/light) so the
+  // Track the *effective* theme (one that follows the system is resolved) so the
   // header icon matches what the user currently sees rendered.
   const [currentTheme, setCurrentTheme] = useState(getEffectiveTheme);
   const [themeModalOpen, setThemeModalOpen] = useState(false);
@@ -222,7 +222,7 @@ export const StatusBar = memo(function StatusBar({
     const syncEffective = () => setCurrentTheme(getEffectiveTheme());
     window.addEventListener(THEME_CHANGE_EVENT, syncEffective);
 
-    // When saved theme is "follow-os", OS appearance changes alter the effective
+    // When the saved theme follows the system, OS changes alter the effective
     // theme without firing a THEME_CHANGE_EVENT, so also watch matchMedia.
     const mql =
       typeof window.matchMedia === 'function'

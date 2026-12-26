@@ -17,7 +17,13 @@ from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    RedirectResponse,
+    Response,
+)
 from pydantic import BaseModel, Field
 
 from app.config import settings as default_settings
@@ -27,8 +33,9 @@ from app.gateway.proxy import WORKER_UNAVAILABLE, proxy_http, proxy_websocket
 from app.gateway.registry import RadioEntry, RadioRegistry, RegistryError, Transport
 from app.gateway.supervisor import PROJECT_ROOT, WorkerSupervisor
 from app.gateway.unreads import UnreadsHub, changes_unreads
-from app.security import add_optional_basic_auth_middleware
+from app.security import WORKER_TOKEN_HEADER, add_optional_basic_auth_middleware
 from app.security_headers import NoSniffMiddleware, shell_security_headers
+from app.shared_look import insert_shared_look, read_shared_look
 from app.web_manifest import DEFAULT_APP_NAME, web_manifest_response
 
 LAST_RADIO_COOKIE = "rtfm_last_radio"
@@ -283,8 +290,30 @@ def create_gateway_app(
         """
         return web_manifest_response(request, app_name=DEFAULT_APP_NAME, start_path="gateway/")
 
+    async def first_radio_look() -> str:
+        """The shared look in the page of the first radio, or "" when it cannot be had.
+
+        The radios page has no settings of its own. It shows the copy a browser
+        kept from the last radio it opened; this is for one that opened none.
+        """
+        entry = min(registry.radios, key=lambda r: r.id, default=None)
+        if entry is None:
+            return ""
+        worker = supervisor.worker(entry.id)
+        if worker.state != "running":
+            return ""
+        try:
+            response = await client.get(
+                f"http://127.0.0.1:{worker.port}/",
+                headers={WORKER_TOKEN_HEADER: worker.token},
+                timeout=3.0,
+            )
+        except httpx.HTTPError:
+            return ""
+        return read_shared_look(response.text) if response.status_code == 200 else ""
+
     @app.get("/gateway/{path:path}")
-    async def radios_page(path: str):
+    async def radios_page(path: str, request: Request):
         """The same frontend build as the workspaces; it renders the radios page here."""
         if path == "api" or path.startswith("api/"):
             raise HTTPException(status_code=404, detail="Not found")
@@ -296,10 +325,12 @@ def create_gateway_app(
             raise HTTPException(status_code=404, detail="Not found")
         if path and candidate.is_file() and candidate != index_file:
             return FileResponse(candidate)
-        return FileResponse(
-            index_file,
-            headers={"Cache-Control": "no-store", **shell_security_headers(index_file)},
-        )
+        headers = {"Cache-Control": "no-store", **shell_security_headers(index_file)}
+        look = "" if LAST_RADIO_COOKIE in request.cookies else await first_radio_look()
+        if not look:
+            return FileResponse(index_file, headers=headers)
+        page = insert_shared_look(index_file.read_text(encoding="utf-8"), look)
+        return HTMLResponse(page, headers=headers)
 
     def _query(request) -> str:
         return f"?{request.url.query}" if request.url.query else ""

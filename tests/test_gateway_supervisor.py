@@ -7,8 +7,9 @@ import sys
 from pathlib import Path
 
 import httpx
+import pytest
 
-from app.gateway.registry import BleTransport, RadioRegistry, TcpTransport
+from app.gateway.registry import BleTransport, RadioRegistry, RegistryError, TcpTransport
 from app.gateway.supervisor import WorkerSupervisor, build_worker_env
 
 TESTS_DIR = Path(__file__).resolve().parent
@@ -205,3 +206,22 @@ async def test_worker_updating_its_database_is_not_running_yet(tmp_path):
         assert (worker.state, worker.migrating, seen) == ("starting", True, [])
         await supervisor._probe(worker)
         assert (worker.state, worker.migrating, seen) == ("running", False, [1])
+
+
+def test_only_a_radio_added_after_the_first_is_told_so(tmp_path):
+    """Decides whether a new database starts with the look of a new install."""
+    reg = RadioRegistry(tmp_path / "radios.json")
+    first = reg.add(name="a", transport=TcpTransport(host="10.0.0.5"))
+    second = reg.add(name="b", transport=TcpTransport(host="10.0.0.6"))
+    # Whatever the gateway itself was started with does not reach a worker.
+    base = {"MESHCORE_ADDED_RADIO": "true"}
+    assert "MESHCORE_ADDED_RADIO" not in build_worker_env(first, "tok", base_env=base)
+    assert build_worker_env(second, "tok", base_env={})["MESHCORE_ADDED_RADIO"] == "true"
+
+    # Still an added radio when the first one is gone: ids are never reused.
+    reg.remove(first.id)
+    third = reg.add(name="c", transport=TcpTransport(host="10.0.0.7"))
+    assert build_worker_env(third, "tok", base_env={})["MESHCORE_ADDED_RADIO"] == "true"
+
+    with pytest.raises(RegistryError):
+        reg.update(second.id, env={"MESHCORE_ADDED_RADIO": "false"})
