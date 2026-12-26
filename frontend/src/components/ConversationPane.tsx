@@ -67,6 +67,9 @@ import type { ContactsViewProps } from './contacts/ContactsView';
 const ViewpointMap = lazy(() =>
   import('./viewpoint/ViewpointMap').then((m) => ({ default: m.ViewpointMap }))
 );
+const ViewpointLinkPage = lazy(() =>
+  import('./viewpoint/ViewpointLinkPage').then((m) => ({ default: m.ViewpointLinkPage }))
+);
 const ViewpointNodes = lazy(() =>
   import('./viewpoint/ViewpointNodes').then((m) => ({ default: m.ViewpointNodes }))
 );
@@ -810,6 +813,19 @@ export function ConversationPane({
 
   if (activeConversation.type === 'link') {
     const [a, b] = activeConversation.id.split('~');
+    if (!isOwnViewpoint) {
+      return (
+        <Suspense fallback={<LoadingPane label={t('common_loading_link_detail')} />}>
+          <ViewpointLinkPage
+            a={a}
+            b={b}
+            contacts={contacts}
+            config={config}
+            onBack={() => window.history.back()}
+          />
+        </Suspense>
+      );
+    }
     return (
       <Suspense fallback={<LoadingPane label={t('common_loading_link_detail')} />}>
         <LinkDetailView

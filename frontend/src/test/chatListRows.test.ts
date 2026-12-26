@@ -101,6 +101,19 @@ describe('chat list entries', () => {
     expect(list.find((e) => e.id === PUBLIC)!.highlight).toBe(true);
   });
 
+  it('leaves out a contact whose blocked name has nothing visible in it', () => {
+    const list = buildChatListEntries({
+      contacts: [contact(ALICE, '\u2800'), contact(BOB, 'Bob')],
+      channels: [],
+      lastMessageTimes: {},
+      unreadCounts: {},
+      mentions: {},
+      blockedKeys: [],
+      blockedNames: ['\u2800'],
+    });
+    expect(list.map((e) => e.name)).toEqual(['Bob']);
+  });
+
   it('sorts favorites first, then newest message, then contacts by last heard', () => {
     const sorted = sortChatListEntries(entries(), 'recent').map((e) => e.name);
     expect(sorted).toEqual(['Bob', '#test', 'Public', 'Ali', 'Carol']);

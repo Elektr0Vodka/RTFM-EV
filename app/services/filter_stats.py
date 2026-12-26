@@ -231,8 +231,10 @@ def aggregate_filter_stats(
     for row in rows:
         if not start_ts <= row.received_at < end_ts:
             continue
-        sender_key_form = name_key(row.sender_name)
-        lists = set(bot_name_keys.get(sender_key_form, ())) if sender_key_form else set()
+        # Exactly as listed first: a name of which nothing is seen has no key.
+        lists = set(bot_names.get(row.sender_name or "", ()))
+        if sender_key_form := name_key(row.sender_name):
+            lists.update(bot_name_keys.get(sender_key_form, ()))
         lists.update(bot_keys.get((row.sender_key or "").lower(), ()))
         bot_now = bool(lists)
 

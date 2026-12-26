@@ -764,6 +764,7 @@ export const PAGE_LIST: readonly PageDef[] = [
     icon: Link2,
     group: null,
     component: LinkDetailView,
+    viewpoints: true,
   },
 ];
 
