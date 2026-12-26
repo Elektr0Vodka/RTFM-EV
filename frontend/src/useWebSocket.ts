@@ -11,6 +11,7 @@ import type {
 import { parseWsEvent, type NewNodePayload, type ReadStatePayload } from './wsEvents';
 import { emitHostRepeaterEvent } from './utils/hostRepeaterEvents';
 import { emitBookmarkEvent } from './utils/bookmarkEvents';
+import { MADE_THEMES_STALE_EVENT } from './lib/themes/madeThemes';
 import { eventMarksChanged } from './utils/eventMarkEvents';
 import { emitNodeWatchEvent } from './utils/nodeWatchEvents';
 import { emitRouteWatchEvent } from './utils/routeWatchEvents';
@@ -272,6 +273,9 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
             break;
           case 'event_marks':
             eventMarksChanged();
+            break;
+          case 'made_themes':
+            window.dispatchEvent(new Event(MADE_THEMES_STALE_EVENT));
             break;
           case 'lan_observer':
             emitLanObserverEvent(msg.data);

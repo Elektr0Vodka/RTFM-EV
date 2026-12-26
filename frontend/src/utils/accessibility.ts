@@ -7,6 +7,7 @@
  *   data-tone="dark|light"            tone of the surface content sits on
  */
 
+import { paintStatusColors } from '../lib/themes/paintTheme';
 import { hexToHslTriplet } from './cvd/colorMath';
 import { getSemanticColors, type SemanticColors } from './cvd/palettes';
 
@@ -93,8 +94,8 @@ const CVD_TOKENS: ReadonlyArray<[string, keyof SemanticColors]> = [
 /**
  * Writes the status tokens for the current data-cvd and tone as inline custom
  * properties on <html> (they beat every `:root[data-theme]` rule), or removes
- * them when the mode is off or the theme is excluded. Call after the theme or
- * the mode changes.
+ * them when the mode is off or the theme is excluded. On a made theme they get a
+ * shade that can be read on its cards. Call after the theme or the mode changes.
  */
 export function refreshCvdTokens(excluded: readonly string[] = CVD_EXCLUDED_THEMES): void {
   if (typeof document === 'undefined') return;
@@ -104,10 +105,16 @@ export function refreshCvdTokens(excluded: readonly string[] = CVD_EXCLUDED_THEM
   const mode = (root.dataset.cvd ?? 'off') as CvdMode;
   const theme = root.dataset.theme ?? 'original';
   const tone = applyTone();
-  const colors = excluded.includes(theme) ? null : getSemanticColors(mode, tone);
+  const colorsFor = (on: Tone) => (excluded.includes(theme) ? null : getSemanticColors(mode, on));
+  const colors = colorsFor(tone);
+  const made = paintStatusColors(
+    colors &&
+      ((on) =>
+        Object.fromEntries(CVD_TOKENS.map(([token, key]) => [token.slice(2), colorsFor(on)![key]])))
+  );
   if (colors) {
     for (const [token, key] of CVD_TOKENS) {
-      root.style.setProperty(token, hexToHslTriplet(colors[key]));
+      root.style.setProperty(token, made?.get(token) ?? hexToHslTriplet(colors[key]));
     }
   }
   notify();

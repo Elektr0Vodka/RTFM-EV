@@ -1,5 +1,5 @@
-import { getMadeTheme, isMadeThemeId } from '../lib/themes/madeThemes';
-import { paintMadeTheme } from '../lib/themes/paintTheme';
+import { getMadeTheme, isMadeThemeId, keepPainted, receiveKept } from '../lib/themes/madeThemes';
+import { paintMadeTheme, tokenValue } from '../lib/themes/paintTheme';
 import type { MadeTheme, ThemeVersion } from '../lib/themes/parseTheme';
 import { refreshCvdTokens } from './accessibility';
 import { applyCrt, CRT_CHANGE_EVENT, legacyCrtThemeId } from './crt';
@@ -294,6 +294,15 @@ export function applyTheme(themeId: string): void {
 
   const resolved = resolveTheme(themeId);
   paintTheme(resolved);
+  if (resolved.made) {
+    const { theme, version } = resolved.made;
+    const { background } = version.colors;
+    keepPainted(
+      { id: themeId, theme },
+      resolved.base,
+      background && tokenValue('background', background)
+    );
+  }
 
   // Surface tone + colourblind status tokens follow the theme just applied.
   refreshCvdTokens();
@@ -343,12 +352,22 @@ export function applyTheme(themeId: string): void {
  * boot. Returns a function that stops it.
  */
 export function followSharedLook(): () => void {
-  return onSharedChange((ids) => {
+  // A made theme was changed, or is new here: another tab has it.
+  const onStorage = (event: StorageEvent) => {
+    const id = receiveKept(event);
+    if (id && id === getSavedTheme()) applyTheme(id);
+  };
+  window.addEventListener('storage', onStorage);
+  const stop = onSharedChange((ids) => {
     // Covers the CRT effects and tells the map about its tint as well.
     if (ids.includes('theme') || ids.includes('crt') || ids.includes('map_tint')) {
       applyTheme(getSavedTheme());
     }
   });
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    stop();
+  };
 }
 
 let followOSInitialized = false;
