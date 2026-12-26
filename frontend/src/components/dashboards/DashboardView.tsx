@@ -81,6 +81,8 @@ import {
 import { PageBody, PageHeader, PageShell } from '../ui/page';
 import { toast } from '../ui/sonner';
 import { CARD_DRAG_HANDLE, CardFrame } from './CardFrame';
+import { MarksOverrideContext } from '../charts/marksContext';
+import { cardMarks } from './cardTypes';
 import { CardCatalogDialog } from './CardCatalogDialog';
 import { exportCardConfig, getCardDefinition } from './cardRegistry';
 import { cardUsesRadioFilter, type CardDefinition } from './cardTypes';
@@ -719,7 +721,7 @@ function DashboardBody({
                         label={def?.cardLabel?.(card.config, t) ?? undefined}
                         editing={editing}
                         narrow={narrow}
-                        hasSettings={!!def?.Settings}
+                        hasSettings={!!(def?.Settings || def?.marks)}
                         chrome={def?.chrome}
                         onContentHeight={
                           def?.fitContent && !editing
@@ -733,7 +735,9 @@ function DashboardBody({
                       >
                         {Render ? (
                           <CardErrorBoundary fallback={<CardFailed />}>
-                            <Render card={card} timeRange={cardTimeRange} editing={editing} />
+                            <MarksOverrideContext.Provider value={cardMarks(card.config)}>
+                              <Render card={card} timeRange={cardTimeRange} editing={editing} />
+                            </MarksOverrideContext.Provider>
                           </CardErrorBoundary>
                         ) : (
                           <UnknownCard type={card.type} />
@@ -749,7 +753,7 @@ function DashboardBody({
       </PageBody>
 
       <CardCatalogDialog open={catalogOpen} onOpenChange={setCatalogOpen} onAdd={addCard} />
-      {settingsCard && settingsDef?.Settings && (
+      {settingsCard && (settingsDef?.Settings || settingsDef?.marks) && (
         <CardSettingsDialog
           def={settingsDef}
           config={settingsCard.config}

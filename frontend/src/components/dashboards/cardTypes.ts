@@ -37,6 +37,12 @@ export interface CardDefinition<C = Record<string, unknown>> {
   Render: ComponentType<CardRenderProps<C>>;
   Settings?: ComponentType<CardSettingsProps<C>>;
   /**
+   * The card has a graph over time, so its settings say whether event marks are
+   * drawn on it: `config.marks` is `show`, `hide`, or absent (the graph's own
+   * choice).
+   */
+  marks?: boolean;
+  /**
    * This card's own name, e.g. `Value: Repeater X · Battery`, for its edit buttons
    * ("Settings for ...") so cards of one type can be told apart. Null or absent:
    * the type title.
@@ -67,6 +73,12 @@ export interface CardDefinition<C = Record<string, unknown>> {
 export function cardUsesRadioFilter(def: CardDefinition | undefined, config: unknown): boolean {
   const uses = def?.usesRadioFilter;
   return typeof uses === 'function' ? uses(config as Record<string, unknown>) : uses === true;
+}
+
+/** What a card's config says about event marks; null for nothing. */
+export function cardMarks(config: unknown): boolean | null {
+  const value = (config as { marks?: unknown } | null)?.marks;
+  return value === 'show' ? true : value === 'hide' ? false : null;
 }
 
 /** Type a card with its own config shape, stored in the registry's common shape. */

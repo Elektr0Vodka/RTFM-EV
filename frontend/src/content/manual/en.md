@@ -618,9 +618,15 @@ The home of **Node watch** (see above), in the Monitor group: the Web Push switc
 Write down what you changed or noticed, such as a firmware update, a new antenna or an outage, and see it as a mark on the graphs. Nothing is recorded by itself, and nothing is sent.
 
 - **Add event** asks for a title, a category, a time (or a start and an end), what it is about (the whole install, one node, one channel or one own radio) and a note. Filter the list by category, subject and time.
+- A note can hold up to 10,000 characters and is shown as you typed it, in a fixed-width font, so columns lined up with spaces stay lined up. A long note is folded in the list; **Show the whole note** opens it. **Order** shows the newest or the oldest events first (by their start, all categories together); this browser remembers the choice.
+- Your own categories: add, rename, recolour, reshape and delete them on the **Categories and marks** tab, or with **Manage categories** under the category in the event form (what you typed stays). Deleting one moves its events to Note. The note field can be dragged taller.
 - As soon as there is an event, graphs with a time axis get a flag button beside the **+**. Switch **Show marks on this graph** on and tick the categories you want. The choice counts for that kind of graph.
 - A moment is a thin line with a flag above the graph, a period a shaded band. Marks close together become one with a count. Hover or tap a flag for the details, click it to open the event. With the keyboard, the marks follow each graph as a list.
 - An event about one node shows on the graphs of that node and on graphs of the whole install, not on those of other nodes.
+- **Mark this moment**, in the flag button and in the large **+** graph, makes an event from the graph: click a moment or drag a period, and the time and the node are filled in. Esc cancels.
+- In the large **+** graph the marks carry their titles, and a shared image or animation includes them with a line that names them.
+- A dashboard card with a graph has **Event marks on this card** in its settings (as set on the graph, show, hide). The **Recent events** card lists the latest entries.
+- **Export CSV** (one row per event, for Excel: times in your time zone, notes with their line breaks), **Export JSON** and **Export Markdown** (to read) sit under the list; while it is filtered, choose **All events** or **What the filter shows**. **Import** adds the events of a CSV or JSON file. What is already there is left out, so importing twice adds nothing. **CSV separator** picks comma or semicolon for your spreadsheet. **Import**: a time without an offset counts as UTC, and the page says what was created, moved to Note or not read.
 - **Categories and marks** holds the master switch, **Show marks on every graph** and the categories with their colour and shape. Built-in categories can be recoloured and hidden, not deleted. The same settings are under **Settings > Appearance and accessibility**.
 
 ### Mesh Discovery

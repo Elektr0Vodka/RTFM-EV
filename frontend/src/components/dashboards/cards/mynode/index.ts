@@ -91,6 +91,7 @@ function chart({ name, titleKey, Render, useHidden, usesRadioFilter }: Chart): C
     defaultConfig: defaultChartConfig,
     Render,
     Settings: ChartTimeRangeSettings,
+    marks: true,
     useHidden,
     usesRadioFilter,
     chrome: 'own',

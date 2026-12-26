@@ -4,17 +4,22 @@ Reads and writes the database only. Nothing is collected by itself and nothing
 is sent, over RF or otherwise.
 """
 
-from typing import Annotated, Any, TypeVar
+import asyncio
+from typing import Annotated, Any, Literal, TypeVar
 
 import aiosqlite
 from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, ValidationError
 
+from app import event_transfer as transfer
 from app.models import (
     EVENT_CATEGORY_MAX,
     EventCategory,
     EventCategoryInput,
     EventCategoryUpdate,
+    EventImportRequest,
+    EventImportResult,
     EventMark,
     EventMarkInput,
     EventMarkPage,
@@ -23,6 +28,7 @@ from app.models import (
     SqliteInt,
 )
 from app.repository.event_marks import EventCategoryRepository, EventMarkRepository
+from app.services.new_nodes import resolve_zone
 from app.websocket import broadcast_event
 
 router = APIRouter(prefix="/event-marks", tags=["event-marks"])
@@ -65,6 +71,13 @@ async def _listed_category(category_id: int) -> EventCategory:
     raise _no_category()
 
 
+def _short_note(event: EventMark, length: int) -> EventMark:
+    """For a graph, which shows only the start of a note."""
+    if event.note is None or len(event.note) <= length:
+        return event
+    return event.model_copy(update={"note": event.note[:length] + "\u2026", "note_truncated": True})
+
+
 @router.get("", response_model=EventMarkPage)
 async def list_events(
     start_ts: Annotated[
@@ -77,22 +90,32 @@ async def list_events(
     subject_type: EventSubjectType | None = None,
     subject_key: str | None = Query(default=None, max_length=64),
     include_hidden: bool = True,
+    order: Annotated[
+        Literal["asc", "desc"], Query(description="desc: newest first; asc: oldest first")
+    ] = "desc",
     limit: int = Query(default=100, ge=1, le=1000),
     offset: Annotated[int, Query(ge=0, le=2**63 - 1)] = 0,
+    note_max: Annotated[
+        int | None, Query(ge=0, le=10_000, description="Cut longer notes to this length")
+    ] = None,
 ) -> EventMarkPage:
-    """Events, the latest first. A period counts when any part of it is in the range."""
+    """Events by their start, the latest first. A period counts when any part of it is in the range."""
     if subject_key is not None:
         subject_key = subject_key.upper() if subject_type == "channel" else subject_key.lower()
-    return await EventMarkRepository.list(
+    page = await EventMarkRepository.list(
         start_ts=start_ts,
         end_ts=end_ts,
         category_ids=category_id or (),
         subject_type=subject_type,
         subject_key=subject_key,
         include_hidden=include_hidden,
+        oldest_first=order == "asc",
         limit=limit,
         offset=offset,
     )
+    if note_max is not None:
+        page.items = [_short_note(event, note_max) for event in page.items]
+    return page
 
 
 @router.post("", response_model=EventMark)
@@ -105,6 +128,113 @@ async def create_event(body: EventMarkInput) -> EventMark:
         raise _no_category() from exc
     _changed()
     return event
+
+
+# Export, import and categories come before ``/{event_id}``.
+@router.get("/export")
+async def export_events(
+    format: Annotated[transfer.ExportFormat, Query()] = "json",
+    start_ts: SqliteInt | None = None,
+    end_ts: SqliteInt | None = None,
+    category_id: Annotated[list[SqliteInt] | None, Query(max_length=EVENT_CATEGORY_MAX)] = None,
+    subject_type: EventSubjectType | None = None,
+    subject_key: str | None = Query(default=None, max_length=64),
+    order: Literal["asc", "desc"] = "asc",
+    tz: Annotated[
+        str | None, Query(max_length=64, description="IANA zone of the times; else UTC")
+    ] = None,
+    sep: Annotated[transfer.Separator, Query(description="CSV field separator")] = "comma",
+) -> Response:
+    """Download events as JSON (with the categories), CSV or Markdown. The
+    filters are those of the list; without any, every event."""
+    if subject_key is not None:
+        subject_key = subject_key.upper() if subject_type == "channel" else subject_key.lower()
+    categories = await EventCategoryRepository.list()
+    page = await EventMarkRepository.list(
+        start_ts=start_ts,
+        end_ts=end_ts,
+        category_ids=category_id or (),
+        subject_type=subject_type,
+        subject_key=subject_key,
+        oldest_first=order == "asc",
+        limit=-1,  # SQLite: no limit
+    )
+    zone_name, zone = resolve_zone(tz)
+    if format == "csv":
+        body = await asyncio.to_thread(
+            transfer.export_csv, categories, page.items, zone_name, zone, sep
+        )
+        media_type = "text/csv; charset=utf-8"
+    elif format == "md":
+        body = transfer.export_markdown(categories, page.items, zone_name, zone)
+        media_type = "text/markdown; charset=utf-8"
+    else:
+        body, media_type = transfer.export_json(categories, page.items), "application/json"
+    return Response(
+        content=body,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="rtfm-ev-events.{format}"'},
+    )
+
+
+@router.post("/import", response_model=EventImportResult)
+async def import_events(body: EventImportRequest) -> EventImportResult:
+    """Add the events of an export. Ones already there are left out; a row that
+    cannot be read is reported and the rest goes in."""
+    # Checked here, not on the model: its error would send the file back.
+    if len(body.content) > transfer.MAX_CHARS:
+        limit = transfer.MAX_CHARS // 1_000_000
+        raise HTTPException(
+            status_code=422, detail=f"The file is too large (at most {limit} million characters)"
+        )
+    try:
+        definitions, rows, errors, errors_total = await asyncio.to_thread(
+            transfer.read_events, body.format, body.content
+        )
+    except transfer.ImportRefused as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    categories = await EventCategoryRepository.list()
+    ids = {c.name.casefold(): c.id for c in categories}
+    for category in categories:
+        if category.builtin is not None:
+            ids.setdefault(category.builtin.casefold(), category.id)
+    note = next(c.id for c in categories if c.builtin == "note")
+    events: list[EventMarkInput] = []
+    refused: dict[str, str] = {}
+    categories_added = 0
+    moved = 0
+    for name, event in rows:
+        key = name.casefold()
+        category_id = ids.get(key) if name else note
+        if category_id is None and key not in refused:
+            wanted = None
+            if len(categories) + categories_added < EVENT_CATEGORY_MAX:
+                try:
+                    wanted = transfer.new_category(name, definitions)
+                except ValueError:
+                    pass
+            if wanted is None:
+                refused[key] = name
+            else:
+                category_id = ids[key] = await EventCategoryRepository.create(wanted)
+                categories_added += 1
+        if category_id is None:
+            category_id = note
+            moved += 1
+        event.category_id = category_id
+        events.append(event)
+    added = await EventMarkRepository.create_new(events)
+    if added or categories_added:
+        _changed()
+    return EventImportResult(
+        added=added,
+        skipped=len(events) - added,
+        categories_added=categories_added,
+        moved_to_note=moved,
+        moved_categories=[name[:60] for name in list(refused.values())[: transfer.MAX_ERRORS]],
+        errors=errors,
+        errors_total=errors_total,
+    )
 
 
 # The category routes come before ``/{event_id}`` so "categories" is not read as an id.
