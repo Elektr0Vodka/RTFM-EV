@@ -70,6 +70,7 @@ import {
   useSidebarResizing,
   useSidebarWidth,
 } from '../utils/sidebarWidth';
+import { nameListed } from '../utils/meshNames';
 
 // Rail: at most this many favourites (of tools and of chats) and recent conversations.
 const RAIL_MAX_FAVORITES = 12;
@@ -124,8 +125,7 @@ export const Sidebar = memo(function Sidebar({
   const t = useT();
   const isContactBlocked = useCallback(
     (c: Contact) =>
-      blockedKeys.includes(c.public_key.toLowerCase()) ||
-      (c.name != null && blockedNames.includes(c.name)),
+      blockedKeys.includes(c.public_key.toLowerCase()) || nameListed(blockedNames, c.name),
     [blockedKeys, blockedNames]
   );
 

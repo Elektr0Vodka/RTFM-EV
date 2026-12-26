@@ -11,6 +11,7 @@ import { lazy, Suspense } from 'react';
 import type { AnalyzerSite, Contact, ContactGroup, RadioConfig } from '../types';
 import { PaneSkeleton } from './ui/skeleton';
 import { PageErrorBoundary } from './PageErrorBoundary';
+import { nameListed } from '../utils/meshNames';
 
 // The body brings the map engine (maplibre) and the charts (recharts). Loaded
 // when the pane first opens, so neither is part of the app's first download.
@@ -140,7 +141,7 @@ export function ContactInfoPane({
                       className="text-sm flex items-center gap-2 hover:text-primary transition-colors"
                       onClick={() => onToggleBlockedName(nameOnlyValue)}
                     >
-                      {blockedNames.includes(nameOnlyValue) ? (
+                      {nameListed(blockedNames, nameOnlyValue) ? (
                         <>
                           <Ban className="h-6 w-6 text-destructive" aria-hidden="true" />
                           <span>{t('contact_unblock_name')}</span>
