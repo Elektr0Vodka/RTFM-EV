@@ -116,6 +116,69 @@ export function placeBuddy(
   return { x: spot.left, y: spot.top };
 }
 
+export interface Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+export interface MenuSpot {
+  left: number;
+  top: number;
+  /** The menu gets no larger than this; past its height it scrolls. */
+  maxWidth: number;
+  maxHeight: number;
+}
+
+/** Gap between the buddy and its menu. */
+const MENU_GAP_PX = 8;
+/** Share of the screen height the menu takes at most. */
+const MENU_MAX_HEIGHT_SHARE = 0.6;
+/** Less room than this is too little to squeeze the menu into. */
+const MENU_MIN_HEIGHT_PX = 120;
+
+/**
+ * Where the click menu goes, inside the screen and its safe areas: above the
+ * buddy with the right edges aligned, else under it, else beside it. When the
+ * whole menu fits nowhere it takes the roomier of above and below and scrolls;
+ * it only covers the buddy when even that room is too small. `menu` is the
+ * size the menu would like to have.
+ */
+export function placeMenu(buddy: Box, menu: Size, viewport: Size, insets: Insets): MenuSpot {
+  const minLeft = insets.left + EDGE_PX;
+  const minTop = insets.top + EDGE_PX;
+  const maxRight = viewport.width - insets.right - EDGE_PX;
+  const maxBottom = viewport.height - insets.bottom - EDGE_PX;
+  const maxWidth = maxRight - minLeft;
+  const maxHeight = Math.min(maxBottom - minTop, viewport.height * MENU_MAX_HEIGHT_SHARE);
+  const width = Math.min(menu.width, maxWidth);
+  const height = Math.min(menu.height, maxHeight);
+  const fitLeft = (left: number) => clamp(left, minLeft, maxRight - width);
+  const fitTop = (top: number) => clamp(top, minTop, maxBottom - height);
+  const aligned = fitLeft(buddy.left + buddy.width - width);
+
+  const above = buddy.top - MENU_GAP_PX - minTop;
+  const below = maxBottom - (buddy.top + buddy.height + MENU_GAP_PX);
+  const under = buddy.top + buddy.height + MENU_GAP_PX;
+  if (height <= above) {
+    return { left: aligned, top: buddy.top - MENU_GAP_PX - height, maxWidth, maxHeight };
+  }
+  if (height <= below) return { left: aligned, top: under, maxWidth, maxHeight };
+
+  const beforeIt = buddy.left - MENU_GAP_PX - width;
+  const afterIt = buddy.left + buddy.width + MENU_GAP_PX;
+  const sideTop = fitTop(buddy.top + buddy.height - height);
+  if (beforeIt >= minLeft) return { left: beforeIt, top: sideTop, maxWidth, maxHeight };
+  if (afterIt + width <= maxRight) return { left: afterIt, top: sideTop, maxWidth, maxHeight };
+
+  const room = Math.max(above, below);
+  if (room >= MENU_MIN_HEIGHT_PX) {
+    return { left: aligned, top: above >= below ? minTop : under, maxWidth, maxHeight: room };
+  }
+  return { left: aligned, top: above >= below ? minTop : fitTop(under), maxWidth, maxHeight };
+}
+
 /**
  * Where the panel goes: next to the buddy, on screen, clear of the target when
  * there is one. Sides away from the target are tried first, each centred on
