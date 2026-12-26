@@ -195,6 +195,11 @@ Geofence notes:
 - Requires the radio to have `ENABLE_PRIVATE_KEY_EXPORT=1` firmware to sign uploads.
 - Scope is always `{"messages": "none", "raw_packets": "all"}` - only raw RF packets are processed.
 
+What is sent on:
+- Only an advert whose own Ed25519 signature fits (`decoder.verify_advert_signature`) and whose payload holds nothing after what that signature covers (`_MAX_SIGNED_PAYLOAD`; a longer one is skipped). The packet is sent as heard, with its route bytes, which is the link format.
+- Per node, by the advert's time: newer than the last one handled, by at least an hour (`_seen`, the `_MAX_SEEN_NODES` most recent; cleared on `start`). Per node, by our own clock: at most one upload in `_REUPLOAD_SECONDS` (`_uploaded_at`), and after one the map refused (4xx, except 408, 425 and 429) a pause of `_RETRY_SECONDS` for that node (`_tried_at`; further copies of that advert are not sent again). After an upload that could not be delivered (no answer, 5xx, 408, 425, 429) every node waits `_RETRY_SECONDS` (`_wait_until`), so at most one request a minute goes out while the map does not answer.
+- One upload per node at a time (`_in_flight`), and at most `_MAX_UPLOADS_PER_HOUR` delivered uploads in an hour over all nodes (`_sent_at`; an upload that could not be delivered gives its place back). When that ceiling holds an advert back, `last_error` says so until the next upload goes through. The limits by our own clock count on over a restart of the module.
+
 ### observer_poll (observer_poll.py)
 Receive-only MQTT subscriber for signed observer poll readings (DMC / agessaman poll
 firmware, draft standard CoreScope#2502). It publishes nothing and has its own small
