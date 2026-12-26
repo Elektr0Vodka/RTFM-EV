@@ -137,7 +137,7 @@ export function readableAs(
     return [{ color: colors[token], min: Math.min(SAFE_RATIO, before) }];
   });
   // The text colour has been looked at before: it is there when no shade will do.
-  return readableOn(grounds, [color]) ?? colors[TEXT] ?? color;
+  return readableOn(grounds, color) ?? colors[TEXT] ?? color;
 }
 
 /**

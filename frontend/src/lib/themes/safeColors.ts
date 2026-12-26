@@ -57,32 +57,44 @@ function contrastOn(grounds: Ground[]): (color: string) => number {
   };
 }
 
-/**
- * `colors[0]` when it can be read on every ground. Else the best shade of any of
- * `colors` (the same hue, lighter or darker): the nearest one that is easy to read
- * everywhere, or the one that comes closest to that. Null when none will do.
- */
-export function readableOn(grounds: Ground[], colors: string[], aim = AIM): string | null {
-  const contrastOf = contrastOn(grounds);
-  if (contrastOf(colors[0]) > 0) return colors[0];
-  let best: string | null = null;
-  let contrast = 0;
-  // From the last one: that is the colour of the built-in theme.
-  for (const color of [...colors].reverse()) {
-    const [h, s, l] = hexToHsl(color);
-    for (let step = 0; step <= 100; step++) {
-      for (const lightness of step ? [l - step, l + step] : [l]) {
-        const shade = step
-          ? hslTripletToHex(`${h} ${s}% ${Math.min(100, Math.max(0, lightness))}%`)
-          : color;
-        const reached = contrastOf(shade);
-        if (reached <= contrast) continue;
-        if (reached >= aim) return shade;
-        [best, contrast] = [shade, reached];
-      }
+/** The nearest shade of `color` that is easy to read, or the one closest to that. */
+function bestShade(
+  color: string,
+  contrastOf: (color: string) => number
+): { shade: string; contrast: number } {
+  const [h, s, l] = hexToHsl(color);
+  let best = { shade: color, contrast: contrastOf(color) };
+  for (let step = 1; step <= 100 && best.contrast < AIM; step++) {
+    for (const lightness of [l - step, l + step]) {
+      const shade = hslTripletToHex(`${h} ${s}% ${Math.min(100, Math.max(0, lightness))}%`);
+      const contrast = contrastOf(shade);
+      if (contrast > best.contrast) best = { shade, contrast };
+      if (contrast >= AIM) break;
     }
   }
   return best;
+}
+
+/**
+ * `color` when it can be read on every ground. Else one of `others` that is easy to
+ * read there, or the best shade (the same hue, lighter or darker) of `color` or of
+ * one of them: the first of `hues`, unless another is clearly better. Null when
+ * nothing will do.
+ */
+export function readableOn(
+  grounds: Ground[],
+  color: string,
+  others: string[] = [],
+  hues: string[] = [color, ...others]
+): string | null {
+  const contrastOf = contrastOn(grounds);
+  if (contrastOf(color) > 0) return color;
+  const easy = others.find((other) => contrastOf(other) >= AIM);
+  if (easy) return easy;
+  const best = hues
+    .map((hue) => bestShade(hue, contrastOf))
+    .reduce((a, b) => (b.contrast > a.contrast * 1.1 ? b : a));
+  return best.contrast > 0 ? best.shade : null;
 }
 
 /**
@@ -97,14 +109,17 @@ export function safeColors(colors: ThemeColors, builtIn: ThemeColors): ThemeColo
       tokens.flatMap((ground): Ground[] => {
         const color = groundColor(ground, { ...builtIn, ...from });
         if (!color) return [];
-        const before = groundColor(ground, builtIn);
-        const usual = builtIn[text] && before ? contrastRatio(builtIn[text], before) : SAFE_RATIO;
-        return [{ color, min: Math.min(SAFE_RATIO, usual) }];
+        const under = groundColor(ground, builtIn);
+        const before = builtIn[text] && under ? contrastRatio(builtIn[text], under) : SAFE_RATIO;
+        return [{ color, min: Math.min(SAFE_RATIO, before) }];
       });
     const grounds = groundsWith(out);
-    const options = [out[text], builtIn[text]].filter((color) => color !== undefined);
-    if (grounds.length === 0 || options.length === 0) continue;
-    const color = readableOn(grounds, options);
+    const usual = builtIn[text] ? [builtIn[text]] : [];
+    const own = out[text] ?? builtIn[text];
+    if (grounds.length === 0 || !own) continue;
+    // An error stays red and a warning amber; plain text keeps the hue of the theme.
+    const hues = text.endsWith('foreground') ? [own, ...usual] : [...usual, own];
+    const color = readableOn(grounds, own, usual, hues);
     if (color === null) {
       // No text goes on all of them. The surface that is most in the way becomes
       // that of the built-in theme, and everything is looked at again.
@@ -114,14 +129,14 @@ export function safeColors(colors: ThemeColors, builtIn: ThemeColors): ThemeColo
         .filter((token) => colors[token])
         .map((token) => {
           const left = groundsWith(without(token));
-          const text = readableOn(left, options);
+          const text = readableOn(left, own, usual, hues);
           return { token, contrast: text ? contrastOn(left)(text) : 0 };
         });
       if (ways.length === 0) continue;
       const best = ways.reduce((a, b) => (b.contrast > a.contrast ? b : a));
       return safeColors(without(best.token), builtIn);
     }
-    if (color !== (out[text] ?? builtIn[text])) out[text] = color;
+    if (color !== own) out[text] = color;
   }
   return out;
 }

@@ -120,7 +120,7 @@ function mceuFollowers(
   const litText = dark ? shifted('primary', ink) : shifted('foreground', same);
   const wanted = litText ? hslTripletToHex(litText) : builtIn[LIT_TEXT];
   if (wanted && ground && (lit || litText)) {
-    const text = readableOn([{ color: ground, min: 4.5 }], [wanted]) ?? wanted;
+    const text = readableOn([{ color: ground, min: 4.5 }], wanted) ?? wanted;
     if (litText || text !== wanted) out.push([`--${LIT_TEXT}`, triplet(hexToHsl(text))]);
   }
 

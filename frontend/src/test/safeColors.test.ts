@@ -261,6 +261,8 @@ describe('what is shown instead', () => {
     // about 4:1 on both at best.
     expect(contrastRatio(colors.foreground, '#101828')).toBeGreaterThan(3.8);
     expect(contrastRatio(colors.foreground, '#ffffff')).toBeGreaterThan(3.8);
+    // Still the neutral grey of the theme, not the blue of the text on Light.
+    expect(hexToHsl(colors.foreground)[1]).toBe(0);
     expect(colors['card-foreground']).toBe('#111111');
   });
 
