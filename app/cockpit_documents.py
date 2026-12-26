@@ -74,8 +74,15 @@ def clean_text(text: str) -> str:
 
 
 def _visible(text: str) -> bool:
-    """Something to see: more than spaces and loose accents."""
-    return any(not ch.isspace() and not unicodedata.category(ch).startswith("M") for ch in text)
+    """Something to see: more than spaces and loose accents.
+
+    A character Unicode has not given a category here does not count: a newer
+    table (the browser's) may know it as an accent, and both sides must agree.
+    """
+    return any(
+        not ch.isspace() and unicodedata.category(ch)[0] != "M" and unicodedata.category(ch) != "Cn"
+        for ch in text
+    )
 
 
 def _text(fields: dict[str, Any], path: str, key: str, limit: int) -> str | None:
