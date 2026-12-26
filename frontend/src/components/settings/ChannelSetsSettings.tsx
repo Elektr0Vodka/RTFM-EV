@@ -8,6 +8,8 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { toast } from '../ui/sonner';
 import type {
+  AppSettings,
+  AppSettingsUpdate,
   Channel,
   ChannelSet,
   ChannelSetApplyItem,
@@ -15,6 +17,7 @@ import type {
   ChannelSetContactApplyItem,
   Contact,
 } from '../../types';
+import { ChannelPutBackSettings } from './ChannelPutBackSettings';
 import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 /** Contacts shown in the editor list at once; filtering finds the rest. */
@@ -78,9 +81,14 @@ export function ApplyResultList({ result }: { result: ChannelSetApplyResult }) {
 export function ChannelSetsSettings({
   channels,
   contacts = [],
+  appSettings,
+  onSaveAppSettings,
 }: {
   channels: Channel[];
   contacts?: Contact[];
+  /** With both, the choice for a planned disconnect is shown below the loadouts. */
+  appSettings?: AppSettings;
+  onSaveAppSettings?: (update: AppSettingsUpdate) => void;
 }) {
   const t = useT();
   const confirm = useConfirm();
@@ -410,6 +418,14 @@ export function ChannelSetsSettings({
         <Button type="button" variant="outline" className="w-full" onClick={() => openEditor(null)}>
           {t('channel_sets_new')}
         </Button>
+      )}
+
+      {appSettings && onSaveAppSettings && !loading && (
+        <ChannelPutBackSettings
+          appSettings={appSettings}
+          onSaveAppSettings={onSaveAppSettings}
+          sets={sets}
+        />
       )}
     </div>
   );
