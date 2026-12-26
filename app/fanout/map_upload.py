@@ -61,8 +61,8 @@ _REUPLOAD_SECONDS = 3600
 # Accepted uploads in any one hour, over all nodes.
 _MAX_UPLOADS_PER_HOUR = 600
 _HOUR_SECONDS = 3600.0
-# After an upload that could not be delivered, the least time before the same
-# node is tried again.
+# After an upload that could not be delivered, the least time before any node
+# is tried again; after one the map refused, before that node is tried again.
 _RETRY_SECONDS = 60.0
 # Answers that mean "not now": the advert is tried again later.
 _RETRYABLE_STATUS = frozenset({408, 425, 429})
@@ -135,6 +135,8 @@ class MapUploadModule(FanoutModule):
         # By our own clock: when each node was last uploaded, and last tried in vain.
         self._uploaded_at: OrderedDict[str, float] = OrderedDict()
         self._tried_at: OrderedDict[str, float] = OrderedDict()
+        # No upload before this time: the map could not be reached or asked to wait.
+        self._wait_until = 0.0
 
     async def start(self) -> None:
         self._client = httpx.AsyncClient(
@@ -228,6 +230,8 @@ class MapUploadModule(FanoutModule):
             return
         tried = self._tried_at.get(pubkey)
         if tried is not None and now - tried < _RETRY_SECONDS:
+            return
+        if now < self._wait_until:
             return
 
         # A further copy of an advert that is being uploaded right now.
@@ -396,10 +400,11 @@ class MapUploadModule(FanoutModule):
         except httpx.HTTPStatusError as exc:
             status = exc.response.status_code
             if 400 <= status < 500 and status not in _RETRYABLE_STATUS:
-                # The server said no to this advert: a further copy gets the same answer.
+                # The server said no to this advert: a further copy gets the same
+                # answer. A newer advert of the node is tried after a short pause.
                 delivered = True
                 self._remember(pubkey, advert_timestamp)
-                self._note(self._uploaded_at, pubkey)
+                self._note(self._tried_at, pubkey)
             self._set_last_error(f"HTTP {status}")
             logger.warning(
                 "MapUpload: server returned %d for %s: %s",
@@ -412,7 +417,9 @@ class MapUploadModule(FanoutModule):
             logger.warning("MapUpload: request error for %s: %s", pubkey[:12], exc)
         finally:
             if not delivered:
+                # Not reached, a server error, or asked to wait: every node waits.
                 self._note(self._tried_at, pubkey)
+                self._wait_until = time.monotonic() + _RETRY_SECONDS
                 with contextlib.suppress(ValueError):
                     self._sent_at.remove(slot)
 

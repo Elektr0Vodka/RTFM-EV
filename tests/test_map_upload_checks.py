@@ -241,12 +241,16 @@ async def test_a_please_wait_answer_is_tried_again(module, monkeypatch, status):
 
 @pytest.mark.asyncio
 async def test_failed_attempts_do_not_use_up_the_hour(module, monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(map_upload.time, "monotonic", lambda: clock[0])
     monkeypatch.setattr(map_upload, "_MAX_UPLOADS_PER_HOUR", 3)
     failing = _post(module, 503)
     for _ in range(5):
+        clock[0] += map_upload._RETRY_SECONDS + 1
         await module.on_raw(_advert()[1])
     assert failing.await_count == 5
 
+    clock[0] += map_upload._RETRY_SECONDS + 1
     working = _post(module, 200)
     for _ in range(5):
         await module.on_raw(_advert()[1])
@@ -299,3 +303,52 @@ async def test_the_ceiling_shows_in_the_status_and_ends_after_an_hour(module, mo
     await module.on_raw(_advert()[1])
     assert post.await_count == 3
     assert module.last_error is None
+
+
+@pytest.mark.asyncio
+async def test_a_refused_advert_does_not_hold_the_nodes_next_one_for_an_hour(module, monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(map_upload.time, "monotonic", lambda: clock[0])
+    key = SigningKey.generate()
+    refused = _post(module, 400)
+    await module.on_raw(_advert(key, timestamp=1_700_000_000)[1])
+    assert refused.await_count == 1
+
+    # The module starts again (its table of advert times is empty), and the
+    # node's current advert comes in a few minutes later.
+    await module.stop()
+    await module.start()
+    clock[0] += 300
+    accepted = _post(module, 200)
+    await module.on_raw(_advert(key, timestamp=1_800_000_000)[1])
+
+    assert accepted.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_while_the_map_does_not_answer_few_requests_go_out(module, monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(map_upload.time, "monotonic", lambda: clock[0])
+    failing = _post(module, 503)
+
+    # 1500 adverts from new keys in 750 seconds.
+    for _ in range(1500):
+        clock[0] += 0.5
+        await module.on_raw(_advert()[1])
+
+    assert failing.await_count <= 750 / map_upload._RETRY_SECONDS + 1
+
+
+@pytest.mark.asyncio
+async def test_an_answer_that_asks_to_wait_pauses_all_nodes(module, monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(map_upload.time, "monotonic", lambda: clock[0])
+    waiting = _post(module, 429)
+    await module.on_raw(_advert()[1])
+    await module.on_raw(_advert()[1])
+    assert waiting.await_count == 1
+
+    clock[0] += map_upload._RETRY_SECONDS + 1
+    working = _post(module, 200)
+    await module.on_raw(_advert()[1])
+    assert working.await_count == 1
