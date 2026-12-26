@@ -100,11 +100,13 @@ class BotListService:
         """
         async with self._refresh_lock:
             # "Never a bot" holds for every way of writing the name.
-            exceptions = name_keys(await BotListRepository.exceptions())
+            # Exactly as saved as well: a name with nothing visible has no key.
+            excepted = set(await BotListRepository.exceptions())
+            exceptions = name_keys(excepted)
             names: set[str] = set()
             keys: set[str] = set()
             for name, key in await BotListRepository.enabled_entries():
-                if name_key(name) in exceptions:
+                if name in excepted or name_key(name) in exceptions:
                     continue
                 names.add(name)
                 if key:
@@ -115,7 +117,7 @@ class BotListService:
             self._forward = tuple(
                 name
                 for name in await BotListRepository.forward_names()
-                if name_key(name) not in exceptions
+                if name not in excepted and name_key(name) not in exceptions
             )
             self._loaded = True
             self._hand_over()

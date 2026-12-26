@@ -403,3 +403,50 @@ async def test_never_a_bot_holds_in_the_statistics_however_the_list_writes_the_n
     names, _keys = await FilterStatsRepository.bot_attribution()
 
     assert set(names) == {"Other Bot"}
+
+
+# --- follow-ups -------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_never_a_bot_holds_for_a_name_with_nothing_visible_in_it(test_db, monkeypatch):
+    from app.repository.bot_lists import BotListRepository
+    from app.services.bot_lists import bot_lists
+
+    async def exceptions():
+        return ["\u200b"]
+
+    async def entries():
+        return [("\u200b", None), ("\u2800", None)]
+
+    async def forward():
+        return ["\u200b", "\u2800"]
+
+    monkeypatch.setattr(BotListRepository, "exceptions", exceptions)
+    monkeypatch.setattr(BotListRepository, "enabled_entries", entries)
+    monkeypatch.setattr(BotListRepository, "forward_names", forward)
+    monkeypatch.setattr(bot_lists, "_hand_over", lambda: None)
+    await bot_lists.refresh()
+
+    assert not bot_lists.is_bot("\u200b", None)
+    assert bot_lists.is_bot("\u2800", None)
+    assert bot_lists.forward_names() == ["\u2800"]
+    bot_lists.reset()
+
+
+@pytest.mark.parametrize(
+    ("name", "pattern"),
+    [
+        ("\u2764 Bot1", "\u2764\ufe0f Bot.*"),  # the pattern has the colour selector
+        ("\u2764\ufe0f Bot1", "\u2764 Bot.*"),
+        ("Caf\u00e9 7", "Cafe\u0301 \\d"),  # the pattern writes the accent apart
+        ("Bot 12", "Bot\u00a0\\d+"),  # a no-break space in the pattern
+        ("Bot\u00a012", "Bot \\d+"),
+        ("Bo\u200bt 12", "B\u200bot \\d+"),
+    ],
+)
+def test_a_pattern_is_read_like_a_name(name, pattern):
+    from app.name_filter import name_matches
+
+    assert name_matches(name, [pattern])
+    assert not name_matches("X" + name, [pattern])

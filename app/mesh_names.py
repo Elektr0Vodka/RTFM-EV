@@ -184,6 +184,26 @@ def shown_name(name: str | None) -> str:
     return _shown_name(name) if name else ""
 
 
+def pattern_key(pattern: str) -> str:
+    """A name pattern written the way ``name_key`` writes a name.
+
+    Composed, without what cannot be seen, every kind of space a plain one,
+    composed again. Spaces are not joined and ends are not trimmed: those are
+    part of what a pattern says. Its ASCII, so all of its syntax, is untouched.
+    """
+    text = unicodedata.normalize("NFC", pattern)
+    kept: list[str] = []
+    for ch in text:
+        code = ord(ch)
+        if code in _SPACES:
+            kept.append(" ")
+        elif code > 0x7F and (_in(code, _INVISIBLE) or 0x7F <= code <= 0x9F):
+            continue
+        else:
+            kept.append(ch)
+    return unicodedata.normalize("NFC", "".join(kept))
+
+
 def name_keys(names: Iterable[str] | None) -> frozenset[str]:
     """The keys of a list of names, without the ones that read as nothing."""
     return frozenset(key for key in map(name_key, names or ()) if key)

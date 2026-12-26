@@ -13,12 +13,15 @@ import { nameKey, nameKeySet } from './meshNames';
 let state: BotListsState | null = null;
 // The listed names as they read (`nameKey`): a list matches however a name is written.
 let names: ReadonlySet<string> = new Set();
+// And exactly as listed: a name with nothing visible in it has no key.
+let rawNames: ReadonlySet<string> = new Set();
 let keys: ReadonlySet<string> = new Set();
 const listeners = new Set<() => void>();
 
 export function setBotListsState(next: BotListsState | null): void {
   state = next;
   names = nameKeySet(next?.effective.names);
+  rawNames = new Set(next?.effective.names ?? []);
   keys = new Set((next?.effective.keys ?? []).map((key) => key.toLowerCase()));
   listeners.forEach((listener) => listener());
 }
@@ -36,6 +39,8 @@ export function subscribeBotLists(listener: () => void): () => void {
 
 /** True when an enabled list names this sender, however the name is written. */
 export function isBotName(name: string | null | undefined): boolean {
+  if (!name) return false;
+  if (rawNames.has(name)) return true;
   const key = nameKey(name);
   return key !== '' && names.has(key);
 }

@@ -71,6 +71,13 @@ describe('bot list store', () => {
     expect(isBotMessage(message({ sender_name: 'Weather Bot 2' }))).toBe(false);
   });
 
+  it('marks a listed name that has nothing visible in it', () => {
+    setBotListsState(state(['\u200b']));
+    expect(isBotName('\u200b')).toBe(true);
+    expect(isBotName('\u2800')).toBe(false);
+    expect(isBotMessage(message({ sender_name: 'PingBot' }))).toBe(false);
+  });
+
   it('marks a name with emoji', () => {
     setBotListsState(state(['Bot 🤖']));
     expect(isBotMessage(message({ sender_name: 'Bot 🤖' }))).toBe(true);
