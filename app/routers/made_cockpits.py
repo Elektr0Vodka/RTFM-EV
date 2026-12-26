@@ -8,7 +8,7 @@ a node name or a position.
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from app.cockpit_documents import COCKPIT_BYTES_MAX, CockpitError, parse_cockpit
 from app.models import MadeCockpit
@@ -64,6 +64,12 @@ def _changed() -> None:
     broadcast_event("made_cockpits", {})
 
 
+# A revision is a whole number a browser can hold exactly; anything else is refused
+# before it reaches the database (a larger one does not fit an SQLite integer).
+REVISION_MAX = 2**53 - 1
+Revision = Annotated[int, Query(ge=1, le=REVISION_MAX)]
+
+
 @router.get("", response_model=list[MadeCockpit])
 async def list_made_cockpits() -> list[MadeCockpit]:
     """Every saved cockpit, oldest first."""
@@ -84,7 +90,9 @@ async def create_made_cockpit(cockpit: CockpitBody) -> MadeCockpit:
 
 
 @router.put("/{cockpit_id}", response_model=MadeCockpit, openapi_extra=_BODY)
-async def update_made_cockpit(cockpit_id: str, cockpit: CockpitBody, revision: int) -> MadeCockpit:
+async def update_made_cockpit(
+    cockpit_id: str, cockpit: CockpitBody, revision: Revision
+) -> MadeCockpit:
     """Replace a saved cockpit. ``revision`` is the one that was changed; 409 when it is not the last."""
     made = await MadeCockpitRepository.update(cockpit_id, cockpit, revision)
     if made is None:
