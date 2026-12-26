@@ -11,6 +11,7 @@ import logging
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 
+from app.mesh_names import name_listed
 from app.models import Message, MessageTranslateRequest, MessageTranslation
 from app.reaction_payloads import channel_sender, is_reaction_text, message_body
 from app.repository import AppSettingsRepository, MessageRepository
@@ -37,7 +38,7 @@ def _hidden_by_block_list(
     name = message.sender_name
     if not name and message.type == "CHAN":
         name = channel_sender(message.text or "")
-    return bool(name and name in blocked_names)
+    return bool(name and name_listed(name, blocked_names))
 
 
 @router.post("/messages/{message_id}/translate", response_model=MessageTranslation)

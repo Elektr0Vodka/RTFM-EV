@@ -112,3 +112,72 @@ describe('PathModal details', () => {
     expect(details.queryByText('Region:')).toBeNull();
   });
 });
+
+describe('sender line in Details', () => {
+  const chan = (extra: Partial<MessageDetailsFields>): MessageDetailsFields => ({
+    ...incoming,
+    type: 'CHAN',
+    sender_name: 'Alice',
+    sender_key: 'ab'.repeat(32),
+    ...extra,
+  });
+
+  it('says a channel sender tied to a contact is a name match', () => {
+    const details = renderModal(chan({}), []);
+    expect(details.getByTestId('message-details-sender')).toHaveTextContent(/Alice, by name only/);
+    cleanup();
+  });
+
+  it("says so when the message is signed with that contact's key", () => {
+    const details = renderModal(
+      chan({ signature_status: 'valid', signer_key: 'AB'.repeat(32) }),
+      []
+    );
+    expect(details.getByTestId('message-details-sender')).toHaveTextContent(/Alice, signed/);
+    cleanup();
+  });
+
+  it('does not say signed when another key signed, or no key is known', () => {
+    for (const signer_key of ['cd'.repeat(32), null, undefined]) {
+      const details = renderModal(chan({ signature_status: 'valid', signer_key }), []);
+      expect(details.getByTestId('message-details-sender')).toHaveTextContent(
+        /Alice, by name only/
+      );
+      cleanup();
+    }
+  });
+
+  it('shows the name as it reads', () => {
+    const details = renderModal(chan({ sender_name: 'Al\u200bice\u202e' }), []);
+    expect(details.getByTestId('message-details-sender').textContent).toMatch(/^Alice, by name/);
+    cleanup();
+  });
+
+  it('says which hidden characters a name holds, also without a contact', () => {
+    const details = renderModal(chan({ sender_name: 'Al\u200bice\u3164', sender_key: null }), []);
+    expect(details.queryByTestId('message-details-sender')).toBeNull();
+    expect(details.getByTestId('message-details-sender-hidden')).toHaveTextContent(
+      'Shown as Alice. The name as sent also holds characters that are not shown: U+200B U+3164'
+    );
+    cleanup();
+  });
+
+  it('has no such line for a name that is shown as sent', () => {
+    const details = renderModal(chan({ sender_name: '\u2764\ufe0f Bob' }), []);
+    expect(details.queryByTestId('message-details-sender-hidden')).toBeNull();
+    cleanup();
+  });
+
+  it('has no sender line without a contact, for a direct message or for our own', () => {
+    for (const message of [
+      chan({ sender_key: null }),
+      chan({ type: 'PRIV' }),
+      chan({ outgoing: true }),
+      incoming,
+    ]) {
+      const details = renderModal(message, []);
+      expect(details.queryByTestId('message-details-sender')).toBeNull();
+      cleanup();
+    }
+  });
+});

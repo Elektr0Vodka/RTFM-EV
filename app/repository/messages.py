@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from app.database import db
+from app.mesh_names import name_keys, sql_name_key_expr
 from app.models import (
     ContactAnalyticsHourlyBucket,
     ContactAnalyticsWeeklyBucket,
@@ -646,11 +647,19 @@ class MessageRepository:
             params.extend(blocked_keys)
 
         if blocked_names:
+            # A name is stored as it was sent and compared as it reads
+            # (``app.mesh_names.name_key``), so an entry matches every way of
+            # writing the same visible name. The exact comparison goes first:
+            # it is the cheap one and nearly always decides.
+            keys = sorted(name_keys(blocked_names))
             placeholders = ",".join("?" for _ in blocked_names)
+            key_placeholders = ",".join("?" for _ in keys) or "NULL"
             blocked_matchers.append(
-                f"({prefix}sender_name IS NOT NULL AND {prefix}sender_name IN ({placeholders}))"
+                f"({prefix}sender_name IS NOT NULL AND ({prefix}sender_name IN ({placeholders})"
+                f" OR {sql_name_key_expr(f'{prefix}sender_name')} IN ({key_placeholders})))"
             )
             params.extend(blocked_names)
+            params.extend(keys)
             # A channel row can be stored without a sender (the decoder rejects a
             # name with brackets) while chat still shows one: the "Sender: " prefix
             # of its text, by the rule of ``reaction_payloads.channel_sender``.
@@ -659,9 +668,11 @@ class MessageRepository:
                 f"({prefix}type = 'CHAN' AND {prefix}sender_name IS NULL"
                 f" AND instr({prefix}text, ': ') BETWEEN 2 AND 50"
                 f" AND instr({shown_sender}, ':') = 0"
-                f" AND {shown_sender} IN ({placeholders}))"
+                f" AND ({shown_sender} IN ({placeholders})"
+                f" OR {sql_name_key_expr(shown_sender)} IN ({key_placeholders})))"
             )
             params.extend(blocked_names)
+            params.extend(keys)
 
         if not blocked_matchers:
             return "", []

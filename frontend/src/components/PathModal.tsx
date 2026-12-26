@@ -37,6 +37,7 @@ import type { LosEndpoint } from '../los/LineOfSightPanel';
 import { api } from '../api';
 import { routeFromPath } from './routeWatch/routeWatchShared';
 import { emitRouteWatchEvent } from '../utils/routeWatchEvents';
+import { hiddenInName, shownName } from '../utils/meshNames';
 
 const PathRouteMap = lazy(() =>
   import('./PathRouteMap').then((m) => ({ default: m.PathRouteMap }))
@@ -65,7 +66,8 @@ interface PathModalProps {
 export type MessageDetailsFields = Pick<
   Message,
   'sender_timestamp' | 'received_at' | 'outgoing' | 'transport_code' | 'region'
->;
+> &
+  Partial<Pick<Message, 'type' | 'sender_name' | 'sender_key' | 'signature_status' | 'signer_key'>>;
 
 export function PathModal({
   open,
@@ -453,6 +455,32 @@ function MessageDetails({
   const widths = pathHopWidths(paths);
   const scope = classifyMessageScope(message.transport_code, message.region);
 
+  // A channel message carries a name and no proof of it. Say so where the name
+  // is tied to one of the user's contacts; a valid signature is the exception.
+  let senderNote: string | null = null;
+  if (incoming && message.type === 'CHAN' && message.sender_name && message.sender_key) {
+    // "Signed" only when the key that signed is the key of the contact named here.
+    const signedByThisContact =
+      message.signature_status === 'valid' &&
+      !!message.signer_key &&
+      message.signer_key.toLowerCase() === message.sender_key.toLowerCase();
+    senderNote = t(
+      signedByThisContact ? 'message_details_sender_signed' : 'message_details_sender_name_match',
+      { name: shownName(message.sender_name) || message.sender_name }
+    );
+  }
+  // A name is shown without what cannot be seen. Say what was left out, so a
+  // name that only looks like another one can be told apart.
+  const hidden =
+    incoming && message.type === 'CHAN' ? hiddenInName(message.sender_name).slice(0, 12) : [];
+  const hiddenNote =
+    hidden.length > 0
+      ? t('message_details_sender_hidden', {
+          name: shownName(message.sender_name),
+          chars: hidden.join(' '),
+        })
+      : null;
+
   let offsetNote: string | null = null;
   if (offset != null && Math.abs(offset) >= CLOCK_OFFSET_NOTE_SECONDS) {
     const duration = formatOffsetDuration(offset);
@@ -469,6 +497,16 @@ function MessageDetails({
     >
       <h3 className="text-foreground/70 font-semibold mb-1">{t('message_details_title')}</h3>
       <dl className="space-y-0.5">
+        {(senderNote || hiddenNote) && (
+          <DetailRow label={t('message_details_sender')}>
+            {senderNote && <span data-testid="message-details-sender">{senderNote}</span>}
+            {hiddenNote && (
+              <span className="block" data-testid="message-details-sender-hidden">
+                {hiddenNote}
+              </span>
+            )}
+          </DetailRow>
+        )}
         {sentAt != null && (
           <DetailRow label={t('message_details_sent')}>
             <span title={t('message_details_sent_title')}>{formatFullTime(sentAt)}</span>
