@@ -14,9 +14,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
           description: 'group-[.toast]:text-muted-foreground',
           actionButton: 'group-[.toast]:bg-primary group-[.toast]:text-primary-foreground',
           cancelButton: 'group-[.toast]:bg-muted group-[.toast]:text-muted-foreground',
-          // Muted error style - dark red-tinted background with readable text
+          // Error toasts follow the theme's --toast-error tokens. The `!` is needed:
+          // sonner injects its own CSS outside any cascade layer, so a plain Tailwind
+          // utility (in @layer utilities) always loses to it.
           error:
-            'group-[.toaster]:bg-toast-error group-[.toaster]:text-toast-error-foreground group-[.toaster]:border-toast-error-border **:data-description:text-toast-error-foreground',
+            'group-[.toaster]:bg-toast-error! group-[.toaster]:text-toast-error-foreground! group-[.toaster]:border-toast-error-border! **:data-description:text-toast-error-foreground!',
         },
       }}
       closeButton

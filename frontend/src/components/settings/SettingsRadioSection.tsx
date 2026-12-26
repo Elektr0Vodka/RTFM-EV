@@ -935,7 +935,7 @@ export function SettingsRadioSection({
           <LoadoutDisconnectDialog
             sets={disconnectLoadouts}
             defaultSetId={appSettings.channels_put_back_set}
-            putsBack={appSettings.channels_put_back}
+            putsBack={appSettings.channels_put_back && !appSettings.channels_kept}
             onCancel={() => setDisconnectLoadouts(null)}
             onDisconnect={() => {
               setDisconnectLoadouts(null);

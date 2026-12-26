@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Settings2, X } from 'lucide-react';
+import { PencilRuler, Settings2, X } from 'lucide-react';
 
 import { Button } from '../components/ui/button';
 import { useT } from '../i18n';
@@ -11,7 +11,7 @@ import { prefersReducedMotion } from '../utils/a11y';
 import { cn } from '@/lib/utils';
 import { setCockpitChatLog } from './chatLog';
 import type { CockpitAppData } from './cockpitAppData';
-import { canIdleStart, useCockpitPrefs, useIdleMinutes } from './cockpitSettings';
+import { canIdleStart, effectiveLayout, useCockpitPrefs, useIdleMinutes } from './cockpitSettings';
 import { CockpitSettingsPanel } from './CockpitSettingsPanel';
 import { boundText, CHAT_NAME_MAX } from './data/chatModel';
 import { IdleTracker } from './idleTracker';
@@ -20,8 +20,11 @@ import './cockpit.css';
 
 // The scene and everything it draws with: its own chunk, loaded on first use.
 const CockpitStage = lazy(() => import('./CockpitStage'));
+const CockpitEditor = lazy(() => import('./CockpitEditor'));
 
 const IDLE_CHECK_MS = 1000;
+/** Under this width a drawer on the right would cover most of the scene. */
+const EDITOR_SHEET_BELOW = 640;
 /** The Cockpit page's buttons fade after this long without a pointer move. */
 const BAR_HIDE_MS = 3500;
 
@@ -67,6 +70,25 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   const [saver, setSaver] = useState<'off' | 'on' | 'shield'>('off');
   const [lost, setLost] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  /** On a narrow window: the editor's sheet has stepped aside to show the scene. */
+  const [editorFolded, setEditorFolded] = useState(false);
+  // The editor is a sheet along the bottom where a drawer on the right would cover
+  // the screens: a narrow window, and any window that has the compact layout.
+  const [windowSize, setWindowSize] = useState(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }));
+  useEffect(() => {
+    if (!editorOpen) return;
+    const measure = () => setWindowSize({ width: window.innerWidth, height: window.innerHeight });
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [editorOpen]);
+  const editorSheet =
+    windowSize.width < EDITOR_SHEET_BELOW ||
+    effectiveLayout(prefs.layout, windowSize) === 'compact';
   const [barShown, setBarShown] = useState(true);
   const layerRef = useRef<HTMLDivElement>(null);
   const saverLayerRef = useRef<HTMLDivElement>(null);
@@ -254,6 +276,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
     if (!pageOpen) {
       setLost(false);
       setSettingsOpen(false);
+      setEditorOpen(false);
     }
   }, [pageOpen]);
   // The page takes the focus (Escape, Tab to its buttons) and gives it back.
@@ -274,11 +297,12 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       event.preventDefault();
       event.stopPropagation();
       if (settingsOpen) setSettingsOpen(false);
+      else if (editorOpen) setEditorOpen(false);
       else onClosePage();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [pageShown, settingsOpen, onClosePage]);
+  }, [pageShown, settingsOpen, editorOpen, onClosePage]);
   // The buttons step back when the pointer rests, so a wall screen shows the scene alone.
   useEffect(() => {
     if (!pageShown) return;
@@ -365,7 +389,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
     );
   }
 
-  const barVisible = barShown || settingsOpen;
+  const barVisible = barShown || settingsOpen || editorOpen;
   return (
     <div
       ref={layerRef}
@@ -379,11 +403,11 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       )}
     >
       <Suspense fallback={null}>
-        <CockpitStage data={data} onLost={onLost} />
+        <CockpitStage data={data} onLost={onLost} editing={editorOpen} />
       </Suspense>
       <div
         className={cn(
-          'absolute right-3 top-3 flex gap-2 transition-opacity duration-300 focus-within:opacity-100',
+          'absolute left-3 right-3 top-3 flex flex-wrap justify-end gap-2 transition-opacity duration-300 focus-within:opacity-100',
           barVisible ? 'opacity-100' : 'opacity-0'
         )}
       >
@@ -391,8 +415,26 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
           type="button"
           variant="secondary"
           size="sm"
+          aria-expanded={editorOpen}
+          onClick={() => {
+            setSettingsOpen(false);
+            setEditorFolded(false);
+            setEditorOpen((open) => !open);
+          }}
+          data-testid="cockpit-editor-button"
+        >
+          <PencilRuler className="h-4 w-4" aria-hidden="true" />
+          {t('cockpit_customise')}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
           aria-expanded={settingsOpen}
-          onClick={() => setSettingsOpen((open) => !open)}
+          onClick={() => {
+            setEditorOpen(false);
+            setSettingsOpen((open) => !open);
+          }}
           data-testid="cockpit-settings-button"
         >
           <Settings2 className="h-4 w-4" aria-hidden="true" />
@@ -416,6 +458,51 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
           data-testid="cockpit-settings-drawer"
         >
           <CockpitSettingsPanel />
+        </aside>
+      )}
+      {editorOpen && (
+        <aside
+          aria-label={t('cockpit_customise')}
+          data-folded={editorFolded ? '1' : undefined}
+          data-shape={editorSheet ? 'sheet' : 'drawer'}
+          className={cn(
+            'absolute border border-border bg-card text-card-foreground shadow-lg',
+            editorFolded ? 'overflow-hidden' : 'overflow-y-auto',
+            // A wide window: a drawer on the right. A narrow one, and every window
+            // with the compact layout: a sheet over the lower part, so the scope and
+            // the screen that takes turns stay in view above it while they change.
+            editorSheet
+              ? cn('inset-x-0 bottom-0 rounded-t-md', !editorFolded && 'h-[40dvh]')
+              : cn(
+                  'right-3 top-14 rounded-md',
+                  !editorFolded && 'bottom-3 w-[min(24rem,calc(100vw-1.5rem))]'
+                )
+          )}
+          data-testid="cockpit-editor-drawer"
+        >
+          {/* The editor can step aside in every window, to see the whole cockpit. */}
+          <div
+            className={cn(
+              'sticky top-0 z-10 flex justify-end bg-card p-2',
+              !editorFolded && 'border-b border-border'
+            )}
+          >
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              aria-expanded={!editorFolded}
+              onClick={() => setEditorFolded((folded) => !folded)}
+              data-testid="cockpit-editor-fold"
+            >
+              {t(editorFolded ? 'cockpit_editor_show_editor' : 'cockpit_editor_show_scene')}
+            </Button>
+          </div>
+          <div className={cn('p-4', editorFolded && 'hidden')}>
+            <Suspense fallback={null}>
+              <CockpitEditor />
+            </Suspense>
+          </div>
         </aside>
       )}
     </div>
