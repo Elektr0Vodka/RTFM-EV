@@ -22,6 +22,7 @@ from typing import Any, Literal
 
 from app.decoder import TXT_TYPE_CLI_COMMAND
 from app.distress import DistressInfo, DistressSettings, classify, headline
+from app.mesh_names import name_listed
 from app.meshcomod_contact import is_meshcomod_command_contact
 from app.models import DistressEvent, DistressSettingsModel
 from app.reaction_payloads import channel_sender, message_body
@@ -115,7 +116,7 @@ def is_blocked_sender(data: dict, blocked_keys: list[str], blocked_names: list[s
     name = data.get("sender_name")
     if not name and data.get("type") == "CHAN":
         name = channel_sender(str(data.get("text") or ""))
-    return bool(blocked_names and name and name in blocked_names)
+    return bool(blocked_names and name and name_listed(name, blocked_names))
 
 
 def _to_detector_settings(model: DistressSettingsModel) -> DistressSettings:

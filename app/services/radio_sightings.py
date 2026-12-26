@@ -1,7 +1,7 @@
 """Record which radio settings a contact was heard on (migration _160).
 
 Called from the receive paths that can attribute a packet to a contact
-(advert, incoming DM, channel message with a resolved sender). Never raises:
+(advert, incoming DM, channel message with a valid signature). Never raises:
 a sighting is a side note and must not break packet processing.
 """
 

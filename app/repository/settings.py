@@ -12,6 +12,7 @@ import aiosqlite
 
 from app.database import db
 from app.malformed import DEFAULT_CLOCK_AHEAD_MINUTES
+from app.mesh_names import name_key
 from app.models import (
     BATTERY_CHEMISTRIES,
     RETENTION_DEFAULTS,
@@ -1657,12 +1658,17 @@ class AppSettingsRepository:
     async def toggle_blocked_name(name: str) -> AppSettings:
         """Toggle a display name in the blocked list.
 
-        Same atomicity guarantee as ``toggle_blocked_key``.
+        A name is blocked when an entry reads like it (``name_key``), however
+        either was written: unblocking takes out every such entry, so the
+        block is really lifted. Same atomicity guarantee as
+        ``toggle_blocked_key``.
         """
+        key = name_key(name)
         async with _settings_write_tx() as conn:
             settings = await AppSettingsRepository._get_in_conn(conn)
-            if name in settings.blocked_names:
-                new_names = [n for n in settings.blocked_names if n != name]
+            same = [n for n in settings.blocked_names if n == name or (key and name_key(n) == key)]
+            if same:
+                new_names = [n for n in settings.blocked_names if n not in same]
             else:
                 new_names = settings.blocked_names + [name]
             await AppSettingsRepository._apply_updates(conn, blocked_names=new_names)
