@@ -751,6 +751,9 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
     // The theme, the effects and the buddy; what the buddy says is per browser.
     scopes: ['server', 'browser'],
     searchKeys: [
+      'theme_editor_title',
+      'theme_editor_yours',
+      'theme_editor_none',
       'settings_buddy_label',
       'settings_buddy_description',
       'settings_buddy_size_label',

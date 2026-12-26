@@ -1,0 +1,200 @@
+import { useEffect, useState } from 'react';
+import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
+
+import { useT } from '../../i18n';
+import type { MadeThemeEntry } from '../../lib/themes/madeThemes';
+import { deleteMadeTheme, useMadeThemes } from '../../lib/themes/madeThemeSync';
+import { THEME_SCHEMA, type MadeTheme, type ThemeTone } from '../../lib/themes/parseTheme';
+import {
+  dropThemeDraft,
+  firstTone,
+  isChanged,
+  openThemeEditor,
+  useThemeDraft,
+  type ThemeDraft,
+} from '../../lib/themes/themeDraft';
+import {
+  applyTheme,
+  getEffectiveTheme,
+  getSavedTheme,
+  isDarkTheme,
+  resolveTheme,
+  THEME_CHANGE_EVENT,
+  THEMES,
+} from '../../utils/theme';
+import { cn } from '../../lib/utils';
+import { ThemeSwatch } from '../settings/ThemeSelector';
+import { Button } from '../ui/button';
+import { useConfirm } from '../ui/confirm-dialog';
+import { toast } from '../ui/sonner';
+
+/** The six dots of the picker: the theme's own colours, else those it builds on. */
+function swatches(theme: MadeTheme): string[] {
+  const version = theme.variants[firstTone(theme)];
+  const builtIn = THEMES.find((t) => t.id === version?.base)?.swatches ?? [];
+  const tokens = ['background', 'card', 'primary', 'accent', 'warning', 'info'];
+  return tokens.map((token, i) => version?.colors[token] ?? builtIn[i]);
+}
+
+function shorten(name: string): string {
+  return [...name].slice(0, THEME_SCHEMA.limits.name).join('').trim();
+}
+
+/** The version of `theme` that is on the page when it is chosen. */
+function toneShown(id: string, theme: MadeTheme): ThemeTone {
+  const shown = resolveTheme(id).made?.version;
+  return shown && shown === theme.variants.light ? 'light' : firstTone(theme);
+}
+
+/** The themes made here, below the built-in ones: pick, make, change, delete. */
+export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
+  const t = useT();
+  const confirm = useConfirm();
+  const themes = useMadeThemes();
+  const { open, draft } = useThemeDraft();
+  const [current, setCurrent] = useState(getSavedTheme);
+  useEffect(() => {
+    const sync = () => setCurrent(getSavedTheme());
+    window.addEventListener(THEME_CHANGE_EVENT, sync);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, sync);
+  }, []);
+
+  /** Open the editor; ask first when that throws away unsaved work. */
+  const edit = async (next: ThemeDraft) => {
+    if (draft && isChanged(draft) && !(next.id && next.id === draft.id)) {
+      const sure = await confirm({
+        description: t('theme_editor_replace_draft', { name: draft.theme.name }),
+        confirmLabel: t('theme_editor_discard'),
+        destructive: true,
+      });
+      if (!sure) return;
+    }
+    // Going on with the same theme keeps what was changed before.
+    openThemeEditor(next.id && next.id === draft?.id ? undefined : next);
+    onEdit?.();
+  };
+
+  const make = () => {
+    const tone: ThemeTone = isDarkTheme() ? 'dark' : 'light';
+    const theme: MadeTheme = {
+      format: THEME_SCHEMA.format,
+      version: THEME_SCHEMA.version,
+      name: t('theme_editor_new_name'),
+      variants: { [tone]: { base: builtInBase(), colors: {} } },
+    };
+    void edit({ theme, tone });
+  };
+
+  const copy = ({ id, theme }: MadeThemeEntry) => {
+    const name = shorten(t('theme_editor_copy_name', { name: theme.name }));
+    void edit({ theme: { ...theme, name }, tone: toneShown(id, theme) });
+  };
+
+  const remove = async ({ id, theme }: MadeThemeEntry) => {
+    const sure = await confirm({
+      description: t('theme_editor_delete_confirm', { name: theme.name }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!sure) return;
+    try {
+      await deleteMadeTheme(id);
+      // The shared choice is put right by the server; a choice of this browser here.
+      if (getSavedTheme() === id) applyTheme(theme.variants[toneShown(id, theme)]!.base);
+      if (draft?.id === id) dropThemeDraft();
+    } catch (error) {
+      toast.error(t('theme_editor_delete_failed'), {
+        description: error instanceof Error ? error.message : t('error_unknown'),
+      });
+    }
+  };
+
+  const actions = [
+    { key: 'theme_editor_edit', Icon: Pencil, run: (e: MadeThemeEntry) => void editEntry(e) },
+    { key: 'theme_editor_duplicate', Icon: Copy, run: copy },
+    { key: 'theme_editor_delete', Icon: Trash2, run: (e: MadeThemeEntry) => void remove(e) },
+  ];
+  const editEntry = ({ id, theme }: MadeThemeEntry) =>
+    edit({ id, theme, saved: theme, tone: toneShown(id, theme) });
+
+  return (
+    <section className="space-y-2 pt-3 pb-4" aria-label={t('theme_editor_yours')}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-medium">{t('theme_editor_yours')}</h4>
+        <Button variant="outline" size="xs" className="pointer-coarse:h-9" onClick={make}>
+          <Plus size={14} aria-hidden className="mr-1" />
+          {t('theme_editor_new')}
+        </Button>
+      </div>
+      {draft && !open && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border bg-muted/50 px-2 py-1.5 text-xs">
+          <span className="min-w-0 flex-1 break-words">
+            {t('theme_editor_draft', { name: draft.theme.name })}
+          </span>
+          <Button
+            variant="link"
+            size="2xs"
+            className="px-0"
+            onClick={() => {
+              openThemeEditor();
+              onEdit?.();
+            }}
+          >
+            {t('theme_editor_continue')}
+          </Button>
+          <Button variant="link" size="2xs" className="px-0" onClick={dropThemeDraft}>
+            {t('theme_editor_discard')}
+          </Button>
+        </div>
+      )}
+      {themes.length === 0 ? (
+        <p className="text-xs text-muted-foreground">{t('theme_editor_none')}</p>
+      ) : (
+        <ul className="space-y-1">
+          {themes.map((entry) => (
+            <li key={entry.id} className="flex items-center gap-1">
+              <label
+                className={cn(
+                  'flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 transition-colors focus-within:ring-2 focus-within:ring-ring',
+                  current === entry.id
+                    ? 'border-primary bg-primary/5'
+                    : 'border-transparent hover:bg-accent/50'
+                )}
+              >
+                <input
+                  type="radio"
+                  name="theme"
+                  value={entry.id}
+                  checked={current === entry.id}
+                  onChange={() => applyTheme(entry.id)}
+                  className="sr-only"
+                />
+                <ThemeSwatch colors={swatches(entry.theme)} />
+                <span className="min-w-0 text-xs break-words">{entry.theme.name}</span>
+              </label>
+              {actions.map(({ key, Icon, run }) => (
+                <Button
+                  key={key}
+                  variant="ghost"
+                  size="icon-sm"
+                  className="shrink-0 text-muted-foreground pointer-coarse:h-9 pointer-coarse:w-9"
+                  aria-label={t(key, { name: entry.theme.name })}
+                  title={t(key, { name: entry.theme.name })}
+                  onClick={() => run(entry)}
+                >
+                  <Icon size={14} aria-hidden />
+                </Button>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** What a new theme starts from: the built-in theme on the screen, if it can. */
+function builtInBase(): string {
+  const base = getEffectiveTheme();
+  return THEME_SCHEMA.bases.includes(base) ? base : 'original';
+}

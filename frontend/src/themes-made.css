@@ -5,6 +5,61 @@
    A built-in theme sets none of them, so nothing in this file can touch one:
    every selector starts from such an attribute (madeThemeStyles.test.ts). */
 
+/* The editor stands beside the app: the page gives up the room (App shell and
+   radios page fill #root). */
+:root[data-made-editor] #root {
+  padding-right: 22rem;
+}
+
+/* The editor keeps its own look, whatever the theme in it does: it must stay
+   readable to put a colour right. `--color-*` are what Tailwind's classes read. */
+:root[data-made-theme] .made-editor-panel {
+  color-scheme: dark;
+  color: hsl(var(--foreground));
+  font-family: 'Figtree', system-ui, sans-serif;
+  --font-sans: 'Figtree', system-ui, sans-serif;
+  --font-mono: ui-monospace, Consolas, monospace;
+  --radius: 0.5rem;
+  --background: 220 14% 10%;
+  --foreground: 220 14% 94%;
+  --card: 220 14% 13%;
+  --popover: 220 14% 13%;
+  --muted: 220 12% 18%;
+  --muted-foreground: 220 10% 70%;
+  --secondary: 220 12% 30%;
+  --accent: 220 12% 22%;
+  --border: 220 10% 28%;
+  --input: 220 10% 34%;
+  --primary: 210 90% 70%;
+  --primary-foreground: 220 30% 10%;
+  --ring: 210 90% 70%;
+  --warning: 40 95% 62%;
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-ring: hsl(var(--ring));
+  --color-warning: hsl(var(--warning));
+  --made-font-heading: 'Figtree', system-ui, sans-serif;
+  --made-border-width: 1px;
+}
+:root[data-made-theme] .made-editor-panel,
+:root[data-made-theme] .made-editor-panel * {
+  --tw-border-style: solid;
+}
+
 /* Corners. Plain `rounded` is a fixed 4 px everywhere else; under a made theme it
    follows the radius: 4 px at the usual 8, square at 0. */
 :where(:root[data-made-radius]) .rounded {

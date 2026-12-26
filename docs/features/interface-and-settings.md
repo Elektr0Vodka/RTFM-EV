@@ -23,6 +23,7 @@ Per-screen detail: User Guide sections The layout and Settings ([English source]
 Under **Settings > Appearance and accessibility**, or the sun or moon icon in the top bar. Theme and CRT effects are [the same on all your devices](#the-same-on-all-your-devices); font size and accessibility are per browser.
 
 - **Themes**, including DarkDutch, **MCEU Light** and **MCEU Dark** (the look of the EU MeshCore Analyzer, with its own shell on desktop and on phones, described below) and four CRT phosphor themes: CRT Green, CRT Amber, CRT White and CRT Blue.
+- **Your themes:** make your own in the [theme editor](making-a-theme.md), with a live preview and contrast warnings.
 - **CRT screen effects:** scanlines, phosphor glow, screen curvature and flicker. They work on top of any theme, default on with a CRT theme, and flicker switches off when the system asks for reduced motion. An option tints the Nova Dark map to the CRT colour.
 - **Accessibility**, on top of every theme and per browser, because it depends on the screen: a **colourblind mode** per type (protan, deutan, tritan) for status, map and chart colours, and a **reading font** (OpenDyslexic, Atkinson Hyperlegible or Lexend). Code and packet data keep their fixed-width font.
 - **Relative font size** (per browser), **Date & time format** and the **Status bar** (battery display, status dot).
@@ -108,7 +109,7 @@ Open Settings with the button in the top bar. A search field at the top finds an
 | Contacts and channels | Tracked repeater telemetry, Tracked contact telemetry, Contact management (blocking new node types; the blocked list, bulk delete and name lookup are on the Contact Manager page), Loadouts |
 | Protection | Spam Guard switch, Bot lists link, Hide by name pattern, Malformed: sender clock ahead |
 | Map and location | Map home view, Line of sight elevation, Map tile cache, Antenna register (Netherlands), External analyzer node overlay, Units and coordinates |
-| Appearance and accessibility | Language, The same on all your devices, themes, Branding, Local label, Date & time format, Status bar, Chat list (separate column, column only with chats, or in the sidebar), Collapsed sidebar (groups or every tool), Relative font size, Accessibility, Desktop buddy, Winter |
+| Appearance and accessibility | Language, The same on all your devices, themes and the theme editor, Branding, Local label, Date & time format, Status bar, Chat list (separate column, column only with chats, or in the sidebar), Collapsed sidebar (groups or every tool), Relative font size, Accessibility, Desktop buddy, Winter |
 | Integrations | MQTT and automation, MeshCore TEAM beacon, TAK Stream, Companion bridge, SNMP agent |
 | Wardrive | Only with the [wardrive plugin](wardrive.md) on |
 | Data and storage | Database overview, Storage cleanup, Data retention, DM decryption, New contacts (hourly limit, cleanup of unused contacts), Backup, Channel Registry and Channel Finder wordlist sync, External analyzers (and, in the Home Assistant add-on, Import from RemoteTerm) |

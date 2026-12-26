@@ -33,6 +33,7 @@ import {
   setReopenLastConversationEnabled,
 } from '../../utils/lastViewedConversation';
 import { ThemeSelector } from './ThemeSelector';
+import { MadeThemes } from '../themeEditor/MadeThemes';
 import { SharedSettingsPanel } from './SharedSettingsPanel';
 import { ThisDeviceOnly } from './ThisDeviceOnly';
 import { CrtEffects } from './CrtEffects';
@@ -290,6 +291,7 @@ export function SettingsLocalSection({
         <div className="space-y-1">
           <h3 className="text-base font-semibold tracking-tight">{t('settings_customisation')}</h3>
           <ThemeSelector />
+          <MadeThemes />
           {/* CRT phosphor colours are themes in the selector above; the CRT screen
               effects (universal overlay) toggle here. */}
           <CrtEffects />

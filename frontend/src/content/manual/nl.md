@@ -71,6 +71,19 @@ Het thema **Windows 95** heeft een **Bureaubladmaatje**: Clippy verschijnt zodra
 
 **Grootte en beweging.** Onder **Instellingen > Weergave en toegankelijkheid** maakt **Grootte** het maatje **Klein**, **Normaal** of **Groot**, en bepaalt **Beweging** hoeveel het beweegt: **Systeem volgen** (rustig als je systeem om minder beweging vraagt), **Altijd bewegen** of **Rustig**. Waar deze handleiding zegt wat een maatje doet bij minder beweging, is dat wat **Rustig** geeft. Beide gelden voor elk maatje, ook voor zelfgemaakte, en worden per browser onthouden.
 
+### Je eigen thema
+
+**Je thema's**, onder de ingebouwde (**Instellingen > Weergave en toegankelijkheid**, of het themavenster), bevat de thema's die op deze installatie zijn gemaakt. **Nieuw thema** opent de thema-editor met het thema dat je nu gebruikt. De editor staat rechts naast de app, of op een klein scherm in een paneel onderaan; de app blijft bruikbaar, dus je kunt erdoorheen lopen en elke wijziging meteen zien. Tot je opslaat, ziet alleen deze pagina ze.
+
+- **Gebaseerd op** is het ingebouwde thema waar alles vandaan komt dat je niet verandert. **Lichte versie toevoegen** of **Donkere versie toevoegen** geeft het thema allebei; het volgt dan de lichte of donkere instelling van het apparaat.
+- **Kleuren** heeft elke kleur, in groepen. Kies er een of typ de waarde; de pijl erachter gaat terug naar het ingebouwde thema. Een waarschuwingsteken betekent dat tekst in of op die kleur slecht leesbaar is.
+- **Letters en vorm** heeft de lettertypen voor tekst, koppen en codes, de ronding van hoeken, de dikte en stijl van lijnen, schaduwen, en de CRT-schermeffecten waarmee het thema begint.
+- **Contrast** toont de tekstkleuren met waar ze op staan, de slechtst leesbare eerst. Tekst heeft minstens 4,5:1 nodig, een lijn of stip 3:1. Een thema met minder contrast kun je opslaan; de editor waarschuwt alleen.
+- De pijlen (of Ctrl+Z en Ctrl+Shift+Z) maken een wijziging ongedaan en weer opnieuw. Sluit je de editor, dan wachten je wijzigingen onder **Je thema's**, in deze browser.
+- **Opslaan en gebruiken** bewaart het thema op de server, voor elke browser van deze installatie (hoogstens 40 thema's), en kiest het. Browsers die het gedeelde thema volgen krijgen het ook, tenzij je **Alleen dit apparaat** hebt aangevinkt. Met de knoppen achter een thema bewerk, kopieer en verwijder je het.
+- De kleurenblindmodus en het leeslettertype gaan voor de kleuren en lettertypen van een thema.
+- Een thema gemaakt dat je niet kunt lezen? Open de app met `?theme=reset` in het adres, voor de `#`. Deze browser gaat dan terug naar het standaardthema.
+
 ### Hetzelfde op al je apparaten
 
 Het thema, de CRT-effecten, de kaartkleur, **Winter**, de geluiden, het maatje en de markeringen op grafieken worden gedeeld door elke browser die de app opent. Verander je er een, dan volgen de andere: meteen als ze openstaan, anders de volgende keer dat ze openen. Er zijn geen gebruikersaccounts, dus dit geldt voor iedereen die deze installatie gebruikt.
@@ -979,7 +992,7 @@ De startweergave van de kaart, **Handmatige locaties** (uit: de handmatige locat
 
 ### Weergave en toegankelijkheid
 
-Taal, **Hetzelfde op al je apparaten** (welke instellingen deze browser deelt), kleurthema (inclusief vier CRT-fosforthema's) en CRT-schermeffecten, het **Bureaubladmaatje** (nadat je het thema Windows 95 hebt gebruikt), **Winter**, branding (appnaam en pictogram, gedeeld door alle apparaten), een lokaal label, **Datum- en tijdnotatie**, de statusbalk (batterijweergave, statuspunt), relatieve lettergrootte en **Toegankelijkheid** (een kleurenblindmodus en een leeslettertype voor dyslexie, bovenop elk thema).
+Taal, **Hetzelfde op al je apparaten** (welke instellingen deze browser deelt), kleurthema (inclusief vier CRT-fosforthema's), de thema-editor (**Je thema's**) en CRT-schermeffecten, het **Bureaubladmaatje** (nadat je het thema Windows 95 hebt gebruikt), **Winter**, branding (appnaam en pictogram, gedeeld door alle apparaten), een lokaal label, **Datum- en tijdnotatie**, de statusbalk (batterijweergave, statuspunt), relatieve lettergrootte en **Toegankelijkheid** (een kleurenblindmodus en een leeslettertype voor dyslexie, bovenop elk thema).
 
 ### Koppelingen
 

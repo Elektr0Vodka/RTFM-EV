@@ -1,0 +1,130 @@
+// The colours a built-in theme has, read from the page: what the editor shows for
+// a colour that a made theme does not set, and what it measures contrast with.
+
+import { contrastRatio, hexToHsl, hslTripletToHex } from '../../utils/cvd/colorMath';
+import { colorProperties, paintMadeTheme } from './paintTheme';
+import { COLOR_TOKENS, THEME_SCHEMA, type ThemeColors, type ThemeVersion } from './parseTheme';
+
+const TRIPLET = /^(?:hsl\()?\s*(-?[\d.]+)(?:deg)?[\s,]+([\d.]+)%[\s,]+([\d.]+)%\s*\)?$/;
+
+/** Any other way to write a colour (oklch, color-mix): let the browser draw it. */
+function drawnColor(value: string): string | null {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext?.('2d', { willReadFrequently: true });
+  if (!ctx || !CSS.supports('color', value)) return null;
+  ctx.fillStyle = value;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** The value of a colour property as `#rrggbb`, or null when it cannot be read. */
+export function toHex(value: string): string | null {
+  const text = value.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(text)) return text;
+  const triplet = TRIPLET.exec(text);
+  if (triplet) return hslTripletToHex(`${triplet[1]} ${triplet[2]}% ${triplet[3]}%`);
+  return text ? drawnColor(text) : null;
+}
+
+const toneOf = (card: string | null | undefined) =>
+  card && hexToHsl(card)[2] >= 50 ? 'light' : 'dark';
+
+export interface BuiltInLook {
+  colors: ThemeColors;
+  /** px */
+  radius: number;
+}
+
+const cache = new Map<string, BuiltInLook>();
+
+/**
+ * The colours (and the corner size, in px) of the built-in theme `base`. `card`
+ * is the made theme's own card colour: the status and category colours have a
+ * set for light and one for dark cards (`data-tone`).
+ *
+ * The page wears the theme for a moment, without anything that goes over it (a
+ * made theme, the colourblind mode). Nothing of that is drawn: `repaint` puts the
+ * theme on the screen back before the browser gets to it, and transitions are off
+ * meanwhile.
+ */
+export function readBuiltInTheme(
+  base: string,
+  card: string | undefined,
+  repaint: () => void
+): BuiltInLook {
+  const key = `${base} ${card ? toneOf(card) : ''}`;
+  const kept = cache.get(key);
+  if (kept) return kept;
+  const root = document.documentElement;
+  const before = { theme: root.dataset.theme, tone: root.dataset.tone };
+  const inline = root.getAttribute('style');
+  const still = document.createElement('style');
+  still.textContent = '*,*::before,*::after{transition:none!important}';
+  document.head.append(still);
+  try {
+    root.removeAttribute('style');
+    paintMadeTheme(null);
+    if (base === 'original') delete root.dataset.theme;
+    else root.dataset.theme = base;
+    const style = getComputedStyle(root);
+    root.dataset.tone = toneOf(card ?? toHex(style.getPropertyValue('--card')));
+    const found = COLOR_TOKENS.flatMap((token) => {
+      const hex = toHex(style.getPropertyValue(`--${token}`));
+      return hex ? [[token, hex] as const] : [];
+    });
+    const result = {
+      colors: Object.fromEntries(found),
+      radius: Math.round(parseFloat(style.getPropertyValue('--radius')) * 16) || 0,
+    };
+    cache.set(key, result);
+    return result;
+  } finally {
+    if (inline !== null) root.setAttribute('style', inline);
+    if (before.theme === undefined) delete root.dataset.theme;
+    else root.dataset.theme = before.theme;
+    if (before.tone === undefined) delete root.dataset.tone;
+    else root.dataset.tone = before.tone;
+    repaint();
+    void getComputedStyle(document.body).color;
+    still.remove();
+  }
+}
+
+/** What every colour is with this version of a made theme on the page. */
+export function shownColors(version: ThemeVersion, builtIn: ThemeColors): ThemeColors {
+  const shown = { ...builtIn };
+  // Also the ones that follow another colour (the MCEU sidebar).
+  for (const [name, value] of colorProperties(version)) {
+    const token = name.slice(2);
+    const hex = token in builtIn || COLOR_TOKENS.includes(token) ? toHex(value) : null;
+    if (hex) shown[token] = hex;
+  }
+  return { ...shown, ...version.colors };
+}
+
+export interface ContrastPair {
+  text: string;
+  ground: string;
+  ratio: number;
+  /** The smallest ratio that is easy to read. */
+  min: number;
+}
+
+/** The colours that have to be told apart, the worst first. */
+export function contrastPairs(colors: ThemeColors): ContrastPair[] {
+  return (THEME_SCHEMA.contrast as [string, string, number][])
+    .filter(([text, ground]) => colors[text] && colors[ground])
+    .map(([text, ground, min]) => ({
+      text,
+      ground,
+      min,
+      ratio: contrastRatio(colors[text], colors[ground]),
+    }))
+    .sort((a, b) => a.ratio / a.min - b.ratio / b.min);
+}
+
+/** Two decimals, rounded down: 4.499 is not 4.5. */
+export const ratioText = (ratio: number): string => (Math.floor(ratio * 100) / 100).toFixed(2);
+export const isWeak = ({ ratio, min }: ContrastPair): boolean => ratio < min;

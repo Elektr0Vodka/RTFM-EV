@@ -1,0 +1,375 @@
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Redo2, Undo2 } from 'lucide-react';
+
+import { ApiError } from '../../api';
+import { useT } from '../../i18n';
+import { saveMadeTheme } from '../../lib/themes/madeThemeSync';
+import {
+  contrastPairs,
+  isWeak,
+  readBuiltInTheme,
+  shownColors,
+  type BuiltInLook,
+} from '../../lib/themes/pageColors';
+import {
+  checkTheme,
+  THEME_SCHEMA,
+  THEME_TONES,
+  type ThemeTone,
+  type ThemeVersion,
+} from '../../lib/themes/parseTheme';
+import {
+  changeTheme,
+  closeThemeEditor,
+  dropThemeDraft,
+  isChanged,
+  paintThemeDraft,
+  redoTheme,
+  setDraftTone,
+  undoTheme,
+  useThemeDraft,
+  type ThemeDraft,
+} from '../../lib/themes/themeDraft';
+import { cn } from '../../lib/utils';
+import { useIsOwnSetting } from '../../hooks/useSharedSettings';
+import { useIsThemeEditorDocked } from '../../map/controls/breakpoints';
+import { getSavedCvdMode } from '../../utils/accessibility';
+import { applyTheme, THEMES } from '../../utils/theme';
+import { BottomSheet } from '../ui/bottom-sheet';
+import { Button } from '../ui/button';
+import { useConfirm } from '../ui/confirm-dialog';
+import { FloatingPanel } from '../ui/floating-panel';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Select } from '../ui/select';
+import { toast } from '../ui/sonner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { ColorsTab } from './ColorsTab';
+import { ContrastTab } from './ContrastTab';
+import { ShapeTab } from './ShapeTab';
+
+const BASES = THEMES.filter((theme) => THEME_SCHEMA.bases.includes(theme.id));
+/** What a second version starts from. */
+const OTHER_BASE: Record<ThemeTone, (base: string) => string> = {
+  light: (base) => (base === 'mceu-dark' ? 'mceu-light' : 'light'),
+  dark: (base) => (base === 'mceu-light' ? 'mceu-dark' : 'original'),
+};
+const TAB_CLASS = 'flex-1 px-2 text-xs';
+
+/** The built-in theme under a version, read from the page (and not before). */
+function useBuiltIn({ base, colors }: ThemeVersion): BuiltInLook | null {
+  const [look, setLook] = useState<BuiltInLook | null>(null);
+  const card = colors.card;
+  useLayoutEffect(() => {
+    setLook(readBuiltInTheme(base, card, paintThemeDraft));
+  }, [base, card]);
+  return look;
+}
+
+/** Undo with the keyboard, but not in a text field, which has its own. */
+function onUndoKey(event: React.KeyboardEvent): void {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+  const target = event.target as HTMLInputElement;
+  if (target.tagName === 'INPUT' && target.type === 'text') return;
+  const key = event.key.toLowerCase();
+  if (key !== 'z' && key !== 'y') return;
+  event.preventDefault();
+  if (key === 'y' || event.shiftKey) redoTheme();
+  else undoTheme();
+}
+
+/**
+ * The theme editor: a panel at the right of the app, or a sheet from the bottom
+ * where there is no room for that. Every change is on the page at once, on this
+ * page only, until it is saved.
+ */
+export function ThemeEditor({ draft }: { draft: ThemeDraft }) {
+  const t = useT();
+  const docked = useIsThemeEditorDocked();
+  const panel = useRef<HTMLElement>(null);
+
+  // The page makes room for the panel (themes-made.css).
+  useEffect(() => {
+    if (!docked) return;
+    document.documentElement.setAttribute('data-made-editor', '');
+    panel.current?.focus();
+    return () => document.documentElement.removeAttribute('data-made-editor');
+  }, [docked]);
+
+  const close = () => {
+    if (isChanged(draft)) toast.info(t('theme_editor_kept'));
+    closeThemeEditor();
+  };
+
+  if (!docked) {
+    return (
+      <BottomSheet
+        open
+        onOpenChange={(open) => !open && close()}
+        title={t('theme_editor_title')}
+        description={t('theme_editor_description')}
+        className="made-editor-panel"
+      >
+        <EditorBody draft={draft} compact />
+      </BottomSheet>
+    );
+  }
+  return (
+    <FloatingPanel
+      ref={panel}
+      title={t('theme_editor_title')}
+      onClose={close}
+      className="made-editor-panel fixed inset-y-0 right-0 z-50 w-[22rem] rounded-none border-y-0 border-r-0"
+    >
+      <EditorBody draft={draft} />
+    </FloatingPanel>
+  );
+}
+
+/** `compact`: in the sheet, where the colours need the little height there is. */
+function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }) {
+  const t = useT();
+  const confirm = useConfirm();
+  const id = useId();
+  const own = useIsOwnSetting('theme');
+  const { past, future } = useThemeDraft();
+  const [busy, setBusy] = useState(false);
+  const { theme, tone } = draft;
+  const version = theme.variants[tone]!;
+  const look = useBuiltIn(version);
+  const shown = useMemo(() => shownColors(version, look?.colors ?? {}), [version, look]);
+  const pairs = useMemo(() => contrastPairs(shown), [shown]);
+  const weak = pairs.filter(isWeak).length;
+  const changed = isChanged(draft);
+
+  const setVersion = (change: (version: ThemeVersion) => ThemeVersion, key: string) =>
+    changeTheme(
+      (now) => ({ ...now, variants: { ...now.variants, [tone]: change(now.variants[tone]!) } }),
+      `${tone} ${key}`
+    );
+  const setColor = (token: string, hex: string | null) =>
+    setVersion(
+      ({ base, colors }) => {
+        const { [token]: _old, ...others } = colors;
+        return { base, colors: hex ? { ...others, [token]: hex } : others };
+      },
+      hex ? token : `${token} reset`
+    );
+
+  const showTone = (next: ThemeTone) => {
+    if (!theme.variants[next]) {
+      const added = { base: OTHER_BASE[next](version.base), colors: {} };
+      changeTheme((now) => ({ ...now, variants: { ...now.variants, [next]: added } }), 'add');
+    }
+    setDraftTone(next);
+  };
+  const removeTone = () =>
+    changeTheme((now) => ({ ...now, variants: { ...now.variants, [tone]: undefined } }), 'remove');
+
+  const save = async () => {
+    const checked = checkTheme(theme);
+    if (!checked.ok) return;
+    setBusy(true);
+    try {
+      const saved = await saveMadeTheme(checked.theme, draft.id).catch((error) => {
+        // Deleted in another browser meanwhile: keep the work as a new theme.
+        if (draft.id && error instanceof ApiError && error.status === 404) {
+          return saveMadeTheme(checked.theme);
+        }
+        throw error;
+      });
+      applyTheme(saved);
+      dropThemeDraft();
+      toast.success(t('theme_editor_saved', { name: checked.theme.name }));
+    } catch (error) {
+      setBusy(false);
+      toast.error(t('theme_editor_save_failed'), {
+        description: error instanceof Error ? error.message : t('error_unknown'),
+      });
+    }
+  };
+
+  const discard = async () => {
+    const sure =
+      !changed ||
+      (await confirm({
+        description: t('theme_editor_discard_confirm', { name: theme.name }),
+        confirmLabel: t('theme_editor_discard'),
+        destructive: true,
+      }));
+    if (sure) dropThemeDraft();
+  };
+
+  const undoButtons = (
+    <>
+      <Button
+        variant="outline"
+        size="icon"
+        className="h-8 w-8"
+        disabled={past.length === 0}
+        aria-label={t('theme_editor_undo')}
+        title={t('theme_editor_undo')}
+        onClick={undoTheme}
+      >
+        <Undo2 size={16} aria-hidden />
+      </Button>
+      <Button
+        variant="outline"
+        size="icon"
+        className="h-8 w-8"
+        disabled={future.length === 0}
+        aria-label={t('theme_editor_redo')}
+        title={t('theme_editor_redo')}
+        onClick={redoTheme}
+      >
+        <Redo2 size={16} aria-hidden />
+      </Button>
+    </>
+  );
+  const general = (
+    <>
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <Label htmlFor={`${id}-name`} className="text-xs font-normal text-muted-foreground">
+            {t('common_name')}
+          </Label>
+          <Input
+            id={`${id}-name`}
+            type="text"
+            value={theme.name}
+            maxLength={THEME_SCHEMA.limits.name}
+            className="mt-1 h-8 text-sm"
+            onChange={(e) => changeTheme((now) => ({ ...now, name: e.target.value }), 'name')}
+          />
+        </div>
+        {!compact && undoButtons}
+      </div>
+
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label={t('theme_editor_versions')}
+      >
+        {THEME_TONES.map((option) => (
+          <Button
+            key={option}
+            variant={option === tone ? 'secondary' : 'outline'}
+            size="xs"
+            className="pointer-coarse:h-9"
+            aria-pressed={option === tone}
+            onClick={() => showTone(option)}
+          >
+            {t(theme.variants[option] ? `theme_editor_${option}` : `theme_editor_add_${option}`)}
+          </Button>
+        ))}
+        {theme.variants.light && theme.variants.dark && (
+          <Button variant="link" size="2xs" className="px-0" onClick={removeTone}>
+            {t(`theme_editor_remove_${tone}`)}
+          </Button>
+        )}
+      </div>
+      {theme.variants.light && theme.variants.dark && (
+        <p className="text-xs text-muted-foreground">{t('theme_editor_versions_hint')}</p>
+      )}
+
+      <div>
+        <Label htmlFor={`${id}-base`} className="text-xs font-normal text-muted-foreground">
+          {t('theme_editor_base')}
+        </Label>
+        <Select
+          id={`${id}-base`}
+          fieldSize="xs"
+          className="mt-1 pointer-coarse:h-10"
+          value={version.base}
+          onChange={(e) => {
+            const base = e.target.value;
+            setVersion(({ colors }) => ({ base, colors }), 'base');
+          }}
+        >
+          {BASES.map((base) => (
+            <option key={base.id} value={base.id}>
+              {base.name}
+            </option>
+          ))}
+        </Select>
+        <p className="pt-1 text-xs text-muted-foreground">{t('theme_editor_base_hint')}</p>
+      </div>
+    </>
+  );
+
+  return (
+    // The keys work anywhere in the panel.
+    <div className="flex min-h-full flex-col gap-3" onKeyDown={onUndoKey}>
+      {!compact && general}
+      <Tabs defaultValue="colors" className="flex-1">
+        <TabsList className="w-full">
+          <TabsTrigger value="colors" className={TAB_CLASS}>
+            {t('theme_editor_tab_colors')}
+          </TabsTrigger>
+          <TabsTrigger value="shape" className={TAB_CLASS}>
+            {t('theme_editor_tab_shape')}
+          </TabsTrigger>
+          <TabsTrigger value="contrast" className={TAB_CLASS}>
+            {t('theme_editor_tab_contrast')}
+            {weak > 0 && <span className="ml-1 text-warning">({weak})</span>}
+          </TabsTrigger>
+          {compact && (
+            <TabsTrigger value="general" className={TAB_CLASS}>
+              {t('theme_editor_tab_general')}
+            </TabsTrigger>
+          )}
+        </TabsList>
+        {compact && (
+          <TabsContent value="general" className="space-y-3">
+            {general}
+          </TabsContent>
+        )}
+        <TabsContent value="colors">
+          {getSavedCvdMode() !== 'off' && (
+            <p className="pb-2 text-xs text-muted-foreground">{t('theme_editor_cvd')}</p>
+          )}
+          {look && <ColorsTab version={version} shown={shown} pairs={pairs} onColor={setColor} />}
+        </TabsContent>
+        <TabsContent value="shape">
+          <ShapeTab
+            theme={theme}
+            base={version.base}
+            builtInRadius={look?.radius ?? 0}
+            onChange={changeTheme}
+          />
+        </TabsContent>
+        <TabsContent value="contrast">
+          <ContrastTab pairs={pairs} shown={shown} />
+        </TabsContent>
+      </Tabs>
+
+      <div
+        className={cn(
+          'sticky space-y-2 border-t border-border bg-popover',
+          compact ? '-bottom-4 -mx-4 -mb-4 px-4 py-2' : '-bottom-3 -mx-3 -mb-3 p-3'
+        )}
+      >
+        {!compact && weak > 0 && (
+          <p className="text-xs text-warning">{t('theme_editor_weak_count', { count: weak })}</p>
+        )}
+        <div className="flex items-center gap-2">
+          {compact && undoButtons}
+          <Button
+            size="sm"
+            className="flex-1"
+            disabled={busy || !theme.name.trim() || (!changed && !!draft.id)}
+            onClick={() => void save()}
+          >
+            {t('theme_editor_save')}
+          </Button>
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => void discard()}>
+            {t('theme_editor_discard')}
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t(own ? 'theme_editor_save_own' : 'theme_editor_save_shared')}
+        </p>
+      </div>
+    </div>
+  );
+}

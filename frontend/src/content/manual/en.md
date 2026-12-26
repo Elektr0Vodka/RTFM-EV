@@ -71,6 +71,19 @@ The **Windows 95** theme comes with a **Desktop buddy**: Clippy shows up when yo
 
 **Size and movement.** Under **Settings > Appearance and accessibility**, **Size** makes the buddy **Small**, **Normal** or **Large**, and **Movement** says how much it moves: **Follow the system** (calm when your system asks for less motion), **Always move** or **Keep calm**. Where this guide says what a buddy does with less motion, that is what **Keep calm** gives. Both count for every buddy, also the ones you made, and are remembered per browser.
 
+### Your own theme
+
+**Your themes**, below the built-in ones (**Settings > Appearance and accessibility**, or the theme dialog), holds the themes made on this install. **New theme** opens the theme editor on the theme you use now. The editor stands at the right of the app, or in a sheet from the bottom on a small screen; the app stays usable, so you can walk through it and see every change at once. Until you save, only this page shows them.
+
+- **Based on** is the built-in theme that everything you do not change comes from. **Add a light version** or **Add a dark version** gives the theme both; it then follows the light or dark setting of the device.
+- **Colors** has every color in groups. Pick one, or type its value; the arrow behind it goes back to the built-in theme. A warning sign means that text in or on that color is hard to read.
+- **Fonts and shape** has the fonts for text, headings and codes, the rounding of corners, the width and style of lines, shadows, and the CRT screen effects the theme starts with.
+- **Contrast** lists the text colors with what they are on, the hardest to read first. Text needs at least 4.5:1, a line or a dot 3:1. A theme with a lower contrast can be saved; the editor only warns.
+- The arrows (or Ctrl+Z and Ctrl+Shift+Z) take a change back and make it again. Close the editor and your changes wait under **Your themes**, in this browser.
+- **Save and use** stores the theme on the server, for every browser of this install (at most 40 themes), and picks it. Browsers that follow the shared theme get it too, unless you ticked **This device only**. The buttons behind a theme edit, copy and delete it.
+- Colorblind mode and the reading font go before the colors and fonts of a theme.
+- Made a theme you cannot read? Open the app with `?theme=reset` in the address, before the `#`. This browser then goes back to the default theme.
+
 ### The same on all your devices
 
 The theme, the CRT effects, the map tint, **Winter**, the sounds, the buddy and the event marks on graphs are shared by every browser that opens the app. Change one and the others follow: at once when they are open, otherwise the next time they open. There are no user accounts, so this counts for everybody who uses this install.
@@ -979,7 +992,7 @@ The map start view, **Hand-set locations** (off: a contact's hand-set location i
 
 ### Appearance and accessibility
 
-Language, **The same on all your devices** (which settings this browser shares), color theme (including four CRT phosphor themes) and CRT screen effects, the **Desktop buddy** (after you have used the Windows 95 theme), **Winter**, branding (app name and icon, shared by all devices), a local label banner, **Date & time format**, the status bar (battery display, status dot), relative font size and **Accessibility** (a colourblind mode and a reading font for dyslexia, on top of any theme).
+Language, **The same on all your devices** (which settings this browser shares), color theme (including four CRT phosphor themes), the theme editor (**Your themes**) and CRT screen effects, the **Desktop buddy** (after you have used the Windows 95 theme), **Winter**, branding (app name and icon, shared by all devices), a local label banner, **Date & time format**, the status bar (battery display, status dot), relative font size and **Accessibility** (a colourblind mode and a reading font for dyslexia, on top of any theme).
 
 ### Integrations
 

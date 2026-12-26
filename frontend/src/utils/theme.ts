@@ -7,6 +7,7 @@ import {
   onSharedChange,
   OWN_KEYS,
   readSetting,
+  setThisDeviceOnly,
   writeSetting,
   writeUnasked,
 } from './sharedSettings';
@@ -221,12 +222,24 @@ function followsOS(themeId: string): boolean {
   return themeId === FOLLOW_OS_THEME_ID || !!(variants?.light && variants.dark);
 }
 
+/** The theme being edited: on this page only, over whatever was chosen. */
+let draft: ResolvedTheme | null = null;
+
+/**
+ * Show a theme on this page without choosing or keeping it (the theme editor),
+ * or go back to the chosen one with null.
+ */
+export function previewTheme(made: ResolvedTheme['made']): void {
+  draft = made && { base: made.version.base, made };
+  paint(getSavedTheme());
+}
+
 /**
  * The built-in theme whose rules are on the page. Unlike getSavedTheme, this
  * resolves 'follow-os' and made themes, so it can be compared with a built-in id.
  */
 export function getEffectiveTheme(): string {
-  return resolveTheme(getSavedTheme()).base;
+  return (draft ?? resolveTheme(getSavedTheme())).base;
 }
 
 /** The entry of a built-in theme, or undefined for an id this version does not know. */
@@ -272,17 +285,33 @@ export function isDarkTheme(): boolean {
 export function applyTheme(themeId: string): void {
   if (themeId !== getSavedTheme()) writeSetting('theme', { theme: themeId });
 
-  const resolved = resolveTheme(themeId);
-  paintTheme(resolved);
-  if (resolved.made) {
-    const { theme, version } = resolved.made;
+  const { made, base } = resolveTheme(themeId);
+  if (made) {
+    const { theme, version } = made;
     const { background } = version.colors;
-    keepPainted(
-      { id: themeId, theme },
-      resolved.base,
-      background && tokenValue('background', background)
-    );
+    keepPainted({ id: themeId, theme }, base, background && tokenValue('background', background));
   }
+  paint(themeId);
+}
+
+/**
+ * `?theme=reset` in the address puts this browser back on the default theme, for
+ * when a made theme cannot be read. Other browsers keep theirs. Call at the start.
+ */
+export function resetThemeFromAddress(): void {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get('theme') !== 'reset') return;
+  setThisDeviceOnly('theme', true, { theme: DEFAULT_THEME_ID });
+  // Where this browser had a theme of its own already.
+  writeSetting('theme', { theme: DEFAULT_THEME_ID });
+  url.searchParams.delete('theme');
+  window.history.replaceState(window.history.state, '', url);
+}
+
+/** Paint the draft, else `themeId`, with everything that depends on the theme. */
+function paint(themeId: string): void {
+  const resolved = draft ?? resolveTheme(themeId);
+  paintTheme(resolved);
 
   // Surface tone + colourblind status tokens follow the theme just applied.
   refreshCvdTokens();

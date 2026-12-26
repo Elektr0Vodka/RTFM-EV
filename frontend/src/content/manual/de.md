@@ -71,6 +71,19 @@ Zum Design **Windows 95** gehört ein **Desktop-Assistent**: Clippy erscheint, s
 
 **Größe und Bewegung.** Unter **Einstellungen > Darstellung und Barrierefreiheit** macht **Größe** den Assistenten **Klein**, **Normal** oder **Groß**, und **Bewegung** legt fest, wie viel er sich bewegt: **System folgen** (ruhig, wenn dein System weniger Bewegung verlangt), **Immer bewegen** oder **Ruhig**. Wo dieses Handbuch sagt, was ein Assistent bei weniger Bewegung tut, ist das, was **Ruhig** bewirkt. Beides gilt für jeden Assistenten, auch für selbst gebaute, und wird pro Browser gespeichert.
 
+### Dein eigenes Thema
+
+**Deine Themen**, unter den eingebauten (**Einstellungen > Darstellung und Barrierefreiheit** oder der Themendialog), enthält die Themen, die auf dieser Installation erstellt wurden. **Neues Thema** öffnet den Themen-Editor mit dem Thema, das du gerade benutzt. Der Editor steht rechts neben der App, auf einem kleinen Bildschirm in einem Bereich von unten; die App bleibt bedienbar, du kannst also durch sie hindurchgehen und jede Änderung sofort sehen. Bis du speicherst, zeigt sie nur diese Seite.
+
+- **Beruht auf** ist das eingebaute Thema, aus dem alles kommt, was du nicht änderst. **Helle Version hinzufügen** oder **Dunkle Version hinzufügen** gibt dem Thema beide; es folgt dann der hellen oder dunklen Einstellung des Geräts.
+- **Farben** enthält jede Farbe, in Gruppen. Wähle eine oder tippe ihren Wert; der Pfeil dahinter geht zum eingebauten Thema zurück. Ein Warnzeichen heißt, dass Text in oder auf dieser Farbe schwer lesbar ist.
+- **Schrift und Form** enthält die Schriften für Text, Überschriften und Codes, die Rundung der Ecken, Breite und Art der Linien, Schatten und die CRT-Bildschirmeffekte, mit denen das Thema beginnt.
+- **Kontrast** zeigt die Textfarben mit dem, worauf sie stehen, was am schwersten lesbar ist zuerst. Text braucht mindestens 4,5:1, eine Linie oder ein Punkt 3:1. Ein Thema mit weniger Kontrast lässt sich speichern; der Editor warnt nur.
+- Die Pfeile (oder Strg+Z und Strg+Umschalt+Z) nehmen eine Änderung zurück und machen sie wieder. Schließt du den Editor, warten deine Änderungen unter **Deine Themen**, in diesem Browser.
+- **Speichern und benutzen** legt das Thema auf dem Server ab, für jeden Browser dieser Installation (höchstens 40 Themen), und wählt es. Browser, die dem gemeinsamen Thema folgen, bekommen es auch, außer du hast **Nur dieses Gerät** angehakt. Mit den Knöpfen hinter einem Thema bearbeitest, kopierst und löschst du es.
+- Der Farbenblindmodus und die Leseschrift gehen vor den Farben und Schriften eines Themas.
+- Ein Thema erstellt, das du nicht lesen kannst? Öffne die App mit `?theme=reset` in der Adresse, vor dem `#`. Dieser Browser geht dann zum Standardthema zurück.
+
 ### Auf allen Geräten gleich
 
 Das Theme, die CRT-Effekte, die Kartenfarbe, **Winter**, die Töne, der Assistent und die Markierungen in Diagrammen gelten für jeden Browser, der die App öffnet. Änderst du etwas davon, folgen die anderen: sofort, wenn sie offen sind, sonst beim nächsten Öffnen. Es gibt keine Benutzerkonten, also gilt das für alle, die diese Installation benutzen.
@@ -979,7 +992,7 @@ Die Startansicht der Karte, **Manuelle Standorte** (aus: Der manuelle Standort e
 
 ### Darstellung und Barrierefreiheit
 
-Sprache, **Auf allen Geräten gleich** (welche Einstellungen dieser Browser teilt), Farbthema (einschließlich vier CRT-Phosphor-Themen) und CRT-Bildschirmeffekte, der **Desktop-Assistent** (nachdem du das Design Windows 95 benutzt hast), **Winter**, Branding (App-Name und Symbol, von allen Geräten geteilt), ein lokales Label, **Datums- und Zeitformat**, die Statusleiste (Akkuanzeige, Statuspunkt), relative Schriftgröße und **Barrierefreiheit** (ein Farbenblind-Modus und eine Leseschrift für Legasthenie, über jedem Theme).
+Sprache, **Auf allen Geräten gleich** (welche Einstellungen dieser Browser teilt), Farbthema (einschließlich vier CRT-Phosphor-Themen), der Themen-Editor (**Deine Themen**) und CRT-Bildschirmeffekte, der **Desktop-Assistent** (nachdem du das Design Windows 95 benutzt hast), **Winter**, Branding (App-Name und Symbol, von allen Geräten geteilt), ein lokales Label, **Datums- und Zeitformat**, die Statusleiste (Akkuanzeige, Statuspunkt), relative Schriftgröße und **Barrierefreiheit** (ein Farbenblind-Modus und eine Leseschrift für Legasthenie, über jedem Theme).
 
 ### Integrationen
 

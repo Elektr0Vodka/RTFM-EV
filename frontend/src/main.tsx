@@ -13,7 +13,13 @@ import { ConfirmProvider } from './components/ui/confirm-dialog';
 import './index.css';
 import './app-layers.css';
 import './accessibility.css';
-import { getSavedTheme, applyTheme, followSharedLook, initFollowOSListener } from './utils/theme';
+import {
+  getSavedTheme,
+  applyTheme,
+  followSharedLook,
+  initFollowOSListener,
+  resetThemeFromAddress,
+} from './utils/theme';
 import { applyCrt } from './utils/crt';
 import { applyFontScale, getSavedFontScale } from './utils/fontScale';
 import {
@@ -35,6 +41,7 @@ import { getGatewayContext } from './gateway/context';
 import { GatewayApp } from './gateway/GatewayApp';
 import { WinterLayer } from './winter/WinterLayer';
 import { SharedSettingsHost } from './components/SharedSettingsHost';
+import { ThemeEditorHost } from './components/themeEditor/ThemeEditorHost';
 
 // Inject the bundled Twemoji flag font on browsers that support color emoji but
 // not regional-indicator flags (Windows/Chromium). No-op on macOS/Linux/Firefox.
@@ -43,6 +50,8 @@ setCountryFlagFontActive(
   polyfillCountryFlagEmojis('Twemoji Country Flags', './fonts/TwemojiCountryFlags.woff2')
 );
 
+// The way out of a theme that cannot be read.
+resetThemeFromAddress();
 // Apply saved theme before first render
 applyTheme(getSavedTheme());
 // Stamp CRT phosphor/effect attributes (idempotent; applyTheme also does this).
@@ -83,6 +92,7 @@ createRoot(document.getElementById('root')!).render(
     <I18nProvider>
       {/* useConfirm() needs this above every caller, popup windows included. */}
       <ConfirmProvider>
+        {!onRadiosPage && getPopoutMode() === null && !isFinderPopout() && <ThemeEditorHost />}
         {/* For what loads outside a page (dialogs, popups); pages have their own. */}
         <PageErrorBoundary resetKey="app">
           {onRadiosPage ? (

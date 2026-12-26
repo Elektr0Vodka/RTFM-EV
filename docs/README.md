@@ -44,6 +44,7 @@ Grouped like the Tools section of the app's sidebar.
 | [Library](features/library.md) | Contact Manager, Channel Registry, Channel Finder, Knowledge Base, User Guide |
 | [Interface and settings](features/interface-and-settings.md) | Layout, themes and accessibility, desktop buddy, installed app, branding, the Settings sections |
 | [Wardrive](features/wardrive.md) | The opt-in wardrive plugin |
+| [Making a theme](features/making-a-theme.md) | The theme editor: what a theme can change, contrast, where themes are kept, and the way back from one you cannot read |
 | [Making a buddy](features/making-a-buddy.md) | For contributors: add an own desktop buddy as a preset file, with the preview workshop and the checks |
 
 ## Integrations
