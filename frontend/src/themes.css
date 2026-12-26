@@ -32,8 +32,8 @@
   --msg-incoming: 40 8% 95%;
   --status-connected: 145 63% 38%;
   --status-disconnected: 220 8% 64%;
-  --warning: 38 92% 45%;
-  --warning-foreground: 38 92% 14%;
+  --warning: 38 92% 31%;
+  --warning-foreground: 0 0% 100%;
   --success: 145 63% 32%;
   --success-foreground: 0 0% 100%;
   --info: 217 91% 48%;
@@ -66,10 +66,10 @@
   --secondary: 0 0% 84%;
   --secondary-foreground: 0 0% 0%;
   --muted: 0 0% 80%;
-  --muted-foreground: 0 0% 18%;
+  --muted-foreground: 0 0% 7%;
   --accent: 0 0% 88%;
   --accent-foreground: 0 0% 0%;
-  --destructive: 0 82% 44%;
+  --destructive: 0 100% 17%;
   --destructive-foreground: 0 0% 100%;
   --border: 0 0% 47%;
   --input: 0 0% 47%;
@@ -79,8 +79,8 @@
   --msg-incoming: 0 0% 92%;
   --status-connected: 142 75% 32%;
   --status-disconnected: 0 0% 35%;
-  --warning: 45 100% 38%;
-  --warning-foreground: 0 0% 0%;
+  --warning: 45 100% 10%;
+  --warning-foreground: 0 0% 100%;
   --success: 142 75% 28%;
   --success-foreground: 0 0% 100%;
   --info: 210 100% 42%;
@@ -279,7 +279,7 @@
   --muted-foreground: 220 8% 45%;
   --accent: 240 12% 90%;
   --accent-foreground: 220 18% 14%;
-  --destructive: 3 100% 59%;
+  --destructive: 3 100% 43%;
   --destructive-foreground: 0 0% 100%;
   --border: 240 7% 84%;
   --input: 240 7% 84%;
@@ -289,7 +289,7 @@
   --msg-incoming: 240 12% 90%;
   --status-connected: 134 61% 49%;
   --status-disconnected: 240 5% 60%;
-  --warning: 35 100% 50%;
+  --warning: 35 100% 30%;
   --warning-foreground: 0 0% 100%;
   --success: 134 61% 42%;
   --success-foreground: 0 0% 100%;
@@ -894,7 +894,7 @@
   --card-foreground: 148 16% 18%;
   --popover: 43 52% 98%;
   --popover-foreground: 148 16% 18%;
-  --primary: 157 54% 40%;
+  --primary: 157 54% 38%;
   --primary-foreground: 45 60% 98%;
   /* Darker than --primary: white counts are 4.5:1 on it (drawn at 90%). */
   --badge-unread: 157 54% 29%;
@@ -904,7 +904,7 @@
   --muted-foreground: 148 10% 44%;
   --accent: 36 42% 83%;
   --accent-foreground: 148 16% 18%;
-  --destructive: 12 76% 58%;
+  --destructive: 12 76% 44%;
   --destructive-foreground: 0 0% 100%;
   --border: 38 22% 76%;
   --input: 38 22% 76%;
@@ -915,8 +915,8 @@
   --msg-incoming: 40 30% 94%;
   --status-connected: 157 54% 38%;
   --status-disconnected: 148 8% 58%;
-  --warning: 39 92% 46%;
-  --warning-foreground: 39 100% 12%;
+  --warning: 39 92% 30%;
+  --warning-foreground: 0 0% 100%;
   --success: 157 54% 34%;
   --success-foreground: 45 60% 98%;
   --info: 227 78% 64%;
@@ -968,7 +968,7 @@
 }
 
 [data-theme='paper-grove'] .bg-primary {
-  background: linear-gradient(135deg, hsl(157 54% 40%), hsl(180 42% 42%));
+  background: linear-gradient(135deg, hsl(157 54% 38%), hsl(180 42% 40%));
 }
 
 [data-theme='paper-grove'] button {

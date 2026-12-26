@@ -607,7 +607,7 @@
 
     /* Semantic feedback colors */
     --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 100%;
+    --warning-foreground: 38 92% 10%;
     --success: 142 71% 45%;
     --success-foreground: 0 0% 100%;
     --info: 217 91% 60%;
