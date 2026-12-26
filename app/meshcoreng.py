@@ -58,21 +58,34 @@ class Mcl1Report:
     name: str
 
 
+def _name(raw: bytes) -> str:
+    """The report's name without control characters."""
+    text = raw.decode("utf-8", errors="replace")
+    return "".join(c for c in text if c.isprintable()).strip()
+
+
 def decode_mcl1(p: bytes) -> Mcl1Report | None:
-    """Decode an MCL1 body (0x0D payload or GRP_DATA 0x0200 blob); None if malformed."""
+    """Decode an MCL1 body (0x0D payload or GRP_DATA 0x0200 blob).
+
+    None if malformed, or when the position is not a place on the globe.
+    """
     if not _is_mcl1(p):
+        return None
+    lat = int.from_bytes(p[10:14], "big", signed=True) / 1e6
+    lon = int.from_bytes(p[14:18], "big", signed=True) / 1e6
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         return None
     return Mcl1Report(
         node_id=p[6:10].hex(),
-        lat=int.from_bytes(p[10:14], "big", signed=True) / 1e6,
-        lon=int.from_bytes(p[14:18], "big", signed=True) / 1e6,
+        lat=lat,
+        lon=lon,
         alt_m=int.from_bytes(p[18:20], "big", signed=True),
         speed_cms=int.from_bytes(p[20:22], "big"),
         heading_cdeg=int.from_bytes(p[22:24], "big"),
         satellites=p[24],
         battery_mv=int.from_bytes(p[25:27], "big"),
         timestamp=int.from_bytes(p[27:31], "big"),
-        name=p[32:].decode("utf-8", errors="replace"),
+        name=_name(p[32:]),
     )
 
 

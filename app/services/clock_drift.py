@@ -18,8 +18,8 @@ Two uses:
   (``CommonCLI.cpp``: ``time <secs>`` answers ``(ERR: clock cannot go
   backwards)`` otherwise), so pushing a wrong host time is not undoable short of
   a ``clkreboot``. Before anything is sent the host clock is therefore compared
-  with the mesh: the median offset of the nodes heard in the last day must be
-  small. A host that disagrees with most of the mesh is the likelier one to be
+  with the mesh: the median offset of the nodes heard in the last day, counting
+  only nodes first heard more than a day ago, must be small. A host that disagrees with most of the mesh is the likelier one to be
   wrong, and nothing is sent.
 
 The advert-timestamp idea and the opt-in sync come from the
@@ -41,6 +41,9 @@ SYNC_MIN_BEHIND_SECONDS = 120
 # Mesh check: nodes heard in this window, how many are needed, and how far the
 # median offset may be from zero before the host clock is distrusted.
 CONSENSUS_WINDOW_SECONDS = 24 * 3600
+# Only a node first heard at least this long ago has a say in that check: a node
+# that turned up today says nothing about which clock is right.
+CONSENSUS_KNOWN_SECONDS = 24 * 3600
 CONSENSUS_MIN_NODES = 5
 CONSENSUS_MAX_MEDIAN_SECONDS = 300
 

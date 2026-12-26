@@ -39,7 +39,10 @@ export function ThemeSelector() {
       <div className="flex justify-end">
         <ThisDeviceOnly setting="theme" />
       </div>
-      <fieldset className="theme-grid flex flex-wrap gap-2 md:grid md:grid-cols-4">
+      {/* From md up: at most four columns, fewer when there is no room for them.
+          The room is that of the grid, not the window: the quick theme dialog is
+          narrow on any screen. */}
+      <fieldset className="flex flex-wrap gap-2 md:grid md:grid-cols-[repeat(auto-fill,minmax(max(9.5rem,calc((100%_-_1.5rem)/4)),1fr))]">
         <legend className="sr-only">{t('settings_theme_legend')}</legend>
         {THEMES.map((theme) => (
           <label
@@ -60,8 +63,7 @@ export function ThemeSelector() {
               className="sr-only"
             />
             <ThemeSwatch colors={theme.swatches} />
-            {/* accessibility.css lets this wrap while a (wider) reading font is on. */}
-            <span className="theme-name min-w-0 text-xs whitespace-nowrap">{theme.name}</span>
+            <span className="min-w-0 text-xs break-words">{theme.name}</span>
           </label>
         ))}
       </fieldset>

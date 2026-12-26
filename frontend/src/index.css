@@ -663,6 +663,12 @@
     --scrollbar: 224 11% 22%;
     --scrollbar-hover: 224 11% 28%;
   }
+
+  /* Original only (it has no data-theme): darker than --primary, so white unread
+     counts are 4.5:1 on it. The other themes keep inheriting var(--primary). */
+  :root:not([data-theme]) {
+    --badge-unread: 152 60% 35%;
+  }
 }
 
 @layer base {

@@ -547,6 +547,10 @@ class AppSettingsUpdate(BaseModel):
         default=None,
         description="Use a contact's hand-set location instead of the advertised one",
     )
+    keyless_tracker_reports: bool | None = Field(
+        default=None,
+        description="Store MeshCoreNG Location packets (sent without a key) as tracker positions",
+    )
     los_elevation_source: (
         Literal["global", "ahn_dtm", "ahn_dsm", "ahn_dtm_3dbag", "custom"] | None
     ) = Field(
@@ -1313,6 +1317,8 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
     # three tile placeholders, so the browser can build tile addresses from it.
     if update.manual_location_first is not None:
         kwargs["manual_location_first"] = update.manual_location_first
+    if update.keyless_tracker_reports is not None:
+        kwargs["keyless_tracker_reports"] = update.keyless_tracker_reports
 
     if update.los_elevation_source is not None:
         kwargs["los_elevation_source"] = update.los_elevation_source

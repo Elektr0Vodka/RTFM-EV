@@ -1952,6 +1952,9 @@ export interface AppSettings {
   /** Use a contact's hand-set location instead of the advertised one (migration _193).
    *  Optional: older servers lack it. */
   manual_location_first?: boolean;
+  /** Show MeshCoreNG Location packets (sent without a key) as trackers (migration _206).
+   *  Optional: older servers lack it. */
+  keyless_tracker_reports?: boolean;
   /** Where Line of sight reads elevation (migration _186). Optional: older servers lack it. */
   los_elevation_source?: LosElevationSource;
   /** Own elevation tile URL with {z}, {x}, {y} for los_elevation_source 'custom'. */
@@ -2458,6 +2461,7 @@ export interface AppSettingsUpdate {
   map_home_lon?: number | null;
   map_home_zoom?: number | null;
   manual_location_first?: boolean;
+  keyless_tracker_reports?: boolean;
   los_elevation_source?: LosElevationSource;
   los_custom_tiles_url?: string;
   los_custom_tiles_encoding?: 'terrarium' | 'mapbox';

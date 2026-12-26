@@ -15,7 +15,12 @@ import { useT, type TFn } from '../i18n';
 import { formatTime } from '../utils/messageParser';
 import { formatCoordinates, type CoordinateFormat } from '../utils/coordinateFormat';
 import { subscribeTrackerEvents } from '../utils/trackerEvents';
-import { countTrackers, createTrackersLayer, trackerId } from './layers/trackersLayer';
+import {
+  countTrackers,
+  createTrackersLayer,
+  isKeylessTracker,
+  trackerId,
+} from './layers/trackersLayer';
 import { appendPopupLine } from './locationPopup';
 
 const FETCH_DEBOUNCE_MS = 300;
@@ -38,6 +43,8 @@ const TRACKER_SOURCE_KEYS: Record<TrackerPosition['source'], string> = {
   meshcoreng: 'tracker_popup_source_meshcoreng',
 };
 
+export { isKeylessTracker };
+
 /** DOM body of a tracker popup. `trailCount` is that tracker's fixes on the map. */
 export function buildTrackerPopup(
   p: TrackerPosition,
@@ -48,6 +55,7 @@ export function buildTrackerPopup(
   el.className = 'text-sm space-y-0.5';
   appendPopupLine(el, p.display_name || p.identity, 'font-medium');
   appendPopupLine(el, t(TRACKER_SOURCE_KEYS[p.source]));
+  if (isKeylessTracker(p)) appendPopupLine(el, t('tracker_popup_keyless'), 'text-xs');
   if (p.team) appendPopupLine(el, t('tracker_popup_team', { team: p.team }));
   if (p.speed_mps != null) {
     appendPopupLine(el, t('tracker_popup_speed', { kmh: (p.speed_mps * 3.6).toFixed(1) }));
