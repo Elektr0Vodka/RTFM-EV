@@ -136,11 +136,11 @@ class TestRepository:
     @pytest.mark.asyncio
     async def test_create_update_delete(self, test_db):
         first = await MadeCockpitRepository.create(COCKPIT, 40)
-        second = await MadeCockpitRepository.create({**COCKPIT, "name": "Hauler"}, 40)
+        second = await MadeCockpitRepository.create({**COCKPIT, "name": "Second"}, 40)
         assert first and second and first.id != second.id
         assert [c.cockpit["name"] for c in await MadeCockpitRepository.list()] == [
             "Night shift",
-            "Hauler",
+            "Second",
         ]
         updated = await MadeCockpitRepository.update(first.id, {**COCKPIT, "name": "Day shift"})
         assert updated and updated.cockpit["name"] == "Day shift"
@@ -149,7 +149,7 @@ class TestRepository:
         assert await MadeCockpitRepository.update("nope", COCKPIT) is None
         assert await MadeCockpitRepository.delete(first.id) is True
         assert await MadeCockpitRepository.delete(first.id) is False
-        assert [c.cockpit["name"] for c in await MadeCockpitRepository.list()] == ["Hauler"]
+        assert [c.cockpit["name"] for c in await MadeCockpitRepository.list()] == ["Second"]
 
     @pytest.mark.asyncio
     async def test_the_limit_is_kept_in_one_statement(self, test_db):
