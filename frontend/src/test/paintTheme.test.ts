@@ -26,7 +26,7 @@ const painted = (name: string) =>
   rules()
     .map((rule) => rule.style.getPropertyValue(name))
     .filter(Boolean)
-    .at(-1);
+    .pop();
 
 function theme(over: Partial<MadeTheme> = {}): MadeTheme {
   return {
