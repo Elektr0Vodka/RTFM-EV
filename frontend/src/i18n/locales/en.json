@@ -7584,7 +7584,7 @@
   "spam_senders_off": "Off: the names on this list are not trusted, so a spammer echoing one of them is not let through. The list is kept: switch it back on and the names are trusted again.",
   "spam_contacts_title": "Trusted contacts",
   "spam_contacts_switch": "Trust the names of stored contacts",
-  "spam_contacts_help": "The names of your favorites, contacts pinned to the radio, and people you exchanged direct messages with count as trusted, {count} now. A contact you have only heard does not. The list follows your contacts by itself and survives every reset.",
+  "spam_contacts_help": "The names of your favorites, contacts pinned to the radio, and people you exchanged direct messages with count as trusted, {count} now. That needs a message sent from this app; after the update it counts once one was confirmed or you write again. A contact you have only heard does not. The list follows your contacts by itself and survives every reset.",
   "spam_contacts_risk": "Watch out: Names can be faked. Put a name you do not want on Never-trusted names.",
   "spam_contacts_show": "Show the names ({count})",
   "spam_contacts_search": "Find a contact",

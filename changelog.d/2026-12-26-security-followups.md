@@ -18,7 +18,7 @@ Branch: `fix/security-followups`. No migration.
 
 ### Spam Guard and contacts
 
-- Known people by relationship now needs a direct message sent from this app, like the places on the radio.
+- Known people by relationship now needs a direct message sent from this app, like the places on the radio. After the update a contact counts once a direct message to them from this app was confirmed, or once you write again; people you wrote to only from another app on the same radio do not count.
 - Choosing the contacts for the radio reads the direct messages once instead of twice.
 
 Checked in the tests; not tried on a real radio or in a browser.

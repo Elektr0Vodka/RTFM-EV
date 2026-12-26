@@ -7586,7 +7586,7 @@
   "spam_senders_off": "Uit: de namen op deze lijst worden niet vertrouwd, dus een spammer die een van die namen nadoet komt er niet door. De lijst blijft staan: zet hem weer aan en de namen worden weer vertrouwd.",
   "spam_contacts_title": "Vertrouwde contacten",
   "spam_contacts_switch": "Namen van opgeslagen contacten vertrouwen",
-  "spam_contacts_help": "De namen van je favorieten, contacten die op de radio zijn vastgezet en mensen met wie je directe berichten hebt uitgewisseld tellen als vertrouwd, nu {count}. Een contact dat je alleen hebt gehoord telt niet mee. De lijst volgt je contacten vanzelf en overleeft elke reset.",
+  "spam_contacts_help": "De namen van je favorieten, contacten die op de radio zijn vastgezet en mensen met wie je directe berichten hebt uitgewisseld tellen als vertrouwd, nu {count}. Daarvoor is een bericht nodig dat vanuit deze app is verzonden; na de update telt het zodra er een is bevestigd of je opnieuw schrijft. Een contact dat je alleen hebt gehoord telt niet mee. De lijst volgt je contacten vanzelf en overleeft elke reset.",
   "spam_contacts_risk": "Let op: Namen kunnen worden nagemaakt. Zet een naam die je niet wilt op Nooit-vertrouwde namen.",
   "spam_contacts_show": "Namen tonen ({count})",
   "spam_contacts_search": "Contact zoeken",

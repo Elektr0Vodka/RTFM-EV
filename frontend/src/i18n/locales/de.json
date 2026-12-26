@@ -7586,7 +7586,7 @@
   "spam_senders_off": "Aus: Den Namen auf dieser Liste wird nicht vertraut, ein Spammer, der einen davon nachahmt, kommt also nicht durch. Die Liste bleibt: Schalte sie wieder ein, und den Namen wird wieder vertraut.",
   "spam_contacts_title": "Vertraute Kontakte",
   "spam_contacts_switch": "Namen gespeicherter Kontakte vertrauen",
-  "spam_contacts_help": "Die Namen deiner Favoriten, am Funkgerät angehefteter Kontakte und von Personen, mit denen du Direktnachrichten ausgetauscht hast, gelten als vertraut, derzeit {count}. Ein Kontakt, den du nur gehört hast, zählt nicht. Die Liste folgt deinen Kontakten von selbst und übersteht jeden Reset.",
+  "spam_contacts_help": "Die Namen deiner Favoriten, am Funkgerät angehefteter Kontakte und von Personen, mit denen du Direktnachrichten ausgetauscht hast, gelten als vertraut, derzeit {count}. Dafür braucht es eine aus dieser App gesendete Nachricht; nach dem Update zählt es, sobald eine bestätigt wurde oder du wieder schreibst. Ein Kontakt, den du nur gehört hast, zählt nicht. Die Liste folgt deinen Kontakten von selbst und übersteht jeden Reset.",
   "spam_contacts_risk": "Achtung: Namen lassen sich nachahmen. Setze einen unerwünschten Namen auf Nie vertraute Namen.",
   "spam_contacts_show": "Namen zeigen ({count})",
   "spam_contacts_search": "Kontakt suchen",
