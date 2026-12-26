@@ -257,7 +257,22 @@ def _snmp_sensor(entry: mib.MibEntry) -> dict[str, Any]:
     }
 
 
-_SNMP_SENSORS: list[dict[str, Any]] = [_snmp_sensor(entry) for entry in mib.ENTRIES]
+# SNMP values that RTFM-EV shows but does not send to the broker.
+_SNMP_NOT_PUBLISHED = frozenset(
+    {
+        "filter_forged_listed",
+        "filter_forged_run",
+        "filter_forged_drops",
+        "filter_air_gate_enabled",
+        "filter_air_gate_limit_percent",
+        "filter_air_gate_drops",
+        "filter_air_gate_over",
+    }
+)
+
+_SNMP_SENSORS: list[dict[str, Any]] = [
+    _snmp_sensor(entry) for entry in mib.ENTRIES if entry.key not in _SNMP_NOT_PUBLISHED
+]
 
 # A scheduled node's sensors go unavailable after this many missed polls.
 _SNMP_EXPIRE_MISSED_POLLS = 3

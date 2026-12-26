@@ -15,6 +15,8 @@ export interface SnmpChartSeries {
   key: string;
   label: string;
   color: string;
+  /** Drawn dashed, to tell it from another series of the same colour. */
+  dashed?: boolean;
   points: SnmpChartPoint[];
 }
 
@@ -125,6 +127,7 @@ export function SnmpSeriesChart({
                   dataKey={s.key}
                   name={s.key}
                   stroke={s.color}
+                  strokeDasharray={s.dashed ? '4 3' : undefined}
                   fill={s.color}
                   fillOpacity={single ? 0.15 : 0}
                   dot={false}

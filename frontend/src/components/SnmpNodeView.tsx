@@ -6,7 +6,7 @@
  * contact poll endpoint (UDP on the LAN). Nothing here uses the radio.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSeriesColor } from '../hooks/useCvdColors';
+import { useCvdColors, useCvdMode, useSeriesColor } from '../hooks/useCvdColors';
 import { RefreshCw, Share2 } from 'lucide-react';
 import { api, isAbortError } from '../api';
 import { useT, type TFn } from '../i18n';
@@ -35,6 +35,7 @@ import {
   FILTER_DROP_KEYS,
   SNMP_FIELDS,
   SNMP_GROUPS,
+  SNMP_SERIES_COLORS,
   formatResetReasonCode,
   formatSnmpTime,
   formatSnmpValue,
@@ -51,18 +52,6 @@ import { contactSubject } from '../eventMarks/subject';
 const WINDOW_STORAGE_KEY = 'rtfm-snmp-node-window';
 const DEFAULT_WINDOW_ID = '24h';
 const COUNTER_MODE_STORAGE_KEY = 'rtfm-snmp-node-counters';
-const SERIES_COLORS = [
-  'var(--cat-sky)',
-  'var(--cat-amber)',
-  'var(--cat-emerald)',
-  'var(--cat-violet)',
-  'var(--cat-red)',
-  'var(--cat-pink)',
-  'var(--cat-teal)',
-  'var(--cat-lime)',
-  'var(--cat-indigo)',
-  '#a16207',
-];
 const NO_VALUE = '-';
 
 type CounterMode = 'rates' | 'totals';
@@ -284,7 +273,9 @@ function buildChart(
   history: SnmpHistoryEntry[],
   mode: CounterMode,
   t: TFn,
-  seriesColor: (i: number, offColor: string) => string
+  seriesColor: (i: number, offColor: string) => string,
+  // How many colours there are before they start again.
+  colorCount: number
 ): BuiltChart | null {
   let fields = def.keys.flatMap((key) => FIELD_BY_KEY.get(key) ?? []);
   if (def.optional) fields = fields.filter((field) => hasData(history, field));
@@ -308,7 +299,9 @@ function buildChart(
   const series = fields.map((field, index) => ({
     key: field.key,
     label: t(field.labelKey),
-    color: seriesColor(index, SERIES_COLORS[index % SERIES_COLORS.length]),
+    color: seriesColor(index, SNMP_SERIES_COLORS[index % SNMP_SERIES_COLORS.length]),
+    // A colourblind palette is shorter than the longest graph: a repeat is dashed.
+    dashed: index >= colorCount,
     points: asRate
       ? ratePoints(history, field.key, scale)
       : toChartPoints(history, field.key, field.sentinel),
@@ -358,8 +351,8 @@ function ChartCard({
           {chart.series.map((s) => (
             <span key={s.key} className="inline-flex items-center gap-1">
               <span
-                className="inline-block h-2 w-2 rounded-full"
-                style={{ background: s.color }}
+                className="inline-block h-2 w-2 rounded-full border"
+                style={{ borderColor: s.color, background: s.dashed ? 'transparent' : s.color }}
                 aria-hidden
               />
               <span>{s.label}</span>
@@ -553,9 +546,13 @@ export function SnmpNodeView({
   const rows = useMemo(() => history ?? [], [history]);
   // Several series per chart: colourblind palette when a mode is on.
   const seriesColor = useSeriesColor();
+  const cvdMode = useCvdMode();
+  const cvdSeries = useCvdColors().series;
+  const colorCount = cvdMode === 'off' ? SNMP_SERIES_COLORS.length : cvdSeries.length;
   const charts = useMemo(
-    () => CHARTS.flatMap((def) => buildChart(def, rows, counterMode, t, seriesColor) ?? []),
-    [rows, counterMode, t, seriesColor]
+    () =>
+      CHARTS.flatMap((def) => buildChart(def, rows, counterMode, t, seriesColor, colorCount) ?? []),
+    [rows, counterMode, t, seriesColor, colorCount]
   );
   // One time extent for every chart, so they line up under each other.
   const full: ChartWindow =

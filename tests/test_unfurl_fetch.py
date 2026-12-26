@@ -310,3 +310,46 @@ def test_the_cache_keeps_a_bounded_size(monkeypatch):
 
     assert sum(size for _, size, _ in unfurl._cache.values()) <= 5_000
     assert "https://example.org/19" in unfurl._cache
+
+
+@pytest.mark.parametrize("hop", ["page", "image"])
+async def test_no_cookie_is_kept_across_a_redirect(monkeypatch, hop):
+    """Against a real server, on which both host names are."""
+    seen: list[str] = []
+
+    def answer(path: str) -> str:
+        other = f"http://other.example:{port}/next"
+        redirect = f"HTTP/1.1 302 Found\r\nSet-Cookie: a=b; Path=/\r\nLocation: {other}\r\n"
+        if path == f"/{hop}" or path == "/start" and hop == "page":
+            return redirect + "Content-Length: 0\r\n"
+        if path == "/start":
+            body = (
+                '<meta property="og:title" content="T">'
+                f'<meta property="og:image" content="http://first.example:{port}/image">'
+            )
+            return (
+                "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n"
+                f"Content-Length: {len(body)}\r\n\r\n{body}"
+            )
+        return "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n"
+
+    async def handle(reader, writer):
+        head = (await reader.readuntil(b"\r\n\r\n")).decode().lower()
+        seen.append(head)
+        reply = answer(head.split()[1])
+        if "\r\n\r\n" not in reply:
+            reply += "\r\n"
+        writer.write(reply.replace("\r\n\r\n", "\r\nConnection: close\r\n\r\n", 1).encode())
+        await writer.drain()
+        writer.close()
+
+    monkeypatch.setattr(unfurl, "resolve_public_ip", lambda _url: "127.0.0.1")
+    server = await asyncio.start_server(handle, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    try:
+        await unfurl.fetch_link_preview(f"http://first.example:{port}/start")
+    finally:
+        server.close()
+    redirected = [head for head in seen if head.startswith("get /next ")]
+    assert len(redirected) == 1 and "host: other.example" in redirected[0]
+    assert "cookie:" not in redirected[0]

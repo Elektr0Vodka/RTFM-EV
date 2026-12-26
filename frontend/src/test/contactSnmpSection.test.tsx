@@ -102,9 +102,9 @@ beforeEach(() => {
 });
 
 describe('snmpFields', () => {
-  it('lists the 63 values once each, the 41 added after the first release as optional', () => {
-    expect(SNMP_FIELDS).toHaveLength(63);
-    expect(new Set(SNMP_FIELDS.map((f) => f.key)).size).toBe(63);
+  it('lists the 70 values once each, the 48 added after the first release as optional', () => {
+    expect(SNMP_FIELDS).toHaveLength(70);
+    expect(new Set(SNMP_FIELDS.map((f) => f.key)).size).toBe(70);
     expect(SNMP_FIELDS.filter((f) => !f.optional)).toHaveLength(22);
     // Only the battery and the MCU temperature have a "cannot measure" value.
     expect(

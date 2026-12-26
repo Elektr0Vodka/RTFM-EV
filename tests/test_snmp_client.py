@@ -209,8 +209,8 @@ class TestMeshcoreTable:
 
     def test_added_oids_match_the_firmware_pr(self):
         # Dutch-MeshCore/MeshCore PR #16, MQTT_SNMP.md.
-        assert len(mib.ENTRIES) == 63
-        assert len(mib.BY_OID) == 63
+        assert len(mib.ENTRIES) == 70
+        assert len(mib.BY_OID) == 70
         sub_ids = {e.key: e.sub_id for e in mib.ADDED_ENTRIES}
         assert sub_ids["battery_mv"] == (1, 4)
         assert sub_ids["reset_reason"] == (1, 7)
@@ -229,7 +229,7 @@ class TestMeshcoreTable:
             "mqtt": 1,
             "memory": 1,
             "duty_gate": 5,
-            "filter": 13,
+            "filter": 20,
             "neighbours": 1,
             "companion": 4,
             "companion_filter": 6,
@@ -241,6 +241,8 @@ class TestMeshcoreTable:
             (2, 14),
             (2, 15),
             *((7, n) for n in range(3, 14)),
+            (7, 59),
+            (7, 62),
             *((10, n) for n in range(2, 7)),
         }
         assert sub_ids["companion_tcp_clients"] == (9, 1)
@@ -276,6 +278,71 @@ class TestMeshcoreTable:
         assert result["dc_gate_enabled"] is None
         assert result["filter_enabled"] is None
         assert result["neighbour_count"] is None  # not in the response
+
+    @pytest.mark.parametrize(
+        ("key", "sub_id"),
+        [
+            ("filter_forged_listed", (7, 57)),
+            ("filter_forged_run", (7, 58)),
+            ("filter_forged_drops", (7, 59)),
+            ("filter_air_gate_enabled", (7, 60)),
+            ("filter_air_gate_limit_percent", (7, 61)),
+            ("filter_air_gate_drops", (7, 62)),
+            ("filter_air_gate_over", (7, 63)),
+        ],
+    )
+    def test_made_up_hop_and_airtime_gate_oids(self, key, sub_id):
+        entry = mib.BY_KEY[key]
+        assert (entry.sub_id, entry.group) == (sub_id, "filter")
+        assert entry.oid == (*mib.ENTERPRISE_BASE, *sub_id, 0)
+
+    def test_decode_made_up_hops_and_airtime_gate(self):
+        def decode(key, tag, value=None):
+            return mib.decode_varbinds([(mib.BY_KEY[key].oid, SnmpValue(tag, value))])[key]
+
+        assert decode("filter_forged_listed", ber.TAG_INTEGER, 52) == 52
+        assert decode("filter_forged_listed", ber.TAG_INTEGER, 0) == 0
+        assert decode("filter_forged_run", ber.TAG_INTEGER, 3) == 3
+        assert decode("filter_forged_drops", ber.TAG_COUNTER32, 2**32 - 1) == 2**32 - 1
+        assert decode("filter_air_gate_enabled", ber.TAG_INTEGER, 1) == 1
+        # Tenths of a percent on the wire; 0 means no limit.
+        assert decode("filter_air_gate_limit_percent", ber.TAG_INTEGER, 100) == 10.0
+        assert decode("filter_air_gate_limit_percent", ber.TAG_INTEGER, 3) == 0.3
+        assert decode("filter_air_gate_limit_percent", ber.TAG_INTEGER, 0) == 0
+        assert decode("filter_air_gate_drops", ber.TAG_COUNTER32, 17) == 17
+        assert decode("filter_air_gate_over", ber.TAG_INTEGER, 2) == 2
+
+    @pytest.mark.parametrize(
+        ("key", "tag", "value"),
+        [
+            ("filter_forged_listed", ber.TAG_NO_SUCH_OBJECT, None),
+            ("filter_forged_listed", ber.TAG_INTEGER, -1),
+            ("filter_forged_run", ber.TAG_OCTET_STRING, b"3"),
+            ("filter_forged_run", ber.TAG_INTEGER, 10_000),
+            ("filter_forged_drops", ber.TAG_COUNTER32, 2**32),
+            ("filter_air_gate_enabled", ber.TAG_INTEGER, 2),
+            ("filter_air_gate_limit_percent", ber.TAG_INTEGER, 1001),
+            ("filter_air_gate_limit_percent", ber.TAG_INTEGER, -1),
+            ("filter_air_gate_over", ber.TAG_INTEGER, -5),
+        ],
+    )
+    def test_odd_new_values_read_as_unknown(self, key, tag, value):
+        result = mib.decode_varbinds(
+            [
+                (mib.BY_KEY[key].oid, SnmpValue(tag, value)),
+                (mib.BY_KEY["filter_enabled"].oid, SnmpValue(ber.TAG_INTEGER, 1)),
+            ]
+        )
+        assert result[key] is None
+        assert result["filter_enabled"] == 1  # the rest of the reply still reads
+
+    def test_older_firmware_leaves_the_new_values_unknown(self):
+        result = mib.decode_varbinds(
+            [(mib.BY_KEY["filter_enabled"].oid, SnmpValue(ber.TAG_INTEGER, 1))]
+        )
+        for key in mib.BY_KEY:
+            if key.startswith(("filter_forged", "filter_air_gate")):
+                assert result[key] is None
 
     def test_decode_varbinds(self):
         result = mib.decode_varbinds(
@@ -325,7 +392,7 @@ class TestMeshcoreTable:
             transport.close()
 
         # The first GET is exactly the first-release table, as before.
-        assert [len(req.varbinds) for req in agent.requests] == [22, 22, 19]
+        assert [len(req.varbinds) for req in agent.requests] == [22, 22, 22, 4]
         assert [oid for oid, _ in agent.requests[0].varbinds] == [
             e.oid for e in mib.FIRST_RELEASE_ENTRIES
         ]
@@ -353,7 +420,7 @@ class TestMeshcoreTable:
         finally:
             transport.close()
 
-        assert len(agent.requests) == 3
+        assert len(agent.requests) == 4
         assert result["packets_recv"] == 5
         assert all(result[entry.key] is None for entry in mib.ADDED_ENTRIES)
 
