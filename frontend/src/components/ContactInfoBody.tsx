@@ -92,6 +92,7 @@ export {
   ContactBeaconHistorySection,
   ContactTrackerFixesSection,
 } from './contactInfo/ContactLocationSections';
+import { nameListed } from '../utils/meshNames';
 
 // Lives in utils so code on the app's first load can use it without this module.
 export { contactTypeLabel };
@@ -651,7 +652,7 @@ export function ContactInfoBody({
               className="text-sm flex items-center gap-2 hover:text-primary transition-colors"
               onClick={() => onToggleBlockedName(contact.name!)}
             >
-              {blockedNames.includes(contact.name) ? (
+              {nameListed(blockedNames, contact.name) ? (
                 <>
                   <Ban className="h-6 w-6 text-destructive" aria-hidden="true" />
                   <span>{t('contact_unblock_name_named', { name: contact.name })}</span>

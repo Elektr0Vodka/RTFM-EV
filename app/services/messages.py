@@ -23,6 +23,7 @@ from app.repository import (
     RawPacketRepository,
 )
 from app.services import send_pacer
+from app.services.radio_sightings import record_contact_sighting
 from app.signed_posts import SignatureStatus, Verification, verify_channel
 
 if TYPE_CHECKING:
@@ -259,7 +260,10 @@ async def reconcile_duplicate_message(
         paths = existing_msg.paths or []
 
     # A route already stored is the same echo heard again: it is not counted twice.
-    if existing_msg.outgoing and existing_msg.type == "CHAN" and new_route:
+    # A copy that came through no repeater is no echo: a repeater always adds
+    # itself to the route, so nothing that repeats our message arrives without one.
+    through_repeater = path_len is None or path_len > 0
+    if existing_msg.outgoing and existing_msg.type == "CHAN" and new_route and through_repeater:
         send_pacer.note_echo(existing_msg.id)
         ack_count = await MessageRepository.increment_ack_count(existing_msg.id)
     else:
@@ -517,10 +521,10 @@ async def create_message_from_decrypted(
         )
         return None
 
-    if resolved_sender_key:
-        from app.services.radio_sightings import record_contact_sighting
-
-        await record_contact_sighting(resolved_sender_key, received)
+    # A name match says nothing about who was on the air, so it is no sighting
+    # of that contact. A valid signature is: only the holder of the key makes one.
+    if verification is not None and verification.status == "valid" and verification.signer_key:
+        await record_contact_sighting(verification.signer_key, received)
 
     logger.info(
         "Stored channel message (%d characters) for %r (msg ID %d)",
