@@ -12,12 +12,13 @@ const APP_TYPES = [
   'app.channel_feed',
   'app.map',
   'app.node_watch',
+  'app.recent_events',
 ];
 
 describe('app card registry', () => {
   const app = cardsByFamily().app;
 
-  it('has the seven app cards', () => {
+  it('has the eight app cards', () => {
     expect(app.map((d) => d.type).sort()).toEqual([...APP_TYPES].sort());
   });
 

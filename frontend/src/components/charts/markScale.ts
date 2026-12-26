@@ -20,6 +20,11 @@ export interface MarkScale {
   at: (time: number) => number | null;
   /** The part of a period the chart shows; null for none of it. */
   span: (start: number, end: number) => [number, number] | null;
+  /**
+   * The time under a fraction of the plot: the moment on a time axis, both ends
+   * of the bin on a chart of bins.
+   */
+  pick: (fraction: number) => { start: number; end: number };
 }
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -74,6 +79,14 @@ export function timeScale(domain: ChartWindow, bins?: MarkBins): MarkScale | nul
       const shown = cut(from, to, start, end);
       return shown && [clamp01(at(shown[0]) ?? frac(shown[0])), clamp01(frac(shown[1]))];
     },
+    pick: (fraction) => {
+      const time = from + clamp01(fraction) * (last - from);
+      const bin = bins ? binAt(bins.starts, seconds, time) : null;
+      if (bins && bin !== null && Number.isInteger(bin)) {
+        return { start: bins.starts[bin], end: bins.starts[bin] + seconds };
+      }
+      return { start: Math.round(time), end: Math.round(time) };
+    },
   };
 }
 
@@ -98,6 +111,11 @@ export function indexScale(domain: ChartWindow, bins: MarkBins): MarkScale | nul
     span: (start, end) => {
       const shown = cut(from, to, start, end);
       return shown && [at(shown[0]) ?? 0, at(shown[1]) ?? 1];
+    },
+    pick: (fraction) => {
+      const position = first + clamp01(fraction) * (last - first);
+      const bin = Math.max(0, Math.min(starts.length - 1, Math.round(position)));
+      return { start: starts[bin], end: starts[bin] + seconds };
     },
   };
 }
@@ -134,6 +152,10 @@ export function binScale(bins: MarkBins, align: BinAlign): MarkScale | null {
       const a = binAt(starts, seconds, shown[0]) ?? 0;
       const b = binAt(starts, seconds, shown[1]) ?? n - 1;
       return [Math.ceil(a) / n, (Math.floor(b) + 1) / n];
+    },
+    pick: (fraction) => {
+      const bin = Math.min(n - 1, Math.floor(clamp01(fraction) * n));
+      return { start: starts[bin], end: starts[bin] + seconds };
     },
   };
 }

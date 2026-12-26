@@ -163,6 +163,45 @@ describe('DistressBanner', () => {
   });
 });
 
+describe('DistressBanner, alarms held without siren', () => {
+  it('lists them and keeps the newest alarm that sounded in front', async () => {
+    mockGetDistressEvents.mockResolvedValue([
+      alert({ id: 3, throttled: true, sender_name: 'Carol', received_at: 3000 }),
+      alert({ id: 2, throttled: true, sender_name: 'Bob', received_at: 2000 }),
+      alert({ id: 1, sender_name: 'Alice', received_at: 1000 }),
+    ]);
+    render(<DistressBanner onOpenMessage={vi.fn()} onShowOnMap={vi.fn()} />);
+
+    const held = await screen.findByTestId('distress-held');
+    expect(held).toHaveTextContent('Kept without siren or push: 2.');
+    expect(held).toHaveTextContent('Carol');
+    expect(held).toHaveTextContent('Bob');
+    expect(held).not.toHaveTextContent('Alice');
+    // The headline is the alarm that sounded, not the newer held ones.
+    expect(screen.getByTestId('distress-banner')).toHaveTextContent('Alice');
+    expect(screen.queryByTestId('distress-held-mark')).toBeNull();
+  });
+
+  it('marks the headline when every open alarm was held', async () => {
+    mockGetDistressEvents.mockResolvedValue([
+      alert({ id: 3, throttled: true, sender_name: 'Carol', received_at: 3000 }),
+      alert({ id: 2, throttled: true, sender_name: 'Bob', received_at: 2000 }),
+    ]);
+    render(<DistressBanner onOpenMessage={vi.fn()} onShowOnMap={vi.fn()} />);
+
+    expect(await screen.findByTestId('distress-held-mark')).toHaveTextContent('held, no siren');
+  });
+
+  it('shows nothing of the kind while every alarm sounded', async () => {
+    mockGetDistressEvents.mockResolvedValue([alert({ id: 1 })]);
+    render(<DistressBanner onOpenMessage={vi.fn()} onShowOnMap={vi.fn()} />);
+
+    await screen.findByTestId('distress-banner');
+    expect(screen.queryByTestId('distress-held')).toBeNull();
+    expect(screen.queryByTestId('distress-held-mark')).toBeNull();
+  });
+});
+
 describe('DistressBadge', () => {
   it('marks the row of a distress message and a drill', () => {
     mergeDistressEvents([

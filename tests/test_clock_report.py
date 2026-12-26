@@ -37,6 +37,14 @@ async def _advert(tx: int, key: str, seen: int, offset: int) -> None:
     await AdvertEventRepository.record(tx, key, seen, 0, "", sender_timestamp=seen + offset)
 
 
+async def _known_node(tx: int, key: str, offset: int, *, known_for: int = 30 * 86400) -> None:
+    """A node first heard ``known_for`` seconds ago, with one advert a moment ago."""
+    await ContactRepository.upsert(
+        {"public_key": key, "name": f"Node {tx}", "type": 2, "first_seen": NOW - known_for}
+    )
+    await _advert(tx, key, NOW - 100, offset)
+
+
 def _by_key(report):
     return {node.public_key: node for node in report.nodes}
 
@@ -109,9 +117,39 @@ async def test_says_whether_the_mesh_agrees_with_the_server_clock(
 ):
     monkeypatch.setattr("app.services.clock_report.time.time", lambda: NOW)
     for i in range(1, count + 1):
-        await _advert(i, f"{i:064x}", NOW - 100, offset)
+        await _known_node(i, f"{i:064x}", offset)
 
     report = await get_clock_report(start_ts=NOW - 1000)
 
     assert report.host_clock == host_clock
     assert report.in_sync_seconds == 120
+
+
+@pytest.mark.asyncio
+async def test_nodes_first_heard_today_have_no_say_about_the_server_clock(test_db, monkeypatch):
+    monkeypatch.setattr("app.services.clock_report.time.time", lambda: NOW)
+    for i in range(1, 6):
+        await _known_node(i, f"{i:064x}", -3)
+    # Ten times as many nodes that turned up in the last hour, all an hour ahead.
+    for i in range(100, 150):
+        await _known_node(i, f"{i:064x}", 3600, known_for=1800)
+    # And some without a contact row at all.
+    for i in range(200, 210):
+        await _advert(i, f"{i:064x}", NOW - 100, 3600)
+
+    report = await get_clock_report(start_ts=NOW - 1000)
+
+    assert report.host_clock == "ok"
+    # The report itself still lists every one of them.
+    assert len(report.nodes) == 65
+
+
+@pytest.mark.asyncio
+async def test_new_nodes_alone_do_not_settle_the_server_clock(test_db, monkeypatch):
+    monkeypatch.setattr("app.services.clock_report.time.time", lambda: NOW)
+    for i in range(1, 30):
+        await _known_node(i, f"{i:064x}", -3, known_for=1800)
+
+    report = await get_clock_report(start_ts=NOW - 1000)
+
+    assert report.host_clock == "unverified"

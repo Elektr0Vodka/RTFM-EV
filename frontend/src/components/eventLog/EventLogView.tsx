@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, Flag, Pencil, Plus, Trash2 } from 'lucide-react';
 
-import { api, isAbortError } from '../../api';
+import { api, isAbortError, type EventQuery } from '../../api';
 import { categoryName, eventSubject, eventWhen } from '../../eventMarks/labels';
 import { MarkShape, useMarkColour } from '../../eventMarks/MarkShape';
 import { useT } from '../../i18n';
@@ -22,8 +22,62 @@ import { toast } from '../ui/sonner';
 import { PageTabs } from '../ui/tabs';
 import { EVENT_SUBJECT_TYPES, EventDialog } from './EventDialog';
 import { EventMarksSettings } from './EventMarksSettings';
+import { EventTransfer } from './EventTransfer';
 
 const PAGE_SIZE = 50;
+type Order = 'desc' | 'asc';
+/** The chosen order of the list, per browser. */
+const ORDER_KEY = 'rtfm-ev-event-log-order';
+function readOrder(): Order {
+  try {
+    return localStorage.getItem(ORDER_KEY) === 'asc' ? 'asc' : 'desc';
+  } catch {
+    return 'desc';
+  }
+}
+function saveOrder(order: Order) {
+  try {
+    localStorage.setItem(ORDER_KEY, order);
+  } catch {
+    // Storage off: the choice holds until the page is left.
+  }
+}
+
+/** A note past this is folded: more lines, or enough text to wrap past them on a phone. */
+const NOTE_LINES = 6;
+const NOTE_CHARS = 200;
+
+/** The note as typed: plain text, with its line breaks and runs of spaces. */
+function EventNote({ note }: { note: string }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const long = note.length > NOTE_CHARS || note.split('\n').length > NOTE_LINES;
+  return (
+    <div className="col-span-2 mt-1 min-w-0">
+      <p
+        className={`whitespace-pre-wrap break-words font-mono text-xs ${
+          long && !open ? 'line-clamp-6' : ''
+        }`}
+        data-testid="event-note"
+      >
+        {note}
+      </p>
+      {long && (
+        <Button
+          type="button"
+          variant="link"
+          size="inline"
+          className="text-xs"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {t(open ? 'event_note_less' : 'event_note_more')}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 /** Start of the day after `date` (YYYY-MM-DD) here; not every day has 24 hours. */
 function nextDayStart(date: string): number | null {
   const start = fromLocalInput(`${date}T00:00`);
@@ -91,22 +145,30 @@ function EventRow({
   const deleteLabel = t('event_action_delete', { title: event.title });
 
   return (
-    <li className="flex items-start gap-3 py-2.5" data-testid="event-row">
-      <MarkShape
-        shape={category?.shape ?? 'flag'}
-        colour={category ? markColour(category) : 'var(--cat-slate)'}
-        className="mt-1 h-4 w-4"
-      />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+    <li
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-2.5"
+      data-testid="event-row"
+    >
+      <div className="min-w-0" data-testid="event-lines">
+        <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
+          <MarkShape
+            shape={category?.shape ?? 'flag'}
+            colour={category ? markColour(category) : 'var(--cat-slate)'}
+            className="mt-0.5 h-3 w-3"
+          />
+          <div className="flex min-w-0 flex-wrap gap-x-2">
+            <span>{category ? categoryName(category, t) : ''}</span>
+            <span>{eventWhen(event, t)}</span>
+          </div>
+        </div>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="min-w-0 break-words text-sm font-medium">{event.title}</span>
           {event.hidden && (
             <Badge className="bg-muted text-muted-foreground">{t('event_hidden_badge')}</Badge>
           )}
         </div>
-        <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-          <span>{category ? categoryName(category, t) : ''}</span>
-          <span>{eventWhen(event, t)}</span>
+        <div className="flex min-w-0 gap-x-1 text-xs text-muted-foreground">
+          <span className="shrink-0">{t('event_subject')}: </span>
           {event.subject_type === 'install' ? (
             <span>{eventSubject(event, t)}</span>
           ) : (
@@ -114,7 +176,7 @@ function EventRow({
               type="button"
               variant="link"
               size="inline"
-              className="max-w-full truncate text-xs"
+              className="min-w-0 truncate text-xs"
               title={t('event_filter_subject', { name: eventSubject(event, t) })}
               onClick={onSubject}
             >
@@ -122,9 +184,6 @@ function EventRow({
             </Button>
           )}
         </div>
-        {event.note && (
-          <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-sm">{event.note}</p>
-        )}
       </div>
       <div className="flex shrink-0">
         <Button
@@ -162,14 +221,46 @@ function EventRow({
           <Trash2 className="h-3.5 w-3.5" aria-hidden />
         </Button>
       </div>
+      {event.note && <EventNote note={event.note} />}
     </li>
   );
 }
 
-function EventList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (event: EventMark) => void }) {
+/** The filter as the server takes it. */
+function filterQuery(filter: Filter): EventQuery {
+  const until = nextDayStart(filter.to);
+  return {
+    startTs: (filter.from && fromLocalInput(`${filter.from}T00:00`)) || undefined,
+    endTs: until === null ? undefined : until - 1,
+    categoryId: filter.categoryId ?? undefined,
+    subjectType: filter.subjectType ?? undefined,
+    subjectKey: filter.subject?.key,
+  };
+}
+
+/** What the list shows now, for its export. */
+interface ListView {
+  order: Order;
+  /** Null while nothing is filtered. */
+  filtered: EventQuery | null;
+}
+
+function EventList({
+  onAdd,
+  onEdit,
+  onView,
+}: {
+  onAdd: () => void;
+  onEdit: (event: EventMark) => void;
+  onView: (view: ListView) => void;
+}) {
   const t = useT();
   const categories = useEventCategories();
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
+  const [order, setOrder] = useState<Order>(readOrder);
+  useEffect(() => {
+    onView({ order, filtered: isFiltered(filter) ? filterQuery(filter) : null });
+  }, [filter, order, onView]);
   const [events, setEvents] = useState<EventMark[] | null>(null);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -185,15 +276,11 @@ function EventList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (event: Event
       const controller = new AbortController();
       request.current = controller;
       setLoading(true);
-      const until = nextDayStart(filter.to);
       try {
         const page = await api.getEventMarks(
           {
-            startTs: (filter.from && fromLocalInput(`${filter.from}T00:00`)) || undefined,
-            endTs: until === null ? undefined : until - 1,
-            categoryId: filter.categoryId ?? undefined,
-            subjectType: filter.subjectType ?? undefined,
-            subjectKey: filter.subject?.key,
+            ...filterQuery(filter),
+            order,
             limit,
             offset: more ? shownRef.current : 0,
           },
@@ -212,7 +299,7 @@ function EventList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (event: Event
         if (request.current === controller) setLoading(false);
       }
     },
-    [filter]
+    [filter, order]
   );
   useEffect(() => {
     void load(false);
@@ -312,6 +399,22 @@ function EventList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (event: Event
             className="h-8 px-2 text-xs"
           />
         </div>
+        <label className="space-y-1 text-xs">
+          <span className="block text-muted-foreground">{t('event_order')}</span>
+          <Select
+            fieldSize="xs"
+            className="w-40"
+            value={order}
+            onChange={(e) => {
+              const next = e.target.value as Order;
+              saveOrder(next);
+              setOrder(next);
+            }}
+          >
+            <option value="desc">{t('event_order_newest')}</option>
+            <option value="asc">{t('event_order_oldest')}</option>
+          </Select>
+        </label>
         {filter.subject && (
           <FilterChip label={filter.subject.name} onRemove={() => change({ subject: null })} />
         )}
@@ -380,6 +483,7 @@ export function EventLogView({
 }) {
   const t = useT();
   const [dialog, setDialog] = useState<{ event: EventMark | null } | null>(null);
+  const [view, setView] = useState<ListView>(() => ({ order: readOrder(), filtered: null }));
   return (
     <PageShell>
       <PageHeader
@@ -411,10 +515,14 @@ export function EventLogView({
             <EventMarksSettings />
           </div>
         ) : (
-          <EventList
-            onAdd={() => setDialog({ event: null })}
-            onEdit={(event) => setDialog({ event })}
-          />
+          <>
+            <EventList
+              onAdd={() => setDialog({ event: null })}
+              onEdit={(event) => setDialog({ event })}
+              onView={setView}
+            />
+            <EventTransfer {...view} />
+          </>
         )}
       </PageBody>
       {dialog && <EventDialog event={dialog.event} onClose={() => setDialog(null)} />}

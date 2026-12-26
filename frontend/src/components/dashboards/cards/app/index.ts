@@ -8,6 +8,12 @@ import {
 } from './ChannelFeedCard';
 import { MapCard, MapSettings, parseMapConfig, type MapConfig } from './MapCard';
 import {
+  RecentEventsCard,
+  RecentEventsSettings,
+  parseRecentEventsConfig,
+  type RecentEventsConfig,
+} from './RecentEventsCard';
+import {
   MeshFilterTrendCard,
   MeshFilterTrendSettings,
   parseFilterTrendConfig,
@@ -54,6 +60,7 @@ export const CARDS: CardDefinition[] = [
     defaultConfig: () => parsePacketTypesConfig({}),
     Render: MeshPacketTypesCard,
     Settings: MeshPacketTypesSettings,
+    marks: true,
   }),
   defineCard<RequestsConfig>({
     type: 'app.mesh_requests',
@@ -65,6 +72,7 @@ export const CARDS: CardDefinition[] = [
     defaultConfig: () => parseRequestsConfig({}),
     Render: MeshRequestsCard,
     Settings: MeshRequestsSettings,
+    marks: true,
   }),
   defineCard<FilterTrendConfig>({
     type: 'app.mesh_filter_trend',
@@ -76,6 +84,7 @@ export const CARDS: CardDefinition[] = [
     defaultConfig: () => parseFilterTrendConfig({}),
     Render: MeshFilterTrendCard,
     Settings: MeshFilterTrendSettings,
+    marks: true,
   }),
   defineCard<SnmpLatestConfig>({
     type: 'app.snmp_latest',
@@ -121,5 +130,16 @@ export const CARDS: CardDefinition[] = [
     defaultConfig: () => parseNodeWatchConfig({}),
     Render: NodeWatchCard,
     Settings: NodeWatchCardSettings,
+  }),
+  defineCard<RecentEventsConfig>({
+    type: 'app.recent_events',
+    family: 'app',
+    titleKey: 'dashboards_card_recent_events_title',
+    descriptionKey: 'dashboards_card_recent_events_desc',
+    defaultSize: { w: 4, h: 5 },
+    minSize: { w: 3, h: 3 },
+    defaultConfig: () => parseRecentEventsConfig({}),
+    Render: RecentEventsCard,
+    Settings: RecentEventsSettings,
   }),
 ];
