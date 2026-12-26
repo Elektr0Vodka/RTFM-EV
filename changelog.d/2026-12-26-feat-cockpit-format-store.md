@@ -1,6 +1,6 @@
 ## Update 2026-12-26 (cockpit, phase 2, part 1)
 
-Branch: `feat/cockpit-format-store`. Migration `_213` (table `made_cockpits`).
+Branch: `feat/cockpit-format-store`. Migration `_211` (table `made_cockpits`).
 
 ### Cockpit
 

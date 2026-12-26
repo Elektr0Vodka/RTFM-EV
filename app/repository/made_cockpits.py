@@ -1,4 +1,4 @@
-"""Cockpits saved from the cockpit editor (migration _213): one row each in ``made_cockpits``."""
+"""Cockpits saved from the cockpit editor (migration _211): one row each in ``made_cockpits``."""
 
 import json
 import logging

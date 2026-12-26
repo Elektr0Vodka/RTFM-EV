@@ -1,8 +1,8 @@
-"""Tests for migration 213: the table of saved cockpits."""
+"""Tests for migration 211: the table of saved cockpits."""
 
 import aiosqlite
 
-from app.migrations._213_create_made_cockpits import migrate
+from app.migrations._211_create_made_cockpits import migrate
 
 
 async def _columns(conn) -> list[str]:
