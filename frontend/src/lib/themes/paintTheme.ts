@@ -159,16 +159,20 @@ const read = new Map<string, ThemeColors>();
  */
 function builtInColors(): ThemeColors {
   const root = document.documentElement;
-  // The colourblind mode puts its own status colours over any theme.
-  const key = `${root.dataset.theme ?? ''} ${root.dataset.cvd ?? ''}`;
+  const key = root.dataset.theme ?? '';
   const kept = read.get(key);
   if (kept) return kept;
+  // The colourblind mode puts its own status colours over any theme, inline.
+  // They must not count: the mode can be switched off without a new painting.
+  const inline = NEEDED.map((token) => [`--${token}`, root.style.getPropertyValue(`--${token}`)]);
+  for (const [name] of inline) root.style.removeProperty(name);
   const style = getComputedStyle(root);
   const found: ThemeColors = {};
   for (const token of NEEDED) {
     const value = style.getPropertyValue(`--${token}`).trim();
     if (TRIPLET.test(value)) found[token] = hslTripletToHex(value);
   }
+  for (const [name, value] of inline) if (value) root.style.setProperty(name, value);
   if (SAFE_TOKENS.every((token) => found[token])) read.set(key, found);
   return found;
 }

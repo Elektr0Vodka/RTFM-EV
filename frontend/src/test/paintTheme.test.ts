@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setMadeTheme } from '../lib/themes/madeThemes';
 import { FONT_STACKS, tokenValue } from '../lib/themes/paintTheme';
 import { COLOR_TOKENS, THEME_SCHEMA, type MadeTheme } from '../lib/themes/parseTheme';
+import { SAFE_TOKENS } from '../lib/themes/safeColors';
 import { applyPopoutSkin } from '../popout/popoutSkin';
 import { applyCvdMode } from '../utils/accessibility';
 import { CRT_EFFECTS, getCrtEffect, setCrtEffect } from '../utils/crt';
@@ -198,6 +199,26 @@ describe('a made theme with a light and a dark version', () => {
 });
 
 describe('what goes over a made theme', () => {
+  it('alarm text stays readable, also when it was painted in colourblind mode', () => {
+    const sheet = document.createElement('style');
+    const text = (token: string) => !['background', 'card', 'popover'].includes(token);
+    const usual = SAFE_TOKENS.map((token) => `--${token}: 0 0% ${text(token) ? 100 : 0}%;`);
+    sheet.textContent = `:root[data-theme='lagoon-pop'] { ${usual.join(' ')} --destructive: 0 100% 40%; --toast-error: 0 0% 0%; --warning: 40 90% 60%; --warning-foreground: 0 0% 0%; }`;
+    document.head.append(sheet);
+    applyCvdMode('deutan');
+    const flat = Object.fromEntries(SAFE_TOKENS.map((token) => [token, '#101010']));
+    setMadeTheme(ID, theme({ variants: { dark: { base: 'lagoon-pop', colors: flat } } }));
+    applyTheme(ID);
+    expect(root.style.getPropertyValue('--destructive')).not.toBe('');
+    applyCvdMode('off');
+    const color = (token: string) => hslTripletToHex(painted(`--${token}`) ?? '0 0% 0%');
+    // Colourblind orange is not what an alarm looks like without the mode.
+    expect(painted('--destructive')).toMatch(/^0 100%/);
+    expect(contrastRatio(color('destructive'), color('card'))).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(color('destructive-foreground'), color('destructive'))).toBeGreaterThan(3);
+    expect(color('card')).toBe('#101010');
+  });
+
   it('colourblind mode: inline status colours, and the tone of the made card', () => {
     setMadeTheme(
       ID,
