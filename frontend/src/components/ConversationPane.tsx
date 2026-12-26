@@ -249,6 +249,8 @@ interface ConversationPaneProps {
   mapHomeLat?: number | null;
   mapHomeLon?: number | null;
   mapHomeZoom?: number | null;
+  /** Settings > Map: tracker reports without a key are shown. */
+  keylessTrackers?: boolean;
   meshDiscovery?: RadioDiscoveryResponse | null;
   meshDiscoveryLoadingTarget?: RadioDiscoveryTarget | null;
   onDiscoverMesh?: (target: RadioDiscoveryTarget) => Promise<void>;
@@ -404,6 +406,7 @@ export function ConversationPane({
   mapHomeLat,
   mapHomeLon,
   mapHomeZoom,
+  keylessTrackers,
   meshDiscovery = null,
   meshDiscoveryLoadingTarget = null,
   onDiscoverMesh,
@@ -567,6 +570,7 @@ export function ConversationPane({
               mapHomeLat={mapHomeLat}
               mapHomeLon={mapHomeLon}
               mapHomeZoom={mapHomeZoom}
+              keylessTrackers={keylessTrackers}
               config={config}
               blockedKeys={blockedKeys}
               blockedNames={blockedNames}

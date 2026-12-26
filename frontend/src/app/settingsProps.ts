@@ -37,6 +37,7 @@ export const conversationSettingsProps = (appSettings: AppSettings | null) => ({
   mapHomeLat: appSettings?.map_home_lat ?? null,
   mapHomeLon: appSettings?.map_home_lon ?? null,
   mapHomeZoom: appSettings?.map_home_zoom ?? null,
+  keylessTrackers: appSettings?.keyless_tracker_reports ?? false,
   handyInfo: appSettings?.handy_info ?? null,
   autoAddMentionedChannels: appSettings?.auto_add_mentioned_channels ?? false,
   parsePubkeys: appSettings?.chat_parse_pubkeys ?? false,

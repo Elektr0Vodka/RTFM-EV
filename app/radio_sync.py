@@ -1826,10 +1826,14 @@ async def get_radio_residency() -> list[tuple[Contact, ResidencyReason]]:
     def full() -> bool:
         return len(selected) >= refill_target
 
+    # One read of the direct messages gives both groups.
+    wrote_to: list[Contact] = []
+    incoming_only: list[Contact] = []
     if not full():
-        for contact in await ContactRepository.get_recently_dm_active_non_repeaters(
-            limit=max_contacts, we_wrote=True
-        ):
+        wrote_to, incoming_only = await ContactRepository.get_dm_active_non_repeater_groups(
+            max_contacts, max_contacts * 2
+        )
+        for contact in wrote_to:
             if full():
                 break
             if fits(contact):
@@ -1838,9 +1842,7 @@ async def get_radio_residency() -> list[tuple[Contact, ResidencyReason]]:
     if not full():
         # People who wrote to us and never got an answer: half of what is left.
         incoming_left = (refill_target - len(selected) + 1) // INCOMING_ONLY_SHARE_DIVISOR
-        for contact in await ContactRepository.get_recently_dm_active_non_repeaters(
-            limit=max_contacts * 2, we_wrote=False
-        ):
+        for contact in incoming_only:
             if not fits(contact):
                 continue
             new = is_new(contact)

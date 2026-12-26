@@ -12,6 +12,8 @@ router = APIRouter(prefix="/trackers", tags=["trackers"])
 
 # Most positions returned per request (newest first).
 POSITION_LIMIT = 5000
+# Of those, the most that may be fixes without a channel key.
+KEYLESS_POSITION_LIMIT = 1000
 
 
 @router.get("", response_model=TrackersResponse)
@@ -38,19 +40,33 @@ async def list_trackers(
     """
     # Keyless reports show only while their switch is on, also the ones stored earlier.
     show_keyless = (await AppSettingsRepository.get()).keyless_tracker_reports
-    positions = await TrackerRepository.positions(
-        since,
-        until,
-        latest_per_identity,
-        source,
-        POSITION_LIMIT + 1,
-        identity=identity,
-        keyless=None if show_keyless else False,
+    # Fixes without a key have a share of their own, so however many there are
+    # they do not shorten the trails of the trackers on a channel.
+    keyless_room = min(KEYLESS_POSITION_LIMIT, POSITION_LIMIT) if show_keyless else 0
+    keyed_room = POSITION_LIMIT - keyless_room
+    keyed = await TrackerRepository.positions(
+        since, until, latest_per_identity, source, keyed_room + 1, identity=identity, keyless=False
+    )
+    keyless: list = []
+    if keyless_room:
+        keyless = await TrackerRepository.positions(
+            since,
+            until,
+            latest_per_identity,
+            source,
+            keyless_room + 1,
+            identity=identity,
+            keyless=True,
+        )
+    positions = sorted(
+        [*keyed[:keyed_room], *keyless[:keyless_room]],
+        key=lambda p: (p.received_at, p.id or 0),
+        reverse=True,
     )
     objects = await TrackerRepository.objects(since, until, False, int(time.time()))
     return TrackersResponse(
-        positions=positions[:POSITION_LIMIT],
+        positions=positions,
         objects=objects,
-        truncated=len(positions) > POSITION_LIMIT,
+        truncated=len(keyed) > keyed_room or len(keyless) > keyless_room,
         counts=tracker_counts(),
     )
