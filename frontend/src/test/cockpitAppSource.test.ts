@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppCockpitSource } from '../cockpit/appSource';
 import type { CockpitEvent } from '../cockpit/cockpitRuntime';
 import type { SpamGuardSummary } from '../types';
+import { emitBuddyEvent } from '../buddy/buddyEvents';
 import { emitSpamGuardEvent } from '../utils/spamGuardEvents';
 
 // The two reads of stored state the cockpit makes at its start.
@@ -66,6 +67,21 @@ describe('what was the case before the cockpit started', () => {
     source = made.source;
     await settle();
     expect(made.lockdowns()).toEqual([]);
+  });
+
+  it('a node watch that clears while the stored list is being read is not shown as open', async () => {
+    reads.guard.mockResolvedValue(guardState(false, false));
+    const key = 'cc'.repeat(32);
+    let answer: (events: unknown[]) => void = () => {};
+    reads.watches.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const made = started();
+    source = made.source;
+    await settle();
+    // The watch clears now; the list was read before it.
+    emitBuddyEvent({ kind: 'node-watch', phase: 'cleared', publicKey: key } as never);
+    answer([{ cleared_at: null, public_key: key, name: 'Hilltop', kind: 'silent' }]);
+    await settle();
+    expect(made.watches()).toEqual([{ type: 'watch', watch: null, known: true }]);
   });
 
   it('node watch: read and nothing open is known and quiet; a read that failed says nothing', async () => {

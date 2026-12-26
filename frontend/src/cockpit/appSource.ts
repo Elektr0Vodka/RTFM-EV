@@ -33,6 +33,8 @@ export class AppCockpitSource implements CockpitSource {
   private watchKey: string | null = null;
   /** A live Spam Guard event has come: the standing state is not read over it. */
   private guardTold = false;
+  /** Nodes whose watch cleared since the start: the stored list read at the start is older. */
+  private readonly clearedSince = new Set<string>();
 
   constructor() {
     // Take a place at the newest packet: the backlog in the store is not replayed.
@@ -52,6 +54,7 @@ export class AppCockpitSource implements CockpitSource {
         if (event.kind === 'dm') this.emit({ type: 'direct' });
         else if (event.kind === 'mention') this.emit({ type: 'mention' });
         else if (event.kind === 'node-watch') {
+          if (event.phase !== 'fired') this.clearedSince.add(event.publicKey);
           if (event.phase === 'fired') {
             this.watchKey = event.publicKey;
             this.emit({
@@ -96,7 +99,11 @@ export class AppCockpitSource implements CockpitSource {
     }
     try {
       const events = await api.getNodeWatchEvents(undefined, 20);
-      const open = events.find((event) => event.cleared_at === null);
+      // A watch that cleared while this read was under way is newer than its answer:
+      // it is not shown as open.
+      const open = events.find(
+        (event) => event.cleared_at === null && !this.clearedSince.has(event.public_key)
+      );
       if (!this.closed && open && this.watchKey === null) {
         this.watchKey = open.public_key;
         this.emit({

@@ -11,7 +11,7 @@ import { prefersReducedMotion } from '../utils/a11y';
 import { cn } from '@/lib/utils';
 import { setCockpitChatLog } from './chatLog';
 import type { CockpitAppData } from './cockpitAppData';
-import { canIdleStart, useCockpitPrefs, useIdleMinutes } from './cockpitSettings';
+import { canIdleStart, effectiveLayout, useCockpitPrefs, useIdleMinutes } from './cockpitSettings';
 import { CockpitSettingsPanel } from './CockpitSettingsPanel';
 import { boundText, CHAT_NAME_MAX } from './data/chatModel';
 import { IdleTracker } from './idleTracker';
@@ -23,6 +23,8 @@ const CockpitStage = lazy(() => import('./CockpitStage'));
 const CockpitEditor = lazy(() => import('./CockpitEditor'));
 
 const IDLE_CHECK_MS = 1000;
+/** Under this width a drawer on the right would cover most of the scene. */
+const EDITOR_SHEET_BELOW = 640;
 /** The Cockpit page's buttons fade after this long without a pointer move. */
 const BAR_HIDE_MS = 3500;
 
@@ -71,6 +73,22 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   const [editorOpen, setEditorOpen] = useState(false);
   /** On a narrow window: the editor's sheet has stepped aside to show the scene. */
   const [editorFolded, setEditorFolded] = useState(false);
+  // The editor is a sheet along the bottom where a drawer on the right would cover
+  // the screens: a narrow window, and any window that has the compact layout.
+  const [windowSize, setWindowSize] = useState(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }));
+  useEffect(() => {
+    if (!editorOpen) return;
+    const measure = () => setWindowSize({ width: window.innerWidth, height: window.innerHeight });
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [editorOpen]);
+  const editorSheet =
+    windowSize.width < EDITOR_SHEET_BELOW ||
+    effectiveLayout(prefs.layout, windowSize) === 'compact';
   const [barShown, setBarShown] = useState(true);
   const layerRef = useRef<HTMLDivElement>(null);
   const saverLayerRef = useRef<HTMLDivElement>(null);
@@ -446,18 +464,29 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
         <aside
           aria-label={t('cockpit_customise')}
           data-folded={editorFolded ? '1' : undefined}
+          data-shape={editorSheet ? 'sheet' : 'drawer'}
           className={cn(
-            'absolute overflow-y-auto border border-border bg-card text-card-foreground shadow-lg',
-            // A wide window: a drawer on the right. A narrow one: a sheet over
-            // the lower half, so the scene stays in view above it while it changes.
-            'max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-md',
-            'sm:bottom-3 sm:right-3 sm:top-14 sm:w-[min(24rem,calc(100vw-1.5rem))] sm:rounded-md',
-            editorFolded ? 'max-sm:h-12 max-sm:overflow-hidden' : 'max-sm:h-[52dvh]'
+            'absolute border border-border bg-card text-card-foreground shadow-lg',
+            editorFolded ? 'overflow-hidden' : 'overflow-y-auto',
+            // A wide window: a drawer on the right. A narrow one, and every window
+            // with the compact layout: a sheet over the lower part, so the scope and
+            // the screen that takes turns stay in view above it while they change.
+            editorSheet
+              ? cn('inset-x-0 bottom-0 rounded-t-md', !editorFolded && 'h-[40dvh]')
+              : cn(
+                  'right-3 top-14 rounded-md',
+                  !editorFolded && 'bottom-3 w-[min(24rem,calc(100vw-1.5rem))]'
+                )
           )}
           data-testid="cockpit-editor-drawer"
         >
-          {/* On a narrow window the sheet can step aside, to see the whole cockpit. */}
-          <div className="sticky top-0 z-10 flex justify-end border-b border-border bg-card p-2 sm:hidden">
+          {/* The editor can step aside in every window, to see the whole cockpit. */}
+          <div
+            className={cn(
+              'sticky top-0 z-10 flex justify-end bg-card p-2',
+              !editorFolded && 'border-b border-border'
+            )}
+          >
             <Button
               type="button"
               variant="secondary"
@@ -469,7 +498,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
               {t(editorFolded ? 'cockpit_editor_show_editor' : 'cockpit_editor_show_scene')}
             </Button>
           </div>
-          <div className={cn('p-4', editorFolded && 'max-sm:hidden')}>
+          <div className={cn('p-4', editorFolded && 'hidden')}>
             <Suspense fallback={null}>
               <CockpitEditor />
             </Suspense>

@@ -10627,6 +10627,7 @@
   "cockpit_editor_add": "Instrument hinzufügen...",
   "cockpit_editor_add_turn": "Eines hinzufügen, das sich abwechselt...",
   "cockpit_editor_turn": "Sekunden je Instrument",
+  "cockpit_editor_turn_shared": "Sekunden je Instrument (auch für die Plätze, die diesen Bildschirm teilen)",
   "cockpit_editor_text": "Text auf diesem Bildschirm",
   "cockpit_editor_colours": "Farben",
   "cockpit_editor_own_colours": "Eigene Farben",

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 
 import { Button } from '../components/ui/button';
@@ -22,7 +22,14 @@ import { SLOTS, slotPlacement, type SlotId } from './instruments/slots';
 import { HULL_STYLE_IDS, hullStyleOf } from './scene/hullStyles';
 import { WARP_STYLES, warpStyleOf } from './scene/warp';
 import { getActiveCockpit, setActiveCockpit, useActiveCockpit } from './setup/activeCockpit';
-import { coloursOf, hexToRgb, ownColoursReadable, setupFromCockpit } from './setup/applyCockpit';
+import { notePick, oneAtATime, pickCount, useEditorBusy } from './setup/editorWork';
+import {
+  COMPACT_TURNS,
+  coloursOf,
+  hexToRgb,
+  ownColoursReadable,
+  setupFromCockpit,
+} from './setup/applyCockpit';
 import {
   deleteSavedCockpit,
   listSavedCockpits,
@@ -133,6 +140,12 @@ function NumberField({
  *
  * Every control is a native one, so the keyboard does all the pointer does.
  */
+/** What a request to the server was about: the saved cockpit it named, and the picks so far. */
+interface Asked {
+  id: string | null;
+  picks: number;
+}
+
 export default function CockpitEditor() {
   const t = useT();
   const active = useActiveCockpit();
@@ -147,6 +160,7 @@ export default function CockpitEditor() {
   const [status, setStatus] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [themeTick, setThemeTick] = useState(0);
+  const busy = useEditorBusy();
   // The layout this window gets: a narrow upright one has three screens, not six.
   const [windowSize, setWindowSize] = useState(() => ({
     width: window.innerWidth,
@@ -171,13 +185,14 @@ export default function CockpitEditor() {
           setUnreadable(list.unreadable);
         })
         .catch(() => !cancelled && setSaved((before) => before ?? []));
-    void load();
+    // Also when a save or delete ends: it may have been begun by an editor that was closed since.
+    if (!busy) void load();
     window.addEventListener(MADE_COCKPITS_STALE_EVENT, load);
     return () => {
       cancelled = true;
       window.removeEventListener(MADE_COCKPITS_STALE_EVENT, load);
     };
-  }, []);
+  }, [busy]);
   useEffect(() => {
     const repaint = () => setThemeTick((n) => n + 1);
     window.addEventListener(THEME_CHANGE_EVENT, repaint);
@@ -225,6 +240,8 @@ export default function CockpitEditor() {
           : {}),
       };
     });
+  /** In the compact layout the right screen takes turns for the places without a screen. */
+  const sharesTurns = (slot: SlotId) => arrangement === 'compact' && slot === COMPACT_TURNS;
   const patchSlot = (slot: SlotId, patch: { turnSeconds?: number; text?: string }) =>
     change((draft) => {
       const before = setup[slot];
@@ -250,6 +267,7 @@ export default function CockpitEditor() {
 
   const pick = (value: string) => {
     if (value === CURRENT) return;
+    notePick();
     if (value.startsWith(SAVED_PREFIX)) {
       const found = saved?.find((each) => each.id === value.slice(SAVED_PREFIX.length));
       if (found) {
@@ -269,32 +287,20 @@ export default function CockpitEditor() {
   };
 
   /** A save or a delete is under way: a second one does not start. */
-  const busyRef = useRef(false);
-  const [busy, setBusy] = useState(false);
-  const once = async (work: () => Promise<void>) => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
-    try {
-      await work();
-    } catch {
-      setStatus(t('cockpit_editor_save_failed'));
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
+  const once = (work: () => Promise<void>) =>
+    oneAtATime(work).catch(() => setStatus(t('cockpit_editor_save_failed')));
 
   /**
    * Tie the cockpit on screen to a saved copy. What is on screen is taken as
    * it is now, not as it was when the save started: a change made while the
    * server answered stays, as a change that is not saved yet.
    */
-  const tie = (stored: SavedCockpit, from: string | null, name?: string) => {
+  const tie = (stored: SavedCockpit, from: Asked, name?: string) => {
     setSaved((list) => [...(list ?? []).filter((each) => each.id !== stored.id), stored]);
     const now = getActiveCockpit();
-    // Something else was picked meanwhile: that choice stands.
-    if (now !== null && now.id !== from) return;
+    // Something else was picked meanwhile: that choice stands. An unsaved
+    // cockpit and a ready-made one both have no id, so the picks are counted.
+    if (pickCount() !== from.picks || (now !== null && now.id !== from.id)) return;
     const shown = now?.cockpit ?? cockpit;
     setActiveCockpit({
       id: stored.id,
@@ -303,9 +309,9 @@ export default function CockpitEditor() {
     });
   };
   /** The cockpit on screen, tied to no saved copy any more. */
-  const untie = (from: string | null) => {
+  const untie = (from: Asked) => {
     const now = getActiveCockpit();
-    if (now !== null && now.id !== from) return;
+    if (pickCount() !== from.picks || (now !== null && now.id !== from.id)) return;
     setActiveCockpit({ id: null, cockpit: now?.cockpit ?? cockpit });
   };
 
@@ -315,9 +321,10 @@ export default function CockpitEditor() {
       // takes the one the list has.
       const revision = active?.revision ?? saved?.find((each) => each.id === id)?.revision;
       const over = asNew || id === null || revision === undefined ? null : { id, revision };
+      const asked: Asked = { id, picks: pickCount() };
       const outcome = await saveCockpit(cockpit, over);
       if (outcome.kind === 'saved') {
-        tie(outcome.saved, id);
+        tie(outcome.saved, asked);
         setStatus(t('cockpit_editor_saved', { name: outcome.saved.cockpit.name }));
         return;
       }
@@ -328,7 +335,7 @@ export default function CockpitEditor() {
       if (outcome.kind === 'gone') {
         // Deleted in another browser: it stays on screen, and Save makes a new one of it.
         setSaved((list) => (list ?? []).filter((each) => each.id !== id));
-        untie(id);
+        untie(asked);
         setStatus(t('cockpit_editor_gone'));
         return;
       }
@@ -336,11 +343,11 @@ export default function CockpitEditor() {
       // made here is kept beside it, under a name of its own.
       const copy = await saveCockpit({ ...cockpit, name: copyName(cockpit.name) }, null);
       if (copy.kind === 'saved') {
-        tie(copy.saved, id, copy.saved.cockpit.name);
+        tie(copy.saved, asked, copy.saved.cockpit.name);
         setStatus(t('cockpit_editor_saved_copy', { name: copy.saved.cockpit.name }));
       } else {
         // No room for a copy: it stays on screen, tied to nothing, so nothing is lost.
-        untie(id);
+        untie(asked);
         setStatus(t('cockpit_editor_stale_full'));
       }
     });
@@ -349,10 +356,11 @@ export default function CockpitEditor() {
     once(async () => {
       if (id === null) return;
       setConfirmDelete(false);
+      const asked: Asked = { id, picks: pickCount() };
       await deleteSavedCockpit(id);
       setSaved((list) => (list ?? []).filter((each) => each.id !== id));
       // What is on screen stays, as a cockpit that is not saved.
-      untie(id);
+      untie(asked);
       setStatus(t('cockpit_editor_deleted'));
     });
 
@@ -377,6 +385,7 @@ export default function CockpitEditor() {
           fieldSize="sm"
           value={picked}
           onChange={(event) => pick(event.target.value)}
+          disabled={busy}
           data-testid="cockpit-editor-pick"
         >
           <option value="">{t('cockpit_editor_pick_starting')}</option>
@@ -623,9 +632,9 @@ export default function CockpitEditor() {
                   ))}
                 </Select>
               )}
-              {here.length > 1 && (
+              {(here.length > 1 || sharesTurns(slot.id)) && (
                 <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  {t('cockpit_editor_turn')}
+                  {t(sharesTurns(slot.id) ? 'cockpit_editor_turn_shared' : 'cockpit_editor_turn')}
                   <NumberField
                     fieldSize="xs"
                     className="w-16"

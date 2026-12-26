@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CockpitEditor from '../cockpit/CockpitEditor';
 import { getCockpitPrefs } from '../cockpit/cockpitSettings';
 import { getActiveCockpit, setActiveCockpit } from '../cockpit/setup/activeCockpit';
+import { setupFromCockpit } from '../cockpit/setup/applyCockpit';
 import { MADE_COCKPITS_STALE_EVENT } from '../cockpit/setup/madeCockpitEvents';
 import type { CockpitDocument } from '../cockpit/setup/parseCockpit';
 
@@ -501,6 +502,108 @@ describe('the cockpit editor', () => {
     });
   });
 
+  /** A server that answers the next new save only when told to. */
+  function slowSave(id: string) {
+    let answer: () => void = () => {};
+    store.api.createMadeCockpit.mockImplementationOnce(
+      (sent: object) =>
+        new Promise((resolve) => {
+          answer = () => {
+            const made = { id, cockpit: sent, updated_at: 1, revision: 1 };
+            store.saved.push(made);
+            resolve(made);
+          };
+        })
+    );
+    return () => act(async () => answer());
+  }
+
+  it('another cockpit picked while a save is under way is not tied to that saved copy', async () => {
+    await open();
+    fireEvent.change(screen.getByTestId('cockpit-editor-name'), { target: { value: 'MINE' } });
+    const answer = slowSave('c0ffee7');
+    fireEvent.click(screen.getByTestId('cockpit-editor-save'));
+    // The list waits for the answer too.
+    expect((screen.getByTestId('cockpit-editor-pick') as HTMLSelectElement).disabled).toBe(true);
+    // Picked all the same (a second editor, a key held down): the pick stands.
+    fireEvent.change(screen.getByTestId('cockpit-editor-pick'), {
+      target: { value: 'preset:watch' },
+    });
+    await answer();
+    expect((screen.getByTestId('cockpit-editor-pick') as HTMLSelectElement).disabled).toBe(false);
+    expect(getActiveCockpit()).toMatchObject({ id: null, cockpit: { name: 'Night watch' } });
+    // Saving Night watch makes a cockpit of its own and leaves MINE as it was saved.
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('cockpit-editor-save'));
+    });
+    expect(store.api.saveMadeCockpit).not.toHaveBeenCalled();
+    expect(store.saved.map((each) => (each.cockpit as CockpitDocument).name).sort()).toEqual([
+      'MINE',
+      'Night watch',
+    ]);
+  });
+
+  it('the starting cockpit picked while a save is under way stays picked', async () => {
+    await open();
+    fireEvent.change(screen.getByTestId('cockpit-editor-name'), { target: { value: 'MINE' } });
+    const answer = slowSave('c0ffee7');
+    fireEvent.click(screen.getByTestId('cockpit-editor-save'));
+    fireEvent.change(screen.getByTestId('cockpit-editor-pick'), { target: { value: '' } });
+    expect(getActiveCockpit()).toBeNull();
+    await answer();
+    expect(getActiveCockpit()).toBeNull();
+    // The saved one is in the list all the same.
+    expect(store.saved).toHaveLength(1);
+    expect(within(screen.getByTestId('cockpit-editor-pick')).getByText('MINE')).toBeTruthy();
+  });
+
+  it('an editor closed and opened again during a save still waits for it', async () => {
+    await open();
+    fireEvent.change(screen.getByTestId('cockpit-editor-name'), { target: { value: 'MINE' } });
+    const answer = slowSave('c0ffee7');
+    fireEvent.click(screen.getByTestId('cockpit-editor-save'));
+    cleanup();
+    await open();
+    expect((screen.getByTestId('cockpit-editor-save') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('cockpit-editor-save'));
+    await answer();
+    expect(store.api.createMadeCockpit).toHaveBeenCalledTimes(1);
+    expect(store.saved).toHaveLength(1);
+    // The answer is taken by the editor that is open now.
+    expect((screen.getByTestId('cockpit-editor-save') as HTMLButtonElement).disabled).toBe(false);
+    expect(getActiveCockpit()).toMatchObject({ id: 'c0ffee7', cockpit: { name: 'MINE' } });
+    expect(screen.getByTestId('cockpit-editor-delete')).toBeTruthy();
+  });
+
+  it('a delete of a cockpit that another browser already deleted counts as done', async () => {
+    await open();
+    fireEvent.change(screen.getByTestId('cockpit-editor-name'), { target: { value: 'Shack' } });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('cockpit-editor-save'));
+    });
+    store.saved.length = 0;
+    store.api.deleteMadeCockpit.mockRejectedValueOnce(store.refused(404, 'Cockpit not found'));
+    fireEvent.click(screen.getByTestId('cockpit-editor-delete'));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('cockpit-editor-delete-confirm'));
+    });
+    expect(screen.getByRole('status').textContent).toMatch(/deleted/i);
+    expect(screen.getByRole('status').textContent).not.toMatch(/did not work/i);
+    expect(screen.queryByTestId('cockpit-editor-delete')).toBeNull();
+    expect(getActiveCockpit()).toMatchObject({ id: null, cockpit: { name: 'Shack' } });
+    // Any other failure is still said.
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('cockpit-editor-save'));
+    });
+    store.api.deleteMadeCockpit.mockRejectedValueOnce(store.refused(500, 'no'));
+    fireEvent.click(screen.getByTestId('cockpit-editor-delete'));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('cockpit-editor-delete-confirm'));
+    });
+    expect(screen.getByRole('status').textContent).toMatch(/did not work/i);
+    expect(screen.getByTestId('cockpit-editor-delete')).toBeTruthy();
+  });
+
   it('deleted in another browser: it says so, keeps the cockpit and saves it as a new one', async () => {
     await open();
     fireEvent.change(screen.getByTestId('cockpit-editor-name'), { target: { value: 'Shack' } });
@@ -564,6 +667,14 @@ describe('the cockpit editor', () => {
     for (const shown of ['centre', 'right', 'overhead']) {
       expect(screen.queryByTestId(`cockpit-editor-folded-${shown}`)).toBeNull();
     }
+    // The right screen is shared in this layout, so its seconds can be set with one instrument on it.
+    expect(screen.queryByTestId('cockpit-editor-turn-left')).toBeNull();
+    const shared = screen.getByTestId('cockpit-editor-turn-right') as HTMLInputElement;
+    expect(shared.value).toBe('12');
+    fireEvent.change(shared, { target: { value: '40' } });
+    fireEvent.blur(shared);
+    expect(cockpit().slots?.right).toEqual({ instruments: ['chat'], turnSeconds: 40 });
+    expect(setupFromCockpit(cockpit(), 'compact').right?.turnSeconds).toBe(40);
     // They can still be filled: the choice is kept for a wider window and for the turns.
     fireEvent.change(screen.getByTestId('cockpit-editor-add-left'), { target: { value: 'clock' } });
     expect(cockpit().slots?.left?.instruments).toEqual(['radio', 'clock']);

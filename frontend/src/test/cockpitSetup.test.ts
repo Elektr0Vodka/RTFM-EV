@@ -496,6 +496,54 @@ function drawSlot(
   return texts;
 }
 
+describe('an instrument that raises an alert', () => {
+  const frameOf = (texts: string[], ctx: CanvasRenderingContext2D, of: CockpitState) => ({
+    ctx,
+    width: SLOT_PIXELS.medium.width,
+    height: SLOT_PIXELS.medium.height,
+    size: 'medium' as const,
+    style,
+    state: of,
+    label,
+    compact: false,
+  });
+
+  it('comes forward at once and stays up while it alerts, however long the turns are', () => {
+    // Four instruments, two minutes each: Watches has its turn after six minutes.
+    const screen = new SlotScreen('right', {
+      instruments: ['clock', 'protection', 'packet-kinds', 'watches'],
+      turnSeconds: 120,
+    });
+    const shown = (of: CockpitState, nowMs: number) => {
+      const { ctx, texts } = glass();
+      const alert = screen.alert(of);
+      screen.draw(frameOf(texts, ctx, of), nowMs);
+      return { alert, texts };
+    };
+    const quiet = state();
+    expect(shown(quiet, 1000).texts).toContain('COCKPIT_I_CLOCK');
+    const calling = state({
+      alerts: { lockdown: false, watch: null, distress: { sender: 'Ann' } },
+    });
+    const first = shown(calling, 2000);
+    expect(first.alert).toBe('danger');
+    expect(first.texts).toContain('COCKPIT_I_WATCHES');
+    // Through what would be the turns of the others.
+    for (const nowMs of [130_000, 250_000, 480_000, 610_000]) {
+      expect(shown(calling, nowMs).texts).toContain('COCKPIT_I_WATCHES');
+    }
+    // Over: the turns go on where the clock says they are.
+    expect(shown(quiet, 130_000).texts).toContain('COCKPIT_I_PROTECTION');
+    // The stronger alert wins: a lockdown is a caution on Protection, the call a danger on Watches.
+    const both = state({ alerts: { lockdown: true, watch: null, distress: { sender: 'Ann' } } });
+    expect(shown(both, 1000).texts).toContain('COCKPIT_I_WATCHES');
+    const lockdown = state({ alerts: { lockdown: true, watch: null, distress: null } });
+    const locked = shown(lockdown, 1000);
+    expect(locked.alert).not.toBe('none');
+    expect(locked.texts).toContain('COCKPIT_I_PROTECTION');
+  });
+});
+
 describe('the instruments the editor adds', () => {
   it('are in the catalogue and in the list the settings name them by', () => {
     expect([...CATALOGUE_IDS].sort()).toEqual([...COCKPIT_INSTRUMENT_IDS].sort());

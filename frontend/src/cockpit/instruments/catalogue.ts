@@ -129,8 +129,13 @@ export class SlotScreen {
     this.text = setup?.text;
   }
 
+  /** The instrument that raises an alert right now, or -1: it is shown instead of the turn. */
+  private alerting = -1;
+
   private index(nowMs: number): number {
-    return this.parts.length === 1 ? 0 : Math.floor(nowMs / this.turnMs) % this.parts.length;
+    if (this.parts.length === 1) return 0;
+    if (this.alerting >= 0) return this.alerting;
+    return Math.floor(nowMs / this.turnMs) % this.parts.length;
   }
 
   /** The window the instrument on screen wants. */
@@ -162,14 +167,24 @@ export class SlotScreen {
     }
   }
 
-  /** The strongest alert of the instruments in this slot. */
+  /**
+   * The strongest alert of the instruments in this slot. The instrument that
+   * raises it comes forward and stays up while it does, so what the alert
+   * colour round the glass is about can be read at once, however long the
+   * turns are. The runtime asks this before every draw.
+   */
   alert(state: CockpitState): InstrumentAlert {
     let worst: InstrumentAlert = 'none';
-    for (const { instrument } of this.parts) {
+    let from = -1;
+    this.parts.forEach(({ instrument }, index) => {
       const alert = instrument.alert?.(state) ?? 'none';
-      if (alert === 'danger') return 'danger';
-      if (alert === 'caution') worst = 'caution';
-    }
+      if (alert === 'none' || worst === 'danger') return;
+      if (alert === 'danger' || worst === 'none') {
+        worst = alert;
+        from = index;
+      }
+    });
+    this.alerting = from;
     return worst;
   }
 

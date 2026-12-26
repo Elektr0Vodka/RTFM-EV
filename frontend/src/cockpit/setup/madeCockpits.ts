@@ -76,6 +76,11 @@ export async function saveCockpit(
   }
 }
 
+/** Delete a saved cockpit. One that is already gone (deleted in another browser) counts as done. */
 export async function deleteSavedCockpit(id: string): Promise<void> {
-  await api.deleteMadeCockpit(id);
+  try {
+    await api.deleteMadeCockpit(id);
+  } catch (error) {
+    if (statusOf(error) !== 404) throw error;
+  }
 }

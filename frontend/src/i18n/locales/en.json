@@ -10622,6 +10622,7 @@
   "cockpit_editor_add": "Add an instrument...",
   "cockpit_editor_add_turn": "Add one that takes turns...",
   "cockpit_editor_turn": "Seconds each",
+  "cockpit_editor_turn_shared": "Seconds each (also for the places that share this screen)",
   "cockpit_editor_text": "Text on this screen",
   "cockpit_editor_colours": "Colours",
   "cockpit_editor_own_colours": "Own colours",

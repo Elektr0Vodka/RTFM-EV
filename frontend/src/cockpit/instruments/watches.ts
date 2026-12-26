@@ -8,8 +8,8 @@ import type { CockpitLabel, Instrument, InstrumentDef, InstrumentFrame } from '.
  * Who calls in distress is a name from a message, so it follows the chat
  * level like the chat instrument does: it shows only at "names and text". At
  * the other levels the call shows without its caller. The name of a watched
- * node is a node name, which the chat level does not cover (Node facts and
- * the scope show node names too).
+ * node is a node name, which the chat level does not cover (Node facts shows
+ * node names too).
  */
 const KIND_LABELS: Record<'silent' | 'battery' | 'snr', CockpitLabel> = {
   silent: 'cockpit_i_watch_silent',

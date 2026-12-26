@@ -10627,6 +10627,7 @@
   "cockpit_editor_add": "Instrument toevoegen...",
   "cockpit_editor_add_turn": "Eentje toevoegen dat afwisselt...",
   "cockpit_editor_turn": "Seconden per instrument",
+  "cockpit_editor_turn_shared": "Seconden per instrument (ook voor de plekken die dit scherm delen)",
   "cockpit_editor_text": "Tekst op dit scherm",
   "cockpit_editor_colours": "Kleuren",
   "cockpit_editor_own_colours": "Eigen kleuren",
