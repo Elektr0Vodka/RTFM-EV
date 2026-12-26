@@ -1,6 +1,6 @@
 ## Update 2026-12-26 (theme editor, part 2: storage)
 
-Branch: `feat/theme-editor-storage`. Migration `_212` (new table `made_themes`). Nothing changes on screen.
+Branch: `feat/theme-editor-storage`. Migration `_210` (new table `made_themes`). Nothing changes on screen.
 
 ### Interface
 
