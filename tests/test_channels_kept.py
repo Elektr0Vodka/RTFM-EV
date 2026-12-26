@@ -946,3 +946,55 @@ async def test_a_silent_radio_is_in_the_log(kept, monkeypatch, caplog):
             await _send(radio, FAMILY)
     assert "did not answer" in caplog.text and FAMILY[1] not in caplog.text.upper()
     assert "disconnect the radio and connect it again" in failure.value.detail
+
+
+@pytest.mark.parametrize("read_by", ["report", "queued message"])
+async def test_a_read_before_the_choice_is_known_is_counted(kept, read_by):
+    """The connect setup failed before the channels; the next send makes the choice."""
+    async with HeldLink({0: FAMILY}) as radio:
+        radio_manager._meshcore = radio
+        radio_manager._reset_connected_runtime_state()
+        radio_manager.max_channels = 8
+        radio.commands.default_timeout = 0.05
+        radio.hold_answers({1: 0.2})
+        if read_by == "report":
+            await channel_put_back.get_channel(radio, 0)
+        else:
+            await _store_pending_channel_message(
+                radio, {"channel_idx": 0, "text": "Bob: hi", "sender_timestamp": 1, "txt_type": 0}
+            )
+        radio.commands.default_timeout = 1
+        radio.put(0, *CLUB)
+        await _send(radio, FAMILY)
+        assert radio.sent_on == [FAMILY[1]] and radio.held[0] == CLUB
+
+
+@pytest.mark.parametrize("seen_by", ["send", "queued message"])
+async def test_a_slot_another_app_replaced_is_no_longer_ours(kept, monkeypatch, seen_by):
+    """Also when that app puts the channel back that RTFM-EV had loaded there."""
+    monkeypatch.setattr(radio_manager, "_connection_info", LINKS["tcp"])
+    radio = FakeChannelRadio({0: WORK}, size=2)
+    await _connect(radio)
+    await _send(radio, chan("#a"))
+    radio.put(1, *CLUB)
+    if seen_by == "send":
+        await _send(radio, CLUB)
+    else:
+        await channel_keep.channel_in_slot(1, chan("#a")[1], None)
+    radio.put(1, *chan("#a"))
+    await _send(radio, chan("#a"))
+    with pytest.raises(HTTPException) as failure:
+        await _send(radio, chan("#b"))
+    assert failure.value.status_code == 409
+    assert radio.held == {0: WORK, 1: chan("#a")}
+
+
+async def test_a_slot_that_could_not_be_read_is_not_called_in_use(kept):
+    radio = FakeChannelRadio({0: WORK, 1: CLUB}, size=3)
+    radio.unreadable = {2}
+    await _connect(radio)
+    with pytest.raises(HTTPException) as failure:
+        await _send(radio, chan("#a"))
+    assert failure.value.status_code == 409
+    assert "no answer about 1 of 3 channel slots" in failure.value.detail
+    assert "disconnect the radio and connect it again" in failure.value.detail

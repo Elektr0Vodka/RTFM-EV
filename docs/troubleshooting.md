@@ -64,7 +64,7 @@ The channels stay on the radio, so other apps see them also while RTFM-EV is con
 
 - To send, RTFM-EV uses the slot the channel is in. A channel that is not on the radio goes into a free slot first. Without a free slot, sending gives an error: remove a channel from the radio with another app, or turn the option off. Channels RTFM-EV loaded earlier for its own sends do make room.
 - Every slot is read again right before a send, because another app can change it at any time. Between that last look and the send there is a gap of one radio command that RTFM-EV cannot close. If another app changes that same slot in exactly that moment, the message goes out on the other channel.
-- When the radio answers too slowly, a send stops after about 30 seconds with an error, and nothing is sent. Try again, and if it keeps happening disconnect the radio and connect it again.
+- When the radio answers too slowly, a send stops after about 30 seconds with an error, and nothing is sent. Over TCP every slot is read before a channel that is not on the radio is loaded. With 40 slots and a second per answer that never fits in the time, so such a channel can then not be used.
 - **Do not use this option on a radio that you share with other apps through a TCP proxy.** Such a proxy can pass on the answers meant for another app. RTFM-EV can then take an old answer about a slot for the current one, and a message can go out on another channel. With this option off, RTFM-EV loads the channel right before every send over TCP.
 - The radio keeps received messages in a queue, by slot number. If a send puts another channel in a slot while a message for the old one still waits there, RTFM-EV recognises a text by the copy it already stored. Pictures and other channel data have no such check, so they can show up in the new channel as well. This only happens when all slots are in use, because otherwise a send takes a free slot.
 - A channel you delete in RTFM-EV stays on the radio and does not come back in RTFM-EV until you add it again. A name you gave a channel in RTFM-EV stays too.
@@ -86,6 +86,13 @@ This one gets the channels back afterwards. RTFM-EV then remembers what was on t
 A container gets 10 seconds to stop by default, which leaves room for those 6 seconds. If the log says channels were not put back because time ran out, disconnect with the button first, which has more time. That can happen with many channels on a slow link: at a tenth of a second per command, about 20 channels fit in 6 seconds.
 
 The list belongs to the radio's public key. After importing another private key the radio counts as a new one, so disconnect first if you want its channels back.
+
+### Sending gives an error with one of these options on
+
+When the radio leaves a question about a channel slot unanswered, RTFM-EV first has to know that no old answer is still on its way. It asks about another slot for that. If sending keeps giving an error, disconnect the radio and connect it again.
+
+- On a radio with only one channel slot there is no other slot to ask about. After one missed answer, sending gives an error until you connect again.
+- If RTFM-EV cannot read the radio's details when it connects, it assumes 40 channel slots. On a radio that has fewer, sending can then keep giving an error for a while after a long silence.
 
 ## Contact loading issues
 

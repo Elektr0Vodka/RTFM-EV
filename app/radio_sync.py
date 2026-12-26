@@ -433,7 +433,7 @@ async def _resolve_channel_for_pending_message(
         if check_slot:
             result = await channel_put_back.read_slot(mc, channel_idx)
         else:
-            result = await mc.commands.get_channel(channel_idx)
+            result = await channel_put_back.get_channel(mc, channel_idx)
     except Exception as exc:
         logger.debug("Failed to fetch channel slot %s for pending message: %s", channel_idx, exc)
     else:

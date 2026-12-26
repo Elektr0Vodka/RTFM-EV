@@ -179,6 +179,9 @@ async def get_channel(mc: Any, slot: int) -> Any:
         matters = True
     if matters:
         return await read_slot(mc, slot, SEND_SECONDS)
+    if radio_manager.kept_slots_decided is False:
+        # The next send can still choose to keep the channels, and an answer can be late.
+        _connection_of(mc).ask(slot)
     return await mc.commands.get_channel(slot)
 
 
