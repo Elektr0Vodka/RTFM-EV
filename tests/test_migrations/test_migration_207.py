@@ -1,8 +1,8 @@
-"""Tests for migration 208: messages this app sent itself."""
+"""Tests for migration 207: messages this app sent itself."""
 
 import aiosqlite
 
-from app.migrations._208_message_sent_here import migrate
+from app.migrations._207_message_sent_here import migrate
 
 _TABLE = (
     "CREATE TABLE messages (id INTEGER PRIMARY KEY, type TEXT, conversation_key TEXT, "

@@ -136,7 +136,7 @@ class MessageRepository:
     ) -> int | None:
         """Create a message, returning the ID or None if duplicate.
 
-        ``sent_here`` (migration _208): True only from the app's own send path.
+        ``sent_here`` (migration _207): True only from the app's own send path.
         ``outgoing`` is also set for one of our messages heard on air.
 
         ``app_payload`` keeps an MCOimg v3 picture (``0x13 | body``) with the row
