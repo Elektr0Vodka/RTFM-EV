@@ -88,6 +88,61 @@ _TEXTS: dict[str, tuple[str, str, str]] = {
         "Piek {peak} afzendernamen tegengehouden in een uur; gemarkeerd vanaf {level}.",
         "Spitze {peak} abgefangene Absendernamen in einer Stunde; markiert ab {level}.",
     ),
+    "spam_site_packet_flood": (
+        "Packet spike (spam site)",
+        "Piek in pakketten (spamsite)",
+        "Paketspitze (Spam-Website)",
+    ),
+    "spam_site_packet_flood_note": (
+        "{count} spike hours, {packets} one-byte flood packets on those days.",
+        "{count} piekuren, {packets} floodpakketten met één byte op die dagen.",
+        "{count} Spitzenstunden, {packets} Flood-Pakete mit einem Byte an diesen Tagen.",
+    ),
+    "spam_site_direct_flood": (
+        "Direct message flood (spam site)",
+        "Vloed van directe berichten (spamsite)",
+        "Flut von Direktnachrichten (Spam-Website)",
+    ),
+    "spam_site_direct_flood_note": (
+        "{count} flooded direct messages.",
+        "{count} directe berichten via flood.",
+        "{count} geflutete Direktnachrichten.",
+    ),
+    "spam_site_copies": (
+        "Copy wave (spam site)",
+        "Golf van kopieën (spamsite)",
+        "Welle von Kopien (Spam-Website)",
+    ),
+    "spam_site_copies_note": (
+        "{count} copies of messages.",
+        "{count} kopieën van berichten.",
+        "{count} Kopien von Nachrichten.",
+    ),
+    "spam_site_chatter": (
+        "Chatter wave (spam site)",
+        "Golf van praatspam (spamsite)",
+        "Plauderwelle (Spam-Website)",
+    ),
+    "spam_site_chatter_note": (
+        "{count} messages.",
+        "{count} berichten.",
+        "{count} Nachrichten.",
+    ),
+    "spam_site_new_nodes": (
+        "Burst of new nodes (spam site)",
+        "Golf van nieuwe nodes (spamsite)",
+        "Welle neuer Nodes (Spam-Website)",
+    ),
+    "spam_site_new_nodes_note": (
+        "{count} adverts from made-up nodes.",
+        "{count} adverts van verzonnen nodes.",
+        "{count} Adverts von erfundenen Nodes.",
+    ),
+    "spam_site_days": (
+        "Whole days in UTC, as the spam site counted them.",
+        "Hele dagen in UTC, zoals de spamsite ze telde.",
+        "Ganze Tage in UTC, wie die Spam-Website sie gezählt hat.",
+    ),
 }
 
 

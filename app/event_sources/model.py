@@ -32,6 +32,8 @@ class Candidate:
     peak: int | None = None
     level: int | None = None
     note_for: Callable[[int, int], str] | None = None
+    # Refs of events of this source that are part of this one now.
+    absorbs: tuple[str, ...] = ()
 
 
 @dataclass
@@ -51,6 +53,8 @@ class RunContext:
     settings: dict[str, Any]
     state: dict[str, Any]
     cache: dict[int, bool]
+    # What the source's ``load`` got, for a source that has one.
+    data: Any = None
 
 
 class Level(NamedTuple):
@@ -68,3 +72,9 @@ class Source(NamedTuple):
     # It reads stored data, so "look back" has something to read.
     history: bool = False
     level: Level | None = None
+    # Its events are history from somewhere else: they count whenever they were,
+    # and there is nothing to preview without fetching.
+    imports: bool = False
+    # The slow part of a run, done before it and without the collector's lock:
+    # given the settings, and whether a new answer is asked for.
+    load: Callable[[dict[str, Any], bool], Awaitable[Any]] | None = None

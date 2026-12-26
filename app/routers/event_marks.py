@@ -1,20 +1,22 @@
 """Event log: what the user recorded, drawn as marks on the time graphs.
 
-Reads and writes the database only. Nothing is sent, over RF or otherwise. An
-event is added by the user, or by an automatic source the user switched on.
+Nothing is sent over RF. An event is added by the user, or by an automatic source
+the user switched on; only the optional spam site importer contacts a server, with
+a plain GET of the address the user typed.
 """
 
 import asyncio
 import time
-from typing import Annotated, Any, Literal, TypeVar
+from datetime import date
+from typing import Annotated, Any, Literal, TypeVar, get_args
 
 import aiosqlite
-from fastapi import APIRouter, HTTPException, Path, Query
-from fastapi.responses import Response
+from fastapi import APIRouter, HTTPException, Path, Query, Request
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ValidationError
 
 from app import event_transfer as transfer
-from app.event_sources import sources
+from app.event_sources import sources, spam_site
 from app.models import (
     EVENT_CATEGORY_MAX,
     EventCategory,
@@ -32,14 +34,19 @@ from app.models import (
     EventSourceLevel,
     EventSourcePreview,
     EventSourcePreviewRequest,
+    EventSourceRemoved,
     EventSourceUpdate,
     EventSubjectType,
+    SpamSiteChoice,
+    SpamSiteImportResult,
+    SpamSiteKind,
     SqliteInt,
 )
 from app.repository.event_marks import EventCategoryRepository, EventMarkRepository
 from app.repository.event_sources import EventSourceRepository, StoredSource
 from app.services.event_collector import event_collector
 from app.services.new_nodes import resolve_zone
+from app.services.spam_site_fetch import TooSoon, check_url
 from app.websocket import broadcast_event
 
 router = APIRouter(prefix="/event-marks", tags=["event-marks"])
@@ -207,6 +214,7 @@ async def import_events(body: EventImportRequest) -> EventImportResult:
         )
     except transfer.ImportRefused as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    await EventSourceRepository.add_builtins_named({name.casefold() for name, _ in rows})
     categories = await EventCategoryRepository.list()
     ids = {c.name.casefold(): c.id for c in categories}
     for category in categories:
@@ -310,7 +318,31 @@ def _source(source: sources.Source, stored: StoredSource, events: int) -> EventS
         last_error_at=stored.last_error_at,
         capped=stored.enabled
         and stored.state.get("capped_at", -86_400) // 86_400 == int(time.time()) // 86_400,
+        full=bool(stored.state.get("full")),
+        site=SpamSiteChoice(**sources.spam_site_choice(stored.settings))
+        if source.imports
+        else None,
     )
+
+
+def _check_day(day: str | None) -> None:
+    if day:
+        try:
+            date.fromisoformat(day)
+        except ValueError:
+            raise HTTPException(status_code=422, detail="That day does not exist") from None
+
+
+def _refused(exc: spam_site.SpamSiteError, status: int = 422) -> JSONResponse:
+    """With ``code`` and ``params``, so the app can say why in the user's language."""
+    params = {} if exc.value is None else {"value": exc.value}
+    return JSONResponse(
+        status_code=status, content={"detail": str(exc), "code": exc.code, "params": params}
+    )
+
+
+async def _listed_source(source_id: str) -> EventSource:
+    return next(source for source in await _sources() if source.id == source_id)
 
 
 async def _sources() -> list[EventSource]:
@@ -330,10 +362,82 @@ async def list_sources() -> list[EventSource]:
 
 
 @router.put("/sources/{source_id}", response_model=EventSource)
-async def update_source(source_id: EventSourceId, body: EventSourceUpdate) -> EventSource:
+async def update_source(
+    source_id: EventSourceId, body: EventSourceUpdate
+) -> EventSource | JSONResponse:
     """Switch a source on or off, or change its levels. One that is on runs at once."""
-    await event_collector.configure(source_id, **body.model_dump())
-    return next(source for source in await _sources() if source.id == source_id)
+    changes = body.model_dump()
+    _check_day(body.from_day)
+    try:
+        if body.url:
+            changes["url"] = check_url(body.url)
+        await event_collector.configure(source_id, **changes)
+    except spam_site.SpamSiteError as exc:
+        return _refused(exc)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return await _listed_source(source_id)
+
+
+@router.delete("/sources/{source_id}/events", response_model=EventSourceRemoved)
+async def remove_source_events(source_id: EventSourceId) -> EventSourceRemoved:
+    """Remove every event a source added, and switch the source off."""
+    return EventSourceRemoved(removed=await event_collector.remove_events(source_id))
+
+
+@router.post("/sources/spam_site/fetch", response_model=EventSource)
+async def fetch_spam_site_now() -> EventSource | JSONResponse:
+    """Download from the stored address now. 409 while off, 429 within a minute."""
+    try:
+        if not await event_collector.fetch_now("spam_site"):
+            raise HTTPException(status_code=409, detail="This source is off")
+    except TooSoon:
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "At most one request a minute", "code": "too_soon", "params": {}},
+        )
+    return await _listed_source("spam_site")
+
+
+async def _data_file(request: Request) -> bytes | None:
+    """The body, read only as far as the size limit; None when it is larger."""
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body) > spam_site.MAX_BYTES:
+            return None
+    return bytes(body)
+
+
+@router.post("/sources/spam_site/import", response_model=SpamSiteImportResult)
+async def import_spam_site(
+    request: Request,
+    kinds: Annotated[str | None, Query(max_length=200, description="Comma separated")] = None,
+    from_day: Annotated[
+        str | None, Query(pattern=r"^$|^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$")
+    ] = None,
+    lang: Literal["en", "nl", "de"] | None = None,
+) -> SpamSiteImportResult | JSONResponse:
+    """Add the waves of a spam site data file the user chose. The body is the
+    file. Nothing is fetched."""
+    # Only JSON: a page elsewhere cannot send that without the browser asking first.
+    content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if content_type != "application/json":
+        raise HTTPException(status_code=415, detail="Send the file as application/json")
+    _check_day(from_day)
+    wanted = None if kinds is None else [kind for kind in kinds.split(",") if kind]
+    if wanted is not None and not set(wanted) <= set(get_args(SpamSiteKind)):
+        raise HTTPException(status_code=422, detail="Unknown kind of wave")
+    content = await _data_file(request)
+    if content is None:
+        return _refused(spam_site.too_large(), 413)
+    try:
+        counts = await event_collector.import_data(
+            content, kinds=wanted, from_day=from_day, lang=lang
+        )
+    except spam_site.SpamSiteError as exc:
+        return _refused(exc)
+    return SpamSiteImportResult(**counts)
 
 
 @router.post("/sources/{source_id}/preview", response_model=EventSourcePreview)
