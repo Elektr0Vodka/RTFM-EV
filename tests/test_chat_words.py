@@ -438,3 +438,71 @@ class TestLimits:
         names = await ChatWordsRepository.mention_names()
         assert len(names) == limit
         assert "echtkanaal" in names
+
+
+class TestReviewRound:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("mode", ["review", "auto"])
+    async def test_a_blocked_sender_teaches_nothing(self, test_db, mode):
+        from app.repository import AppSettingsRepository
+
+        await _channels(test_db)
+        chat_word_learner.reset()
+        await AppSettingsRepository.update(blocked_names=["Mallory"])
+        await chat_word_learner.update_config(enabled=True, mode=mode)
+        at = int(time.time()) - OLD
+        await _msg(test_db, "zzblockedword join #zzblockedchannel", sender="Mallory", at=at)
+        await _msg(test_db, "realword here", at=at)
+
+        await chat_word_learner.learn_once()
+
+        config = await ChatWordsRepository.get_config()
+        learned = await _pending_words()
+        if mode == "auto":
+            learned = set(await WordlistRepository.read_words(config.wordlist_id))
+        assert "realword" in learned
+        assert "zzblockedword" not in learned
+        assert "zzblockedchannel" not in await ChatWordsRepository.mention_names()
+
+    @pytest.mark.asyncio
+    async def test_a_scan_of_stored_chat_leaves_a_blocked_sender_out(self, test_db):
+        from app.repository import AppSettingsRepository
+
+        await _channels(test_db)
+        chat_word_learner.reset()
+        await AppSettingsRepository.update(blocked_names=["Mallory"])
+        await _msg(test_db, "zzblockedword", sender="Mallory")
+        await _msg(test_db, "realword")
+
+        candidates, _total, _read = await chat_word_learner.scan(None)
+
+        assert {c.word for c in candidates} == {"realword"}
+
+    @pytest.mark.asyncio
+    async def test_the_first_count_over_stored_chat_keeps_every_name(self, test_db):
+        from app.services import chat_words
+
+        await _channels(test_db)
+        chat_word_learner.reset()
+        now = int(time.time())
+        total = chat_words.NEW_MENTIONS_PER_HOUR + 200
+        # Stored chat of the last three weeks: a few names an hour.
+        for n in range(total):
+            await _msg(test_db, f"kom naar #oud{n:04d}", at=now - 7200 - n * 3600)
+
+        await chat_word_learner.learn_once()
+
+        assert len(await ChatWordsRepository.mention_names()) == total
+
+    @pytest.mark.asyncio
+    async def test_a_message_dated_ahead_does_not_stop_learning(self, test_db):
+        await _channels(test_db)
+        chat_word_learner.reset()
+        await chat_word_learner.update_config(enabled=True, mode="review")
+        now = int(time.time())
+        await _msg(test_db, "aheadword", at=now + 5 * 86400)
+        await _msg(test_db, "laterword", at=now - OLD)
+
+        await chat_word_learner.learn_once()
+
+        assert await _pending_words() == {"aheadword", "laterword"}

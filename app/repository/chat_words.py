@@ -9,6 +9,7 @@ from typing import Literal
 
 from app.chat_words import DEFAULT_EXCLUDE_CHANNELS
 from app.database import db
+from app.repository.messages import MessageRepository
 
 LearnMode = Literal["review", "auto"]
 
@@ -104,13 +105,20 @@ class ChatWordsRepository:
 
     @staticmethod
     async def channel_messages(
-        *, after_id: int, limit: int, since: int | None = None
+        *,
+        after_id: int,
+        limit: int,
+        since: int | None = None,
+        blocked_keys: list[str] | None = None,
+        blocked_names: list[str] | None = None,
     ) -> list[ChannelMessageRow]:
         """Received channel messages after ``after_id``, oldest first.
 
         Own messages and rows with a decoded picture or app payload are left out.
         So are messages a filter flagged (spam, repeats, malformed, a hidden
-        name, a listed bot): what is kept out of chat teaches no words either.
+        name, a listed bot) and messages of the blocked senders given here
+        (the chat's own rule, ``_build_blocked_incoming_clause``): what is kept
+        out of chat teaches no words either.
         """
         sql = (
             "SELECT m.id, m.text, m.sender_name, m.received_at, c.name AS channel_name "
@@ -120,6 +128,12 @@ class ChatWordsRepository:
             "AND m.name_filtered = 0 AND m.bot = 0"
         )
         params: list[object] = [after_id]
+        blocked_sql, blocked_params = MessageRepository._build_blocked_incoming_clause(
+            "m", blocked_keys, blocked_names
+        )
+        if blocked_sql:
+            sql += f" AND {blocked_sql}"
+            params.extend(blocked_params)
         if since is not None:
             sql += " AND m.received_at >= ?"
             params.append(since)

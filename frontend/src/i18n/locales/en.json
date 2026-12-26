@@ -5185,7 +5185,7 @@
   },
   "chat_words_mentions_known": "{count} known",
   "chat_words_mentions_not_found": "{count} not found yet",
-  "chat_words_mentions_help": "Every #channel name mentioned in received channel chat, on any channel. \"Known\" means a channel with that name is in your channel list. The names feed the finder through the \"Mentioned #channels\" wordlist. Hover a row to see the last message.",
+  "chat_words_mentions_help": "The #channel names mentioned in received channel chat, on any channel. Messages a filter flagged and senders you blocked are left out, and at most 300 new names are taken for each hour of chat. \"Known\" means a channel with that name is in your channel list. The names feed the finder through the \"Mentioned #channels\" wordlist. Hover a row to see the last message.",
   "chat_words_mentions_empty": "No #channel mentions yet.",
   "chat_words_refresh": "Refresh",
   "chat_words_col_channel_name": "Channel",
