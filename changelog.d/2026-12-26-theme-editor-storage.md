@@ -8,4 +8,7 @@ Branch: `feat/theme-editor-storage`. Migration `_212` (new table `made_themes`).
 - A change to a made theme shows at once in every open browser. The page is served with the shared made theme in it, and the wardrive page and chat window follow it too.
 - The server checks every theme file again with the same rules as the browser, before it is stored and when it is read, and stops reading at 32 KB.
 - Deleting the theme that everybody follows puts the built-in theme it builds on in its place.
+- Alarm, error, dialog and message text that a made theme makes hard to read gets the best shade for its background instead of the first that will do. Text that can be read is left as it is. Status text, packet badges and chat markup, which are mixed from other colours, are looked at too, and so are the Confirm button and the Acknowledge button of a distress alert.
+- Colourblind mode picks a shade of its status colours that can be read on the cards of a made theme.
+- A theme file that builds on a theme this version does not know gets a dark or a light one under it, by its own page colour.
 - API: `GET` and `POST /api/themes/made`, `PUT` and `DELETE /api/themes/made/{id}`; WebSocket event `made_themes`.
