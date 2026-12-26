@@ -30,6 +30,7 @@ from app.models import (
     ChannelSetEntry,
     Contact,
 )
+from app.services.channel_put_back import content_of, is_empty_slot, read_slot, write_slot
 
 logger = logging.getLogger(__name__)
 
@@ -60,17 +61,32 @@ async def apply_channel_set(
     *,
     channel_limit: int,
     reuse_enabled: bool,
+    check_before_write: bool = False,
 ) -> list[ChannelSetApplyItem]:
-    """Load ``entries`` into free radio slots; one result item per entry, in order."""
+    """Load ``entries`` into free radio slots; one result item per entry, in order.
+
+    ``check_before_write``: what is on the radio matters (``services/channel_put_back.py``),
+    so a slot is read again right before it is written and skipped when it is not empty.
+    """
     first_slot = 0 if reuse_enabled else SEND_SLOT + 1
     slot_by_key: dict[str, int] = {}
     free_slots: list[int] = []
     for idx in range(first_slot, channel_limit):
-        result = await mc.commands.get_channel(idx)
+        if check_before_write:
+            # A late answer about another slot would shift every slot after it.
+            result = await read_slot(mc, idx)
+        else:
+            result = await mc.commands.get_channel(idx)
         if result is None or result.type != EventType.CHANNEL_INFO:
             # Unknown contents: neither free nor a match.
             continue
-        key = _slot_key(result.payload or {})
+        if check_before_write:
+            name, held = content_of(result) or ("", "")
+            if held and not name:
+                continue
+            key = held or None
+        else:
+            key = _slot_key(result.payload or {})
         if key is None:
             free_slots.append(idx)
         else:
@@ -87,6 +103,8 @@ async def apply_channel_set(
                 )
             )
             continue
+        while check_before_write and free_slots and not await is_empty_slot(mc, free_slots[0]):
+            free_slots.pop(0)
         if not free_slots:
             items.append(
                 ChannelSetApplyItem(key=key, name=entry.name, status="failed", error="no_free_slot")
@@ -95,11 +113,14 @@ async def apply_channel_set(
 
         slot = free_slots[0]
         try:
-            result = await mc.commands.set_channel(
-                channel_idx=slot,
-                channel_name=entry.name,
-                channel_secret=bytes.fromhex(key),
-            )
+            if check_before_write:
+                result = await write_slot(mc, slot, entry.name, key)
+            else:
+                result = await mc.commands.set_channel(
+                    channel_idx=slot,
+                    channel_name=entry.name,
+                    channel_secret=bytes.fromhex(key),
+                )
             ok = result is not None and result.type != EventType.ERROR
             if not ok:
                 logger.warning(

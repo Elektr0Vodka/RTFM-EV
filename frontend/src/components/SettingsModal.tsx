@@ -14,6 +14,7 @@ import type {
   AppSettings,
   AppSettingsUpdate,
   Channel,
+  ChannelPutBackResult,
   Contact,
   HealthStatus,
   RadioAdvertMode,
@@ -112,7 +113,7 @@ interface SettingsModalBaseProps {
   onSaveAppSettings: (update: AppSettingsUpdate) => Promise<void>;
   onSetPrivateKey: (key: string) => Promise<void>;
   onReboot: () => Promise<void>;
-  onDisconnect: () => Promise<void>;
+  onDisconnect: () => Promise<ChannelPutBackResult | null | void>;
   onReconnect: () => Promise<void>;
   onAdvertise: (mode: RadioAdvertMode) => Promise<void>;
   onHealthRefresh: () => Promise<void>;

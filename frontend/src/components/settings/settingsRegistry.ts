@@ -561,6 +561,9 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'channel_sets_name_label',
       'channel_sets_channels_label',
       'channel_sets_contacts_label',
+      'channels_put_back_label',
+      'channels_put_back_desc',
+      'channels_put_back_set_label',
     ],
   },
   // ── Protection ──
