@@ -14,8 +14,9 @@ import { IdleTracker } from './idleTracker';
  * start of the screensaver until the waking input has **settled**, it swallows
  * every key, press and wheel event on the window in the capture phase, ahead
  * of the page's own handlers and of anything on the document. Then it calls
- * `onClear` and lets go of the window for good: there is nothing it follows
- * afterwards.
+ * `onClear` and lets go of the window. What it still follows afterwards is a
+ * key that was held through the wake (see "What is carried over" below), and
+ * nothing else.
  *
  * Settled means:
  *
@@ -41,8 +42,13 @@ import { IdleTracker } from './idleTracker';
  * given up when it goes stale, and neither is any key that is still down at
  * the hard limit. The guard goes, the app is usable, and one small listener
  * stays for exactly those keys: it swallows their keydowns until their release
- * is seen, at most `WAKE_CARRY_MS`. It cannot make typing dead: every other
- * key is the user's. After the window was in the background it only swallows
+ * is seen, for as long as they keep coming, and gives a key up `WAKE_CARRY_MS`
+ * after its last keydown. It cannot make typing dead: every other key is the
+ * user's. What it can cost is one press: when the release of a followed key is
+ * lost (Enter let go while Cmd is still down, on a Mac), the next press of
+ * that key within that time is taken for a repeat and swallowed, and its
+ * release ends the following. Enter and Space pressed under Cmd are followed
+ * too, for that reason: nothing says whether they are still down. After the window was in the background it only swallows
  * keydowns marked as repeats, because a release there goes unseen and the
  * next plain press is a new one.
  */
@@ -59,9 +65,15 @@ export const WAKE_RELEASE_MS = 80;
  * can be set far slower, which is what the carried keys are for.
  */
 export const WAKE_KEY_STALE_MS = 1500;
+/**
+ * After a wake without an input (an alarm), the guard waits this long for the
+ * first input, which is then the waking one: somebody who reaches for a key
+ * because of the siren means to wake the screen, not to send the draft.
+ */
+export const WAKE_ALARM_MS = 4000;
 /** The guard never stands longer than this after the wake, whatever is still down. */
 export const WAKE_HARD_MS = 5000;
-/** A carried key is given up this long after the guard went, its release unseen. */
+/** A carried key is given up this long after its last keydown, its release unseen. */
 export const WAKE_CARRY_MS = 30_000;
 /** Wheel events closer together than this are one spin (momentum included). */
 export const WAKE_WHEEL_GAP_MS = 150;
@@ -88,9 +100,11 @@ export interface WakeGuard {
   /** Ends the guard at once, without `onClear`. Keys already carried over stay followed. */
   stop: () => void;
   /**
-   * Ends the screensaver without an input (an alarm that must be seen): from
-   * here it is as if an input had woken it, so a key pressed at that moment
-   * is still swallowed.
+   * Ends the screensaver without an input (an alarm that must be seen). The
+   * guard then stands until the first input has come and settled, or for
+   * `WAKE_ALARM_MS`: the key somebody presses in answer to the alarm is the
+   * waking key, and is swallowed, with its second tap as after any wake. An
+   * alarm that comes while a wake is still settling starts that wait too.
    */
   wake: () => void;
 }
@@ -158,7 +172,8 @@ const isMeta = (event: Event) =>
  */
 function carryKeys(codes: Set<string>, target: Window, now: () => number, away: boolean): void {
   const capture = { capture: true, passive: false } as const;
-  const until = now() + WAKE_CARRY_MS;
+  /** A key that keeps repeating keeps being followed: the time counts from its last keydown. */
+  let until = now() + WAKE_CARRY_MS;
   /** The window was in the background since: a release there went unseen. */
   let wasAway = away;
   let timer = 0;
@@ -189,7 +204,13 @@ function carryKeys(codes: Set<string>, target: Window, now: () => number, away: 
     }
     if (event.cancelable) event.preventDefault();
     event.stopPropagation();
-    if (event.type === 'keyup') drop(code);
+    if (event.type === 'keyup') {
+      drop(code);
+    } else if (event.type === 'keydown') {
+      until = now() + WAKE_CARRY_MS;
+      target.clearTimeout(timer);
+      timer = target.setTimeout(end, WAKE_CARRY_MS);
+    }
   }
   function onAway() {
     wasAway = true;
@@ -222,8 +243,14 @@ export function installWakeGuard({
   let timer = 0;
   /** The window is in the background or the tab is hidden: releases go unseen. */
   let away = false;
+  /** Woken without an input, and none has come since. */
+  let waitsForInput = false;
   /** When the window was last back from the background. */
   let backAt = -Infinity;
+  /** When the last wake without an input came (an alarm). */
+  let alarmAt = -Infinity;
+  /** From when the waking input counts: the wake, or the first input after an alarm. */
+  let settleFrom = -Infinity;
   /** Keys that are down as far as the guard was told, with the time of their last keydown. */
   const down = new Map<string, number>();
   /** Of those, the ones first pressed while Cmd was down: their release is never reported. */
@@ -258,13 +285,13 @@ export function installWakeGuard({
 
   const settled = (at: number): boolean => {
     if (wokeAt === null) return false;
+    // Woken by an alarm, nobody has touched anything yet: the first input is the waking one.
+    if (waitsForInput && at - alarmAt < WAKE_ALARM_MS) return false;
     // Not in the background: nobody is kept from the app there, and a key
     // held across it is best met by the whole guard on return.
-    if (!away && at - Math.max(wokeAt, backAt) >= WAKE_HARD_MS) {
+    if (!away && at - Math.max(wokeAt, backAt, alarmAt) >= WAKE_HARD_MS) {
       // Whatever is still down: a button is given up, a key is followed on.
       for (const code of down.keys()) carry.add(code);
-      down.clear();
-      presses.clear();
       return true;
     }
     if (presses.size > 0) return false;
@@ -280,7 +307,7 @@ export function installWakeGuard({
     }
     if (at - wheelAt < WAKE_WHEEL_GAP_MS && at - wokeAt < WAKE_WHEEL_MAX_MS) return false;
     if (at - releasedAt < WAKE_RELEASE_MS) return false;
-    return at - lastAt >= WAKE_SETTLE_MS || at - wokeAt >= WAKE_MAX_MS;
+    return at - lastAt >= WAKE_SETTLE_MS || at - settleFrom >= WAKE_MAX_MS;
   };
   const check = () => {
     if (!settled(now())) return;
@@ -288,12 +315,27 @@ export function installWakeGuard({
     if (carry.size > 0) carryKeys(carry, target, now, away);
     onClear();
   };
+  /** The input that was waited for after an alarm has come: it is the waking input from here. */
+  const inputCame = () => {
+    if (!waitsForInput) return;
+    waitsForInput = false;
+    settleFrom = now();
+  };
   const wake = () => {
+    inputCame();
     if (wokeAt !== null) return;
     wokeAt = now();
+    settleFrom = wokeAt;
     lastAt = Math.max(lastAt, wokeAt);
     timer = target.setInterval(check, CHECK_MS);
     onWake();
+  };
+  // Also for an alarm that comes while an earlier wake is still settling:
+  // whoever reaches for a key because of it means to wake the screen.
+  const wakeWithoutInput = () => {
+    if (wokeAt === null) wake();
+    waitsForInput = true;
+    alarmAt = now();
   };
 
   const onKey = (event: Event) => {
@@ -312,6 +354,9 @@ export function installWakeGuard({
         // repeats. Cmd itself is.
         down.set(code, at);
         if (under) underMeta.add(code);
+      } else if (CARRY_KEYS.has(code)) {
+        // Not waited for, but followed: it may well still be down when Cmd is let go.
+        carry.add(code);
       }
       wake();
     } else if (event.type === 'keyup') {
@@ -323,7 +368,8 @@ export function installWakeGuard({
         // was down before Cmd still reports its release, and is waited for.
         for (const other of underMeta) {
           down.delete(other);
-          carry.delete(other);
+          if (CARRY_KEYS.has(other)) carry.add(other);
+          else carry.delete(other);
         }
         underMeta.clear();
       }
@@ -362,6 +408,14 @@ export function installWakeGuard({
   };
   const onMove = (event: Event) => {
     const move = event as PointerEvent;
+    if (waitsForInput) {
+      // After an alarm a real move of the mouse is the waking input.
+      if (moves.pointerMove(move.clientX, move.clientY, now(), { anchorOnly: true })) {
+        inputCame();
+        lastAt = now();
+      }
+      return;
+    }
     if (wokeAt !== null) {
       // The mouse is back with no button down: a release outside the window was missed.
       if (move.pointerType === 'mouse' && move.buttons === 0 && presses.size > 0) {
@@ -406,7 +460,7 @@ export function installWakeGuard({
   target.addEventListener('focus', onBack);
   target.document?.addEventListener('visibilitychange', onVisibility);
 
-  return { stop: detach, wake };
+  return { stop: detach, wake: wakeWithoutInput };
 }
 
 /** Input types that hold no text of their own: taking the focus from them stores nothing. */
@@ -429,7 +483,8 @@ function holdsUnsavedText(element: Element | null): boolean {
   const tag = element.tagName;
   if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
   if (tag === 'INPUT') return !NO_TEXT_TYPES.has((element as HTMLInputElement).type);
-  return (element as HTMLElement).isContentEditable === true;
+  // By the attribute: not every engine reports `isContentEditable`.
+  return element.closest('[contenteditable]:not([contenteditable="false"])') !== null;
 }
 
 /**
