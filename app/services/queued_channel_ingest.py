@@ -21,7 +21,7 @@ decrypted to the real channel.
 import asyncio
 import logging
 import time
-from collections.abc import Coroutine
+from collections.abc import Collection, Coroutine
 from typing import TYPE_CHECKING, Any
 
 from app.decoder import (
@@ -114,15 +114,22 @@ async def _stored_text(payload: dict) -> tuple[str, str | None]:
 
 
 async def is_stored_elsewhere(
-    channel_key: str, payload: dict, window: int = LEFT_ON_RADIO_WINDOW_SECONDS
+    channel_key: str,
+    payload: dict,
+    window: int = LEFT_ON_RADIO_WINDOW_SECONDS,
+    from_queue: Collection[int] = (),
 ) -> bool:
-    """True when another channel has this queued message: its raw packet told which one."""
+    """True when another channel has this queued message: its raw packet told which one.
+
+    A bot can send the same text in two channels in the same second. When both waited on
+    the radio, neither came as a raw packet: ``from_queue`` has the ids of such messages.
+    """
     ts = payload.get("sender_timestamp")
     if ts is None:
         return False
     text, cut_sender = await _stored_text(payload)
     return await MessageRepository.has_recent_copy_in_other_channel(
-        text, ts, channel_key, int(time.time()) - window, cut_sender
+        text, ts, channel_key, int(time.time()) - window, cut_sender, ignore=from_queue
     )
 
 

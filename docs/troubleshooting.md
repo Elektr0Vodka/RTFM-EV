@@ -65,7 +65,7 @@ Turn on **Put channels back when disconnecting** in Settings > Contacts and chan
 - A channel you delete in RTFM-EV does not go back.
 - A radio that does not answer cannot hold up the disconnect: the step takes at most 15 seconds, and 6 seconds at a shutdown.
 
-A container gets 10 seconds to stop by default, which leaves room for those 6 seconds. If the log says channels were not put back because time ran out, disconnect with the button first, which has more time.
+A container gets 10 seconds to stop by default, which leaves room for those 6 seconds. If the log says channels were not put back because time ran out, disconnect with the button first, which has more time. That can happen with many channels on a slow link: at a tenth of a second per command, about 20 channels fit in 6 seconds.
 
 The list belongs to the radio's public key. After importing another private key the radio counts as a new one, so disconnect first if you want its channels back.
 
