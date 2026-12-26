@@ -196,6 +196,9 @@ class ChannelSync:
                 worker,
                 "POST",
                 "/api/channels/import",
+                # The user's own channels from another radio: a name they have
+                # here under another key is theirs too, so nothing to ask.
+                params={"allow_name_clash": "true"},
                 files={"file": ("channels.txt", text.encode("utf-8"), "text/plain")},
             )
             if response is None or response.status_code >= 300:
