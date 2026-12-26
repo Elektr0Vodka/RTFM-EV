@@ -1,6 +1,6 @@
 ## Update 2026-12-26 (channels can stay on the radio)
 
-Branch `feat/keep-channels-on-radio`. Migration `_208` (one setting, one small table, one column; off by default). Builds on `feat/put-channels-back` (`_207`).
+Branch `feat/keep-channels-on-radio`. Migration `_209` (one setting, one small table, one column; off by default). Builds on `feat/put-channels-back` (`_208`).
 
 ### Radio
 

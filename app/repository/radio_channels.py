@@ -3,7 +3,7 @@
 ``radio_saved_channels`` and ``radio_filled_slots`` (migration ``_207``), both per radio
 by its public key. Used by ``app/services/channel_put_back.py`` and ``channel_keep.py``.
 ``ChannelRepository.delete`` also removes a channel from the saved lists, in its own
-transaction, and adds it to ``radio_hidden_channels`` (``_208``) while the option to keep
+transaction, and adds it to ``radio_hidden_channels`` (``_209``) while the option to keep
 the channels on the radio is on; ``upsert`` takes it off that list.
 """
 

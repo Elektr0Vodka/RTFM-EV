@@ -1949,7 +1949,7 @@ export interface AppSettings {
   /** Use a contact's hand-set location instead of the advertised one (migration _193).
    *  Optional: older servers lack it. */
   manual_location_first?: boolean;
-  /** Leave the channels on the radio when connecting (migration _208). Optional: older
+  /** Leave the channels on the radio when connecting (migration _209). Optional: older
    *  servers lack it. */
   channels_kept?: boolean;
   /** Put channels back on the radio at a planned disconnect (migration _207).
