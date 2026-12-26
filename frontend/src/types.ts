@@ -5450,6 +5450,19 @@ export interface MadeBuddy {
 }
 
 /**
+ * A cockpit saved on the server; `cockpit` is read with `checkCockpit`, and is
+ * null for a stored one the server could not read.
+ */
+export interface MadeCockpit {
+  id: string;
+  cockpit: unknown;
+  /** Unix seconds. */
+  updated_at: number;
+  /** Goes up with every save; a save names the one it changes. */
+  revision: number;
+}
+
+/**
  * A theme made in the theme editor; `theme` is read with `checkTheme`, and is null
  * when the stored one does not read as a theme.
  */
