@@ -1,6 +1,7 @@
 """Option B: the channels go back on the radio before a planned disconnect."""
 
 import asyncio
+import contextlib
 import logging
 import time
 from types import SimpleNamespace
@@ -9,7 +10,6 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi import HTTPException
 from meshcore import EventType
-from meshcore.events import Event
 
 from app.models import ChannelSet, ChannelSetEntry
 from app.radio import radio_manager
@@ -19,7 +19,7 @@ from app.repository.radio_channels import RadioChannelRepository
 from app.services import channel_put_back
 from app.services.channel_set_apply import apply_channel_set
 from app.services.message_send import send_channel_message_with_effective_scope
-from tests.fake_channel_radio import FakeChannelRadio, LateRadio, key_of
+from tests.fake_channel_radio import FakeChannelRadio, HeldLink, LateRadio, key_of
 
 FAMILY = ("Family", key_of("own key of Family"))
 WORK = ("Work", key_of("own key of Work"))
@@ -926,43 +926,12 @@ async def test_a_loadout_reads_the_right_slots_after_a_late_answer(on, impatient
         assert [(i.name, i.slot) for i in items] == [("#b", 0), ("#a", 1)]
 
 
-class HeldLink(LateRadio):
-    """The radio answers at once, but the link once holds the answers for ``hold`` seconds."""
-
-    hold = 0.0
-
-    async def _run(self):
-        out = asyncio.Queue()
-
-        async def deliver():
-            while True:
-                event = await out.get()
-                if self.hold:
-                    seconds, self.hold = self.hold, 0.0
-                    await asyncio.sleep(seconds)
-                await self.dispatcher.dispatch(event)
-
-        async with asyncio.TaskGroup() as tasks:
-            tasks.create_task(deliver())
-            while True:
-                data = await self._inbox.get()
-                if data[0] == 31:
-                    answer = await FakeChannelRadio.get_channel(self, data[1])
-                elif data[0] == 32:
-                    answer = await FakeChannelRadio.send(self, data)
-                elif data[0] == 3:
-                    answer = await self.send_chan_msg(data[2], data[7:], data[3:7])
-                else:
-                    answer = SimpleNamespace(type=EventType.NO_MORE_MSGS, payload={})
-                out.put_nowait(Event(answer.type, answer.payload, answer.payload))
-
-
 async def test_an_old_answer_about_the_same_slot_is_not_the_current_one(on, impatient, monkeypatch):
     _over_tcp(monkeypatch)
     async with HeldLink() as radio:
         await _connect(radio)
         await _send(radio, A)
-        radio.hold = 0.3
+        radio.hold_answers({1: 0.3})
         with pytest.raises(HTTPException):
             await _send(radio, A)
         radio.put(0, *CLUB)  # another client, before the old answer comes in
@@ -970,6 +939,55 @@ async def test_an_old_answer_about_the_same_slot_is_not_the_current_one(on, impa
         assert await _saved_names() == ["#club"]
         await radio_manager.pause_connection()
         assert radio.held == {0: CLUB}
+
+
+@pytest.mark.parametrize(
+    "seconds,theirs", [(0.3, {}), (0.45, {0: CLUB})], ids=["alone", "another client writes"]
+)
+async def test_the_answers_to_extra_reads_are_not_taken_later(
+    on, impatient, monkeypatch, seconds, theirs
+):
+    _over_tcp(monkeypatch)
+    async with HeldLink() as radio:
+        await _connect(radio)
+        radio.commands.default_timeout = 0.2
+        # Two waits in a row: the first read, and what comes after the second one.
+        radio.hold_answers({1: 0.25, 3: seconds})
+        for _ in range(2):
+            with contextlib.suppress(HTTPException):
+                await _send(radio, WORK)
+        for slot, channel in theirs.items():
+            radio.put(slot, *channel)
+        for _ in range(2):
+            with contextlib.suppress(HTTPException):
+                await _send(radio, WORK)
+        await asyncio.sleep(0.4)
+        await radio_manager.pause_connection()
+        assert radio.held == theirs
+
+
+async def test_answers_that_never_come_do_not_block_a_slot(on, impatient):
+    async with HeldLink({3: FAMILY}) as radio:
+        await _connect(radio)
+        radio.lose_answers(2)
+        for _ in range(2):
+            with pytest.raises(HTTPException):
+                await _send(radio, A)
+        await _send(radio, A)
+        assert radio.sent_on == [A[1]]
+
+
+async def test_a_read_that_is_cancelled_still_has_its_answer_to_come(on, impatient):
+    async with HeldLink({0: FAMILY}) as radio:
+        radio_manager._meshcore = radio
+        radio.hold_answers({1: 0.1})
+        task = asyncio.create_task(channel_put_back.read_slot(radio, 0))
+        await asyncio.sleep(0.03)
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        radio.put(0, *CLUB)
+        event = await channel_put_back.read_slot(radio, 0, 1)
+        assert channel_put_back.content_of(event) == CLUB
 
 
 async def test_a_slow_answer_does_not_stop_a_send(on, monkeypatch):
@@ -1092,3 +1110,48 @@ async def test_the_same_text_waiting_in_two_channels_is_stored_in_both(on, body)
                 {"channel_idx": slot, "text": f"Bot: {body}"[:165], "sender_timestamp": sent},
             )
     assert sorted(name for name, _ in await _stored_in()) == ["Family", "Work"]
+
+
+# -- when the choice counts --
+
+
+async def test_turned_off_while_connected_the_channels_still_go_back(on):
+    radio = FakeChannelRadio({0: FAMILY})
+    await _connect(radio)
+    await AppSettingsRepository.update(channels_put_back=False)
+    result = await radio_manager.pause_connection()
+    assert radio.held == {0: FAMILY} and result.restored == 1
+
+
+async def test_turned_on_while_connected_it_starts_at_the_next_connect(test_db):
+    radio = FakeChannelRadio({0: FAMILY})
+    await _connect(radio)
+    await _send(radio, A)
+    await AppSettingsRepository.update(channels_put_back=True)
+    assert await radio_manager.pause_connection() is None
+    await _connect(radio)
+    await radio_manager.pause_connection()
+    assert radio.held == {}  # "#a" was RTFM-EV's
+
+
+async def test_one_failed_settings_read_at_connect_does_not_turn_the_option_on(test_db):
+    radio = FakeChannelRadio({0: FAMILY})
+    with patch.object(AppSettingsRepository, "get", side_effect=OSError("locked")):
+        await _connect(radio)
+    radio.log.clear()
+    await _send(radio, A)
+    assert radio.log == [("set", 0), ("send", 0)]
+
+
+async def test_a_channel_without_a_key_is_loaded_once(on):
+    radio = FakeChannelRadio()
+    await _connect(radio)
+    for _ in range(3):
+        items = await apply_channel_set(
+            radio,
+            [ChannelSetEntry(key="0" * 32, name="Open")],
+            channel_limit=8,
+            reuse_enabled=True,
+            check_before_write=True,
+        )
+    assert radio.names == {0: "Open"} and items[0].status == "already_loaded"

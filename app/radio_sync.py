@@ -706,7 +706,7 @@ async def audit_channel_send_cache(mc: MeshCore) -> bool:
 
     mismatches: list[str] = []
     for channel_key, slot in cached_slots:
-        result = await mc.commands.get_channel(slot)
+        result = await channel_put_back.get_channel(mc, slot)
         if result.type != EventType.CHANNEL_INFO:
             mismatches.append(
                 f"slot {slot}: expected {channel_key[:8]} but radio returned {result.type}"
