@@ -46,6 +46,19 @@ const store = vi.hoisted(() => {
 });
 vi.mock('../api', () => ({ api: store.api }));
 
+// A theme whose own instrument colour is too close to its screen colour, when a test asks for one.
+const theme = vi.hoisted(() => ({ faint: false }));
+vi.mock('../cockpit/setup/themePalette', async (original) => {
+  const real = await original<typeof import('../cockpit/setup/themePalette')>();
+  return {
+    ...real,
+    readThemePalette: () => {
+      const palette = real.readThemePalette();
+      return theme.faint ? { ...palette, glow: palette.screen, glowDim: palette.screen } : palette;
+    },
+  };
+});
+
 const cockpit = (): CockpitDocument => getActiveCockpit()?.cockpit as CockpitDocument;
 const slot = (id: string) => screen.getByTestId(`cockpit-editor-slot-${id}`);
 
@@ -514,7 +527,12 @@ describe('the cockpit editor', () => {
   });
 
   it('a theme whose own instrument colours are faint gives no warning while own colours are off', async () => {
-    await open();
+    theme.faint = true;
+    try {
+      await open();
+    } finally {
+      theme.faint = false;
+    }
     // Whatever the theme's palette is: with own colours off there is nothing of the user's to warn about.
     expect(screen.queryByTestId('cockpit-editor-contrast')).toBeNull();
     fireEvent.click(within(screen.getByTestId('cockpit-editor-own-colours')).getByRole('switch'));

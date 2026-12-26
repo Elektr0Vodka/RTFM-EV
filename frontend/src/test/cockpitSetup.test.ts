@@ -123,6 +123,15 @@ describe('from a cockpit file to a setup', () => {
       turnSeconds: 12,
       text: 'CALL',
     });
+    // A file written by hand can name an instrument in a place it does not fit (the speed strip
+    // on a side screen): it is not carried onto the turning screen, where it does not fit either.
+    const misplaced = setupFromCockpit(
+      doc({
+        slots: { 'side-left': { instruments: ['speed', 'clock'] }, right: { instruments: [] } },
+      }),
+      'compact'
+    );
+    expect(misplaced.right?.instruments).toEqual(['radio', 'clock', 'node-facts']);
     // An instrument that does not fit the turning screen is not forced onto it.
     for (const id of compact.right?.instruments ?? []) {
       expect(INSTRUMENTS[id].fits).toContain(slotOf('right').size);
