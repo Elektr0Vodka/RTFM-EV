@@ -66,6 +66,8 @@ const ALLOWED_IMPORTS = new Set([
   '../components/ui/select',
   '../components/ui/setting-row',
   '../components/ui/slider',
+  // a notice on screen (why a start by hand was refused): it shows text, it sends nothing
+  '../components/ui/sonner',
 ]);
 
 /**

@@ -7,6 +7,9 @@ import {
   WAKE_KEY_STALE_MS,
   WAKE_MAX_MS,
   WAKE_SETTLE_MS,
+  WAKE_START_MAX_MS,
+  WAKE_START_MIN_MS,
+  WAKE_START_QUIET_MS,
   idleStartBlocked,
   installWakeGuard,
   stopAllWakeGuards,
@@ -921,6 +924,142 @@ describe('wake guard: mouse, touch and wheel', () => {
       pass(STEP);
     }
     expect(clearTime()).toBeLessThanOrEqual(2 * STEP);
+  });
+});
+
+describe('wake guard: a screensaver started by hand', () => {
+  function byHand() {
+    const made = installWakeGuard({
+      byHand: true,
+      onWake: () => (woke += 1),
+      onClear: () => (cleared += 1),
+    });
+    end = made.stop;
+    forceWake = made.wake;
+  }
+  const move = (x: number, y: number) =>
+    document.body.dispatchEvent(
+      new MouseEvent('pointermove', { bubbles: true, clientX: x, clientY: y })
+    );
+
+  it('the click that started it does not end it: its release, a second click, the hand on the mouse', () => {
+    byHand();
+    // A double click: the second press and release come right behind the first click.
+    pass(120);
+    fire('pointerdown');
+    expect(fire('mousedown')).toBe(false);
+    fire('pointerup');
+    fire('mouseup');
+    expect(fire('click')).toBe(false);
+    // The hand lets go of the mouse and moves it a good way.
+    for (let i = 1; i <= 6; i += 1) {
+      pass(40);
+      move(100 + i * 15, 100);
+    }
+    expect(woke).toBe(0);
+    expect(seen).toEqual([]);
+    // Quiet for a moment: from here an input is a wake.
+    pass(WAKE_START_MIN_MS + WAKE_START_QUIET_MS);
+    expect(woke).toBe(0);
+    // The pointer counts from where it is now: a tremble is nothing, a real move wakes.
+    move(190, 100);
+    move(192, 101);
+    expect(woke).toBe(0);
+    move(210, 100);
+    expect(woke).toBe(1);
+  });
+
+  it('the tap that started it does not end it, and the next tap does', () => {
+    byHand();
+    // What a phone still sends after the tap that pressed the button.
+    touch('touchend', 0);
+    fire('mouseup');
+    fire('click');
+    expect(woke).toBe(0);
+    pass(WAKE_START_MIN_MS + WAKE_START_QUIET_MS + STEP);
+    touch('touchstart', 1);
+    expect(woke).toBe(1);
+    expect(seen).toEqual([]);
+  });
+
+  it('Enter that started it: its repeats and its release are not a wake, the next key is', () => {
+    byHand();
+    // Held a little too long: it repeats, long past the shortest wait.
+    for (let t = 0; t < WAKE_START_MIN_MS + 400; t += 40) {
+      expect(key('keydown', 'Enter', { repeat: true })).toBe(false);
+      pass(40);
+    }
+    expect(woke).toBe(0);
+    expect(key('keyup', 'Enter')).toBe(false);
+    pass(WAKE_START_QUIET_MS + STEP);
+    expect(woke).toBe(0);
+    expect(key('keydown', 'KeyA')).toBe(false);
+    expect(woke).toBe(1);
+    expect(seen).toEqual([]);
+  });
+
+  it('a key still down when the longest wait is over is no wake until it is let go', () => {
+    byHand();
+    for (let t = 0; t < WAKE_START_MAX_MS + 200; t += 40) {
+      key('keydown', 'Enter', { repeat: true });
+      pass(40);
+    }
+    // Still repeating: not a wake, and still not for the page.
+    expect(key('keydown', 'Enter', { repeat: true })).toBe(false);
+    expect(woke).toBe(0);
+    // Another key is.
+    expect(key('keydown', 'Escape')).toBe(false);
+    expect(woke).toBe(1);
+    // And once let go, Enter is a key like any other.
+    end();
+    woke = 0;
+    byHand();
+    for (let t = 0; t < WAKE_START_MAX_MS + 200; t += 40) {
+      key('keydown', 'Enter', { repeat: true });
+      pass(40);
+    }
+    key('keyup', 'Enter');
+    expect(woke).toBe(0);
+    key('keydown', 'Enter');
+    expect(woke).toBe(1);
+  });
+
+  it('somebody who keeps moving the mouse wakes it after the longest wait', () => {
+    byHand();
+    let x = 0;
+    for (let t = 0; t < WAKE_START_MAX_MS + 400 && woke === 0; t += 40) {
+      x += 10;
+      move(x, 50);
+      pass(40);
+    }
+    expect(woke).toBe(1);
+  });
+
+  it('nothing is a wake before the shortest wait, however quiet it was', () => {
+    byHand();
+    pass(WAKE_START_MIN_MS - 2 * STEP);
+    expect(key('keydown', 'KeyA')).toBe(false);
+    key('keyup', 'KeyA');
+    fire('wheel');
+    expect(woke).toBe(0);
+    expect(seen).toEqual([]);
+  });
+
+  it('an alarm ends the wait at once', () => {
+    byHand();
+    pass(100);
+    forceWake();
+    expect(woke).toBe(1);
+    // The first input after it is the waking one, as after any alarm.
+    expect(key('keydown', 'Enter')).toBe(false);
+    key('keyup', 'Enter');
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_MAX_MS + 2 * STEP);
+  });
+
+  it('a start by itself has no such wait', () => {
+    guard();
+    key('keydown', 'KeyA');
+    expect(woke).toBe(1);
   });
 });
 

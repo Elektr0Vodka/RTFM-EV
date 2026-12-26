@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PencilRuler, Settings2, X } from 'lucide-react';
+import { Maximize, PencilRuler, Play, Settings2, X } from 'lucide-react';
 
 import { Button } from '../components/ui/button';
 import { useT } from '../i18n';
@@ -15,6 +15,13 @@ import { canIdleStart, effectiveLayout, useCockpitPrefs, useIdleMinutes } from '
 import { CockpitSettingsPanel } from './CockpitSettingsPanel';
 import { boundText, CHAT_NAME_MAX } from './data/chatModel';
 import { IdleTracker } from './idleTracker';
+import {
+  cockpitScreensaverEnded,
+  registerCockpitStarter,
+  startCockpitScreensaver,
+  type StartResult,
+} from './startNow';
+import { tellStartRefusal } from './startNowNotice';
 import { idleStartBlocked, installWakeGuard, type WakeGuard } from './wakeGuard';
 import './cockpit.css';
 
@@ -68,6 +75,9 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   /** null until it is first needed: the probe takes a WebGL context for a moment. */
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [saver, setSaver] = useState<'off' | 'on' | 'shield'>('off');
+  /** This run was started by hand: it does not follow the screensaver setting or the open page. */
+  const [byHand, setByHand] = useState(false);
+  const byHandRef = useRef(false);
   const [lost, setLost] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -120,6 +130,21 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   }, [prefs.chat]);
   useEffect(() => () => setCockpitChatLog(false), []);
 
+  /** What has the focus now, and the selection in it: where the keyboard goes back to. */
+  const rememberFocus = useCallback(() => {
+    const active = document.activeElement;
+    focusedRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    selectionRef.current = null;
+    if (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) {
+      try {
+        const { selectionStart: start, selectionEnd: end } = active;
+        if (start !== null && end !== null) selectionRef.current = { start, end };
+      } catch {
+        /* an input type without a selection */
+      }
+    }
+  }, []);
+
   // ---- the screensaver: start when idle -------------------------------------
   const armed =
     !pageOpen &&
@@ -149,18 +174,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       // Not over a question that waits for an answer, not unseen, not as a second one.
       if (idleStartBlocked(isMapScreensaverRunning())) return;
       if (alarmOpenRef.current) return;
-      const active = document.activeElement;
-      focusedRef.current =
-        active instanceof HTMLElement && active !== document.body ? active : null;
-      selectionRef.current = null;
-      if (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) {
-        try {
-          const { selectionStart: start, selectionEnd: end } = active;
-          if (start !== null && end !== null) selectionRef.current = { start, end };
-        } catch {
-          /* an input type without a selection */
-        }
-      }
+      rememberFocus();
       setLost(false);
       setSaver('on');
     }, IDLE_CHECK_MS);
@@ -170,7 +184,41 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       document.removeEventListener('visibilitychange', onVisibility);
       window.clearInterval(timer);
     };
-  }, [armed, idleMinutes, prefs]);
+  }, [armed, idleMinutes, prefs, rememberFocus]);
+
+  // ---- the screensaver: started by hand ----------------------------------------
+  // The same layer, once, whatever the screensaver setting says. Three of the
+  // reasons not to start by itself hold here too, and each is told to the user:
+  // without WebGL there is nothing to draw; behind a part of the page that is
+  // in full screen it would run unseen; and an open distress call would end it
+  // at once. The map's own camera screensaver is another one already running:
+  // one at a time. An open dialog and a cursor in a field do not stop it: the
+  // user asked for it, from that dialog or by leaving that field.
+  const startByHand = useCallback((): StartResult => {
+    if (saverRef.current !== 'off') return 'started';
+    const drawable = isWebglAvailable();
+    setWebgl(drawable);
+    if (!drawable) return 'no-webgl';
+    if (alarmOpenRef.current) return 'distress';
+    if (isMapScreensaverRunning()) return 'map-screensaver';
+    const full = document.fullscreenElement;
+    if (full && full !== document.documentElement && full !== document.body) return 'full-screen';
+    rememberFocus();
+    byHandRef.current = true;
+    setByHand(true);
+    setLost(false);
+    saverRef.current = 'on';
+    setSaver('on');
+    return 'started';
+  }, [rememberFocus]);
+  useEffect(() => registerCockpitStarter(startByHand), [startByHand]);
+  // Over: the next run is the idle clock's again, and a full screen it asked for is left.
+  useEffect(() => {
+    if (saver !== 'off' || !byHandRef.current) return;
+    byHandRef.current = false;
+    setByHand(false);
+    cockpitScreensaverEnded();
+  }, [saver]);
 
   // ---- the screensaver: any input ends it ------------------------------------
   // From its start until the waking input has settled, the layer has the focus,
@@ -189,6 +237,8 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       switchedOff.push(element);
     }
     const guard = installWakeGuard({
+      // The click, tap or key that started it is not the one that ends it.
+      byHand: byHandRef.current,
       onWake: () => {
         if (saverRef.current !== 'on') return;
         saverRef.current = 'shield';
@@ -267,8 +317,9 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   }, [alarmOpen, guarding]);
   // Switched off, or the page opened, while it runs.
   useEffect(() => {
+    if (byHand) return;
     if (saver === 'on' && (!prefs.screensaver || pageOpen)) setSaver('off');
-  }, [saver, prefs.screensaver, pageOpen]);
+  }, [saver, byHand, prefs.screensaver, pageOpen]);
 
   // ---- the Cockpit page --------------------------------------------------------
   const pageShown = pageOpen && webgl === true && !lost;
@@ -290,8 +341,10 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       if (back?.isConnected) back.focus({ preventScroll: true });
     };
   }, [pageShown]);
+  // The page as it is on screen: not while a screensaver started from it covers it.
+  const pageUp = pageShown && saver === 'off';
   useEffect(() => {
-    if (!pageShown) return;
+    if (!pageUp) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
@@ -302,7 +355,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [pageShown, settingsOpen, editorOpen, onClosePage]);
+  }, [pageUp, settingsOpen, editorOpen, onClosePage]);
   // The buttons step back when the pointer rests, so a wall screen shows the scene alone.
   useEffect(() => {
     if (!pageShown) return;
@@ -347,7 +400,8 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
 
   if (saver === 'off' && !pageShown) return null;
 
-  if (!pageShown) {
+  // A run started by hand also covers the Cockpit page it was started from.
+  if (!pageShown || (saver === 'on' && byHand)) {
     // On the body, beside the app: the app can then be switched off as a whole
     // while this layer keeps the focus. It is named for as long as it has it.
     return createPortal(
@@ -411,6 +465,31 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
           barVisible ? 'opacity-100' : 'opacity-0'
         )}
       >
+        <div className="flex">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="rounded-r-none"
+            onClick={() => tellStartRefusal(startCockpitScreensaver(), t)}
+            data-testid="cockpit-start-now"
+          >
+            <Play className="h-4 w-4" aria-hidden="true" />
+            {t('cockpit_start_now')}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="rounded-l-none border-l border-border px-2"
+            aria-label={t('cockpit_start_now_full_screen')}
+            title={t('cockpit_start_now_full_screen')}
+            onClick={() => tellStartRefusal(startCockpitScreensaver({ fullScreen: true }), t)}
+            data-testid="cockpit-start-now-full"
+          >
+            <Maximize className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </div>
         <Button
           type="button"
           variant="secondary"

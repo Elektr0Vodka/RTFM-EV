@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { registerCockpitStarter, resetCockpitStartForTests } from '../cockpit/startNow';
 import { CommandPalette } from '../components/CommandPalette';
 import { SETTINGS_SECTION_ORDER } from '../components/settings/settingsConstants';
 import { ALL_TOOL_KEYS } from '../utils/sidebarLayout';
@@ -250,5 +251,30 @@ describe('CommandPalette tools, settings and repeaters', () => {
 
     expect(within(group('Repeaters')).getAllByRole('option')).toHaveLength(1);
     expect(screen.queryByText(/ACL login/)).toBeNull();
+  });
+
+  it('offers "Start cockpit screensaver" for its words, and starts it once the list is gone', async () => {
+    resetCockpitStartForTests();
+    const starter = vi.fn(() => 'started' as const);
+    const forget = registerCockpitStarter(starter);
+    try {
+      renderPalette([]);
+      const field = screen.getByPlaceholderText(/./) as HTMLInputElement;
+      // Not in the way of an empty list or of other words.
+      expect(screen.queryByText('Start cockpit screensaver')).toBeNull();
+      fireEvent.change(field, { target: { value: 'relay' } });
+      expect(screen.queryByText('Start cockpit screensaver')).toBeNull();
+      for (const words of ['screensaver', 'cockpit', 'start cock']) {
+        fireEvent.change(field, { target: { value: words } });
+        expect(screen.getByText('Start cockpit screensaver')).toBeTruthy();
+      }
+      fireEvent.click(screen.getByText('Start cockpit screensaver'));
+      // Not while the list still has the focus.
+      expect(starter).not.toHaveBeenCalled();
+      await waitFor(() => expect(starter).toHaveBeenCalledTimes(1));
+      expect(document.querySelector('[cmdk-root]')).toBeNull();
+    } finally {
+      forget();
+    }
   });
 });
