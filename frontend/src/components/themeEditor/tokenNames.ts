@@ -14,7 +14,8 @@ export function usePairName(): (text: string, ground: string) => string {
   const t = useT();
   const nameOf = useTokenName();
   return (text, ground) =>
-    text === `${ground}-foreground`
+    // Quiet text has a name of its own: it is on more than the quiet area.
+    ground !== 'muted' && text === `${ground}-foreground`
       ? nameOf(text)
       : t('theme_editor_pair', { text: nameOf(text), ground: nameOf(ground) });
 }
