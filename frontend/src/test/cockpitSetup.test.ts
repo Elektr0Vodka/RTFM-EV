@@ -497,7 +497,7 @@ function drawSlot(
 }
 
 describe('an instrument that raises an alert', () => {
-  const frameOf = (texts: string[], ctx: CanvasRenderingContext2D, of: CockpitState) => ({
+  const frameOf = (ctx: CanvasRenderingContext2D, of: CockpitState) => ({
     ctx,
     width: SLOT_PIXELS.medium.width,
     height: SLOT_PIXELS.medium.height,
@@ -517,7 +517,7 @@ describe('an instrument that raises an alert', () => {
     const shown = (of: CockpitState, nowMs: number) => {
       const { ctx, texts } = glass();
       const alert = screen.alert(of);
-      screen.draw(frameOf(texts, ctx, of), nowMs);
+      screen.draw(frameOf(ctx, of), nowMs);
       return { alert, texts };
     };
     const quiet = state();
