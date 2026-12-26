@@ -173,6 +173,7 @@ function answer(path: string, params: URLSearchParams): unknown {
         { ...count, node_key: LAKE, observers: [SHED], adverts: 9, direct: 0, hops: 1 },
         { ...count, node_key: HILL, observers: [ATTIC], adverts: 2, direct: 1, hops: 0 },
       ].map((node) => ({ ...node, hash_size: 1 })),
+      also_heard: [],
       more: false,
       unknown: 0,
       filling: false,
@@ -331,7 +332,7 @@ const VIEW_ONLY = new Set([
   ...['Spam & bots', 'Packet types', 'Trends', 'Firmware updates', 'Loops', 'Scope audit'],
   ...['Route watch', 'Link walk', 'Clocks'],
   ...['Payload type', 'Route', 'Hash size', 'Lines', 'Stacked', 'Show all'],
-  // Draws our own events on the chart; nothing of the chart goes along.
+  // Draws our own events on the chart. It has no "Mark this moment" here, see below.
   'Event marks (off)',
   'Back to My radio',
   // The lists of Mesh Health and the page of a link.
@@ -771,6 +772,13 @@ describe('the mesh as seen', () => {
     expect(await screen.findByText(/Observed links of Shed/)).toBeInTheDocument();
   });
 
+  it('asks our own radio for the same days as the observers', async () => {
+    setViewpoint({ kind: 'merged' });
+    render(pages['link-walk']());
+    await drawn['link-walk']();
+    expect(asked(`/links/${SELF}`)[0].params.get('days')).toBe('7');
+  });
+
   it('does not ask our own radio about an observer while its own key is not known', async () => {
     setViewpoint({ kind: 'merged' });
     render(<MeshHealthView config={null} contacts={[contact]} tab="link-walk" />);
@@ -880,7 +888,7 @@ describe('the page of one link', () => {
     const { params } = asked('/lan-observers/link')[0];
     expect([params.get('a'), params.get('b')]).toEqual([SHED, LAKE]);
     // What went over the link of Hill and Lake is not about this one.
-    expect(within(page).getByText(/fits another node too.*: 1$/)).toBeInTheDocument();
+    expect(within(page).getByText(/fits another node too.*: 4$/)).toBeInTheDocument();
     expect(within(page).getByTestId('viewpoint-link-packets')).toHaveTextContent(
       'Lake <b>side</b> → Shed'
     );
@@ -890,6 +898,40 @@ describe('the page of one link', () => {
     expect(calls.every(({ path }) => /^\/(lan-observers|event-marks)/.test(path))).toBe(true);
     fireEvent.click(within(page).getByRole('button', { name: 'Back' }));
     expect(await screen.findByTestId('viewpoint-walk-list')).toBeInTheDocument();
+  });
+
+  it('does not turn into another link when the viewpoint starts elsewhere', async () => {
+    setViewpoint({ kind: 'observer', key: SHED });
+    render(pages['link-walk']());
+    fireEvent.click(await screen.findByRole('button', { name: 'Open link' }));
+    await screen.findByTestId('viewpoint-link-tiles');
+    act(() => setViewpoint({ kind: 'observer', key: ATTIC }));
+    expect(await screen.findByTestId('viewpoint-walk-list')).toBeInTheDocument();
+    expect(screen.getByText(/Observed links of Attic/)).toBeInTheDocument();
+    act(() => setViewpoint({ kind: 'observer', key: SHED }));
+    expect(await screen.findByText(/Observed links of Shed/)).toBeInTheDocument();
+    for (const { params } of asked('/lan-observers/link')) {
+      expect([params.get('a'), params.get('b')]).toEqual([SHED, LAKE]);
+    }
+  });
+
+  it('draws our own events on its graphs, and makes none from them', async () => {
+    setViewpoint({ kind: 'observer', key: SHED });
+    render(pages['link-walk']());
+    fireEvent.click(await screen.findByRole('button', { name: 'Open link' }));
+    await screen.findByText('SNR as received at Shed');
+    const flags = await screen.findAllByRole('button', { name: 'Event marks (off)' });
+    expect(flags).toHaveLength(2); // packets per hour, and the signal
+    for (const flag of flags) {
+      fireEvent.click(flag);
+      const menu = await screen.findByTestId('event-marks-menu');
+      expect(
+        within(menu).getByRole('switch', { name: 'Show marks on this graph' })
+      ).toBeInTheDocument();
+      expect(menu).not.toHaveTextContent('Mark this moment');
+      fireEvent.click(flag);
+      await waitFor(() => expect(screen.queryByTestId('event-marks-menu')).toBeNull());
+    }
   });
 
   it('never asks our own data about a node that only an observer heard', async () => {

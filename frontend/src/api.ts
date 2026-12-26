@@ -872,8 +872,8 @@ export const api = {
     return fetchJson<TrafficLinkEdge[]>(withQuery('/packets/traffic-links', qs), { signal });
   },
   /** Observed links of one node from stored evidence (Link walk). Never transmits. */
-  getNodeLinks: (node: string, signal?: AbortSignal) =>
-    fetchJson<LinkWalk>(`/links/${node}`, { signal }),
+  getNodeLinks: (node: string, signal?: AbortSignal, days?: number) =>
+    fetchJson<LinkWalk>(`/links/${node}${days ? `?days=${days}` : ''}`, { signal }),
   /** Every link of our own data since then, also with an end without a position. */
   getLinkPairs: (since: number, signal?: AbortSignal) =>
     fetchJson<LinkPair[]>(`/links?since=${since}`, { signal }),

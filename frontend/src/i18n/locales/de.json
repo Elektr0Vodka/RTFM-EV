@@ -8108,7 +8108,7 @@
   "viewpoint_map_day": "Letzte 24 Stunden",
   "viewpoint_map_three_days": "Letzte 3 Tage",
   "viewpoint_map_older": "Länger her",
-  "viewpoint_map_extra": "Nicht in meinen eigenen Daten (Ring oder Linie)",
+  "viewpoint_map_extra": "Ring: nicht in meinen eigenen Daten. Linie: nicht in meinen eigenen Paketen dieses Zeitraums.",
   "viewpoint_map_unknown": "Weggelassene Meldungen, weil der Anfang eines Schlüssels zu keinem oder zu mehr als einem Relay passt: {count}",
   "viewpoint_map_details": "Details",
   "viewpoint_link_from": "gemeldet von {names}",

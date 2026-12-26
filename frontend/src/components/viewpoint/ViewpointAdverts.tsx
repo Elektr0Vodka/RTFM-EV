@@ -81,7 +81,14 @@ export function ViewpointAdverts({
   );
   const { value, error } = useRefreshed(load, refreshKey);
   const rows = useMemo(
-    () => (value ? mergeAdverts(value.lan?.nodes ?? [], value.own?.contacts ?? []) : []),
+    () =>
+      value
+        ? mergeAdverts(
+            value.lan?.nodes ?? [],
+            value.own?.contacts ?? [],
+            value.lan?.also_heard ?? []
+          )
+        : [],
     [value]
   );
   const { sorted, head } = useColumnSort<

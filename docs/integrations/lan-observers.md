@@ -138,7 +138,7 @@ RTFM-EV reads nodes and links out of the packets that observers report. It asks 
 - **Links** come from the path of flood packets: each relay to the next, and the last one to the observer, with its signal. A direct packet and a trace are not used, because their path does not say who was heard.
 - **Neighbour reports** (topic `neighbors`) add the repeaters an observer has in its own neighbour table. An observer sends them only with `set mqtt.neighbors on`, by default once a day, and not every build can. A newer report takes the place of the last.
 - A path names a relay by the first one to three bytes of its key. RTFM-EV draws a link only when exactly one repeater or room server in the view starts with them. The page says how many reports are left out for that. In a large mesh with one-byte paths that can be most of them.
-- In **Merged** each node and link shows once. Your own name and position of a node go first, and what your own radio does not have gets a purple ring or line and the words **Not in my own data**. That is not the same as "my radio never heard it": a contact you added by hand counts as yours. A link counts as yours when your own radio has it, also when one of its ends has no position in your own data and the Node Map of **My radio** therefore does not draw it.
+- In **Merged** each node and link shows once. Your own name and position of a node go first, and a node that is not in your own data gets a purple ring and the words **Not in my own data**. That is not the same as "my radio never heard it": a contact you added by hand counts as yours. A link gets a purple line when it is not in your own packets of the period chosen above the map. Link walk knows more of your own: it looks at 7 days and also at traces, neighbour tables and routes, so a link that is purple on the map can say **My radio** there. A link counts as yours also when one of its ends has no position in your own data and the Node Map of **My radio** therefore does not draw it.
 - Of an older advert that arrives later (a late copy or a replay) nothing is taken over, as with your own radio. A node whose clock ran far ahead and is right again is taken.
 - Where you are in Link walk is not in the page address, unlike with your own radio, and is gone when you go back to it.
 - **The map does not move by itself.** It opens at your own start view (Settings > Map and location) or your own position. Map pictures and letters come from outside servers, and those see which area is asked for. If you drag the map to a node, they see that area, as on the Node Map. For the same reason a name on the map shows Latin letters only; the panel has the whole name.
@@ -156,12 +156,12 @@ Press **Open link** at a link on the map or in Link walk. The page shows what th
 
 ### The lists of Mesh Health
 
-- **Adverts**: how many adverts of each node were heard, each counted once. More than 2 flood adverts in the window is medium, more than 8 is high, as with your own radio. **Merged** adds only adverts your own radio does not have, and says how many are left out because that cannot be told.
+- **Adverts**: how many adverts of each node were heard, each counted once, and who heard them. More than 2 flood adverts in the window is medium, more than 8 is high, as with your own radio. **Merged** adds only adverts your own radio does not have, and says how many are left out because that cannot be told.
 - **Clocks**: how far the clock of a node was off in its newest advert, over the last 7 days. In **Merged** a reading of your own radio goes first. You cannot set a clock here.
 - **Prefix collisions**: nodes the chosen sources know whose keys start with the same 1, 2 or 3 bytes. Two nodes up to 50 km apart are **Local**.
 - **Relay reception**: which relay delivered the flood packets, with a row per relay and per radio that heard it, because a signal only says something about one place. Below it the newest packets that observers heard more than once.
 
-Adverts and Relay reception are worked out from the stored packets when you open them, over at most the newest 100,000 reports. When those start later than the window, the page says from when.
+Adverts, Relay reception and the page of one link are worked out from the stored packets when you open them. They use at most 100,000 reports, and go through at most the newest 500,000 that are stored to find them, in small pieces. When that does not reach back to the start of the window, the page says from when it is complete.
 
 ### Chat as an observer heard it
 
@@ -195,6 +195,7 @@ There is no switch in the top bar, nothing is counted, and every page shows your
 - The history of an observer shows the battery in volts, no longer in millivolts.
 - It has two more graphs: send and receive airtime.
 - Its graphs have no **+** with a large panel. The Share button there could save an image of data that may not leave the app.
+- Its graphs draw the events of your [event log](../features/event-log.md), as do the graphs of a viewpoint, but have no **Mark this moment**: that would fill in something from an observer in your own data.
 - The page is [a list with a page per observer](#the-list-and-the-page-of-an-observer), where each observer had a card. The signal graph on that page needs only **Read packets**. The bars per hour and the packets by type do need Viewpoints.
 
 The optional report button in the top bar is also away wherever something of an observer is on the screen, with Viewpoints off too.

@@ -89,7 +89,11 @@ export function useViewpointNodes(
   };
 }
 
-/** The links of the chosen viewpoint over the last `hours`, between known nodes. */
+/**
+ * The links of the chosen viewpoint over the last `hours`, between known nodes. `own` says
+ * that our own packets of those hours have it: not traces, neighbour tables or routes, which
+ * Link walk has too.
+ */
 export function useViewpointLinks(
   hours: number,
   resolve: (end: string) => string | null

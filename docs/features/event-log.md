@@ -52,6 +52,8 @@ The graph opened with **+** shows the same marks, with their titles. **Share** p
 
 Make an event straight from a graph: choose **Mark this moment** in the flag button, or in the large graph. In the large graph it is also there before your first event, but only for a graph you switched marks on for. Then click a moment, or drag over a period. The new event has the time filled in, and the node or channel when the graph shows one. On a graph with bars it takes the whole bar. Esc cancels. With only a keyboard, use **Add event** on the page.
 
+Graphs with data of [LAN observers](../integrations/lan-observers.md) draw your events, but do not have **Mark this moment**.
+
 ## Dashboards
 
 - A card with a graph has **Event marks on this card** in its settings (edit the dashboard): **As set on the graph** (the default), **Show** or **Hide**. The master switch still wins.

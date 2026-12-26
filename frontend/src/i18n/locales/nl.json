@@ -8108,7 +8108,7 @@
   "viewpoint_map_day": "Laatste 24 uur",
   "viewpoint_map_three_days": "Laatste 3 dagen",
   "viewpoint_map_older": "Langer geleden",
-  "viewpoint_map_extra": "Niet in mijn eigen gegevens (ring of lijn)",
+  "viewpoint_map_extra": "Ring: niet in mijn eigen gegevens. Lijn: niet in mijn eigen pakketten van deze periode.",
   "viewpoint_map_unknown": "Weggelaten meldingen, omdat het begin van een sleutel bij geen of bij meer dan één relay past: {count}",
   "viewpoint_map_details": "Details",
   "viewpoint_link_from": "gemeld door {names}",

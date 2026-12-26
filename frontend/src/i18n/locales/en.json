@@ -8106,7 +8106,7 @@
   "viewpoint_map_day": "Last 24 hours",
   "viewpoint_map_three_days": "Last 3 days",
   "viewpoint_map_older": "Longer ago",
-  "viewpoint_map_extra": "Not in my own data (ring or line)",
+  "viewpoint_map_extra": "Ring: not in my own data. Line: not in my own packets of this period.",
   "viewpoint_map_unknown": "Reports left out because the start of a key fits no relay or more than one: {count}",
   "viewpoint_map_details": "Details",
   "viewpoint_link_from": "reported by {names}",

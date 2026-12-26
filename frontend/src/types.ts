@@ -3040,6 +3040,7 @@ export interface LanLinks extends LanItem {
 /** Adverts of one node, each counted once however many reports there are of it. */
 export interface LanAdvertCount extends LanItem {
   node_key: string;
+  /** All that heard an advert of it, counted here or not. */
   observers: string[];
   adverts: number;
   /** Of those, heard from the node itself. */
@@ -3060,6 +3061,8 @@ export interface LanAdverts extends LanItem {
   more: boolean;
   /** Left out of `extra`, because our own radio may have had them. */
   unknown: number;
+  /** Who heard the nodes without a count here: our own radio had their adverts too. */
+  also_heard: { data_source: 'lan_observer'; node_key: string; observers: string[] }[];
   filling: boolean;
 }
 
