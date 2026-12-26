@@ -3,7 +3,8 @@
 A category travels by its name, so a file from another install fits this one.
 An imported event is an event of the user (``manual``), also when the app had
 found it where it came from. An event that is already here (same time, title,
-category and subject) is left out, so importing a file again adds nothing.
+category, subject and note) is left out, so importing a file again adds
+nothing. A note changed since the export makes it another event.
 """
 
 import csv
@@ -51,8 +52,9 @@ _MD_SPECIAL = re.compile(r"([\\`*_\[\]<>#|])")
 # A sheet that splits on the other separator than the file uses starts a cell
 # after either one, or on a new line of a note. So each of those places is
 # guarded, not only the start of the text. A quote already there counts as part
-# of the text, so what was typed comes back.
-_BREAK = r"(^|[;,\t\r\n])"
+# of the text, so what was typed comes back. A sheet drops a double quote that
+# opens a cell, so the formula may sit behind one.
+_BREAK = r'((?:^|[;,\t\r\n])"?)'
 _GUARD = re.compile(_BREAK + r"(?='*[=+\-@\t])")
 _UNGUARD = re.compile(_BREAK + r"'(?='*[=+\-@\t])")
 Separator = Literal["comma", "semicolon"]

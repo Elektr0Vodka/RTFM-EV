@@ -61,3 +61,48 @@ async def test_a_contact_already_queued_is_not_queued_again():
             await asyncio.sleep(0)
         assert runs == [KEY]
         assert KEY not in pp._historical_scans_pending
+
+
+async def _scan_one_packet(src_hash: str, dest_hash: str):
+    """Run the scan over one stored packet that decrypts with the contact's key."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    async def packets(**_kwargs):
+        yield 1, b"packet", 100
+
+    created = AsyncMock(return_value=7)
+    with (
+        patch.object(pp, "derive_public_key", return_value=bytes.fromhex(KEY)),
+        patch.object(pp, "_warm_shared_secrets", new=AsyncMock()),
+        patch.object(pp.RawPacketRepository, "stream_undecrypted_text_messages", new=packets),
+        patch.object(pp, "get_dm_hashes", return_value=(int(dest_hash, 16), int(src_hash, 16))),
+        patch.object(
+            pp,
+            "try_decrypt_dm",
+            return_value=SimpleNamespace(src_hash=src_hash, dest_hash=dest_hash),
+        ),
+        patch.object(pp, "parse_packet", return_value=None),
+        patch.object(pp, "create_dm_message_from_decrypted", new=created),
+        patch("app.websocket.broadcast_success"),
+    ):
+        await pp.run_historical_dm_decryption_batch(
+            b"\x01" * 64, [(bytes.fromhex(KEY), KEY, "Alice")]
+        )
+    return created
+
+
+@pytest.mark.asyncio
+async def test_the_scan_stores_a_received_message_as_incoming():
+    created = await _scan_one_packet(src_hash="ab", dest_hash="ab")
+
+    assert created.await_args.kwargs["outgoing"] is False
+
+
+@pytest.mark.asyncio
+async def test_the_scan_stores_nothing_as_sent_by_us():
+    # Sender byte ours, recipient byte not: what we sent is stored when it is
+    # sent, never from a packet found later.
+    created = await _scan_one_packet(src_hash="ab", dest_hash="11")
+
+    created.assert_not_awaited()
