@@ -232,6 +232,28 @@ describe('what goes over a made theme', () => {
     expect(root.style.getPropertyValue('--success')).toBe('');
   });
 
+  it('colourblind mode: error text can be read on a middle grey card', () => {
+    const grey = Object.fromEntries(
+      ['background', 'card', 'popover'].map((token) => [token, '#7d7d7d'])
+    );
+    setMadeTheme(ID, theme({ variants: { dark: { base: 'light', colors: grey } } }));
+    applyTheme(ID);
+    const inline = (token: string) =>
+      hslTripletToHex(root.style.getPropertyValue(`--${token}`) || '0 0% 0%');
+    for (const mode of ['deutan', 'protan', 'tritan'] as const) {
+      applyCvdMode(mode);
+      expect(contrastRatio(inline('destructive'), '#7d7d7d')).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(inline('warning'), '#7d7d7d')).toBeGreaterThanOrEqual(3);
+      expect(
+        contrastRatio(inline('destructive-foreground'), inline('destructive'))
+      ).toBeGreaterThanOrEqual(3);
+    }
+    applyCvdMode('off');
+    expect(root.style.getPropertyValue('--destructive')).toBe('');
+    // One rule for the fonts and one for the colours, however often it is painted.
+    expect(rules()).toHaveLength(2);
+  });
+
   it('reading font: outranks the font rule', () => {
     setMadeTheme(ID, theme({ fonts: { sans: 'courier' } }));
     applyTheme(ID);

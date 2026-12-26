@@ -6,9 +6,10 @@
 
 export type CvdType = 'protan' | 'deutan' | 'tritan';
 export type Lab = [number, number, number];
-type Rgb = [number, number, number];
+/** Red, green and blue, 0 to 255. */
+export type Rgb = [number, number, number];
 
-function hexToRgb(hex: string): Rgb {
+export function hexToRgb(hex: string): Rgb {
   const h = hex.replace('#', '');
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb;
 }
@@ -59,16 +60,64 @@ export function simulateCvd(hex: string, type: CvdType): string {
   return rgbToHex(out.map(fromLinear) as Rgb);
 }
 
-function relativeLuminance(hex: string): number {
-  const [r, g, b] = hexToRgb(hex).map(toLinear);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+const LINEAR = Array.from({ length: 256 }, (_, c8) => toLinear(c8));
+
+/** The same as relativeLuminance, for whole numbers of red, green and blue. */
+export function rgbLuminance([r, g, b]: Rgb): number {
+  return 0.2126 * LINEAR[r] + 0.7152 * LINEAR[g] + 0.0722 * LINEAR[b];
+}
+
+/** WCAG relative luminance, from 0 (black) to 1 (white). */
+export function relativeLuminance(hex: string): number {
+  return rgbLuminance(hexToRgb(hex));
 }
 
 /** WCAG 2 contrast ratio, order independent. */
 export function contrastRatio(hexA: string, hexB: string): number {
-  const a = relativeLuminance(hexA);
-  const b = relativeLuminance(hexB);
+  return luminanceContrast(relativeLuminance(hexA), relativeLuminance(hexB));
+}
+
+/** The same for two luminances: for many colours against one. */
+export function luminanceContrast(a: number, b: number): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+/** A see-through layer of `top` (`share` from 0 to 1) over `under`, as it is drawn. */
+export function layered(top: string, share: number, under: string): string {
+  return rgbToHex(layeredRgb(hexToRgb(top), share, hexToRgb(under)));
+}
+
+export function layeredRgb(top: Rgb, share: number, under: Rgb): Rgb {
+  const mix = (i: number) => Math.round(top[i] * share + under[i] * (1 - share));
+  return [mix(0), mix(1), mix(2)];
+}
+
+function toOklab(hex: string): Lab {
+  const [r, g, b] = hexToRgb(hex).map(toLinear);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+/** What CSS makes of `color-mix(in oklab, a <share>, b)`; `share` from 0 to 1. */
+export function mixOklab(a: string, b: string, share: number): string {
+  const other = toOklab(b);
+  const [L, A, B] = toOklab(a).map((v, i) => v * share + other[i] * (1 - share));
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+  const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+  const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  return rgbToHex(
+    [
+      4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+    ].map(fromLinear) as Rgb
+  );
 }
 
 function hexToLab(hex: string): Lab {
