@@ -12,6 +12,7 @@ import type { Map as MlMap } from 'maplibre-gl';
 import { Map as MapIcon, X } from 'lucide-react';
 
 import { useT } from '../../i18n';
+import { cn } from '../../lib/utils';
 import { MapSurface } from '../../map/MapSurface';
 import type { FabConfig } from '../../map/controls/MapControls';
 import { readLastView, resolveHomeView, type MapHomeSettings } from '../../map/homeView';
@@ -31,6 +32,7 @@ import { isPlaced, type PlacedNode } from '../../utils/viewpointMesh';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
 import { PageBody, PageHeader, PageShell } from '../ui/page';
+import { ViewpointLinkDetail } from './ViewpointLinkDetail';
 import { useViewpointLinks, useViewpointNodes } from './useViewpointMesh';
 import { ViewpointHeardWithin } from './ViewpointHeardWithin';
 import { linkFeatures, nodeFeatures } from './viewpointMapData';
@@ -58,6 +60,8 @@ export function ViewpointMap({ contacts, config, home, onOpenLinkWalk }: Viewpoi
   const found = useViewpointLinks(within.hours, resolve);
   const [showLinks, setShowLinks] = useState(true);
   const [picked, setPicked] = useState<Picked>(null);
+  /** The link whose page is over the map; only here, never in the address. */
+  const [opened, setOpened] = useState<{ a: string; b: string } | null>(null);
   const [tone, setTone] = useState<'light' | 'dark'>('dark');
   const mapRef = useRef<MlMap | null>(null);
 
@@ -147,8 +151,19 @@ export function ViewpointMap({ contacts, config, home, onOpenLinkWalk }: Viewpoi
   return (
     <PageShell>
       <PageHeader icon={MapIcon} title={t('nav_node_map')} />
-      <PageBody padded={false} scroll={false} className="flex flex-col overflow-hidden">
-        <div className="space-y-1 border-b border-border px-3 py-2">
+      <PageBody padded={false} scroll={false} className="relative flex flex-col overflow-hidden">
+        {opened && (
+          <div className="absolute inset-0 z-20 overflow-y-auto p-4">
+            <ViewpointLinkDetail
+              {...opened}
+              contacts={contacts}
+              config={config}
+              onBack={() => setOpened(null)}
+            />
+          </div>
+        )}
+        {/* Hidden, not gone, under the page of a link: the map stays where it was. */}
+        <div className={cn('space-y-1 border-b border-border px-3 py-2', opened && 'invisible')}>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <ViewpointHeardWithin within={within} />
             <label className="flex items-center gap-1.5 text-sm">
@@ -213,7 +228,7 @@ export function ViewpointMap({ contacts, config, home, onOpenLinkWalk }: Viewpoi
             </p>
           )}
         </div>
-        <div className="relative min-h-0 flex-1">
+        <div className={cn('relative min-h-0 flex-1', opened && 'invisible')}>
           <MapSurface
             fabs={FABS}
             initialCenter={start?.center}
@@ -277,6 +292,16 @@ export function ViewpointMap({ contacts, config, home, onOpenLinkWalk }: Viewpoi
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
+              )}
+              {link && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() => setOpened({ a: link.a, b: link.b })}
+                >
+                  {t('viewpoint_link_open')}
+                </Button>
               )}
             </section>
           )}

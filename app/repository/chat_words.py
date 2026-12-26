@@ -288,6 +288,13 @@ class ChatWordsRepository:
         return [{**dict(r), "known": bool(r["known"])} for r in rows]
 
     @staticmethod
+    async def mention_name_count() -> int:
+        async with db.readonly() as conn:
+            async with conn.execute("SELECT COUNT(*) FROM chat_channel_mentions") as cursor:
+                row = await cursor.fetchone()
+        return int(row[0]) if row else 0
+
+    @staticmethod
     async def mention_names() -> list[str]:
         async with db.readonly() as conn:
             async with conn.execute(
