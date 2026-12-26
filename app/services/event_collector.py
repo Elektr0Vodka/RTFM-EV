@@ -157,26 +157,22 @@ class EventCollector:
         """One run of one source; True when an event was added or changed."""
         looking_back = stored.state.pop("look_back", False)
         before = copy.deepcopy(stored.state)
-        changed = False
+        stored.last_run_at = now
         try:
             seen = await _found(source, stored, self._hours, now, look_back=looking_back)
             added, updated, refused = await EventSourceRepository.pending(
                 source.id, seen.events, DAY_CAP, TOTAL_DAY_CAP, sources.UNCAPPED
             )
-            for event in added + updated:
-                if await EventSourceRepository.store(source.id, event):
-                    changed = True
-            for kept, gone in seen.joined:
-                if await EventSourceRepository.absorb(source.id, kept, gone):
-                    changed = True
-            for ref, end in seen.closed:
-                if await EventSourceRepository.close(source.id, ref, end):
-                    changed = True
-            # A wave stays refused on later runs; the notice is for the day the
-            # limit was hit. A look back says so for whatever day it left out.
-            if any(looking_back or event.starts_at // DAY == now // DAY for event in refused):
+            # A wave stays refused on later runs; the notice is for the day it
+            # was first left out, whatever day it started on.
+            refs = [event.ref for event in refused]
+            if set(refs) - set(stored.state.get("refused", [])):
                 stored.state["capped_at"] = now
+            stored.state["refused"] = refs
             stored.last_error = stored.last_error_at = None
+            return await EventSourceRepository.save(
+                stored, added + updated, seen.joined, seen.closed
+            )
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -186,20 +182,17 @@ class EventCollector:
                 stored.state["look_back"] = True
             stored.last_error = f"{type(exc).__name__}: {exc}"[:200]
             stored.last_error_at = now
-        stored.last_run_at = now
-        await EventSourceRepository.save(stored)
-        return changed
+            await EventSourceRepository.save(stored)
+            return False
 
     @staticmethod
-    async def _close_open(stored: StoredSource) -> bool:
-        """End the periods still open at the last time they were seen."""
-        changed = False
-        for span in stored.state.get("spans", []):
-            if span.pop("open", False) and await EventSourceRepository.close(
-                stored.id, span["ref"], span["end"]
-            ):
-                changed = True
-        return changed
+    def _close_open(stored: StoredSource) -> list[tuple[str, int]]:
+        """The periods still open, to end at the last time they were seen."""
+        return [
+            (span["ref"], span["end"])
+            for span in stored.state.get("spans", [])
+            if span.pop("open", False)
+        ]
 
     async def run_once(self, *, now: int | None = None) -> None:
         """Run every switched-on source that is due."""
@@ -253,9 +246,8 @@ class EventCollector:
             if stored.enabled:
                 changed = await self._run_source(source, stored, now)
             else:
-                if turned_off:
-                    changed = await self._close_open(stored)
-                await EventSourceRepository.save(stored)
+                closed = self._close_open(stored) if turned_off else []
+                changed = await EventSourceRepository.save(stored, closed=closed)
         if changed:
             broadcast_event("event_marks", {})
 

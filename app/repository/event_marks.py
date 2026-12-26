@@ -269,7 +269,8 @@ class EventMarkRepository:
         both stay. IntegrityError when the category does not exist.
 
         A change of an event the app found marks it as edited, so its source
-        keeps the user's values. Hiding or showing it is not such a change.
+        keeps the user's title and note, and each time the user changed. Hiding
+        or showing it is not such a change.
         """
         async with db.tx() as conn:
             current = await _read_event(conn, event_id)
@@ -278,6 +279,10 @@ class EventMarkRepository:
             values = _changes(current, change(current))
             if current.source != MANUAL and values.keys() - {"hidden"}:
                 values["edited"] = True
+                if "starts_at" in values:
+                    values["user_start"] = True
+                if "ends_at" in values:
+                    values["user_end"] = True
             # An end the user gives ends the period.
             if values.get("ends_at") is not None:
                 values["ongoing"] = False

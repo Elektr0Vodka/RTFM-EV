@@ -1,6 +1,8 @@
 """Automatic event sources (plan 49 phase 3): off until switched on, one event per
 wave or change, and every event stays the user's to change."""
 
+import contextlib
+import sqlite3
 import time
 from types import SimpleNamespace
 
@@ -891,3 +893,96 @@ class TestFirmwareHistory:
         await event_collector.run_once(now=NOW + 120)
         assert set(read) == {NODE}
         assert [e.title for e in await _events()] == ["Firmware v1.0 to v2.0"]
+
+
+class TestStoppedRun:
+    async def test_no_event_is_left_open_when_the_run_is_cut_off(self, test_db, radio, monkeypatch):
+        repeater = _repeater(monkeypatch)
+        await _enable("host_repeater", lang="en")
+        repeater.armed, repeater.armed_since = True, float(NOW)
+        # The source's own row cannot be written, as when the app stops right there.
+        await _sql(
+            test_db,
+            "CREATE TRIGGER stop BEFORE INSERT ON event_sources "
+            "BEGIN SELECT RAISE(ABORT, 'stopped'); END",
+            [()],
+        )
+        with contextlib.suppress(sqlite3.Error):
+            await event_collector.run_once(now=NOW + 600)
+        await _sql(test_db, "DROP TRIGGER stop", [()])
+        repeater.armed, repeater.armed_since = False, None
+        await event_collector.run_once(now=NOW + 1200)
+        await event_collector.configure("host_repeater", enabled=False, now=NOW + 1300)
+        assert [e for e in await _events() if e.ongoing] == []
+
+
+class TestHiddenKeptWave:
+    async def test_a_hidden_first_wave_takes_no_visible_one_with_it(self, test_db, client, radio):
+        await _three_waves(test_db)
+        first = (await _events())[0]
+        await client.patch(f"{URL}/{first.id}", json={"hidden": True})
+        await _lower_the_level()
+        assert [(e.hidden, e.ongoing) for e in await _events()] == [
+            (True, False),
+            (False, False),
+            (False, False),
+        ]
+
+    async def test_a_visible_open_wave_left_behind_is_not_ongoing(self, test_db, client, radio):
+        await _quiet_history(test_db)
+        await _enable("spam_packet_flood", now=_hour(4), lang="en", minimum=600)
+        # Added after the switch: the run at that time must not see these hours.
+        for back, count in ((3, 900), (2, 500), (1, 500), (0, 900)):
+            await _packets(test_db, _hour(back), count)
+        await event_collector.run_once(now=NOW)
+        first, second = await _events()
+        assert second.ongoing is True
+        await client.patch(f"{URL}/{first.id}", json={"hidden": True})
+        await _lower_the_level()
+        assert [(e.id, e.ongoing) for e in await _events()][1:] == [(second.id, False)]
+
+
+async def _busy_quiet_busy(db, client, patch: dict) -> object:
+    """A wave the user changed while open, then a quiet hour, then more of it."""
+    hour = _hour(0)
+    await _quiet_history(db)
+    await _enable("spam_packet_flood", now=NOW - 10, lang="en")
+    await _packets(db, hour, 900)
+    await event_collector.run_once(now=NOW + 700)
+    (event,) = await _events()
+    assert event.ongoing is True
+    await client.patch(f"{URL}/{event.id}", json=patch)
+    await event_collector.run_once(now=hour + HOUR + 700)
+    await _packets(db, hour + 2 * HOUR, 900)
+    await event_collector.run_once(now=hour + 2 * HOUR + 900)
+    await event_collector.run_once(now=hour + 6 * HOUR)
+    (event,) = await _events()
+    return event
+
+
+class TestOwnTimes:
+    async def test_a_note_does_not_freeze_the_times(self, test_db, client, radio):
+        event = await _busy_quiet_busy(test_db, client, {"note": "Mine"})
+        assert (event.note, event.ends_at, event.ongoing) == ("Mine", _hour(0) + 3 * HOUR, False)
+
+    async def test_the_start_the_user_gave_stays_and_the_end_follows(self, test_db, client, radio):
+        event = await _busy_quiet_busy(test_db, client, {"starts_at": _hour(9)})
+        assert (event.starts_at, event.ends_at) == (_hour(9), _hour(0) + 3 * HOUR)
+
+    async def test_the_end_the_user_gave_stays_through_more_of_the_wave(
+        self, test_db, client, radio
+    ):
+        event = await _busy_quiet_busy(test_db, client, {"ends_at": _hour(0) + 100})
+        assert (event.ends_at, event.ongoing) == (_hour(0) + 100, False)
+
+
+class TestCapNoticeAfterMidnight:
+    async def test_a_wave_from_before_midnight_refused_after_it(self, test_db, radio, monkeypatch):
+        monkeypatch.setattr(event_collector_module, "DAY_CAP", 0)
+        midnight = NOW // DAY * DAY
+        await _quiet_history(test_db)
+        await _enable("spam_packet_flood", now=midnight - 2 * HOUR, lang="en")
+        await _packets(test_db, midnight - HOUR, 900)
+        await event_collector.run_once(now=midnight + 300)
+        stored = await EventSourceRepository.get("spam_packet_flood")
+        assert stored.state["capped_at"] == midnight + 300

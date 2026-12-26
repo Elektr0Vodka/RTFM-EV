@@ -3,9 +3,11 @@
 import json
 import time
 from collections import Counter
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from typing import Any
+
+import aiosqlite
 
 from app.database import db
 from app.event_sources.model import Candidate
@@ -36,21 +38,103 @@ def _json(raw: str | None) -> dict[str, Any]:
 
 def _changed(row: Any, event: Candidate) -> tuple[Any, ...] | None:
     """The new title, note, start, end and "still going on" for a stored event, or
-    None when there is nothing to write. One the user edited or deleted is left as
-    it is (``close`` still ends it)."""
-    if row["edited"] or row["deleted"]:
+    None when there is nothing to write.
+
+    A deleted event stays as it is. One the user edited keeps its title and note,
+    and each time the user changed; the other time still follows what is seen.
+    """
+    if row["deleted"]:
         return None
-    starts_at = min(row["starts_at"], event.starts_at)
-    new = (event.title, event.note, starts_at, event.ends_at, int(event.open))
+    title, note = (row["title"], row["note"]) if row["edited"] else (event.title, event.note)
+    starts_at = row["starts_at"]
+    if not row["user_start"]:
+        starts_at = min(starts_at, event.starts_at)
+    ends_at, ongoing = row["ends_at"], row["ongoing"]
+    if not row["user_end"]:
+        ends_at, ongoing = event.ends_at, int(event.open)
+        # A start the user moved past what was seen leaves no period.
+        if ends_at is not None and ends_at <= starts_at:
+            ends_at = None
+    new = (title, note, starts_at, ends_at, ongoing)
     if new == (row["title"], row["note"], row["starts_at"], row["ends_at"], row["ongoing"]):
         return None
     return new
 
 
 _STORED = (
-    "SELECT id, source_ref, title, note, starts_at, ends_at, ongoing, edited, deleted "
-    "FROM event_marks WHERE source = ? AND source_ref "
+    "SELECT id, source_ref, title, note, starts_at, ends_at, ongoing, edited, deleted, "
+    "user_start, user_end FROM event_marks WHERE source = ? AND source_ref "
 )
+
+
+async def _store(conn: aiosqlite.Connection, source: str, event: Candidate, now: int) -> bool:
+    """Add the event, or bring the stored one up to date. True when changed."""
+    async with conn.execute(_STORED + "= ?", (source, event.ref)) as cursor:
+        row = await cursor.fetchone()
+    if row is not None:
+        new = _changed(row, event)
+        if new is None:
+            return False
+        async with conn.execute(
+            "UPDATE event_marks SET title = ?, note = ?, starts_at = ?, ends_at = ?, "
+            "ongoing = ?, updated_at = ? WHERE id = ?",
+            (*new, now, row["id"]),
+        ):
+            pass
+        return True
+    async with conn.execute(
+        "INSERT INTO event_marks (category_id, title, note, starts_at, ends_at, "
+        "ongoing, subject_type, subject_key, kind, source, source_ref, created_at, "
+        "updated_at) SELECT id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM event_categories "
+        "WHERE builtin = ?",
+        (
+            event.title,
+            event.note,
+            event.starts_at,
+            event.ends_at,
+            int(event.open),
+            event.subject_type,
+            event.subject_key,
+            event.kind,
+            source,
+            event.ref,
+            now,
+            now,
+            event.category,
+        ),
+    ) as cursor:
+        return cursor.rowcount > 0
+
+
+async def _absorb(conn: aiosqlite.Connection, source: str, kept: str, gone: str) -> bool:
+    """Remove the event of a wave that is now part of the event ``kept``.
+
+    Only when both are as the source wrote them and can be seen: one the user
+    changed, hid or deleted takes nothing with it and is not removed.
+    """
+    async with conn.execute(
+        "DELETE FROM event_marks WHERE source = ? AND source_ref = ? "
+        "AND edited = 0 AND deleted = 0 AND hidden = 0 AND EXISTS ("
+        "SELECT 1 FROM event_marks WHERE source = ? AND source_ref = ? "
+        "AND edited = 0 AND deleted = 0 AND hidden = 0)",
+        (source, gone, source, kept),
+    ) as cursor:
+        return cursor.rowcount > 0
+
+
+async def _close(conn: aiosqlite.Connection, source: str, ref: str, end: int, now: int) -> bool:
+    """A period that was still going on has ended. True when changed.
+
+    The user's own title, note and times stay; an end the user gave is not
+    touched, because it already ended the period.
+    """
+    async with conn.execute(
+        "UPDATE event_marks SET ongoing = 0, "
+        "ends_at = CASE WHEN starts_at < ? THEN ? ELSE ends_at END, updated_at = ? "
+        "WHERE source = ? AND source_ref = ? AND ongoing = 1 AND deleted = 0",
+        (end, end, now, source, ref),
+    ) as cursor:
+        return cursor.rowcount > 0
 
 
 class EventSourceRepository:
@@ -80,8 +164,28 @@ class EventSourceRepository:
         }
 
     @staticmethod
-    async def save(source: StoredSource) -> None:
+    async def save(
+        source: StoredSource,
+        events: Sequence[Candidate] = (),
+        joined: Sequence[tuple[str, str]] = (),
+        closed: Sequence[tuple[str, int]] = (),
+    ) -> bool:
+        """Write the events of a run and the source's own row; True when an event
+        was added, changed or removed.
+
+        One transaction, so a run that is cut off leaves no period open that
+        nothing remembers. ``joined`` and ``closed`` are as the collector saw them.
+        """
+        name = f"auto:{source.id}"
+        now = int(time.time())
+        changed = False
         async with db.tx() as conn:
+            for event in events:
+                changed |= await _store(conn, name, event, now)
+            for kept, gone in joined:
+                changed |= await _absorb(conn, name, kept, gone)
+            for ref, end in closed:
+                changed |= await _close(conn, name, ref, end, now)
             async with conn.execute(
                 "INSERT OR REPLACE INTO event_sources (id, enabled, since, lang, settings, state, "
                 "last_run_at, last_error, last_error_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -98,6 +202,7 @@ class EventSourceRepository:
                 ),
             ):
                 pass
+        return changed
 
     @staticmethod
     async def event_counts() -> dict[str, int]:
@@ -167,79 +272,3 @@ class EventSourceRepository:
             else:
                 refused.append(event)
         return added, updated, refused
-
-    @staticmethod
-    async def close(source_id: str, ref: str, end: int) -> bool:
-        """A period that was still going on has ended. True when changed.
-
-        The user's own title, note and times stay; an end the user gave is not
-        touched, because it already ended the period.
-        """
-        async with db.tx() as conn:
-            async with conn.execute(
-                "UPDATE event_marks SET ongoing = 0, "
-                "ends_at = CASE WHEN starts_at < ? THEN ? ELSE ends_at END, updated_at = ? "
-                "WHERE source = ? AND source_ref = ? AND ongoing = 1 AND deleted = 0",
-                (end, end, int(time.time()), f"auto:{source_id}", ref),
-            ) as cursor:
-                return cursor.rowcount > 0
-
-    @staticmethod
-    async def absorb(source_id: str, kept: str, gone: str) -> bool:
-        """Remove the event of a wave that is now part of the event ``kept``.
-
-        Only when both are as the source wrote them: one the user changed, hid or
-        deleted takes nothing with it and is not removed.
-        """
-        source = f"auto:{source_id}"
-        async with db.tx() as conn:
-            async with conn.execute(
-                "DELETE FROM event_marks WHERE source = ? AND source_ref = ? "
-                "AND edited = 0 AND deleted = 0 AND hidden = 0 AND EXISTS ("
-                "SELECT 1 FROM event_marks WHERE source = ? AND source_ref = ? "
-                "AND edited = 0 AND deleted = 0)",
-                (source, gone, source, kept),
-            ) as cursor:
-                return cursor.rowcount > 0
-
-    @staticmethod
-    async def store(source_id: str, event: Candidate) -> bool:
-        """Add the event, or bring an untouched one up to date. True when changed."""
-        source = f"auto:{source_id}"
-        now = int(time.time())
-        async with db.tx() as conn:
-            async with conn.execute(_STORED + "= ?", (source, event.ref)) as cursor:
-                row = await cursor.fetchone()
-            if row is not None:
-                new = _changed(row, event)
-                if new is None:
-                    return False
-                async with conn.execute(
-                    "UPDATE event_marks SET title = ?, note = ?, starts_at = ?, ends_at = ?, "
-                    "ongoing = ?, updated_at = ? WHERE id = ?",
-                    (*new, now, row["id"]),
-                ):
-                    pass
-                return True
-            async with conn.execute(
-                "INSERT INTO event_marks (category_id, title, note, starts_at, ends_at, "
-                "ongoing, subject_type, subject_key, kind, source, source_ref, created_at, "
-                "updated_at) SELECT id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM event_categories "
-                "WHERE builtin = ?",
-                (
-                    event.title,
-                    event.note,
-                    event.starts_at,
-                    event.ends_at,
-                    int(event.open),
-                    event.subject_type,
-                    event.subject_key,
-                    event.kind,
-                    source,
-                    event.ref,
-                    now,
-                    now,
-                    event.category,
-                ),
-            ) as cursor:
-                return cursor.rowcount > 0
