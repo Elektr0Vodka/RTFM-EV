@@ -44,7 +44,15 @@ import type {
   RawPacket,
 } from '../types';
 import { emitLanPacketsEvent } from '../utils/lanObserverEvents';
-import { ATTIC, SHED, lanFilter, lanLink, lanNode, lanOverview, lanTraffic } from './viewpointFixtures';
+import {
+  ATTIC,
+  SHED,
+  lanFilter,
+  lanLink,
+  lanNode,
+  lanOverview,
+  lanTraffic,
+} from './viewpointFixtures';
 
 const NOW = Math.floor(Date.now() / 1000);
 // One acknowledgement over two paths, and one only the observers heard.

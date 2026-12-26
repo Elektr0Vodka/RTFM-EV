@@ -94,6 +94,7 @@ function observer(overrides: Partial<LanObserver> = {}): LanObserver {
     reported_name: 'Attic Observer',
     status: { received_at: now() - 60, reported_at: null, data: STATUS },
     config: { received_at: now() - 60, reported_at: null, data: CONFIG },
+    filter: null,
     accepted: 2,
     packets: 0,
     rejected: {},

@@ -31,7 +31,7 @@ const sample = (at: number, changes: Partial<LanFilterSample> = {}): LanFilterSa
 });
 
 /** Firmware without the two new rules. */
-const OLDER: Partial<LanFilter> & { totals: Partial<LanFilter['totals']> } = {
+const OLDER: Parameters<typeof lanFilter>[0] = {
   totals: { forged: null, air_gate: null },
   forged: { listed: null, run: null },
   air_gate: { enabled: null, limit: null, no_limit: null, over: null },
@@ -102,16 +102,12 @@ describe('the packet filter of an observer', () => {
   });
 
   it('says no limit only when the observer said so', async () => {
-    await show(
-      lanFilter({ air_gate: { enabled: true, limit: null, no_limit: true, over: 0 } })
-    );
+    await show(lanFilter({ air_gate: { enabled: true, limit: null, no_limit: true, over: 0 } }));
     expect(rule('air_gate')).toContain('on, no limit set');
   });
 
   it('says the limit is unknown when it was not reported', async () => {
-    await show(
-      lanFilter({ air_gate: { enabled: true, limit: null, no_limit: null, over: null } })
-    );
+    await show(lanFilter({ air_gate: { enabled: true, limit: null, no_limit: null, over: null } }));
     expect(rule('air_gate')).toContain('on, limit unknown');
     expect(rule('air_gate')).toContain('Neighbours at the limit: unknown');
   });
@@ -168,11 +164,15 @@ describe('the packet filter of an observer', () => {
     );
     const section = await show(lanFilter());
     await within(section).findByRole('img', { name: 'Dropped per hour, all rules' });
-    expect(within(section).getByRole('img', { name: 'Dropped per hour, made-up hops' })).toBeInTheDocument();
+    expect(
+      within(section).getByRole('img', { name: 'Dropped per hour, made-up hops' })
+    ).toBeInTheDocument();
     expect(
       within(section).queryByRole('img', { name: 'Dropped per hour, airtime gate' })
     ).not.toBeInTheDocument();
-    await waitFor(() => expect(mocks.lanFilterHistory.mock.calls[0].slice(0, 2)).toEqual([ATTIC, 24]));
+    await waitFor(() =>
+      expect(mocks.lanFilterHistory.mock.calls[0].slice(0, 2)).toEqual([ATTIC, 24])
+    );
   });
 });
 
