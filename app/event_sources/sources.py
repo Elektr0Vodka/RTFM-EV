@@ -4,6 +4,7 @@ No source reads message text into an event, and none reads the LAN observer
 tables: what LAN observers heard stays on their own screens.
 """
 
+import re
 from typing import Any
 
 from app.database import db
@@ -20,6 +21,8 @@ HOUR = waves.HOUR
 # Changes of one subject this close together are one event.
 CHANGE_GAP = 900
 _TITLE_MAX = 120
+# The CLI ``ver`` reply adds the build date; the owner request does not.
+_BUILD_SUFFIX = re.compile(r"\s*\(build\b[^)]*\)\s*$", re.IGNORECASE)
 # Field of the radio's self info, its name in the state, and how a value reads.
 _RADIO_FIELDS = (
     ("radio_freq", "freq", "{} MHz"),
@@ -81,7 +84,7 @@ async def _firmware(ctx: RunContext) -> list[Candidate]:
     found: list[Candidate] = []
     last: dict[str, str] = {}
     for row in rows:
-        key, version = row["public_key"], str(row["version"]).strip()
+        key, version = row["public_key"], _BUILD_SUFFIX.sub("", str(row["version"])).strip()
         if not version:
             continue
         old = last.get(key)
@@ -100,6 +103,7 @@ async def _firmware(ctx: RunContext) -> list[Candidate]:
             )
     own, _ = _own_radio()
     version = radio_manager.firmware_version if own else None
+    version = _BUILD_SUFFIX.sub("", version).strip() if version else None
     if own and version and (old := _change(ctx, own, version)):
         found.append(
             Candidate(
@@ -128,8 +132,8 @@ async def _radio_settings(ctx: RunContext) -> list[Candidate]:
         text(
             "change",
             ctx.lang,
-            old=reads.format(f"{first[name]:g}"),
-            new=reads.format(f"{values[name]:g}"),
+            old=reads.format(f"{first[name]:.10g}"),
+            new=reads.format(f"{values[name]:.10g}"),
         )
         for _, name, reads in _RADIO_FIELDS
         if first[name] != values[name]

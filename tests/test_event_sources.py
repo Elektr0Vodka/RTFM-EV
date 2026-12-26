@@ -8,11 +8,13 @@ import aiosqlite
 import pytest
 
 from app.database import SCHEMA_TABLES
+from app.database import db as database
 from app.event_sources import sources, waves
 from app.migrations import latest_version, run_migrations, set_version
 from app.repository.device_config_history import DeviceConfigHistoryRepository
 from app.repository.event_marks import EventMarkRepository
 from app.repository.event_sources import EventSourceRepository
+from app.services import event_collector as event_collector_module
 from app.services.event_collector import event_collector
 
 URL = "/api/event-marks"
@@ -275,7 +277,7 @@ class TestWaves:
         await _packets(test_db, _hour(1), 1200)
         await event_collector.run_once(now=NOW)
         (event,) = await _events()
-        assert event.title == "Packet flood seen"
+        assert event.title == "Packet spike seen"
         assert (event.starts_at, event.ends_at) == (_hour(2), _hour(0))
         assert event.kind == "packet_flood"
         assert "1220" in event.note
@@ -391,3 +393,272 @@ class TestMigration:
             cursor = await conn.execute("SELECT id FROM event_sources")
             assert [row["id"] for row in await cursor.fetchall()] == (["kept"] if half_done else [])
         assert latest_version() >= 210
+
+
+@pytest.fixture
+def broadcasts(monkeypatch):
+    seen: list = []
+    monkeypatch.setattr(event_collector_module, "broadcast_event", lambda *a: seen.append(a))
+    return seen
+
+
+def _count_writes(monkeypatch) -> list:
+    writes: list = []
+    original = type(database).tx
+
+    def counting(self):
+        writes.append(1)
+        return original(self)
+
+    monkeypatch.setattr(type(database), "tx", counting)
+    return writes
+
+
+def _repeater(monkeypatch, armed_since: float | None = None):
+    state = SimpleNamespace(armed=armed_since is not None, armed_since=armed_since)
+    monkeypatch.setattr(sources, "host_repeater_tx", state)
+    return state
+
+
+def _lockdowns(monkeypatch):
+    detector = SimpleNamespace(lockdowns=[], blocks={})
+    monkeypatch.setattr(sources, "spam_guard", SimpleNamespace(detector=detector))
+    return detector
+
+
+class TestFirmwareFormats:
+    async def test_a_build_date_is_not_a_new_firmware(self, test_db, radio, node):
+        for step in range(3):
+            await DeviceConfigHistoryRepository.record(
+                NODE,
+                "owner_info",
+                NOW - 900 + step * 100,
+                {"firmware_version": "v1.15.0", "x": step},
+            )
+            await DeviceConfigHistoryRepository.record(
+                NODE,
+                "radio_settings",
+                NOW - 850 + step * 100,
+                {"firmware_version": "v1.15.0 (Build: 19 Apr 2026)", "x": step},
+            )
+        await _enable("firmware", lang="en", look_back=True)
+        assert await _events() == []
+        await DeviceConfigHistoryRepository.record(
+            NODE, "radio_settings", NOW - 100, {"firmware_version": "v1.16.0 (Build: 1 May 2026)"}
+        )
+        await event_collector.run_once(now=NOW + 120)
+        assert [e.title for e in await _events()] == ["Firmware v1.15.0 to v1.16.0"]
+
+
+class TestOpenPeriods:
+    async def test_an_armed_repeater_is_written_when_it_starts_and_ends(
+        self, test_db, radio, monkeypatch, broadcasts
+    ):
+        repeater = _repeater(monkeypatch)
+        await _enable("host_repeater", lang="en")
+        repeater.armed, repeater.armed_since = True, float(NOW)
+        for minute in range(1, 61):
+            await event_collector.run_once(now=NOW + minute * 60)
+        (event,) = await _events()
+        assert (event.ends_at, len(broadcasts)) == (None, 1)
+        repeater.armed, repeater.armed_since = False, None
+        for minute in range(61, 65):
+            await event_collector.run_once(now=NOW + minute * 60)
+        (event,) = await _events()
+        assert (event.ends_at, len(broadcasts)) == (NOW + 3600, 2)
+
+    async def test_switching_off_ends_the_open_period(self, test_db, radio, monkeypatch):
+        repeater = _repeater(monkeypatch)
+        await _enable("host_repeater", lang="en")
+        repeater.armed, repeater.armed_since = True, float(NOW)
+        await event_collector.run_once(now=NOW + 600)
+        await event_collector.configure("host_repeater", enabled=False, now=NOW + 700)
+        (event,) = await _events()
+        assert event.ends_at == NOW + 600
+
+    async def test_a_running_lockdown_is_open_ended(self, test_db, radio, monkeypatch, broadcasts):
+        detector = _lockdowns(monkeypatch)
+        await _enable("spam_lockdown", lang="en")
+        detector.lockdowns.append([NOW + 60, NOW + 960])
+        for now in (NOW + 120, NOW + 180, NOW + 240):
+            await event_collector.run_once(now=now)
+        (event,) = await _events()
+        assert (event.ends_at, len(broadcasts)) == (None, 1)
+        for now in (NOW + 1000, NOW + 1060):
+            await event_collector.run_once(now=now)
+        (event,) = await _events()
+        assert (event.ends_at, len(broadcasts)) == (NOW + 960, 2)
+
+    async def test_a_cancelled_manual_lockdown_ends_when_last_seen(
+        self, test_db, radio, monkeypatch
+    ):
+        detector = _lockdowns(monkeypatch)
+        await _enable("spam_lockdown", lang="en")
+        detector.blocks["lockdown"] = SimpleNamespace(
+            source="lockdown", created=NOW + 60, expires=NOW + 9000
+        )
+        await event_collector.run_once(now=NOW + 120)
+        await event_collector.run_once(now=NOW + 300)
+        detector.blocks.clear()
+        await event_collector.run_once(now=NOW + 600)
+        (event,) = await _events()
+        assert (event.starts_at, event.ends_at) == (NOW + 60, NOW + 300)
+
+    async def test_a_period_with_no_length_has_no_end(self, test_db, client, radio, monkeypatch):
+        repeater = _repeater(monkeypatch, float(NOW - 5000))
+        await _enable("host_repeater", lang="en")
+        repeater.armed, repeater.armed_since = False, None
+        await event_collector.run_once(now=NOW + 60)
+        (event,) = await _events()
+        assert event.ends_at is None
+        response = await client.patch(f"{URL}/{event.id}", json={"hidden": True})
+        assert response.status_code == 200
+
+
+class TestWavePeaks:
+    async def test_the_highest_peak_survives_old_data_being_removed(self, test_db, radio):
+        await _quiet_history(test_db)
+        await _enable("spam_packet_flood", now=_hour(10), lang="en")
+        for back, count in ((9, 5000), (8, 400), (7, 310)):
+            await _packets(test_db, _hour(back), count)
+        await event_collector.run_once(now=NOW)
+        await _sql(test_db, "DELETE FROM packet_type_minutes WHERE minute_ts < ?", [(_hour(7),)])
+        await event_collector.run_once(now=NOW + 700)
+        (event,) = await _events()
+        assert "Peak 5020 " in event.note
+        assert event.starts_at == _hour(9)
+
+    async def test_waves_two_quiet_hours_apart_are_two_and_stay_put(
+        self, test_db, radio, broadcasts
+    ):
+        await _quiet_history(test_db)
+        await _enable("spam_packet_flood", now=_hour(12), lang="en")
+        await _packets(test_db, _hour(8), 5000)
+        await _packets(test_db, _hour(5), 900)
+        await event_collector.run_once(now=NOW)
+        before = [(e.note, e.starts_at, e.ends_at) for e in await _events()]
+        assert len(before) == 2
+        broadcasts.clear()
+        for step in range(1, 7):
+            await event_collector.run_once(now=NOW + step * 600)
+        assert [(e.note, e.starts_at, e.ends_at) for e in await _events()] == before
+        assert broadcasts == []
+
+    async def test_a_wave_split_by_a_higher_level_stays_one_event(self, test_db, radio, broadcasts):
+        await _quiet_history(test_db)
+        await _enable("spam_packet_flood", now=_hour(9), lang="en")
+        for back, count in ((8, 5000), (7, 500), (6, 500), (5, 500), (4, 900)):
+            await _packets(test_db, _hour(back), count)
+        await event_collector.run_once(now=NOW)
+        ((note, start, end),) = [(e.note, e.starts_at, e.ends_at) for e in await _events()]
+        await event_collector.configure("spam_packet_flood", minimum=600, now=NOW + 1)
+        broadcasts.clear()
+        for step in range(1, 5):
+            await event_collector.run_once(now=NOW + step * 600)
+        assert [(e.note, e.starts_at, e.ends_at) for e in await _events()] == [(note, start, end)]
+        assert broadcasts == []
+
+
+class TestOldWaves:
+    async def test_a_deleted_wave_stays_deleted_after_months(self, test_db, radio):
+        await _chat(test_db, _hour(60), ["old"], "dedupe")
+        await _enable("spam_copies", now=_hour(6), lang="en")
+        await _chat(test_db, _hour(5), ["a"] * 40, "dedupe")
+        await _chat(test_db, _hour(4), ["b"] * 80, "dedupe")
+        await event_collector.run_once(now=NOW)
+        (event,) = await _events()
+        await EventMarkRepository.delete(event.id)
+        await event_collector.configure("spam_copies", minimum=50, now=NOW + 1)
+        for days in (50, 99, 101, 102):
+            await event_collector.run_once(now=NOW + days * DAY)
+        assert await _events() == []
+
+    async def test_a_running_source_reads_the_last_14_days(self, test_db, radio, monkeypatch):
+        scanned: list = []
+
+        async def collect(context):
+            scanned.append((context.now - context.scan_from) // DAY)
+            return []
+
+        monkeypatch.setitem(
+            sources.SOURCES, "spam_copies", sources.SOURCES["spam_copies"]._replace(collect=collect)
+        )
+        await _enable("spam_copies", lang="en")
+        for days in (1, 30, 200):
+            await event_collector.run_once(now=NOW + days * DAY)
+        assert scanned == [14, 14, 14, 14]
+
+
+class TestCost:
+    async def test_a_run_with_nothing_new_writes_only_its_own_row(
+        self, test_db, radio, node, monkeypatch
+    ):
+        await _enable("firmware", now=NOW - 50 * DAY, lang="en")
+        for i in range(150):
+            await DeviceConfigHistoryRepository.record(
+                NODE, "owner_info", NOW - 49 * DAY + i * 20000, {"firmware_version": f"v{i}"}
+            )
+        await event_collector.run_once(now=NOW)
+        writes = _count_writes(monkeypatch)
+        await event_collector.run_once(now=NOW + 60)
+        assert len(writes) == 1
+
+    async def test_each_past_hour_is_read_for_destinations_once(
+        self, test_db, client, radio, monkeypatch
+    ):
+        await _quiet_history(test_db)
+        for back in (6, 3):
+            await _packets(test_db, _hour(back), 400)
+            await _sql(
+                test_db,
+                "INSERT INTO raw_packets (timestamp, data, payload_type, route_type) "
+                "VALUES (?, ?, 'TEXT_MESSAGE', 'Flood')",
+                [(_hour(back) + i, bytes([0x09, 0x00, i % 3, 1, 0, i % 256])) for i in range(50)],
+            )
+        read: list = []
+        original = sources._many_destinations
+
+        async def counted(hour):
+            read.append(hour)
+            return await original(hour)
+
+        monkeypatch.setattr(sources, "_many_destinations", counted)
+        for minimum in (200, 250, 300):
+            await client.post(f"{SOURCES}/spam_direct_flood/preview", json={"minimum": minimum})
+        await _enable("spam_direct_flood", lang="en", look_back=True)
+        await event_collector.run_once(now=NOW + 700)
+        assert sorted(read) == [_hour(6), _hour(3)]
+
+
+class TestPreviewAndCaps:
+    async def test_the_preview_counts_what_would_be_added(self, test_db, radio):
+        await _quiet_history(test_db, 72)
+        await _packets(test_db, _hour(8), 900)
+        await _enable("spam_packet_flood", lang="en", look_back=True)
+        (event,) = await _events()
+        await EventMarkRepository.delete(event.id)
+        await event_collector.configure("spam_packet_flood", enabled=False)
+        await _packets(test_db, _hour(9), 900)
+        found = await event_collector.preview("spam_packet_flood", look_back=True)
+        await _enable("spam_packet_flood", look_back=True)
+        assert len(found) == len(await _events())
+
+    async def test_all_sources_together_have_a_daily_cap(self, test_db, radio, monkeypatch):
+        monkeypatch.setattr(event_collector_module, "TOTAL_DAY_CAP", 1)
+        build = SimpleNamespace(version="1.0", commit_hash="aaaaaaa1")
+        monkeypatch.setattr(sources, "get_app_build_info", lambda: build)
+        await _enable("app_update", lang="en")
+        await _enable("radio_settings", lang="en")
+        build.commit_hash = "bbbbbbb2"
+        radio.meshcore.self_info["radio_sf"] = 7
+        await event_collector.run_once(now=NOW + 60)
+        assert len(await _events()) == 1
+
+    async def test_close_frequencies_read_differently(self, test_db, radio):
+        radio.meshcore.self_info["radio_freq"] = 869.4621
+        await _enable("radio_settings", lang="en")
+        radio.meshcore.self_info["radio_freq"] = 869.4624
+        await event_collector.run_once(now=NOW + 60)
+        assert [e.title for e in await _events()] == [
+            "Radio settings: 869.4621 MHz to 869.4624 MHz"
+        ]
