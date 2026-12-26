@@ -44,8 +44,9 @@ import {
   type CockpitMaterials,
   type Hull,
 } from './hull';
+import { DEFAULT_HULL, type HullStyleId } from './hullStyles';
 import { InstrumentPod } from './pods';
-import { WarpField, type WarpFrame } from './warp';
+import { WarpField, type WarpFrame, type WarpStyle } from './warp';
 
 /**
  * The cockpit as a three.js scene. It owns one WebGL context: taken when the
@@ -154,6 +155,7 @@ export class CockpitScene {
   private palette: CockpitPalette | null = null;
   private arrangement: CockpitArrangement = 'full';
   private readonly unused = new Set<SlotId>();
+  private hullStyle: HullStyleId = DEFAULT_HULL;
   /** How far the camera stands back from its usual place (1 = there). */
   private backOff = 1;
   private rig: EvRig | null = null;
@@ -248,6 +250,17 @@ export class CockpitScene {
     this.key.intensity = dark ? 1.1 : 0.9;
     this.fill.intensity = (dark ? 1.25 : 1.0) * (0.22 + 0.78 * p);
     this.glowLight.intensity = 1.3 * (0.4 + 0.6 * p);
+  }
+
+  /** Another canopy frame and nose. The slots stay where they are. */
+  setHull(style: HullStyleId): void {
+    if (style === this.hullStyle) return;
+    this.hullStyle = style;
+    this.hull.setStyle(style);
+  }
+
+  setWarpStyle(style: WarpStyle): void {
+    this.warp.setStyle(style);
   }
 
   setArrangement(arrangement: CockpitArrangement): void {

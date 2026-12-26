@@ -1104,6 +1104,43 @@ describe('the Cockpit page', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('the editor can be moved aside in every window, and is a sheet where a drawer would cover the screens', async () => {
+    const before = { width: window.innerWidth, height: window.innerHeight };
+    const sized = async (width: number, height: number) => {
+      Object.assign(window, { innerWidth: width, innerHeight: height });
+      await act(async () => {
+        window.dispatchEvent(new Event('resize'));
+      });
+    };
+    try {
+      render(<App pageOpen onClosePage={() => {}} />);
+      await pass(10);
+      fireEvent.click(screen.getByTestId('cockpit-editor-button'));
+      const drawer = () => screen.getByTestId('cockpit-editor-drawer');
+      // A wide window: a drawer, with the button to move it aside.
+      await sized(1440, 810);
+      expect(drawer().dataset.shape).toBe('drawer');
+      expect(drawer().dataset.folded).toBeUndefined();
+      fireEvent.click(screen.getByTestId('cockpit-editor-fold'));
+      expect(drawer().dataset.folded).toBe('1');
+      expect(screen.getByTestId('cockpit-editor-fold').getAttribute('aria-expanded')).toBe('false');
+      fireEvent.click(screen.getByTestId('cockpit-editor-fold'));
+      expect(drawer().dataset.folded).toBeUndefined();
+      // A phone held sideways: wide and low, the full layout, still a drawer that can step aside.
+      await sized(844, 390);
+      expect(drawer().dataset.shape).toBe('drawer');
+      expect(screen.getByTestId('cockpit-editor-fold')).toBeTruthy();
+      // A phone held upright, and an upright window just over the narrow limit that
+      // gets the compact layout: a sheet along the bottom.
+      await sized(390, 844);
+      expect(drawer().dataset.shape).toBe('sheet');
+      await sized(660, 1000);
+      expect(drawer().dataset.shape).toBe('sheet');
+    } finally {
+      Object.assign(window, { innerWidth: before.width, innerHeight: before.height });
+    }
+  });
+
   it('takes the focus and gives it back', async () => {
     const { rerender } = render(<App />);
     const box = screen.getByLabelText('message') as HTMLTextAreaElement;

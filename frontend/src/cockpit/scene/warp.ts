@@ -196,6 +196,19 @@ function paintGlow(): HTMLCanvasElement {
   return canvas;
 }
 
+/**
+ * How space moves past the window. `streaks` is the tunnel: the field
+ * stretches with the traffic. `stars` keeps the field as short points that
+ * drift at a quarter of the pace. `field` is a star field that hardly moves.
+ * In all three a packet is one bright streak of its own.
+ */
+export const WARP_STYLES = ['streaks', 'stars', 'field'] as const;
+export type WarpStyle = (typeof WARP_STYLES)[number];
+
+export function warpStyleOf(id: string | undefined): WarpStyle {
+  return (WARP_STYLES as readonly string[]).includes(id ?? '') ? (id as WarpStyle) : 'streaks';
+}
+
 export interface WarpFieldOptions {
   /** Streaks of the field itself. */
   ambient: number;
@@ -246,6 +259,7 @@ export class WarpField {
   private spin = 0;
   /** Smoothed length of a streak, so a change of speed never snaps. */
   private stretch = 0;
+  private style: WarpStyle = 'streaks';
 
   constructor(options: WarpFieldOptions) {
     this.ambientCount = options.ambient;
@@ -410,6 +424,10 @@ export class WarpField {
     }
   }
 
+  setStyle(style: WarpStyle): void {
+    this.style = style;
+  }
+
   setViewport(width: number, height: number): void {
     (this.material.uniforms.uViewport.value as Vector2).set(width, height);
   }
@@ -448,8 +466,14 @@ export class WarpField {
     const { dt, calm } = frame;
     const push = frame.intensity * frame.gain;
     // Units a second: a quiet mesh drifts, a busy one is full warp.
-    const fieldSpeed = calm ? 2 : (13 + 210 * push) * frame.speed + 0.8;
-    const wantStretch = calm ? 0 : Math.min(30, fieldSpeed * 0.09);
+    const tunnelSpeed = (13 + 210 * push) * frame.speed + 0.8;
+    const still = calm || this.style === 'field';
+    const fieldSpeed = still ? 2 : this.style === 'stars' ? tunnelSpeed * 0.25 + 1 : tunnelSpeed;
+    const wantStretch = still
+      ? 0
+      : this.style === 'stars'
+        ? Math.min(2.2, fieldSpeed * 0.05)
+        : Math.min(30, fieldSpeed * 0.09);
     this.stretch += (wantStretch - this.stretch) * (1 - Math.exp(-dt * 2.5));
     // How many of the field's streaks show: more as the tunnel fills.
     const shown = calm ? 0.5 : 0.4 + 0.6 * Math.min(1, push * 1.5);
@@ -463,7 +487,7 @@ export class WarpField {
         continue;
       }
       const speed = s.packet
-        ? Math.max(75, fieldSpeed * 1.3) * s.pace * Math.max(0.05, frame.speed)
+        ? Math.max(75, tunnelSpeed * 1.3) * s.pace * Math.max(0.05, frame.speed)
         : fieldSpeed * s.pace;
       s.z += speed * dt;
       if (s.z > NEAR_Z) {

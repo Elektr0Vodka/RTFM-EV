@@ -11,8 +11,7 @@ import { latestAdvertHops } from '../map/hopFilter';
 import { useAdvertPathSummaries } from '../map/useAdvertPathSummaries';
 import { useOpenDistressAlarms } from '../stores/distressStore';
 import { prefersReducedMotion } from '../utils/a11y';
-import { getSavedCvdMode, watchAccessibility } from '../utils/accessibility';
-import { getDataColors } from '../utils/cvd/palettes';
+import { watchAccessibility } from '../utils/accessibility';
 import { THEME_CHANGE_EVENT } from '../utils/theme';
 import { AppCockpitSource } from './appSource';
 import {
@@ -29,12 +28,8 @@ import { boundText, CHAT_NAME_MAX } from './data/chatModel';
 import type { LatLon } from './data/scopeModel';
 import type { LabelFn } from './instruments/types';
 import { SpriteCabin } from './pilot/spriteCabin';
-import {
-  buildCockpitPalette,
-  parseColours,
-  readThemeTokens,
-  type CockpitPalette,
-} from './scene/cockpitPalette';
+import { useActiveCockpit } from './setup/activeCockpit';
+import { readThemePalette } from './setup/themePalette';
 import type { PilotKind } from './scene/cockpitScene';
 
 /**
@@ -48,13 +43,8 @@ export interface CockpitStageProps {
   data: CockpitAppData;
   /** The WebGL context was lost and the scene cannot go on. */
   onLost?: () => void;
-}
-
-function readPalette(): CockpitPalette {
-  const mode = getSavedCvdMode();
-  // A colourblind palette replaces the streak colours; space is dark, so its dark set.
-  const streaks = mode === 'off' ? undefined : parseColours(getDataColors(mode, 'dark').series);
-  return buildCockpitPalette(readThemeTokens(), streaks);
+  /** The editor is open: every slot shows, also an empty one. */
+  editing?: boolean;
 }
 
 function readFont(): string {
@@ -70,7 +60,7 @@ async function ownCharacterOf(id: string): Promise<EvCharacter> {
   return made ? evCharacterOf(made.buddy) : EV_CHARACTERS.elektrovodka;
 }
 
-export default function CockpitStage({ data, onLost }: CockpitStageProps) {
+export default function CockpitStage({ data, onLost, editing = false }: CockpitStageProps) {
   const t = useT();
   const prefs = useCockpitPrefs();
   const hostRef = useRef<HTMLDivElement>(null);
@@ -89,6 +79,10 @@ export default function CockpitStage({ data, onLost }: CockpitStageProps) {
   labelRef.current = label;
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
+  // The cockpit the user set up, and whether the editor is open on it.
+  const cockpit = useActiveCockpit()?.cockpit ?? null;
+  const cockpitRef = useRef(cockpit);
+  cockpitRef.current = cockpit;
   const reducedRef = useRef(reducedMotion);
   reducedRef.current = reducedMotion;
 
@@ -122,7 +116,8 @@ export default function CockpitStage({ data, onLost }: CockpitStageProps) {
         source,
         prefs: prefsRef.current,
         reducedMotion: reducedRef.current,
-        palette: readPalette(),
+        palette: readThemePalette(),
+        cockpit: cockpitRef.current,
         font: readFont(),
         label: (key, vars) => labelRef.current(key, vars),
         pilot: { type: 'none' },
@@ -149,7 +144,7 @@ export default function CockpitStage({ data, onLost }: CockpitStageProps) {
     window.addEventListener('resize', fit);
 
     // The theme or the colourblind mode changed: new colours, same scene.
-    const repaint = () => runtime.setPalette(readPalette(), readFont());
+    const repaint = () => runtime.setPalette(readThemePalette(), readFont());
     window.addEventListener(THEME_CHANGE_EVENT, repaint);
     const stopAccessibility = watchAccessibility(repaint);
 
@@ -213,6 +208,12 @@ export default function CockpitStage({ data, onLost }: CockpitStageProps) {
   useEffect(() => {
     runtimeRef.current?.setLabel(label);
   }, [label, ready]);
+  useEffect(() => {
+    runtimeRef.current?.setCockpit(cockpit);
+  }, [cockpit, ready]);
+  useEffect(() => {
+    runtimeRef.current?.setEditing(editing);
+  }, [editing, ready]);
 
   // Hop counts and guessed positions come from the advert paths the map also uses.
   const summaries = useAdvertPathSummaries(true);

@@ -387,6 +387,20 @@ class TestRouter:
             assert (await client.post("/api/cockpits/made", json=COCKPIT)).status_code == 200
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "revision", ["0", "-1", "9007199254740992", "9223372036854775808", "x"]
+    )
+    async def test_a_revision_that_cannot_be_is_422_not_a_crash(self, test_db, client, revision):
+        async with client:
+            made = (await client.post("/api/cockpits/made", json=COCKPIT)).json()
+            url = f"/api/cockpits/made/{made['id']}"
+            answer = await client.put(f"{url}?revision={revision}", json=COCKPIT)
+            assert answer.status_code == 422
+            # The largest one that can be is only stale.
+            last = await client.put(f"{url}?revision=9007199254740991", json=COCKPIT)
+            assert last.status_code == 409
+
+    @pytest.mark.asyncio
     async def test_a_stale_save_is_409_and_changes_nothing(self, test_db, client):
         async with client:
             made = (await client.post("/api/cockpits/made", json=COCKPIT)).json()
