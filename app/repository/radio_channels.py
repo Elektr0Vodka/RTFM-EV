@@ -91,6 +91,14 @@ class RadioChannelRepository:
                     pass
 
     @staticmethod
+    async def forget_saved(radio_key: str) -> None:
+        async with db.tx() as conn:
+            async with conn.execute(
+                "DELETE FROM radio_saved_channels WHERE radio_key = ?", (radio_key,)
+            ):
+                pass
+
+    @staticmethod
     async def set_filled(radio_key: str, slot: int, channel_key: str) -> None:
         async with db.tx() as conn:
             async with conn.execute(

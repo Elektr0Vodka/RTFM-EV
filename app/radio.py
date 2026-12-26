@@ -730,7 +730,8 @@ class RadioManager:
         ``put_back_seconds`` marks a planned disconnect: channels go back on the radio
         within that time, under the same lock as the closing, so nothing can use the slots
         in between. ``lock_seconds`` limits the wait for a running radio operation
-        (``RadioOperationBusyError``); by default there is no limit.
+        (``RadioOperationBusyError``) and takes that wait off ``put_back_seconds``; by
+        default there is no limit.
         """
         from app.radio_sync import stop_background_contact_reconciliation
 
@@ -740,6 +741,7 @@ class RadioManager:
             return None
 
         await stop_background_contact_reconciliation()
+        waiting_since = time.monotonic()
         try:
             async with asyncio.timeout(lock_seconds):
                 await self._acquire_operation_lock("disconnect", blocking=True)
@@ -752,6 +754,8 @@ class RadioManager:
 
             put_back = None
             if put_back_seconds is not None:
+                if lock_seconds is not None:
+                    put_back_seconds -= time.monotonic() - waiting_since
                 from app.radio_sync import get_radio_channel_limit
                 from app.services import channel_put_back
 

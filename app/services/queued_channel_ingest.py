@@ -42,6 +42,10 @@ logger = logging.getLogger(__name__)
 
 QUEUED_FRAME_GRACE_SECONDS = 3.0
 OTHER_CHANNEL_COPY_WINDOW_SECONDS = 60
+# A message can wait on the radio from one connection to the next.
+LEFT_ON_RADIO_WINDOW_SECONDS = 7 * 86400
+# A frame of 176 bytes leaves 165 for the text; a cut character makes it a little less.
+CUT_TEXT_BYTES = 160
 _pending: set[asyncio.Task] = set()
 
 
@@ -94,6 +98,32 @@ async def on_channel_data(event: "Event") -> None:
         logger.debug("Queued channel data on unknown slot %r", payload.get("channel_idx"))
         return
     _store_later(store_channel_data(channel_key, payload))
+
+
+async def _stored_text(payload: dict) -> tuple[str, str | None]:
+    """The text as stored, and the sender when the radio may have cut the text.
+
+    The radio cuts a queued text to its frame size, so a long one can only be recognised
+    by its sender and time.
+    """
+    wire_text = payload.get("text", "")
+    sender_name, message_text = _split_sender(wire_text)
+    decoded = await decode_message_text(message_text)
+    text = f"{sender_name}: {decoded}" if sender_name else decoded
+    return text, sender_name if len(wire_text.encode()) >= CUT_TEXT_BYTES else None
+
+
+async def is_stored_elsewhere(
+    channel_key: str, payload: dict, window: int = LEFT_ON_RADIO_WINDOW_SECONDS
+) -> bool:
+    """True when another channel has this queued message: its raw packet told which one."""
+    ts = payload.get("sender_timestamp")
+    if ts is None:
+        return False
+    text, cut_sender = await _stored_text(payload)
+    return await MessageRepository.has_recent_copy_in_other_channel(
+        text, ts, channel_key, int(time.time()) - window, cut_sender
+    )
 
 
 async def store_channel_message(channel_key: str, payload: dict) -> None:

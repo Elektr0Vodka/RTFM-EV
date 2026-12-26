@@ -7,15 +7,17 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
+from fastapi import HTTPException
+from meshcore import EventType
 
 from app.models import ChannelSet, ChannelSetEntry
 from app.radio import radio_manager
-from app.radio_sync import sync_and_offload_channels
-from app.repository import AppSettingsRepository, ChannelRepository
+from app.radio_sync import _store_pending_channel_message, sync_and_offload_channels
+from app.repository import AppSettingsRepository, ChannelRepository, MessageRepository
 from app.repository.radio_channels import RadioChannelRepository
 from app.services import channel_put_back
 from app.services.message_send import send_channel_message_with_effective_scope
-from tests.fake_channel_radio import FakeChannelRadio, key_of
+from tests.fake_channel_radio import FakeChannelRadio, LateRadio, key_of
 
 FAMILY = ("Family", key_of("own key of Family"))
 WORK = ("Work", key_of("own key of Work"))
@@ -535,3 +537,321 @@ async def test_a_failing_close_does_not_stop_the_shutdown(on):
     with patch.object(radio, "disconnect", side_effect=OSError("port gone")):
         await channel_put_back.put_back_at_shutdown(radio_manager)
     assert radio.held == {0: FAMILY}
+
+
+# -- answers that come late --
+
+
+async def _saved_names(radio="aa" * 32):
+    return [c.name for c in await RadioChannelRepository.saved(radio)]
+
+
+async def test_a_late_answer_is_not_taken_for_another_slot(on, monkeypatch):
+    monkeypatch.setattr(channel_put_back, "COMMAND_SECONDS", 0.2)
+    async with LateRadio({0: FAMILY, 1: WORK}) as radio:
+        await _connect(radio)
+        radio.put(1, *CLUB)  # another client
+        radio.stalls = [("get", 0, 0.25)]
+        await radio_manager.pause_connection()
+        assert radio.held[1] == CLUB
+        assert WORK in radio.held.values() and FAMILY in radio.held.values()
+
+
+async def test_a_late_confirmation_does_not_count_for_the_next_write(on, monkeypatch):
+    monkeypatch.setattr(channel_put_back, "COMMAND_SECONDS", 0.2)
+    async with LateRadio({0: FAMILY, 1: WORK}) as radio:
+        await _connect(radio)
+        radio.stalls = [("set", 0, 0.3)]
+        real = radio._write
+
+        async def lost(idx, name, secret):
+            # The radio says OK to slot 1 but does not keep it.
+            return (
+                await real(idx, name, secret)
+                if idx == 0
+                else SimpleNamespace(type=EventType.OK, payload={})
+            )
+
+        radio._write = lost
+        await radio_manager.pause_connection()
+        assert WORK not in radio.held.values()
+        assert "Work" in await _saved_names()
+
+
+async def test_slots_are_not_mixed_up_when_connecting(on, monkeypatch):
+    monkeypatch.setattr(channel_put_back, "CONNECT_SECONDS", 0.2, raising=False)
+    monkeypatch.setattr("meshcore.commands.base.CommandHandlerBase.DEFAULT_TIMEOUT", 0.2)
+    before = {0: FAMILY, 1: WORK, 2: CLUB}
+    async with LateRadio(before) as radio:
+        # The second answer for slot 0 comes while slot 1 is being read.
+        radio.stalls = [("get", 0, 0.3), ("get", 0, 0.05)]
+        await _connect(radio)
+        saved = await RadioChannelRepository.saved("aa" * 32)
+        assert {c.slot: c.name for c in saved} == {0: "Family", 1: "Work", 2: "#club"}
+
+
+# -- after a close that failed --
+
+
+async def test_after_a_failed_close_a_send_goes_out_on_its_own_channel(on):
+    secret = ("#private", key_of("#private"))
+    radio = FakeChannelRadio({0: FAMILY})
+    await _connect(radio)
+    await _send(radio, secret)
+    with patch.object(radio, "disconnect", side_effect=TimeoutError("still unsettled")):
+        with pytest.raises(TimeoutError):
+            await radio_manager.pause_connection()
+    assert radio.held == {0: FAMILY}
+    await _send(radio, secret)
+    assert radio.sent_on[-1] == secret[1]
+    await radio_manager.pause_connection()
+    assert radio.held == {0: FAMILY}
+
+
+async def test_a_put_back_that_is_cancelled_leaves_sending_right(on):
+    secret = ("#private", key_of("#private"))
+    radio = FakeChannelRadio({0: FAMILY})
+    await _connect(radio)
+    await _send(radio, secret)
+
+    async def slow(*args, **kwargs):
+        await asyncio.sleep(5)
+
+    with patch.object(RadioChannelRepository, "is_back", slow):
+        task = asyncio.create_task(radio_manager.pause_connection())
+        while radio.held != {0: FAMILY}:
+            await asyncio.sleep(0.01)
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+    await _send(radio, secret)
+    assert radio.sent_on[-1] == secret[1]
+
+
+# -- messages still on the radio --
+
+
+async def _stored_in():
+    return [
+        ((await ChannelRepository.get_by_key(m.conversation_key)).name, m.text)
+        for m in await MessageRepository.get_all(msg_type="CHAN")
+    ]
+
+
+def _queue(radio):
+    waiting = []
+
+    async def get_msg(timeout=None):
+        await radio._arrive("msg", None)
+        kind = EventType.CHANNEL_MSG_RECV if waiting else EventType.NO_MORE_MSGS
+        return SimpleNamespace(type=kind, payload=waiting.pop(0) if waiting else {})
+
+    radio.get_msg = get_msg
+    return waiting
+
+
+async def test_a_message_that_comes_in_while_putting_back_stays_in_its_channel(on):
+    radio = FakeChannelRadio({0: FAMILY})
+    await _connect(radio)
+    await _send(radio, ("#a", key_of("#a")))
+    waiting, heard = _queue(radio), []
+
+    def hear(what, idx):
+        # As long as "#a" is in slot 0 the radio queues its messages as "slot 0".
+        if what in ("get", "set") and not heard and radio.names.get(0) == "#a":
+            heard.append(1)
+            waiting.append({"channel_idx": 0, "text": "Bob: on a", "sender_timestamp": 1700000000})
+
+    radio.before = hear
+    with patch("app.radio_sync.broadcast_event"):
+        await radio_manager.pause_connection()
+        radio.before = None
+        assert radio.held == {0: FAMILY} and heard
+        await _connect(radio)
+        from app.radio_sync import drain_pending_messages
+
+        await drain_pending_messages(radio)
+    assert await _stored_in() == [("#a", "Bob: on a")]
+
+
+@pytest.mark.parametrize("body", ["hi", "x" * 162], ids=["whole", "cut by the radio"])
+async def test_a_left_over_message_is_not_stored_again_in_another_channel(on, body):
+    radio = FakeChannelRadio({0: FAMILY})
+    await _connect(radio)
+    await ChannelRepository.upsert(key=key_of("#a"), name="#a")
+    now = int(time.time())
+    await MessageRepository.create(
+        msg_type="CHAN",
+        text=f"Bob: {body}",
+        conversation_key=key_of("#a"),
+        sender_timestamp=now - 7200,
+        received_at=now - 7200,
+        sender_name="Bob",
+    )
+    radio.put(0, *FAMILY)
+    payload = {"channel_idx": 0, "text": f"Bob: {body}"[:165], "sender_timestamp": now - 7200}
+    with patch("app.radio_sync.broadcast_event"):
+        await _store_pending_channel_message(radio, payload)
+    assert [name for name, _ in await _stored_in()] == ["#a"]
+
+
+# -- sends keep off channels that are not saved --
+
+
+async def _send_and_disconnect(radio):
+    await _send(radio, ("#a", key_of("#a")))
+    await radio_manager.pause_connection()
+
+
+async def test_a_slot_unreadable_at_connect_is_saved_before_a_send_uses_it(on):
+    radio = FakeChannelRadio({0: FAMILY, 1: WORK})
+    radio.unreadable = {0}
+    await _connect(radio)
+    radio.unreadable = set()
+    await _send_and_disconnect(radio)
+    assert radio.held == {0: FAMILY, 1: WORK}
+
+
+async def test_channels_that_could_not_be_saved_at_connect_are_saved_before_a_send(on):
+    radio = FakeChannelRadio({0: FAMILY})
+    with patch.object(RadioChannelRepository, "remember_found", side_effect=OSError("locked")):
+        await _connect(radio)
+    await _send_and_disconnect(radio)
+    assert radio.held == {0: FAMILY}
+
+
+@pytest.mark.parametrize("tcp", [False, True], ids=["usb", "tcp"])
+async def test_a_channel_another_client_adds_is_saved_before_a_send(on, monkeypatch, tcp):
+    if tcp:
+        _over_tcp(monkeypatch)
+    radio = FakeChannelRadio()
+    await _connect(radio)
+    radio.put(0, *FAMILY)
+    await _send(radio, ("#b", key_of("#b")))
+    await _send_and_disconnect(radio)
+    assert radio.held == {0: FAMILY}
+
+
+async def test_a_slot_that_cannot_be_read_is_not_sent_on(on):
+    radio = FakeChannelRadio({0: FAMILY})
+    radio.unreadable = {0}
+    await _connect(radio)
+    with pytest.raises(HTTPException):
+        await _send(radio, ("#a", key_of("#a")))
+    assert radio.held == {0: FAMILY} and radio.sent_on == []
+
+
+async def test_a_channel_put_there_while_connecting_is_saved_before_clearing(on):
+    radio = FakeChannelRadio({0: FAMILY, 1: WORK})
+
+    def other_client(what, idx):
+        if what == "get" and idx == 7:
+            radio.put(1, *CLUB)
+
+    radio.before = other_client
+    await _connect(radio)
+    assert "#club" in await _saved_names()
+
+
+async def test_with_the_option_off_a_send_reads_no_slot(test_db):
+    radio = FakeChannelRadio()
+    await _connect(radio)
+    radio.log.clear()
+    await _send(radio, ("#a", key_of("#a")))
+    assert radio.log == [("set", 0), ("send", 0)]
+
+
+async def test_the_same_channel_in_the_same_slot_is_recorded_once(test_db, monkeypatch):
+    _over_tcp(monkeypatch)
+    radio = FakeChannelRadio()
+    await _connect(radio)
+    await _send(radio, ("#a", key_of("#a")))
+    with patch.object(RadioChannelRepository, "set_filled") as write:
+        await _send(radio, ("#a", key_of("#a")))
+    write.assert_not_called()
+
+
+# -- an old list --
+
+
+async def test_a_list_from_before_the_option_was_off_does_not_come_back(on):
+    radio = FakeChannelRadio({0: FAMILY, 1: WORK})
+    await _connect(radio)
+    await AppSettingsRepository.update(channels_put_back=False)
+    await radio_manager.pause_connection()
+    await _connect(radio)
+    await radio_manager.pause_connection()
+    radio.put(3, *CLUB)
+    await AppSettingsRepository.update(channels_put_back=True)
+    await _connect(radio)
+    await radio_manager.pause_connection()
+    assert radio.held == {3: CLUB}
+
+
+async def test_switching_off_and_on_again_by_mistake_loses_nothing(on):
+    radio = FakeChannelRadio({0: FAMILY})
+    await _connect(radio)
+    await AppSettingsRepository.update(channels_put_back=False)
+    await AppSettingsRepository.update(channels_put_back=True)
+    await radio_manager.pause_connection()
+    assert radio.held == {0: FAMILY}
+
+
+# -- the time a shutdown has --
+
+
+async def test_waiting_for_the_radio_counts_in_the_shutdown_time(on, monkeypatch):
+    monkeypatch.setattr(channel_put_back, "SHUTDOWN_SECONDS", 1.5)
+    radio = FakeChannelRadio({0: FAMILY})
+    await _connect(radio)
+    given = []
+
+    async def put_back(mc, limit, seconds):
+        given.append(seconds)
+
+    async def busy():
+        async with radio_manager.radio_operation("busy"):
+            await asyncio.sleep(0.3)
+
+    task = asyncio.create_task(busy())
+    await asyncio.sleep(0)
+    with patch.object(channel_put_back, "put_back", put_back):
+        await channel_put_back.put_back_at_shutdown(radio_manager)
+    await task
+    assert given[0] <= 1.25
+
+
+def test_the_end_of_a_shutdown_only_gets_the_time_that_is_left():
+    now = time.monotonic()
+    assert channel_put_back.seconds_left(now) == pytest.approx(
+        channel_put_back.SHUTDOWN_SECONDS, abs=0.1
+    )
+    assert channel_put_back.seconds_left(now - 20) is None
+
+
+# -- loading a loadout by hand --
+
+
+async def test_a_loadout_is_not_written_over_a_channel_after_a_late_answer(on):
+    from app.routers.channel_sets import apply_channel_set_to_radio
+
+    await _loadout("Trip", CLUB)
+    async with LateRadio(size=4) as radio:
+        await _connect(radio)
+        radio.put(1, *FAMILY)
+        radio.commands.default_timeout = 0.2
+        # The empty slot 0 is given up on; its answer comes while slot 1 is being read.
+        radio.stalls = [("get", 0, 0.3)]
+        await apply_channel_set_to_radio("set1")
+        assert radio.held[1] == FAMILY
+        assert CLUB in radio.held.values()
+
+
+async def test_a_loadout_loads_a_hash_name_with_its_own_key(on):
+    from app.routers.channel_sets import apply_channel_set_to_radio
+
+    odd = ("#odd", key_of("not derived from the name"))
+    await _loadout("Trip", odd)
+    radio = FakeChannelRadio()
+    await _connect(radio)
+    await apply_channel_set_to_radio("set1")
+    assert radio.held == {0: odd}

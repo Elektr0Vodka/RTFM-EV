@@ -78,7 +78,7 @@ TRANSMIT_ON_A_HELD_RADIO = {
     "app/routers/server_control.py::_attempt_server_login": {"send_login"},
     "app/routers/server_control.py::send_cli_on_held_radio": {"send_cmd"},
     # Only command 32 (set channel), which the radio does not transmit.
-    "app/services/channel_put_back.py::_PutBack._write": {"send"},
+    "app/services/channel_put_back.py::write_slot": {"send"},
     "app/services/companion_cli.py::run_local_cli": {"run_cli_command"},
     "app/services/flood_scope.py::force_radio_unscoped": {"send"},
     "app/services/full_capture.py::enable_full_capture": {"send"},

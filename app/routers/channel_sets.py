@@ -216,6 +216,7 @@ async def apply_channel_set_to_radio(set_id: str) -> ChannelSetApplyResult:
             entries,
             channel_limit=get_radio_channel_limit(),
             reuse_enabled=reuse_enabled,
+            check_before_write=(await AppSettingsRepository.get()).channels_put_back is True,
         )
         for item in items:
             if item.slot is not None:
