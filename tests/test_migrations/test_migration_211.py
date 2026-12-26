@@ -53,7 +53,7 @@ async def test_again_and_after_it_was_cut_off():
 async def test_without_a_settings_table():
     async with aiosqlite.connect(":memory:") as conn:
         await migrate(conn)
-        assert NEW <= await _tables(conn)
+        assert await _tables(conn) >= NEW
 
 
 async def test_what_removal_and_a_page_read_has_an_index():
