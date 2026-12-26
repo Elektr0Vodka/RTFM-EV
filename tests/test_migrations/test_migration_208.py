@@ -1,8 +1,8 @@
-"""Migration _207: putting channels back, off for everybody, and its two tables."""
+"""Migration _208: putting channels back, off for everybody, and its two tables."""
 
 import aiosqlite
 
-from app.migrations._207_add_channels_put_back import migrate
+from app.migrations._208_add_channels_put_back import migrate
 
 
 async def test_adds_the_settings_off_and_two_empty_tables_and_runs_twice():

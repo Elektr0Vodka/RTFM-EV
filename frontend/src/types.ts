@@ -1952,7 +1952,7 @@ export interface AppSettings {
   /** Leave the channels on the radio when connecting (migration _209). Optional: older
    *  servers lack it. */
   channels_kept?: boolean;
-  /** Put channels back on the radio at a planned disconnect (migration _207).
+  /** Put channels back on the radio at a planned disconnect (migration _208).
    *  Optional: older servers lack these three. */
   channels_put_back?: boolean;
   channels_put_back_what?: ChannelsPutBackWhat;
