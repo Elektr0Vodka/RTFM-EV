@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { toast } from './ui/sonner';
 import { Bell, Info, Route, Star, Trash2 } from 'lucide-react';
@@ -37,6 +37,8 @@ interface RepeaterDashboardProps {
   trackedTelemetryRepeaters: string[];
   onToggleTrackedTelemetry: (publicKey: string) => Promise<void>;
   onSeedKnownRegions?: (codes: string[]) => Promise<number>;
+  /** Shown under the header, above the dashboard. */
+  notice?: ReactNode;
 }
 
 export function RepeaterDashboard({
@@ -57,6 +59,7 @@ export function RepeaterDashboard({
   trackedTelemetryRepeaters,
   onToggleTrackedTelemetry,
   onSeedKnownRegions,
+  notice,
 }: RepeaterDashboardProps) {
   const t = useT();
   const [pathDiscoveryOpen, setPathDiscoveryOpen] = useState(false);
@@ -207,6 +210,7 @@ export function RepeaterDashboard({
           />
         )}
       </header>
+      {notice}
       <div data-toast-anchor="conversation" aria-hidden="true" />
 
       {/* Body */}

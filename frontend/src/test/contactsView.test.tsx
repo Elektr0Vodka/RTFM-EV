@@ -7,6 +7,7 @@ import { downloadBlob } from '../utils/download';
 import type { AppSettings, Contact } from '../types';
 import { applyTheme } from '../utils/theme';
 import { confirmMock } from './confirmMock';
+import { requestBlockedView } from '../utils/blockedViewNavigation';
 
 vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 vi.mock('../api', () => ({
@@ -352,6 +353,20 @@ describe('ContactsView blocked view', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Unblock Carol' }));
     await waitFor(() => expect(both.onToggleBlockedName).toHaveBeenCalledWith('Carol'));
     expect(both.onToggleBlockedKey).toHaveBeenCalledWith(KEY_C);
+  });
+
+  it('opens on the blocked view when asked to, also while it is already open', () => {
+    requestBlockedView();
+    setup(blocks);
+    expect(blockedToggle()).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(blockedToggle());
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'alice' } });
+
+    act(() => requestBlockedView());
+
+    // Other filters go: the list is the one the count names.
+    expect(blockedToggle()).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getAllByRole('row').slice(1)).toHaveLength(2);
   });
 
   it('points at the blocked list for entries that match no contact', () => {

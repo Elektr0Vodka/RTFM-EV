@@ -259,7 +259,12 @@ export function ContactsSection({
   collapsed,
   onToggle,
   sort,
-}: ChatSectionProps & { sort: SectionSort }) {
+  lead,
+}: ChatSectionProps & {
+  sort: SectionSort;
+  /** A row above the contacts, open with the section. */
+  lead?: ReactNode;
+}) {
   const t = useT();
   const { isSearching, renderRow } = shared;
   return (
@@ -274,6 +279,7 @@ export function ContactsSection({
       />
       {(isSearching || !collapsed) && (
         <>
+          {lead}
           {rows.contactPillBuckets.length > 1 && (
             <SegmentedPills
               ariaLabel={t('a11y_contacts_filter')}

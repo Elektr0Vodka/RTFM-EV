@@ -71,6 +71,11 @@ import {
   useSidebarWidth,
 } from '../utils/sidebarWidth';
 import { nameListed } from '../utils/meshNames';
+import { pageConversation } from '../navigation/pageRegistry';
+import { useViewpoint } from '../stores/viewpointStore';
+import { blockedContactKeys } from '../utils/blockedContacts';
+import { requestBlockedView } from '../utils/blockedViewNavigation';
+import { BlockedContactsEntry } from './sidebar/BlockedContactsEntry';
 
 // Rail: at most this many favourites (of tools and of chats) and recent conversations.
 const RAIL_MAX_FAVORITES = 12;
@@ -127,6 +132,13 @@ export const Sidebar = memo(function Sidebar({
     (c: Contact) =>
       blockedKeys.includes(c.public_key.toLowerCase()) || nameListed(blockedNames, c.name),
     [blockedKeys, blockedNames]
+  );
+
+  // The Contact Manager under an observer's viewpoint has no Blocked view.
+  const { isOwn: isOwnViewpoint } = useViewpoint();
+  const blockedCount = useMemo(
+    () => blockedContactKeys(contacts, blockedKeys, blockedNames).size,
+    [contacts, blockedKeys, blockedNames]
   );
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -351,6 +363,24 @@ export const Sidebar = memo(function Sidebar({
     />
   );
 
+  // Goes where the Contacts section goes: hidden with it.
+  const showBlockedEntry =
+    blockedCount > 0 && isOwnViewpoint && !(hidden.sections as string[]).includes('contacts');
+  const blockedEntry = (iconOnly: boolean) => (
+    <BlockedContactsEntry
+      count={blockedCount}
+      iconOnly={iconOnly}
+      onOpen={() => {
+        requestBlockedView();
+        handleSelectConversation(pageConversation('contacts', t));
+      }}
+    />
+  );
+  const listedBlockedEntry =
+    showBlockedEntry &&
+    (!isSearching ||
+      t('contacts_page_blocked_toggle', { count: blockedCount }).toLowerCase().includes(query));
+
   const chatSection: ChatSectionShared = {
     isSearching,
     renderRow: (row) => (
@@ -462,7 +492,7 @@ export const Sidebar = memo(function Sidebar({
           />
         ) : null;
       case 'contacts':
-        return rows.allContactRows.length > 0 ? (
+        return rows.allContactRows.length > 0 || listedBlockedEntry ? (
           <ContactsSection
             key="sec-contacts"
             rows={rows}
@@ -470,6 +500,7 @@ export const Sidebar = memo(function Sidebar({
             collapsed={collapsed.contacts}
             onToggle={() => toggleCollapsed('contacts')}
             sort={sectionSort('contacts')}
+            lead={listedBlockedEntry && blockedEntry(false)}
           />
         ) : null;
       case 'owned':
@@ -519,6 +550,7 @@ export const Sidebar = memo(function Sidebar({
           toolRow={toolRow}
           favoriteTools={shownFavoriteTools.slice(0, RAIL_MAX_FAVORITES)}
           chats={railLists}
+          blockedEntry={showBlockedEntry && !chatsInColumn && blockedEntry(true)}
         />
       ) : (
         <>

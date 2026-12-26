@@ -4974,6 +4974,7 @@
   "command_palette_title": "Befehlspalette",
   "command_palette_description": "Suche nach Unterhaltungen, Einstellungen und Werkzeugen",
   "command_jump_to_placeholder": "Gehe zu...",
+  "command_blocked_contacts": "Blockierte Kontakte ({count})",
   "command_no_results": "Keine Ergebnisse gefunden.",
   "command_group_favorite_contacts": "Favorisierte Kontakte",
   "command_group_favorite_repeaters": "Favorisierte Repeater",
