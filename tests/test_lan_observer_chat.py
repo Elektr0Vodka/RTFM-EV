@@ -263,6 +263,9 @@ async def test_a_removed_channel_is_gone_at_once(service, test_db):
 async def test_a_removed_channel_goes_a_piece_at_a_time(service, test_db, monkeypatch):
     monkeypatch.setattr(chat, "PRUNE_CHUNK", 3)
     await heard(service, *(said(f"Alice: {n}") for n in range(8)))
+    async with test_db.readonly() as conn:
+        async with conn.execute("SELECT channel_key FROM lan_channels") as cursor:
+            others = {row[0] for row in await cursor.fetchall()} - {ROOM}
     pieces = []
     really = test_db.tx
 
@@ -274,7 +277,7 @@ async def test_a_removed_channel_goes_a_piece_at_a_time(service, test_db, monkey
 
     monkeypatch.setattr(test_db, "tx", tx)
     with pytest.raises(RuntimeError):
-        await chat.forget_other_channels({CLUB})
+        await chat.forget_other_channels(others)  # only ROOM goes, so the count is its own
     monkeypatch.setattr(test_db, "tx", really)
     assert await count(test_db, "lan_messages") == 2
     # The user has the channel after all: what was removed is read again.

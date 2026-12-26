@@ -61,6 +61,28 @@ async def test_a_contact_is_never_changed(allowed):
     assert await ContactRepository.get_by_key(LAKE) == before
 
 
+async def test_a_contact_with_only_the_start_of_the_key_keeps_its_name(allowed):
+    await ContactRepository.upsert({"public_key": LAKE[:12], "name": "My own name", "type": 0})
+    assert (await add(allowed, name="Old advert name")).json()["name"] == "My own name"
+    contact = await ContactRepository.get_by_key(LAKE)
+    assert contact is not None and (contact.name, contact.type) == ("My own name", 2)
+    assert await ContactRepository.get_by_key(LAKE[:12]) is None
+
+
+@pytest.mark.parametrize(
+    ("start", "also"),
+    [
+        ({"public_key": LAKE[:12]}, None),  # without a name, as a direct message leaves it
+        ({"public_key": LAKE[:2], "name": "Whose?"}, "c4" + "00" * 31),  # fits two nodes
+    ],
+)
+async def test_else_it_gets_the_name_that_was_asked(allowed, start, also):
+    await ContactRepository.upsert({"type": 0, **start})
+    if also:
+        await ContactRepository.upsert({"public_key": also, "name": "Other", "type": 1})
+    assert (await add(allowed)).json()["name"] == "Lake"
+
+
 async def test_our_own_radio_is_refused(allowed):
     answer = await add(allowed, public_key=OWN)
     assert (answer.status_code, answer.json()["code"]) == (409, "own_radio")

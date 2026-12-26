@@ -141,17 +141,23 @@ async def _forget_channel(channel: str) -> None:
     time, or is read again when the user has the channel back."""
     while True:
         async with db.tx() as conn:
-            await conn.execute(
+            async with conn.execute(
                 "UPDATE lan_channels SET read_to = 0 WHERE channel_key = ?", (channel,)
-            )
-            cursor = await conn.execute(
+            ):
+                pass
+            async with conn.execute(
                 "DELETE FROM lan_messages WHERE (hash, public_key) IN "
                 "(SELECT hash, public_key FROM lan_messages WHERE channel_key = ? LIMIT ?)",
                 (channel, PRUNE_CHUNK),
-            )
-            if cursor.rowcount < PRUNE_CHUNK:
-                await conn.execute("DELETE FROM lan_channels WHERE channel_key = ?", (channel,))
-                return
+            ) as cursor:
+                last = cursor.rowcount < PRUNE_CHUNK
+            if last:
+                async with conn.execute(
+                    "DELETE FROM lan_channels WHERE channel_key = ?", (channel,)
+                ):
+                    pass
+        if last:
+            return
 
 
 async def read_some(channels: set[str], own_texts: OwnTexts) -> bool:

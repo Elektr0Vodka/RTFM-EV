@@ -51,7 +51,7 @@ describe('LAN observer data on the screen', () => {
     expect(unmarked.sort()).toEqual(NO_DATA);
   });
 
-  // These three hold the ways a user can do something with LAN data, LAN_ACTIONS in
+  // These hold the ways a user can do something with LAN data, LAN_ACTIONS in
   // tests/test_outbound_paths.py. A new one is the owner's decision, not a line here.
   const source = read('api.ts');
   const writers = source
@@ -67,6 +67,31 @@ describe('LAN observer data on the screen', () => {
     (path) => LAN_FOLDER.test(path) || path.startsWith('components/viewpoint/')
   );
   const short = (path: string) => path.split('/').pop();
+  /** The modules of ours that a file uses. */
+  const modules = (path: string) =>
+    [...read(path).matchAll(/(?:from|import\()\s*'(\.[^']+)'/g)].flatMap(([, module]) => {
+      const base = relative(SRC, resolve(SRC, dirname(path), module)).replace(/\\/g, '/');
+      const ends = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];
+      return ends.map((end) => base + end).filter((file) => files.includes(file));
+    });
+  const helpers = [...new Set(lanFiles.flatMap(modules))].filter(
+    (path) => path !== 'api.ts' && !lanFiles.includes(path)
+  );
+
+  it('uses `api` only as `api.name`, which the next tests go by', () => {
+    // Not taken apart, not under another name, not handed on.
+    const other = [...lanFiles, ...helpers].flatMap((path) =>
+      [
+        ...read(path)
+          .replace(/\/\*[\s\S]*?\*\/|(?<=^|\s)\/\/.*$/gm, '')
+          .replace(/import (type )?\{( type)?[\w\s,]*?\} from '[^']*';/g, (line) =>
+            /\bapi as\b/.test(line) ? line : ''
+          )
+          .matchAll(/.*\bapi\b(?!\s*\.\s*[a-zA-Z]).*/g),
+      ].map(([line]) => `${short(path)}: ${line.trim()}`)
+    );
+    expect(other).toEqual(["types.ts: export type { WardriveData } from './wardrive/api';"]);
+  });
 
   it('is not next to anything that sends or writes, but for what is listed', () => {
     expect(writers).toContain('sendChannelMessage');
@@ -112,20 +137,19 @@ describe('LAN observer data on the screen', () => {
   });
 
   it('uses no hook or helper that writes, but for what is listed', () => {
-    const used = lanFiles.flatMap((path) =>
-      [...read(path).matchAll(/(?:from|import\()\s*'(\.[^']+)'/g)].flatMap(([, module]) => {
-        const base = relative(SRC, resolve(SRC, dirname(path), module)).replace(/\\/g, '/');
-        const found = ['.ts', '.tsx', '/index.ts', '/index.tsx']
-          .map((end) => base + end)
-          .find((file) => files.includes(file));
-        return found && found !== 'api.ts' && !lanFiles.includes(found)
-          ? written(found).map((name) => `${short(found)} ${name}`)
-          : [];
-      })
-    );
+    const used = helpers.flatMap((path) => written(path).map((name) => `${short(path)} ${name}`));
     // A read: which of these hashes our own radio has, with the hashes in the body.
     expect([...new Set(used)]).toEqual(['useKnownPackets.ts knownPackets']);
     const raw = /\bfetch\(|sendBeacon|XMLHttpRequest|new WebSocket|clipboard|navigator\.share/;
     expect(lanFiles.filter((path) => raw.test(read(path)))).toEqual([]);
+  });
+
+  it('sends no event that code elsewhere could act on', () => {
+    const event = /dispatchEvent|new (Custom|Message)?Event\b|postMessage|BroadcastChannel/;
+    expect(lanFiles.filter((path) => event.test(read(path)))).toEqual([]);
+    // What the WebSocket said about observers. Only LAN code listens, by the first test.
+    expect(helpers.filter((path) => event.test(read(path)))).toEqual([
+      'utils/lanObserverEvents.ts',
+    ]);
   });
 });

@@ -48,7 +48,8 @@ async def add_lan_node_as_contact(new: LanContactAdd) -> Contact | JSONResponse:
     """Make a contact of a node that only an observer heard.
 
     403 while the user has not turned this on. 409 for the radio RTFM-EV itself uses and
-    for a node that is a contact already: neither is changed. The name is stored the way
+    for a node that is a contact already: neither is changed. A contact of which only the
+    start of the key was known gets the whole key and keeps its name. The name is stored the way
     it is shown, without line breaks and characters that cannot be seen.
     """
     try:
@@ -58,4 +59,5 @@ async def add_lan_node_as_contact(new: LanContactAdd) -> Contact | JSONResponse:
     name = shown_name(new.name) or None
     if not await ContactRepository.add_if_new(new.public_key, name, new.type):
         return _refused(409, "already_contact", "This node is in your contacts already")
-    return await finish_new_contact(new.public_key, name)
+    stored = await ContactRepository.get_by_key(new.public_key)
+    return await finish_new_contact(new.public_key, stored.name if stored else name)
