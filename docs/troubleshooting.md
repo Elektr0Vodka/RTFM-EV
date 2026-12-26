@@ -56,14 +56,30 @@ If channel sends seem to use the wrong channel slot, or another client changes t
 
 RTFM-EV copies the channels it finds on the radio to its own database when it connects, and then clears the radio's channel slots. It loads a channel only when it sends. Another app on the same radio (a phone, or a second client on a radio that takes several connections) therefore does not see those channels while RTFM-EV is connected.
 
-Turn on **Put channels back when disconnecting** in Settings > Contacts and channels to get them back afterwards. RTFM-EV then remembers what was on the radio from its next connect on, and puts it back in the same slots before a planned disconnect.
+There are two options for this, both off by default, in Settings > Contacts and channels below the loadouts.
+
+### Keep channels on the radio
+
+The channels stay on the radio, so other apps see them also while RTFM-EV is connected. Turning it on or off counts from the next connect.
+
+- To send, RTFM-EV uses the slot the channel is in. A channel that is not on the radio goes into a free slot first. Without a free slot, sending gives an error: remove a channel from the radio with another app, or turn the option off. Channels RTFM-EV loaded earlier for its own sends do make room.
+- Every slot is read again right before a send, because another app can change it at any time. Between that last look and the send there is a gap of one radio command that RTFM-EV cannot close. If another app changes that same slot in exactly that moment, the message goes out on the other channel.
+- A TCP proxy that lets several apps use one radio can also pass on the answers to the other apps. RTFM-EV then reads the radio's clock first, to know that no old answer is still on its way. If another app reads that clock while an answer to RTFM-EV is late, RTFM-EV can still go by an old answer about a slot, and a message can go out on another channel. If you do not want that risk, leave this option off behind such a proxy: RTFM-EV then loads the channel right before every send.
+- The radio keeps received messages in a queue, by slot number. If a send puts another channel in a slot while a message for the old one still waits there, RTFM-EV recognises a text by the copy it already stored. Pictures and other channel data have no such check, so they can show up in the new channel as well. This only happens when all slots are in use, because otherwise a send takes a free slot.
+- A channel you delete in RTFM-EV stays on the radio and does not come back in RTFM-EV until you add it again. A name you gave a channel in RTFM-EV stays too.
+- Changes another app makes to the channels show up in RTFM-EV within an hour, or at the next connect.
+
+### Put channels back when disconnecting
+
+This one gets the channels back afterwards. RTFM-EV then remembers what was on the radio from its next connect on, and puts it back in the same slots before a planned disconnect.
 
 - It works when you press **Disconnect** and when RTFM-EV shuts down normally. It cannot work when the Wi-Fi drops, the radio restarts or RTFM-EV crashes. The channels are then kept, and go back at the next planned disconnect.
 - If another app puts a channel in a slot RTFM-EV needs for sending, RTFM-EV saves that channel first and puts it back at the disconnect too. When it cannot read the slot or save the channel, it does not send and gives an error.
 - When putting channels back, a slot with another app's channel is not written. Your channel then goes to a free slot; without a free slot it stays saved.
 - Turning the option on or off counts from the next connect. Turn it off while connected and the channels still go back at the next planned disconnect. The connect after that drops the saved list, so old channels do not come back when you turn it on later.
-- RTFM-EV relies on the radio answering its own questions, in order. Behind a TCP proxy that also passes on the answers to other clients, it can take such an answer for its own and be wrong about what is in a slot.
+- RTFM-EV relies on the radio answering its own questions, in order. Behind a TCP proxy that also passes on the answers to other apps it reads the radio's clock first, to know that no old answer is still on its way. If another app reads that clock while an answer to RTFM-EV is late, it can still be wrong about what is in a slot. A channel can then be missing from the list, or one that RTFM-EV loaded itself can end up on it.
 - A channel you delete in RTFM-EV does not go back.
+- With **Keep channels on the radio** on as well there is nothing to put back. A planned disconnect then only removes the channels RTFM-EV loaded for its own sends.
 - A radio that does not answer cannot hold up the disconnect: the step takes at most 15 seconds, and 6 seconds at a shutdown.
 
 A container gets 10 seconds to stop by default, which leaves room for those 6 seconds. If the log says channels were not put back because time ran out, disconnect with the button first, which has more time. That can happen with many channels on a slow link: at a tenth of a second per command, about 20 channels fit in 6 seconds.

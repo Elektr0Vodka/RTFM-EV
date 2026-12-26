@@ -72,6 +72,11 @@ class FakeChannelRadio:
         self.sent_on.append(self.slots[chan][1].hex().upper())
         return _event(EventType.OK)
 
+    async def get_time(self):
+        if self.silent:
+            await asyncio.sleep(3600)
+        return _event(EventType.CURRENT_TIME, {"time": 1_700_000_000})
+
     async def get_msg(self, timeout=None):
         await self._arrive("msg", None)
         return _event(EventType.NO_MORE_MSGS)
@@ -156,6 +161,8 @@ class LateRadio(FakeChannelRadio):
                 answer = await super().send(data)
             elif what == "text":
                 answer = await self.send_chan_msg(slot, data[7:], data[3:7])
+            elif data[0] == 5:
+                answer = await super().get_time()
             else:
                 answer = _event(EventType.NO_MORE_MSGS)
             await self.dispatcher.dispatch(Event(answer.type, answer.payload, answer.payload))
@@ -170,6 +177,10 @@ class HeldLink(LateRadio):
         self._number = 0
         self._holds: dict[int, float] = {}
         self._to_lose = 0
+        self._read_holds: dict[int, float] = {}
+
+    def hold_next_read(self, slot: int, seconds: float) -> None:
+        self._read_holds[slot] = seconds
 
     def hold_answers(self, holds: dict[int, float]) -> None:
         """Seconds to hold by number, counted from now: 1 is the next answer."""
@@ -177,6 +188,11 @@ class HeldLink(LateRadio):
 
     def lose_answers(self, count: int) -> None:
         self._to_lose = count
+
+    async def pass_on_read(self, slot: int) -> None:
+        """A proxy gives us the answer to another client's read of this slot."""
+        answer = await FakeChannelRadio.get_channel(self, slot)
+        await self.dispatcher.dispatch(Event(answer.type, answer.payload, answer.payload))
 
     async def _run(self):
         out: asyncio.Queue = asyncio.Queue()
@@ -197,6 +213,8 @@ class HeldLink(LateRadio):
                     answer = await FakeChannelRadio.send(self, data)
                 elif data[0] == 3:
                     answer = await self.send_chan_msg(data[2], data[7:], data[3:7])
+                elif data[0] == 5:
+                    answer = await FakeChannelRadio.get_time(self)
                 else:
                     answer = _event(EventType.NO_MORE_MSGS)
                 self._number += 1
@@ -204,4 +222,7 @@ class HeldLink(LateRadio):
                     self._to_lose -= 1
                     continue
                 event = Event(answer.type, answer.payload, answer.payload)
-                out.put_nowait((event, self._holds.pop(self._number, 0)))
+                seconds = self._holds.pop(self._number, 0)
+                if data[0] == 31:
+                    seconds = self._read_holds.pop(data[1], seconds)
+                out.put_nowait((event, seconds))

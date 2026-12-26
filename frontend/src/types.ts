@@ -1965,6 +1965,9 @@ export interface AppSettings {
   /** Use a contact's hand-set location instead of the advertised one (migration _193).
    *  Optional: older servers lack it. */
   manual_location_first?: boolean;
+  /** Leave the channels on the radio when connecting (migration _209). Optional: older
+   *  servers lack it. */
+  channels_kept?: boolean;
   /** Put channels back on the radio at a planned disconnect (migration _208).
    *  Optional: older servers lack these three. */
   channels_put_back?: boolean;
@@ -2487,6 +2490,7 @@ export interface AppSettingsUpdate {
   map_home_lon?: number | null;
   map_home_zoom?: number | null;
   manual_location_first?: boolean;
+  channels_kept?: boolean;
   channels_put_back?: boolean;
   channels_put_back_what?: ChannelsPutBackWhat;
   channels_put_back_set?: string;

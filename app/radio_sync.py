@@ -45,7 +45,7 @@ from app.repository.contact_snmp import ContactSnmpRepository
 from app.repository.contact_telemetry import ContactTelemetryRepository
 from app.repository.contacts import KNOWN_AFTER_SECONDS
 from app.repository.link_signal import LinkSignalRepository
-from app.services import channel_put_back
+from app.services import channel_keep, channel_put_back
 from app.services.clock_drift import (
     CONSENSUS_KNOWN_SECONDS,
     CONSENSUS_WINDOW_SECONDS,
@@ -340,7 +340,8 @@ async def should_run_full_periodic_sync(mc: MeshCore) -> bool:
 
 async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = None) -> dict:
     """
-    Sync channels from radio to database, then clear them from radio.
+    Sync channels from radio to database, then clear them from radio (unless the
+    ``channels_kept`` option leaves them there, see ``services/channel_keep.py``).
     Returns counts of synced and cleared channels.
     """
     synced = 0
@@ -349,6 +350,9 @@ async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = Non
     try:
         radio_manager.reset_channel_send_cache()
         channel_limit = get_radio_channel_limit(max_channels)
+
+        if await channel_keep.decide(radio_manager):
+            return await channel_keep.begin(mc, radio_manager, channel_limit)
 
         # With "put channels back" on: read and store every slot before clearing any.
         already_read = await channel_put_back.read_and_save(mc, channel_limit)
@@ -392,6 +396,7 @@ async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = Non
                 logger.warning("Error clearing channel %d: %s", idx, e)
 
         await channel_put_back.note_cleared(mc, emptied)
+        await ChannelRepository.set_on_radio(set())
         logger.debug("Synced %d channels, cleared %d from radio", synced, cleared)
 
     except Exception as e:
@@ -432,6 +437,13 @@ async def _resolve_channel_for_pending_message(
     except Exception as exc:
         logger.debug("Failed to fetch channel slot %s for pending message: %s", channel_idx, exc)
     else:
+        if radio_manager.kept_slots is not None:
+            if channel_put_back.content_of(result) in (None, ("", "")):
+                return "", None
+            key_hex = await channel_keep.copy_to_database(result)
+            channel = await ChannelRepository.get_by_key(key_hex) if key_hex else None
+            # Deleted in RTFM-EV: the message is not stored either.
+            return (channel.key, channel.name) if channel else (None, None)
         if result.type == EventType.CHANNEL_INFO:
             key_hex = await upsert_channel_from_radio_slot(result.payload, on_radio=False)
             if key_hex is not None:
@@ -459,7 +471,7 @@ async def _store_pending_direct_message(event) -> None:
 
 async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
     """Persist a CHANNEL_MSG_RECV event pulled via get_msg()."""
-    from app.services.queued_channel_ingest import is_stored_elsewhere
+    from app.services.queued_channel_ingest import is_stored_copy, is_stored_elsewhere
 
     channel_idx = payload.get("channel_idx")
     if channel_idx is None:
@@ -472,10 +484,20 @@ async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
         logger.warning("Pending channel message had invalid channel_idx=%r", channel_idx)
         return
 
+    kept = radio_manager.kept_slots is not None
     put_back = await channel_put_back.is_on(mc)
     channel_key, channel_name = await _resolve_channel_for_pending_message(
-        mc, normalized_channel_idx, check_slot=put_back
+        mc, normalized_channel_idx, check_slot=kept or put_back
     )
+    if kept and channel_key == "":
+        if not await is_stored_elsewhere(channel_key, payload):
+            logger.warning(
+                "Not stored from the radio's queue: channel slot %d is empty or could not be read",
+                normalized_channel_idx,
+            )
+        return
+    if kept and (channel_key is None or await is_stored_copy(channel_key, payload)):
+        return
     if channel_key is None:
         logger.warning(
             "Could not resolve channel slot %d for pending message; message cannot be stored",
@@ -484,7 +506,9 @@ async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
         return
 
     from_queue = channel_put_back.stored_from_queue(mc)
-    if put_back and await is_stored_elsewhere(channel_key, payload, from_queue=from_queue):
+    if (kept or put_back) and await is_stored_elsewhere(
+        channel_key, payload, from_queue=from_queue
+    ):
         # Left on the radio when the slots changed, so its slot now names another channel.
         return
 
@@ -697,6 +721,9 @@ async def audit_channel_send_cache(mc: MeshCore) -> bool:
     If a mismatch is detected, the app's send-slot cache is reset so future sends
     fall back to reloading channels before reuse resumes.
     """
+    if radio_manager.kept_slots is not None:
+        await channel_keep.refresh(mc, radio_manager.kept_slots, get_radio_channel_limit())
+        return True
     if not radio_manager.channel_slot_reuse_enabled():
         return True
 
@@ -961,7 +988,7 @@ _CLOCK_WRAP_TIMEOUT = 3.0
 async def _query_radio_time(mc: MeshCore) -> int | None:
     """Return the radio's current epoch, or None if it can't be read."""
     try:
-        result = await mc.commands.get_time()
+        result = await channel_put_back.get_time(mc)
     except Exception:
         return None
     if result.payload is None:

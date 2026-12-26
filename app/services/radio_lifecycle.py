@@ -41,6 +41,7 @@ async def run_post_connect_setup(radio_manager) -> None:
         sync_radio_time,
         warn_if_offline_queue_overflowed,
     )
+    from app.services import channel_keep
     from app.services.radio_identity import register_connected_radio
     from app.services.team_beacon_sender import start_team_beacon
 
@@ -55,6 +56,7 @@ async def run_post_connect_setup(radio_manager) -> None:
             return
         radio_manager._setup_in_progress = True
         radio_manager._setup_complete = False
+        radio_manager.forget_kept_slots()
         # Cleared here, not at the end: a reconnect that lands while setup is
         # still running must trigger another run.
         radio_manager._library_reconnect_pending = False
@@ -303,6 +305,7 @@ async def run_post_connect_setup(radio_manager) -> None:
                     logger.info(
                         "Skipping sync/offload/advert/drain (MESHCORE_SKIP_POST_CONNECT_SYNC)"
                     )
+                    await channel_keep.decide(radio_manager)
                 else:
                     # Sync contacts/channels from radio to DB and clear radio
                     logger.info("Syncing and offloading radio data...")

@@ -4013,6 +4013,13 @@ class AppSettings(BaseModel):
             "advertised one. Off: the hand-set one only fills in when none is advertised"
         ),
     )
+    channels_kept: bool = Field(
+        default=False,
+        description=(
+            "Leave the channels on the radio when connecting (they are still copied). Channel "
+            "sends then use the channel's own slot or a free one"
+        ),
+    )
     channels_put_back: bool = Field(
         default=False,
         description=(

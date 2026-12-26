@@ -19,7 +19,7 @@ from app.models import (
     ResendChannelMessageResponse,
     ResendDirectMessageResponse,
 )
-from app.radio import RadioOperationBusyError
+from app.radio import KeptSlots, RadioOperationBusyError
 from app.region_scope import is_unscoped, normalize_region_scope
 from app.repository import (
     AppSettingsRepository,
@@ -27,7 +27,14 @@ from app.repository import (
     ContactRepository,
     MessageRepository,
 )
-from app.services import channel_put_back, dm_ack_tracker, dm_path_outcomes, kept_route, send_pacer
+from app.services import (
+    channel_keep,
+    channel_put_back,
+    dm_ack_tracker,
+    dm_path_outcomes,
+    kept_route,
+    send_pacer,
+)
 from app.services.flood_scope import set_radio_flood_scope, temporary_flood_scope
 from app.services.messages import (
     BroadcastFn,
@@ -346,10 +353,22 @@ async def send_channel_message_with_effective_scope(
                     ),
                 )
 
-        channel_slot, needs_configure, evicted_channel_key = radio_manager.plan_channel_send_slot(
-            channel_key,
-            preferred_slot=temp_radio_slot,
-        )
+        needs_configure, evicted_channel_key = False, None
+        if getattr(radio_manager, "kept_slots_decided", None) is False:
+            await channel_keep.decide(radio_manager)
+        if isinstance(getattr(radio_manager, "kept_slots", None), KeptSlots):
+            channel_slot = await channel_keep.slot_for_send(
+                mc,
+                radio_manager,
+                name=channel.name,
+                key=channel_key,
+                limit=radio_manager.get_channel_send_cache_capacity(),
+                action=action_label,
+            )
+        else:
+            channel_slot, needs_configure, evicted_channel_key = (
+                radio_manager.plan_channel_send_slot(channel_key, preferred_slot=temp_radio_slot)
+            )
         if needs_configure:
             logger.debug(
                 "Loading channel %s into radio slot %d before %s%s",
@@ -366,7 +385,10 @@ async def send_channel_message_with_effective_scope(
             if claim is None:
                 raise HTTPException(
                     status_code=422,
-                    detail=f"Could not save the channel in the radio's slot before {action_label}",
+                    detail=(
+                        "The radio did not answer, or the channel in its slot could not be "
+                        f"saved, before {action_label}. Try again in a moment."
+                    ),
                 )
             try:
                 set_result = await mc.commands.set_channel(

@@ -25,9 +25,10 @@ from app.models import (
     ChannelSetContact,
     ChannelSetEntry,
 )
+from app.radio import KeptSlots
 from app.radio_sync import get_radio_channel_limit, protect_loadout_contacts
 from app.repository import AppSettingsRepository, ChannelRepository, ContactRepository
-from app.services import channel_put_back
+from app.services import channel_keep, channel_put_back
 from app.services.channel_set_apply import apply_channel_set, apply_contacts
 from app.services.radio_runtime import radio_runtime as radio_manager
 
@@ -210,23 +211,38 @@ async def apply_channel_set_to_radio(set_id: str) -> ChannelSetApplyResult:
 
     radio_manager.require_connected()
     async with radio_manager.radio_operation("channel_set_apply") as mc:
+        if radio_manager.kept_slots_decided is False:
+            await channel_keep.decide(radio_manager)
+        kept = radio_manager.kept_slots
+        if not isinstance(kept, KeptSlots):
+            kept = None
         reuse_enabled = radio_manager.channel_slot_reuse_enabled()
+
         items = await apply_channel_set(
             mc,
             entries,
             channel_limit=get_radio_channel_limit(),
-            reuse_enabled=reuse_enabled,
-            check_before_write=await channel_put_back.is_on(mc),
+            reuse_enabled=reuse_enabled or kept is not None,
+            check_before_write=kept is not None or await channel_put_back.is_on(mc),
         )
         for item in items:
             if item.slot is not None:
                 radio_manager.note_channel_slot_loaded(item.key, item.slot)
             if item.slot is not None and item.status == "loaded":
-                await channel_put_back.note_filled(mc, item.key, item.slot)
+                await channel_put_back.note_filled(mc, item.key, item.slot, by_hand=True)
         # Loaded by hand: stays on the radio at a disconnect that puts channels back.
-        await channel_put_back.note_loadout(
-            mc, [(item.name, item.key) for item in items if item.slot is not None]
-        )
+        if kept is None:
+            await channel_put_back.note_loadout(
+                mc, [(item.name, item.key) for item in items if item.slot is not None]
+            )
+        else:
+            loaded = {item.slot: item.key for item in items if item.slot is not None}
+            kept.held.update(loaded)
+            for item in items:
+                if item.slot is not None and item.status == "loaded":
+                    kept.wrote(item.slot, item.key)
+            # The user's from now on, also one RTFM-EV had loaded for a send.
+            await channel_put_back.note_cleared(mc, list(loaded))
         contact_items = await apply_contacts(mc, contact_entries) if contact_entries else []
 
     protect_loadout_contacts(

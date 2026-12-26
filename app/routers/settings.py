@@ -547,6 +547,10 @@ class AppSettingsUpdate(BaseModel):
         default=None,
         description="Use a contact's hand-set location instead of the advertised one",
     )
+    channels_kept: bool | None = Field(
+        default=None,
+        description="Leave the channels on the radio when connecting, from the next connect on",
+    )
     channels_put_back: bool | None = Field(
         default=None,
         description="Put channels back on the radio before a planned disconnect",
@@ -1327,6 +1331,8 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
     # three tile placeholders, so the browser can build tile addresses from it.
     if update.manual_location_first is not None:
         kwargs["manual_location_first"] = update.manual_location_first
+    if update.channels_kept is not None:
+        kwargs["channels_kept"] = update.channels_kept
     if update.channels_put_back is not None:
         kwargs["channels_put_back"] = update.channels_put_back
     if update.channels_put_back_what is not None:

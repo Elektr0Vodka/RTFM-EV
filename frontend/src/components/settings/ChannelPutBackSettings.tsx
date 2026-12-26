@@ -4,7 +4,7 @@ import { Checkbox } from '../ui/checkbox';
 import { Label } from '../ui/label';
 import { Select } from '../ui/select';
 
-/** Next to the loadouts: what goes on the radio's channel slots at a planned disconnect. */
+/** Next to the loadouts: what happens to the radio's channel slots on connect and disconnect. */
 export function ChannelPutBackSettings({
   appSettings,
   onSaveAppSettings,
@@ -15,6 +15,7 @@ export function ChannelPutBackSettings({
   sets: ChannelSet[];
 }) {
   const t = useT();
+  const kept = appSettings.channels_kept ?? false;
   const on = appSettings.channels_put_back ?? false;
   const what = appSettings.channels_put_back_what ?? 'original';
   const setId = appSettings.channels_put_back_set ?? '';
@@ -32,6 +33,19 @@ export function ChannelPutBackSettings({
     <div className="space-y-3">
       <div className="flex items-start gap-3">
         <Checkbox
+          id="channels-kept"
+          checked={kept}
+          onCheckedChange={(checked) => onSaveAppSettings({ channels_kept: checked === true })}
+          className="mt-0.5"
+        />
+        <div className="space-y-1">
+          <Label htmlFor="channels-kept">{t('channels_kept_label')}</Label>
+          <p className="text-compact text-muted-foreground">{t('channels_kept_desc')}</p>
+          <p className="text-compact text-muted-foreground">{t('channels_kept_limits')}</p>
+        </div>
+      </div>
+      <div className="flex items-start gap-3">
+        <Checkbox
           id="channels-put-back"
           checked={on}
           onCheckedChange={(checked) => onSaveAppSettings({ channels_put_back: checked === true })}
@@ -39,11 +53,15 @@ export function ChannelPutBackSettings({
         />
         <div className="space-y-1">
           <Label htmlFor="channels-put-back">{t('channels_put_back_label')}</Label>
-          <p className="text-compact text-muted-foreground">{t('channels_put_back_desc')}</p>
-          <p className="text-compact text-muted-foreground">{t('channels_put_back_limits')}</p>
+          <p className="text-compact text-muted-foreground">
+            {t(kept ? 'channels_put_back_desc_kept' : 'channels_put_back_desc')}
+          </p>
+          {!kept && (
+            <p className="text-compact text-muted-foreground">{t('channels_put_back_limits')}</p>
+          )}
         </div>
       </div>
-      {on && (
+      {on && !kept && (
         <div className="space-y-3 pl-7">
           <div className="space-y-1.5">
             <Label htmlFor="channels-put-back-what">{t('channels_put_back_what_label')}</Label>

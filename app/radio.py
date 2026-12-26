@@ -6,6 +6,7 @@ import re
 import time
 from collections import OrderedDict
 from contextlib import asynccontextmanager, nullcontext
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -204,6 +205,23 @@ async def find_radio_port(baudrate: int) -> str | None:
     return None
 
 
+@dataclass
+class KeptSlots:
+    """What the radio's channel slots hold while its channels are kept (channel_keep)."""
+
+    # Slot to channel key, '' for a free slot. A slot that could not be read is missing.
+    held: dict[int, str] = field(default_factory=dict)
+    # Channel key to when RTFM-EV last sent on it (monotonic seconds).
+    used: dict[str, float] = field(default_factory=dict)
+    read_at: float = 0.0
+    # Slot to when RTFM-EV last wrote it (monotonic seconds).
+    written: dict[int, float] = field(default_factory=dict)
+
+    def wrote(self, slot: int, channel_key: str) -> None:
+        self.held[slot] = channel_key
+        self.written[slot] = time.monotonic()
+
+
 class RadioManager:
     """Manages the MeshCore radio connection."""
 
@@ -247,6 +265,12 @@ class RadioManager:
         self._channel_slot_by_key: OrderedDict[str, int] = OrderedDict()
         self._channel_key_by_slot: dict[int, str] = {}
         self._pending_message_channel_key_by_slot: dict[int, str] = {}
+        # Set at connect when the channels stay on the radio; then nothing uses the two above.
+        self.kept_slots: KeptSlots | None = None
+        # The option to put channels back, for this connection; None: not read yet.
+        self.puts_channels_back: bool | None = None
+        # Whether this connection knows if the channels are kept; the setup can fail first.
+        self.kept_slots_decided = False
         # Live view of the radio lock (Performance > Radio queue): who holds it
         # since when, and who waits for it since when (monotonic seconds).
         self._op_holder: tuple[str, float] | None = None
@@ -326,7 +350,14 @@ class RadioManager:
         self.full_capture_supported_flags = 0
         self.rx_ring_drops = 0
         self.reset_channel_send_cache()
+        self.forget_kept_slots()
         self.clear_pending_message_channel_slots()
+
+    def forget_kept_slots(self) -> None:
+        """A new connection: decide again what happens to the channels on the radio."""
+        self.kept_slots = None
+        self.kept_slots_decided = False
+        self.puts_channels_back = None
 
     @asynccontextmanager
     async def radio_operation(
@@ -763,7 +794,10 @@ class RadioManager:
                 from app.services import channel_put_back
 
                 put_back = await channel_put_back.put_back(
-                    mc, get_radio_channel_limit(), put_back_seconds
+                    mc,
+                    get_radio_channel_limit(),
+                    put_back_seconds,
+                    kept=self.kept_slots is not None,
                 )
 
             logger.debug("Disconnecting from radio")

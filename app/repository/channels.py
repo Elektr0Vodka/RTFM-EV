@@ -1,3 +1,4 @@
+import json
 import time
 
 from app.database import db
@@ -19,6 +20,22 @@ class ChannelRepository:
                     on_radio = excluded.on_radio
                 """,
                 (key.upper(), name, is_hashtag, on_radio),
+            ):
+                pass
+            async with conn.execute(
+                "DELETE FROM radio_hidden_channels WHERE channel_key = ?", (key.upper(),)
+            ):
+                pass
+
+    @staticmethod
+    async def set_on_radio(keys: set[str]) -> None:
+        """Mark exactly these channels as being on the radio."""
+        marked = json.dumps(sorted(key.upper() for key in keys))
+        async with db.tx() as conn:
+            async with conn.execute(
+                "UPDATE channels SET on_radio = 1 - COALESCE(on_radio, 0) "
+                "WHERE COALESCE(on_radio, 0) <> (key IN (SELECT value FROM json_each(?)))",
+                (marked,),
             ):
                 pass
 
@@ -100,6 +117,10 @@ class ChannelRepository:
     @staticmethod
     async def delete(key: str) -> None:
         """Delete a channel by key."""
+        from app.radio import radio_manager
+
+        # Also with the option turned off since: this connection still keeps the channels.
+        keeps_now = radio_manager.kept_slots is not None
         async with db.tx() as conn:
             async with conn.execute(
                 "DELETE FROM channels WHERE key = ?",
@@ -110,6 +131,14 @@ class ChannelRepository:
             async with conn.execute(
                 "DELETE FROM radio_saved_channels WHERE channel_key = ?",
                 (key.upper(),),
+            ):
+                pass
+            # It may still be on a radio that keeps its channels (channel_keep): remember
+            # not to add it again.
+            async with conn.execute(
+                "INSERT OR IGNORE INTO radio_hidden_channels (channel_key) "
+                "SELECT ? FROM app_settings WHERE id = 1 AND (channels_kept = 1 OR ?)",
+                (key.upper(), keeps_now),
             ):
                 pass
 
