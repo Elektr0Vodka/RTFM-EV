@@ -2076,6 +2076,8 @@
   "channel_link_confirm_title": "Add this channel?",
   "channel_link_confirm": "Add the channel {name} with the key from this link. Nothing is transmitted.",
   "channel_link_confirm_region": "Add the channel {name} with the key from this link, and send on it in region {region}. Nothing is transmitted.",
+  "channel_link_fingerprint": "Key starts with {fingerprint}.",
+  "channel_link_check_failed": "Could not check your channels, so nothing was added. Try again.",
   "channel_link_added": "Added {name}",
   "channel_link_exists": "You already have this channel as {name}. Nothing changed.",
   "channel_link_failed": "Could not add the channel",

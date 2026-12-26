@@ -10,6 +10,7 @@
 
 import { api } from '../api';
 import type { Channel } from '../types';
+import { nameKey as meshNameKey, shownName } from './meshNames';
 import { isPublicChannelKey, PUBLIC_CHANNEL_NAME } from './publicChannel';
 
 const LINK_PREFIX = 'meshcore://channel/add?';
@@ -17,10 +18,6 @@ const LINK_PREFIX = 'meshcore://channel/add?';
 const MAX_NAME_BYTES = 32;
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
-// Characters that draw nothing or change the reading direction: with one of
-// them a name can look like another name. Control, format, private-use and
-// unassigned characters, line and paragraph separators, and blank letters.
-const UNSEEN_CHARS = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Zl}\p{Zp}\u115f\u1160\u3164\uffa0\u2800]/u;
 
 export interface ChannelShare {
   name: string;
@@ -55,19 +52,33 @@ export function parseChannelShareLink(text: string): ChannelShare | null {
   const trimmed = text.trim();
   if (trimmed.slice(0, LINK_PREFIX.length).toLowerCase() !== LINK_PREFIX) return null;
   const params = new URLSearchParams(trimmed.slice(LINK_PREFIX.length));
-  const name = (params.get('name') ?? '').trim();
+  const rawName = params.get('name') ?? '';
+  const rawScope = params.get('region_scope') ?? '';
+  if (CONTROL_CHARS.test(rawName) || CONTROL_CHARS.test(rawScope)) return null;
+  // The name as it is seen: what cannot be seen is left out, so the channel
+  // gets the name the user read. Emoji stay whole.
+  const name = shownName(rawName);
   const secret = params.get('secret') ?? '';
-  const regionScope = (params.get('region_scope') ?? '').trim().replace(/^#/, '');
-  if (!name || CONTROL_CHARS.test(name) || CONTROL_CHARS.test(regionScope)) return null;
-  if (UNSEEN_CHARS.test(name) || UNSEEN_CHARS.test(regionScope)) return null;
+  const regionScope = shownName(rawScope).replace(/^#/, '').trim();
+  if (!name) return null;
   if (new TextEncoder().encode(name).length > MAX_NAME_BYTES) return null;
   if (!/^[0-9a-f]{32}$/i.test(secret)) return null;
   return { name, key: secret.toUpperCase(), regionScope: regionScope || null };
 }
 
-/** A channel name as it is compared: no '#', no case, spaces made plain. */
+/**
+ * A channel name as it is compared: the app's name key (nothing that cannot
+ * be seen, `utils/meshNames`) on the compatibility form, so wide and other
+ * presentation forms of a letter count as that letter; no '#', no case.
+ */
 function nameKey(name: string): string {
-  return name.trim().replace(/^#/, '').replace(/\s+/g, ' ').toLowerCase();
+  return meshNameKey(name.normalize('NFKC')).replace(/^#/, '').trim().toLowerCase();
+}
+
+/** The first eight characters of a channel key, in two groups, to compare by eye. */
+export function keyFingerprint(key: string): string {
+  const head = key.slice(0, 8).toUpperCase();
+  return `${head.slice(0, 4)} ${head.slice(4)}`;
 }
 
 /**

@@ -20,7 +20,8 @@ import { parseContactPaste, type ContactPasteResult } from '../utils/analyzerLin
 import type { AnalyzerSite, Contact } from '../types';
 import { parseLatLon } from '../utils/latLon';
 import { isValidLocation } from '../utils/pathUtils';
-import { parseChannelShareLink, type ChannelShare } from '../utils/channelShare';
+import { api } from '../api';
+import { findNameClash, parseChannelShareLink, type ChannelShare } from '../utils/channelShare';
 import { cn } from '@/lib/utils';
 import { Select } from './ui/select';
 import { Textarea } from './ui/textarea';
@@ -176,6 +177,10 @@ export function NewMessageModal({
   const [prefilledFromLink, setPrefilledFromLink] = useState(false);
   const [channelKey, setChannelKey] = useState('');
   const [channelLink, setChannelLink] = useState('');
+  // What to say under the link field about a channel of the same name; the
+  // counter drops the answer to an earlier paste.
+  const [linkClash, setLinkClash] = useState<string | null>(null);
+  const linkCheckRef = useRef(0);
   // Set while the name and key fields still hold what a pasted link filled in.
   const [linkedShare, setLinkedShare] = useState<ChannelShare | null>(null);
   const [bulkChannelText, setBulkChannelText] = useState('');
@@ -294,9 +299,23 @@ export function NewMessageModal({
     setError('');
     const share = parseChannelShareLink(value);
     setLinkedShare(share);
+    setLinkClash(null);
     if (!share) return;
     setName(share.name);
     setChannelKey(share.key);
+    // Say at once when the user already has a channel of that name with
+    // another key: Create would add a second one.
+    const checked = ++linkCheckRef.current;
+    api
+      .getChannels()
+      .then((channels) => {
+        if (checked !== linkCheckRef.current) return;
+        const clash = findNameClash(share, channels);
+        setLinkClash(clash ? t('channel_link_confirm_clash', { name: clash.name }) : null);
+      })
+      .catch(() => {
+        if (checked === linkCheckRef.current) setLinkClash(t('channel_link_check_failed'));
+      });
   };
 
   const fillLocation = (lat: number, lon: number) => {
@@ -626,6 +645,15 @@ export function NewMessageModal({
                           ? t('channel_link_filled')
                           : t('channel_link_edited')}
                 </p>
+                {linkedShare && linkClash && (
+                  <p
+                    className="text-xs text-destructive"
+                    role="alert"
+                    data-testid="channel-link-clash"
+                  >
+                    {linkClash}
+                  </p>
+                )}
               </div>
             )}
             <div className="space-y-2">

@@ -114,6 +114,37 @@ describe('importing a channel link in the new conversation dialog', () => {
     expect(onCreateChannel).not.toHaveBeenCalled();
   });
 
+  it('says under the field when a channel of that name exists with another key', async () => {
+    vi.mocked(api.getChannels).mockResolvedValue([{ ...channel, key: 'AB'.repeat(16) }]);
+    const user = await openPrivateTab();
+    await user.click(screen.getByLabelText('Channel link'));
+    await user.paste(LINK);
+
+    expect(await screen.findByTestId('channel-link-clash')).toHaveTextContent(
+      'You already have a channel named Team, with another key'
+    );
+  });
+
+  it('says so when the channels could not be checked', async () => {
+    vi.mocked(api.getChannels).mockRejectedValue(new Error('offline'));
+    const user = await openPrivateTab();
+    await user.click(screen.getByLabelText('Channel link'));
+    await user.paste(LINK);
+
+    expect(await screen.findByTestId('channel-link-clash')).toHaveTextContent(
+      'Could not check your channels'
+    );
+  });
+
+  it('has no such note when the name is free', async () => {
+    const user = await openPrivateTab();
+    await user.click(screen.getByLabelText('Channel link'));
+    await user.paste(LINK);
+
+    await waitFor(() => expect(api.getChannels).toHaveBeenCalled());
+    expect(screen.queryByTestId('channel-link-clash')).toBeNull();
+  });
+
   it('falls back to a normal create once the filled name is edited', async () => {
     const user = await openPrivateTab();
     await user.click(screen.getByLabelText('Channel link'));
@@ -175,6 +206,35 @@ describe('a channel link in a message', () => {
     expect(dialog).toHaveTextContent('You already have a channel with this name');
     expect(dialog).toHaveTextContent('You already have a channel named Team, with another key');
     expect(api.createChannel).not.toHaveBeenCalled();
+  });
+
+  it('does not ask when the channels could not be read', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getChannels).mockRejectedValue(new Error('offline'));
+    render(
+      <ConfirmProvider>
+        <ChannelLinkToken share={{ name: 'Team', key: KEY, regionScope: null }} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add channel' }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(api.createChannel).not.toHaveBeenCalled();
+  });
+
+  it('shows the start of the key in the question', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ChannelLinkToken share={{ name: 'Team', key: KEY, regionScope: null }} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add channel' }));
+
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Key starts with 0011 2233');
   });
 
   it('asks the plain question when the name is free', async () => {

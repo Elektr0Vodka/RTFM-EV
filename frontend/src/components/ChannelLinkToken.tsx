@@ -6,6 +6,7 @@ import {
   addSharedChannel,
   findNameClash,
   HASHTAG_KEY_MISMATCH,
+  keyFingerprint,
   type ChannelShare,
 } from '../utils/channelShare';
 import { Button } from './ui/button';
@@ -17,9 +18,9 @@ import { toast } from './ui/sonner';
  * button that asks first. The key is not shown. The new channel reaches the
  * sidebar through the server's "channel" event.
  *
- * Anybody can post a link under any name. When the user already has a channel
- * of that name with another key, the question says so: the link would add a
- * second channel that looks like the first, with a key its sender knows.
+ * When the user already has a channel of that name with another key, the
+ * question says so. The question also shows the start of the key, to compare
+ * with the person who shared it.
  */
 export function ChannelLinkToken({ share }: { share: ChannelShare }) {
   const t = useT();
@@ -28,16 +29,27 @@ export function ChannelLinkToken({ share }: { share: ChannelShare }) {
 
   const handleAdd = async () => {
     // Read fresh: the list in the page may be older than the channels there are.
-    const channels = await api.getChannels().catch(() => []);
+    let channels: Awaited<ReturnType<typeof api.getChannels>>;
+    try {
+      channels = await api.getChannels();
+    } catch (err) {
+      // Without the list the question could not say what the user already has.
+      toast.error(t('channel_link_check_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
+      return;
+    }
     const same = channels.find((c) => c.key.toUpperCase() === share.key);
     if (same) {
       toast.success(t('channel_link_exists', { name: same.name }));
       return;
     }
     const clash = findNameClash(share, channels);
-    const question = share.regionScope
-      ? t('channel_link_confirm_region', { name: share.name, region: share.regionScope })
-      : t('channel_link_confirm', { name: share.name });
+    const question = `${
+      share.regionScope
+        ? t('channel_link_confirm_region', { name: share.name, region: share.regionScope })
+        : t('channel_link_confirm', { name: share.name })
+    } ${t('channel_link_fingerprint', { fingerprint: keyFingerprint(share.key) })}`;
     const ok = await confirm({
       title: t(clash ? 'channel_link_confirm_title_clash' : 'channel_link_confirm_title'),
       description: clash

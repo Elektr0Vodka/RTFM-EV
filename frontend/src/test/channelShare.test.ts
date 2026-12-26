@@ -85,14 +85,36 @@ describe('channel share links', () => {
 
   it.each([
     ['a zero-width space', 'Te%E2%80%8Bam'],
-    ['a right-to-left override', '%E2%80%AEmaeT'],
+    ['a right-to-left override', '%E2%80%AETeam'],
     ['a soft hyphen', 'Te%C2%ADam'],
     ['a blank letter', 'Team%E3%85%A4'],
     ['a byte order mark', 'Te%EF%BB%BFam'],
-  ])('rejects a name with %s', (_what, encoded) => {
+    ['a variation selector', 'Team%EF%B8%8F'],
+    ['a combining grapheme joiner', 'Te%CD%8Fam'],
+  ])('reads a name with %s as the name that is seen', (_what, encoded) => {
     expect(
-      parseChannelShareLink(`meshcore://channel/add?name=${encoded}&secret=${PRIVATE_KEY}`)
+      parseChannelShareLink(`meshcore://channel/add?name=${encoded}&secret=${PRIVATE_KEY}`)?.name
+    ).toBe('Team');
+  });
+
+  it('is no link when nothing of the name can be seen', () => {
+    expect(
+      parseChannelShareLink(`meshcore://channel/add?name=%E2%80%8B&secret=${PRIVATE_KEY}`)
     ).toBeNull();
+  });
+
+  it('keeps a joined emoji and a joiner between letters of a script that needs it apart', () => {
+    const family = '\u{1f468}\u200d\u{1f469}\u200d\u{1f467}';
+    const link = `meshcore://channel/add?name=${encodeURIComponent(family)}&secret=${PRIVATE_KEY}`;
+    expect(parseChannelShareLink(link)?.name).toBe(family);
+    // A link this app builds reads back.
+    const built = buildChannelShareLink({
+      name: `Team ${family}`,
+      key: PRIVATE_KEY,
+      is_hashtag: false,
+      flood_scope_override: null,
+    });
+    expect(parseChannelShareLink(built)?.name).toBe(`Team ${family}`);
   });
 
   it('still reads names with accents, other alphabets and plain emoji', () => {
@@ -109,6 +131,21 @@ describe('findNameClash', () => {
   it('finds a channel of that name with another key, whatever the case or a leading #', () => {
     for (const name of ['Team', 'team', ' TEAM ', '#team']) {
       expect(findNameClash(share, [{ name, key: 'AB'.repeat(16) }])?.name).toBe(name);
+    }
+  });
+
+  it('finds it however the name in the link is written', () => {
+    const have = [{ name: 'Public', key: 'AB'.repeat(16) }];
+    for (const name of [
+      'Public\ufe0f',
+      'Pub\u034flic',
+      'Pu\u180bblic',
+      '\uff30ublic',
+      'Public\u{e0100}',
+    ]) {
+      expect(findNameClash({ name, key: PRIVATE_KEY, regionScope: null }, have)?.name).toBe(
+        'Public'
+      );
     }
   });
 

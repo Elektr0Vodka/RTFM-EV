@@ -2078,6 +2078,8 @@
   "channel_link_confirm_title": "Diesen Kanal hinzufügen?",
   "channel_link_confirm": "Den Kanal {name} mit dem Schlüssel aus diesem Link hinzufügen. Es wird nichts gesendet.",
   "channel_link_confirm_region": "Den Kanal {name} mit dem Schlüssel aus diesem Link hinzufügen und darauf in der Region {region} senden. Jetzt wird nichts gesendet.",
+  "channel_link_fingerprint": "Der Schlüssel beginnt mit {fingerprint}.",
+  "channel_link_check_failed": "Deine Kanäle konnten nicht geprüft werden, daher wurde nichts hinzugefügt. Versuch es noch einmal.",
   "channel_link_added": "{name} hinzugefügt",
   "channel_link_exists": "Diesen Kanal gibt es schon als {name}. Nichts wurde geändert.",
   "channel_link_failed": "Kanal konnte nicht hinzugefügt werden",
