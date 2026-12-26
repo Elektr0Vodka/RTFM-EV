@@ -1,6 +1,6 @@
 ## Update 2026-12-26 (theme editor, part 3: the editor)
 
-Branch: `feat/theme-editor-colours`. No migration of its own (uses `made_themes`, `_212`). Nothing changes for who does not make a theme, apart from the new **Your themes** part under the theme picker.
+Branch: `feat/theme-editor-colours`. No migration of its own (uses `made_themes`, `_210`). Nothing changes for who does not make a theme, apart from the new **Your themes** part under the theme picker.
 
 ### Interface
 
