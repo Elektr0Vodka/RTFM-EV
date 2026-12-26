@@ -661,6 +661,102 @@ describe('cockpit screensaver: waking', () => {
     expect(saver()).toBeNull();
   });
 
+  it('a distress call ends it and nobody touches anything: the app is back after a few seconds', async () => {
+    const { view, box } = await started();
+    act(() => mergeDistressEvents([alarm(8)]));
+    expect(stage()).toBeNull();
+    await pass(3500);
+    // Still waiting for the key that somebody presses in answer to the siren.
+    expect(saver()).not.toBeNull();
+    expect(document.activeElement).not.toBe(box);
+    await pass(800);
+    expect(saver()).toBeNull();
+    expect(view.container.hasAttribute('inert')).toBe(false);
+    expect(document.activeElement).toBe(box);
+  });
+
+  it('a distress call that opens just as it starts ends it too', async () => {
+    setScreensaverChoice('cockpit');
+    setIdleMinutes(1);
+    render(<App />);
+    await pass(MINUTE - 500);
+    expect(saver()).toBeNull();
+    // The start and the alarm in one step: the alarm was not yet open when the start was decided.
+    await act(async () => {
+      mergeDistressEvents([alarm(9)]);
+      vi.advanceTimersByTime(1000);
+    });
+    expect(saver()).not.toBeNull();
+    expect(stage()).toBeNull();
+    await pass(4500);
+    expect(saver()).toBeNull();
+  });
+
+  it('a dialog that took the focus while it ran: when it closes, the focus goes back to the box', async () => {
+    const { box } = await started();
+    // It comes up by itself under the screensaver, on the body, and takes the focus.
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.innerHTML = '<button type="button">ok</button>';
+    document.body.appendChild(dialog);
+    const ok = dialog.querySelector('button') as HTMLButtonElement;
+    act(() => ok.focus());
+    key('keydown', 'x');
+    key('keyup', 'x');
+    await pass(700);
+    expect(saver()).toBeNull();
+    // It keeps the focus for as long as it is there.
+    expect(document.activeElement).toBe(ok);
+    // Closed: what it remembers to give the focus back to is the layer, which is gone.
+    await act(async () => {
+      dialog.remove();
+      await Promise.resolve();
+    });
+    expect(document.activeElement).toBe(box);
+    expect([box.selectionStart, box.selectionEnd]).toEqual([3, 7]);
+  });
+
+  it('a dialog that took the focus, then the user went elsewhere: the focus is left alone', async () => {
+    const { box } = await started();
+    const dialog = document.createElement('div');
+    dialog.innerHTML = '<button type="button">ok</button>';
+    document.body.appendChild(dialog);
+    act(() => (dialog.querySelector('button') as HTMLButtonElement).focus());
+    key('keydown', 'x');
+    key('keyup', 'x');
+    await pass(700);
+    const send = screen.getByText('send');
+    act(() => send.focus());
+    await act(async () => {
+      dialog.remove();
+      await Promise.resolve();
+    });
+    expect(document.activeElement).toBe(send);
+    expect(document.activeElement).not.toBe(box);
+  });
+
+  it('once the user took the focus elsewhere it is never pulled back later', async () => {
+    const { box } = await started();
+    const dialog = document.createElement('div');
+    dialog.innerHTML = '<button type="button">ok</button>';
+    document.body.appendChild(dialog);
+    act(() => (dialog.querySelector('button') as HTMLButtonElement).focus());
+    key('keydown', 'x');
+    key('keyup', 'x');
+    await pass(700);
+    const send = screen.getByText('send');
+    // Into the app, and out of it again: the focus rests on nothing, by the user's doing.
+    act(() => send.focus());
+    act(() => send.blur());
+    expect(document.activeElement).toBe(document.body);
+    await act(async () => {
+      dialog.remove();
+      await Promise.resolve();
+    });
+    expect(document.activeElement).toBe(document.body);
+    expect(document.activeElement).not.toBe(box);
+  });
+
   it('the scene lost while it runs: the app is given back at once', async () => {
     const { view, box } = await started();
     act(() => stageProps.onLost?.());
@@ -715,16 +811,28 @@ describe('cockpit screensaver: waking', () => {
   });
 
   it('the Cockpit page opened while it runs gets the focus, and gives it back to the box', async () => {
-    const { view, box } = await started();
-    view.rerender(<App pageOpen />);
-    await pass(50);
-    const page = screen.getByTestId('cockpit-page-layer');
-    expect(saver()).toBeNull();
-    expect(view.container.hasAttribute('inert')).toBe(false);
-    expect(document.activeElement).toBe(page);
-    view.rerender(<App />);
-    await pass(50);
-    expect(document.activeElement).toBe(box);
+    // As a browser does: what is switched off cannot take the focus.
+    const realFocus = HTMLElement.prototype.focus;
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+      this: HTMLElement,
+      options?: FocusOptions
+    ) {
+      if (!this.closest('[inert]')) realFocus.call(this, options);
+    });
+    try {
+      const { view, box } = await started();
+      view.rerender(<App pageOpen />);
+      await pass(50);
+      const page = screen.getByTestId('cockpit-page-layer');
+      expect(saver()).toBeNull();
+      expect(view.container.hasAttribute('inert')).toBe(false);
+      expect(document.activeElement).toBe(page);
+      view.rerender(<App />);
+      await pass(50);
+      expect(document.activeElement).toBe(box);
+    } finally {
+      focus.mockRestore();
+    }
   });
 
   it('leaves the focus alone when something else took it meanwhile', async () => {
@@ -800,6 +908,29 @@ describe('cockpit screensaver over the real message box', () => {
     });
     await pass(20);
     expect(onSend.mock.calls).toEqual([['old draft see you at 8']]);
+  });
+
+  it('Enter pressed in answer to an alarm wakes the screen and sends nothing', async () => {
+    const { box, onSend } = await startedOverComposer();
+    act(() => mergeDistressEvents([alarm(11)]));
+    expect(stage()).toBeNull();
+    await pass(700);
+    // The box does not have the keyboard yet: the key goes to what has it.
+    expect(document.activeElement).not.toBe(box);
+    const press = (type: 'keydown' | 'keyup') =>
+      act(() => {
+        (document.activeElement ?? document.body).dispatchEvent(
+          new KeyboardEvent(type, { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true })
+        );
+      });
+    press('keydown');
+    await pass(80);
+    press('keyup');
+    await pass(700);
+    expect(saver()).toBeNull();
+    expect(document.activeElement).toBe(box);
+    expect(onSend).not.toHaveBeenCalled();
+    expect(box.value).toBe('old draft ');
   });
 
   it('Enter held to wake sends nothing, marked as a repeat or not, in front or back from the background', async () => {
