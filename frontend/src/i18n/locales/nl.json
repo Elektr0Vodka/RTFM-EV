@@ -10028,6 +10028,8 @@
   "chat_list_time_now": "nu",
   "chat_list_time_minutes": "{count}m",
   "chat_list_time_hours": "{count}u",
+  "chat_list_width": "Breedte chatlijst",
+  "chat_list_width_hint": "Breedte chatlijst: sleep om aan te passen, dubbelklik om te herstellen",
   "settings_chat_list_label": "Chatlijst",
   "settings_chat_list_column": "Aparte kolom",
   "settings_chat_list_sidebar": "In de zijbalk",

@@ -10023,6 +10023,8 @@
   "chat_list_time_now": "now",
   "chat_list_time_minutes": "{count}m",
   "chat_list_time_hours": "{count}h",
+  "chat_list_width": "Chat list width",
+  "chat_list_width_hint": "Chat list width: drag to resize, double-click to reset",
   "settings_chat_list_label": "Chat list",
   "settings_chat_list_column": "Separate column",
   "settings_chat_list_sidebar": "In the sidebar",

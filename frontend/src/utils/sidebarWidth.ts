@@ -1,44 +1,93 @@
-import { useSyncExternalStore } from 'react';
+import { useLayoutEffect, useSyncExternalStore } from 'react';
 
-// Width of the expanded desktop sidebar, set by dragging its right edge. Per
-// browser (localStorage): it depends on the screen in front of you. The rail and
-// the phone drawer keep widths of their own.
+// Widths of the two desktop side columns, each set by dragging its right edge:
+// the expanded sidebar and the chat list column. Per browser (localStorage): it
+// depends on the screen in front of you. The rail, the folded chat list and the
+// phone drawer keep widths of their own.
 
 export const SIDEBAR_WIDTH_KEY = 'remoteterm-sidebar-width';
 export const SIDEBAR_WIDTH_DEFAULT = 240;
 export const SIDEBAR_WIDTH_MIN = 200;
 export const SIDEBAR_WIDTH_MAX = 480;
-/** The share of the window the sidebar may take at most. */
+export const CHAT_LIST_WIDTH_KEY = 'remoteterm-chat-list-width';
+export const CHAT_LIST_WIDTH_DEFAULT = 300;
+export const CHAT_LIST_WIDTH_MIN = 240;
+export const CHAT_LIST_WIDTH_MAX = 520;
+/** The share of the window the two columns may take together at most. */
 const WINDOW_SHARE = 0.45;
+/** What a folded column takes: the sidebar rail and the folded chat list. */
+const FOLDED_WIDTH = 56;
+
+export type SideColumn = 'sidebar' | 'chatlist';
+
+export const SIDE_COLUMNS = {
+  sidebar: {
+    key: SIDEBAR_WIDTH_KEY,
+    initial: SIDEBAR_WIDTH_DEFAULT,
+    min: SIDEBAR_WIDTH_MIN,
+    max: SIDEBAR_WIDTH_MAX,
+  },
+  chatlist: {
+    key: CHAT_LIST_WIDTH_KEY,
+    initial: CHAT_LIST_WIDTH_DEFAULT,
+    min: CHAT_LIST_WIDTH_MIN,
+    max: CHAT_LIST_WIDTH_MAX,
+  },
+} as const;
 
 const CHANGE_EVENT = 'rtfm-sidebar-width-change';
 
-const clamp = (width: number) =>
-  Math.round(Math.min(SIDEBAR_WIDTH_MAX, Math.max(SIDEBAR_WIDTH_MIN, width)));
+const clamp = (column: SideColumn, width: number) =>
+  Math.round(Math.min(SIDE_COLUMNS[column].max, Math.max(SIDE_COLUMNS[column].min, width)));
 
-function getSavedSidebarWidth(): number {
+function getSavedWidth(column: SideColumn): number {
+  const { key, initial } = SIDE_COLUMNS[column];
   try {
-    const width = Number.parseInt(localStorage.getItem(SIDEBAR_WIDTH_KEY) ?? '', 10);
-    return Number.isNaN(width) ? SIDEBAR_WIDTH_DEFAULT : clamp(width);
+    const width = Number.parseInt(localStorage.getItem(key) ?? '', 10);
+    return Number.isNaN(width) ? initial : clamp(column, width);
   } catch {
-    return SIDEBAR_WIDTH_DEFAULT;
+    return initial;
   }
 }
 
 /** `null` goes back to the default width. */
-export function setSidebarWidth(width: number | null): void {
+function setWidth(column: SideColumn, width: number | null): void {
+  const { key } = SIDE_COLUMNS[column];
   try {
-    if (width === null) localStorage.removeItem(SIDEBAR_WIDTH_KEY);
-    else localStorage.setItem(SIDEBAR_WIDTH_KEY, String(clamp(width)));
+    if (width === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, String(clamp(column, width)));
   } catch {
     // localStorage may be unavailable
   }
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-const getMaxWidth = () => clamp(Math.floor(window.innerWidth * WINDOW_SHARE));
+export const setSidebarWidth = (width: number | null) => setWidth('sidebar', width);
+export const setChatListWidth = (width: number | null) => setWidth('chatlist', width);
+export const setColumnWidth = setWidth;
 
-// Whether the handle is being dragged: the sidebar must then follow at once.
+// What is on screen now, told by the columns themselves: each one's limit
+// depends on the room the other takes.
+let sidebarFolded = false;
+let chatList: 'open' | 'folded' | 'none' = 'none';
+
+const windowRoom = () => Math.floor(window.innerWidth * WINDOW_SHARE);
+
+function getMaxWidth(column: SideColumn): number {
+  if (column === 'sidebar') {
+    // Leaves the chat list its narrowest width.
+    const reserved = { open: CHAT_LIST_WIDTH_MIN, folded: FOLDED_WIDTH, none: 0 }[chatList];
+    return clamp('sidebar', windowRoom() - reserved);
+  }
+  const taken = sidebarFolded ? FOLDED_WIDTH : getDrawnWidth('sidebar');
+  return clamp('chatlist', windowRoom() - taken);
+}
+
+function getDrawnWidth(column: SideColumn): number {
+  return Math.min(getSavedWidth(column), getMaxWidth(column));
+}
+
+// Whether the sidebar handle is being dragged: it must then follow at once.
 let resizing = false;
 
 export function setSidebarResizing(next: boolean): void {
@@ -56,17 +105,23 @@ function subscribe(onChange: () => void): () => void {
 }
 
 /** The width to draw: the saved one, within what this window allows. */
-export function useSidebarWidth(): number {
+export function useColumnWidth(column: SideColumn): number {
   return useSyncExternalStore(
     subscribe,
-    () => Math.min(getSavedSidebarWidth(), getMaxWidth()),
-    () => SIDEBAR_WIDTH_DEFAULT
+    () => getDrawnWidth(column),
+    () => SIDE_COLUMNS[column].initial
   );
 }
 
-export function useSidebarMaxWidth(): number {
-  return useSyncExternalStore(subscribe, getMaxWidth, () => SIDEBAR_WIDTH_MAX);
+export function useColumnMaxWidth(column: SideColumn): number {
+  return useSyncExternalStore(
+    subscribe,
+    () => getMaxWidth(column),
+    () => SIDE_COLUMNS[column].max
+  );
 }
+
+export const useSidebarWidth = () => useColumnWidth('sidebar');
 
 export function useSidebarResizing(): boolean {
   return useSyncExternalStore(
@@ -74,4 +129,28 @@ export function useSidebarResizing(): boolean {
     () => resizing,
     () => false
   );
+}
+
+/** The fixed sidebar says whether it is the rail; `null` from any other. */
+export function useReportSidebarRail(rail: boolean | null): void {
+  useLayoutEffect(() => {
+    if (rail === null) return;
+    sidebarFolded = rail;
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+    return () => {
+      sidebarFolded = false;
+    };
+  }, [rail]);
+}
+
+/** The chat list column says how it is on screen. */
+export function useReportChatList(state: 'open' | 'folded' | 'none'): void {
+  useLayoutEffect(() => {
+    chatList = state;
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+    return () => {
+      chatList = 'none';
+      window.dispatchEvent(new Event(CHANGE_EVENT));
+    };
+  }, [state]);
 }

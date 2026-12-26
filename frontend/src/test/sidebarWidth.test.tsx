@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ChatListColumn } from '../components/chatlist/ChatListColumn';
 import { Sidebar } from '../components/Sidebar';
 
 const KEY = 'remoteterm-sidebar-width';
@@ -146,5 +147,133 @@ describe('sidebar width', () => {
   it('gives a finger a wider handle', () => {
     renderSidebar();
     expect(handle()).toHaveClass('pointer-coarse:w-4', 'pointer-coarse:-ml-3');
+  });
+});
+
+const CHAT_KEY = 'remoteterm-chat-list-width';
+
+function chatList(parked = false) {
+  return (
+    <ChatListColumn
+      contacts={[]}
+      channels={[]}
+      activeConversation={null}
+      onSelectConversation={vi.fn()}
+      lastMessageTimes={{}}
+      unreadCounts={{}}
+      mentions={{}}
+      onMarkAllRead={vi.fn()}
+      parked={parked}
+    />
+  );
+}
+
+const column = () => screen.getByTestId('chat-list-column');
+const chatHandle = () => screen.getByRole('separator', { name: 'Chat list width' });
+const sidebarNav = () => screen.getByRole('navigation');
+
+describe('chat list width', () => {
+  it('is 300px until it is changed, and is remembered', () => {
+    window.innerWidth = 1920; // room enough for both columns
+    const { unmount } = render(chatList());
+    expect(column().style.width).toBe('300px');
+    fireEvent.keyDown(chatHandle(), { key: 'ArrowRight' });
+    expect(column().style.width).toBe('316px');
+    fireEvent(
+      chatHandle(),
+      new MouseEvent('pointerdown', { bubbles: true, clientX: 316, button: 0 })
+    );
+    fireEvent(chatHandle(), new MouseEvent('pointermove', { bubbles: true, clientX: 400 }));
+    fireEvent(chatHandle(), new MouseEvent('pointerup', { bubbles: true, clientX: 400 }));
+    expect(column().style.width).toBe('400px');
+    unmount();
+    render(chatList());
+    expect(column().style.width).toBe('400px');
+    fireEvent.doubleClick(chatHandle());
+    expect(column().style.width).toBe('300px');
+    expect(localStorage.getItem(CHAT_KEY)).toBeNull();
+  });
+
+  it('stays between 240px and 520px, with a wider handle for a finger', () => {
+    window.innerWidth = 1920;
+    render(chatList());
+    fireEvent.keyDown(chatHandle(), { key: 'End' });
+    expect(column().style.width).toBe('520px');
+    fireEvent.keyDown(chatHandle(), { key: 'Home' });
+    expect(column().style.width).toBe('240px');
+    expect(chatHandle()).toHaveClass('pointer-coarse:w-4');
+  });
+
+  it('has no handle while folded', () => {
+    localStorage.setItem('rtfm-chat-list-collapsed', 'true');
+    render(chatList());
+    expect(column().style.width).toBe('');
+    expect(screen.queryByRole('separator', { name: 'Chat list width' })).toBeNull();
+  });
+
+  it('shares 45% of the window with the sidebar', () => {
+    window.innerWidth = 1100; // 495px for the two
+    localStorage.setItem(KEY, '480');
+    localStorage.setItem(CHAT_KEY, '520');
+    render(
+      <>
+        <Sidebar
+          contacts={[]}
+          channels={[]}
+          activeConversation={null}
+          onSelectConversation={vi.fn()}
+          onNewMessage={vi.fn()}
+          lastMessageTimes={{}}
+          unreadCounts={{}}
+          mentions={{}}
+          showCracker={false}
+          crackerRunning={false}
+          onToggleCracker={vi.fn()}
+          onMarkAllRead={vi.fn()}
+          onSaveSidebarOrder={vi.fn()}
+        />
+        {chatList()}
+      </>
+    );
+    // The sidebar leaves the chat list its narrowest width.
+    expect(sidebarNav().style.width).toBe('255px');
+    expect(column().style.width).toBe('240px');
+    // A narrower sidebar hands its room to the chat list.
+    fireEvent.keyDown(screen.getByRole('separator', { name: 'Sidebar width' }), { key: 'Home' });
+    expect(column().style.width).toBe('295px');
+  });
+
+  it('takes no room from the sidebar while parked', () => {
+    window.innerWidth = 1100;
+    localStorage.setItem(KEY, '480');
+    render(
+      <>
+        {chatList(true)}
+        <Sidebar
+          contacts={[]}
+          channels={[]}
+          activeConversation={null}
+          onSelectConversation={vi.fn()}
+          onNewMessage={vi.fn()}
+          lastMessageTimes={{}}
+          unreadCounts={{}}
+          mentions={{}}
+          showCracker={false}
+          crackerRunning={false}
+          onToggleCracker={vi.fn()}
+          onMarkAllRead={vi.fn()}
+          onSaveSidebarOrder={vi.fn()}
+        />
+      </>
+    );
+    expect(sidebarNav().style.width).toBe('480px');
+  });
+
+  it('is put back by Reset to defaults in Customize sidebar', () => {
+    localStorage.setItem(CHAT_KEY, '400');
+    renderSidebar();
+    fireEvent.click(screen.getByRole('button', { name: 'Customize sidebar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' }));
+    expect(localStorage.getItem(CHAT_KEY)).toBeNull();
   });
 });

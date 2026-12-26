@@ -658,7 +658,10 @@ function AppShellInner({
         {chatListColumn && (
           // Parked, not unmounted: no width, invisible and out of reach.
           <div
-            className={cn('min-h-0 shrink-0 overflow-hidden', chatListParked && 'invisible w-0')}
+            className={cn(
+              'flex min-h-0 shrink-0 overflow-hidden',
+              chatListParked && 'invisible w-0'
+            )}
             inert={chatListParked}
           >
             <ChatListColumn
@@ -674,6 +677,7 @@ function AppShellInner({
               blockedKeys={sidebarProps.blockedKeys}
               blockedNames={sidebarProps.blockedNames}
               contactGroups={sidebarProps.contactGroups}
+              parked={chatListParked}
             />
           </div>
         )}
