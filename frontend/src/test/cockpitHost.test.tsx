@@ -8,12 +8,18 @@ import { setCockpitPrefs, setIdleMinutes, setScreensaverChoice } from '../cockpi
 import { MessageInput } from '../components/MessageInput';
 import { setMapScreensaverRunning } from '../map/screensaverRunning';
 import { stopAllWakeGuards } from '../cockpit/wakeGuard';
+import { mergeDistressEvents, resetDistressStore } from '../stores/distressStore';
+import type { DistressEvent } from '../types';
 
 const webgl = vi.hoisted(() => ({ available: true }));
 vi.mock('../map/engine/webgl', () => ({ isWebglAvailable: () => webgl.available }));
 // The scene itself needs WebGL; the host is what is under test.
+const stageProps = vi.hoisted(() => ({ onLost: null as null | (() => void) }));
 vi.mock('../cockpit/CockpitStage', () => ({
-  default: () => <div data-testid="cockpit-stage" />,
+  default: ({ onLost }: { onLost: () => void }) => {
+    stageProps.onLost = onLost;
+    return <div data-testid="cockpit-stage" />;
+  },
 }));
 
 const DATA: CockpitAppData = {
@@ -42,6 +48,7 @@ function Page({ onKey }: { onKey?: () => void }) {
       </div>
       <textarea
         aria-label="message"
+        name="chat-message-input"
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={onKey}
@@ -103,6 +110,7 @@ afterEach(() => {
   delete document.documentElement.dataset.cockpitOn;
   setMapScreensaverRunning(false);
   stopAllWakeGuards();
+  resetDistressStore();
   document.body.style.pointerEvents = '';
   delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
 });
@@ -143,6 +151,30 @@ function mouseClick(target: Element): void {
     fireEvent.click(target);
   });
 }
+
+/** A distress call that raises an alarm and that nobody acknowledged. */
+const alarm = (id: number) =>
+  ({
+    id,
+    message_id: null,
+    msg_type: 'CHAN',
+    conversation_key: 'k',
+    conversation_name: 'Public',
+    sender_key: null,
+    sender_name: 'Ann',
+    kind: 'keyword',
+    severity: null,
+    codes: [],
+    drill: false,
+    alarm: true,
+    throttled: false,
+    lat: null,
+    lon: null,
+    battery: null,
+    text: 'help',
+    received_at: 1000 + id,
+    acknowledged_at: null,
+  }) as unknown as DistressEvent;
 
 describe('cockpit screensaver: starting', () => {
   it('never starts on a fresh install', async () => {
@@ -263,6 +295,37 @@ describe('cockpit screensaver: starting', () => {
     full = document.documentElement;
     await pass(2000);
     expect(saver()).not.toBeNull();
+  });
+
+  it('does not start while the cursor is in a settings field: taking the focus would save it', async () => {
+    setScreensaverChoice('cockpit');
+    setIdleMinutes(1);
+    render(
+      <>
+        <input aria-label="days" defaultValue="1" />
+        <App />
+      </>
+    );
+    const field = screen.getByLabelText('days') as HTMLInputElement;
+    const onBlur = vi.fn();
+    field.addEventListener('blur', onBlur);
+    act(() => field.focus());
+    await pass(5 * MINUTE);
+    expect(saver()).toBeNull();
+    expect(onBlur).not.toHaveBeenCalled();
+    // In the message box it starts: a draft is not stored by leaving it.
+    act(() => screen.getByLabelText('message').focus());
+    await pass(2000);
+    expect(saver()).not.toBeNull();
+  });
+
+  it('does not start while a distress call is open', async () => {
+    setScreensaverChoice('cockpit');
+    setIdleMinutes(1);
+    render(<App />);
+    act(() => mergeDistressEvents([alarm(1)]));
+    await pass(5 * MINUTE);
+    expect(saver()).toBeNull();
   });
 
   it('never starts without WebGL', async () => {
@@ -578,6 +641,92 @@ describe('cockpit screensaver: waking', () => {
     expect([box.selectionStart, box.selectionEnd]).toEqual([3, 7]);
   });
 
+  it('a distress call ends it, and a key pressed at that moment is still not for the app', async () => {
+    const onKey = vi.fn();
+    const { view, box } = await started(onKey);
+    act(() => mergeDistressEvents([alarm(7)]));
+    // The scene is gone at once; the guard stands until the wake has settled.
+    expect(stage()).toBeNull();
+    expect(saver()).not.toBeNull();
+    expect(key('keydown', 'Enter')).toBe(false);
+    expect(key('keyup', 'Enter')).toBe(false);
+    expect(onKey).not.toHaveBeenCalled();
+    await pass(700);
+    expect(saver()).toBeNull();
+    // The banner is in the app, which is no longer switched off.
+    expect(view.container.hasAttribute('inert')).toBe(false);
+    expect(document.activeElement).toBe(box);
+    // And it does not come back over the alarm.
+    await pass(3 * MINUTE);
+    expect(saver()).toBeNull();
+  });
+
+  it('the scene lost while it runs: the app is given back at once', async () => {
+    const { view, box } = await started();
+    act(() => stageProps.onLost?.());
+    expect(saver()).toBeNull();
+    expect(view.container.hasAttribute('inert')).toBe(false);
+    expect(document.activeElement).toBe(box);
+    // The guard went with it: a key is the user's.
+    expect(key('keydown', 'x')).toBe(true);
+  });
+
+  it('switched off while it runs: the guard goes with it', async () => {
+    const onKey = vi.fn();
+    await started(onKey);
+    act(() => setScreensaverChoice('off'));
+    expect(key('keydown', 'x')).toBe(true);
+    expect(onKey).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText('send'));
+    expect(onKey).toHaveBeenCalledTimes(2);
+  });
+
+  it('what was switched off before it started stays switched off', async () => {
+    const other = document.createElement('div');
+    other.setAttribute('inert', '');
+    document.body.appendChild(other);
+    try {
+      const { view } = await started();
+      expect(view.container.hasAttribute('inert')).toBe(true);
+      key('keydown', 'x');
+      key('keyup', 'x');
+      await pass(700);
+      expect(view.container.hasAttribute('inert')).toBe(false);
+      expect(other.hasAttribute('inert')).toBe(true);
+    } finally {
+      other.remove();
+    }
+  });
+
+  it('gives the focus back without scrolling, and not to something that is gone', async () => {
+    const { view, box } = await started();
+    const focus = vi.spyOn(box, 'focus');
+    key('keydown', 'x');
+    key('keyup', 'x');
+    await pass(700);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    // Again, and this time the box is taken away while the screensaver is up.
+    await pass(MINUTE + 2000);
+    expect(stage()).not.toBeNull();
+    focus.mockClear();
+    view.unmount();
+    expect(focus).not.toHaveBeenCalled();
+    expect(document.querySelector('[inert]')).toBeNull();
+  });
+
+  it('the Cockpit page opened while it runs gets the focus, and gives it back to the box', async () => {
+    const { view, box } = await started();
+    view.rerender(<App pageOpen />);
+    await pass(50);
+    const page = screen.getByTestId('cockpit-page-layer');
+    expect(saver()).toBeNull();
+    expect(view.container.hasAttribute('inert')).toBe(false);
+    expect(document.activeElement).toBe(page);
+    view.rerender(<App />);
+    await pass(50);
+    expect(document.activeElement).toBe(box);
+  });
+
   it('leaves the focus alone when something else took it meanwhile', async () => {
     const { box } = await started();
     key('keydown', 'x');
@@ -688,6 +837,78 @@ describe('cockpit screensaver over the real message box', () => {
     expect(document.activeElement).toBe(box);
     expect(box.value).toBe('old draft ');
   });
+});
+
+describe('cockpit screensaver: Enter and Space held with a slow repeat', () => {
+  // The guard has long gone and the focus is back when these repeats arrive.
+  function Targets({ onSend, onPress }: { onSend: () => Promise<void>; onPress: () => void }) {
+    return (
+      <>
+        <MessageInput conversationType="contact" onSend={onSend} disabled={false} />
+        <form
+          aria-label="console"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onPress();
+          }}
+        >
+          <button type="button" onClick={onPress} onKeyDown={onPress} onKeyUp={onPress}>
+            advert
+          </button>
+        </form>
+        <CockpitHost data={DATA} pageOpen={false} onClosePage={() => {}} />
+      </>
+    );
+  }
+  const press = (type: 'keydown' | 'keyup', code: string, repeat = false) => {
+    const target = document.activeElement ?? document.body;
+    const event = new KeyboardEvent(type, {
+      key: code === 'Space' ? ' ' : code,
+      code,
+      repeat,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      target.dispatchEvent(event);
+    });
+    return event.defaultPrevented;
+  };
+
+  for (const where of ['the message box', 'a focused button in a form'] as const) {
+    for (const code of ['Enter', 'Space']) {
+      for (const gap of [1800, 5000, 12_000]) {
+        for (const repeat of [true, false]) {
+          it(`${code} on ${where}, a repeat every ${gap} ms, ${repeat ? 'marked' : 'not marked'}: nothing is sent or pressed`, async () => {
+            setScreensaverChoice('cockpit');
+            setIdleMinutes(1);
+            const onSend = vi.fn(async () => {});
+            const onPress = vi.fn();
+            render(<Targets onSend={onSend} onPress={onPress} />);
+            const box = document.querySelector('textarea') as HTMLTextAreaElement;
+            fireEvent.change(box, { target: { value: 'reboot' } });
+            const target = where === 'the message box' ? box : screen.getByText('advert');
+            act(() => target.focus());
+            await pass(MINUTE + 2000);
+            expect(stage()).not.toBeNull();
+            expect(press('keydown', code)).toBe(true);
+            for (let i = 0; i < 2; i++) {
+              await pass(gap);
+              // The app is back and the key is still down.
+              expect(saver()).toBeNull();
+              expect(document.activeElement).toBe(target);
+              expect(press('keydown', code, repeat)).toBe(true);
+            }
+            await pass(200);
+            expect(press('keyup', code)).toBe(true);
+            expect(onSend).not.toHaveBeenCalled();
+            expect(onPress).not.toHaveBeenCalled();
+            expect(box.value).toBe('reboot');
+          });
+        }
+      }
+    }
+  }
 });
 
 describe('the Cockpit page', () => {

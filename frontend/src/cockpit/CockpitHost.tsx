@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button';
 import { useT } from '../i18n';
 import { isWebglAvailable } from '../map/engine/webgl';
 import { isMapScreensaverRunning } from '../map/screensaverRunning';
+import { useOpenDistressAlarms } from '../stores/distressStore';
 import { prefersReducedMotion } from '../utils/a11y';
 import { cn } from '@/lib/utils';
 import { setCockpitChatLog } from './chatLog';
@@ -13,7 +14,7 @@ import type { CockpitAppData } from './cockpitAppData';
 import { canIdleStart, useCockpitPrefs, useIdleMinutes } from './cockpitSettings';
 import { CockpitSettingsPanel } from './CockpitSettingsPanel';
 import { IdleTracker } from './idleTracker';
-import { idleStartBlocked, installWakeGuard } from './wakeGuard';
+import { idleStartBlocked, installWakeGuard, type WakeGuard } from './wakeGuard';
 import './cockpit.css';
 
 // The scene and everything it draws with: its own chunk, loaded on first use.
@@ -63,6 +64,14 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   /** What had the focus when the screensaver started, and the selection in it. */
   const focusedRef = useRef<HTMLElement | null>(null);
   const selectionRef = useRef<{ start: number; end: number } | null>(null);
+  /** Where the focus goes when the page closes, when the screensaver had it before the page. */
+  const pageReturnRef = useRef<HTMLElement | null>(null);
+  const guardRef = useRef<WakeGuard | null>(null);
+  // A distress call nobody acknowledged: its banner must be seen and read out,
+  // and the app is inert under the screensaver.
+  const alarmOpen = useOpenDistressAlarms().length > 0;
+  const alarmOpenRef = useRef(alarmOpen);
+  alarmOpenRef.current = alarmOpen;
 
   const wanted = prefs.screensaver || pageOpen;
   useEffect(() => {
@@ -103,6 +112,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       if (!tracker.isIdle(Date.now())) return;
       // Not over a question that waits for an answer, not unseen, not as a second one.
       if (idleStartBlocked(isMapScreensaverRunning())) return;
+      if (alarmOpenRef.current) return;
       const active = document.activeElement;
       focusedRef.current =
         active instanceof HTMLElement && active !== document.body ? active : null;
@@ -141,7 +151,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       element.setAttribute('inert', '');
       switchedOff.push(element);
     }
-    const stopGuard = installWakeGuard({
+    const guard = installWakeGuard({
       onWake: () => {
         if (saverRef.current !== 'on') return;
         saverRef.current = 'shield';
@@ -152,8 +162,12 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
         setSaver('off');
       },
     });
+    guardRef.current = guard;
+    // An alarm that was open before the layer was up.
+    if (alarmOpenRef.current) guard.wake();
     return () => {
-      stopGuard();
+      guardRef.current = null;
+      guard.stop();
       for (const element of switchedOff) element.removeAttribute('inert');
       // Back to where the keyboard was, unless something else has taken it since.
       const before = focusedRef.current;
@@ -161,8 +175,18 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       focusedRef.current = null;
       selectionRef.current = null;
       const active = document.activeElement;
-      if (!before?.isConnected) return;
-      if (active !== null && active !== document.body && active !== layer) return;
+      // Read now on purpose: the page layer may have come up since the effect ran.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      const page = layerRef.current;
+      const free = active === null || active === document.body || active === layer;
+      if (page && (free || active === page)) {
+        // The Cockpit page opened meanwhile (it cannot take the focus while
+        // the app is inert): it gets it now, and hands it back when it closes.
+        pageReturnRef.current = before?.isConnected ? before : null;
+        page.focus({ preventScroll: true });
+        return;
+      }
+      if (!free || !before?.isConnected) return;
       before.focus({ preventScroll: true });
       if (
         selection &&
@@ -176,6 +200,10 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       }
     };
   }, [guarding]);
+  // An alarm ends the screensaver, as an input would: the guard stays until it has settled.
+  useEffect(() => {
+    if (alarmOpen) guardRef.current?.wake();
+  }, [alarmOpen]);
   // Switched off, or the page opened, while it runs.
   useEffect(() => {
     if (saver === 'on' && (!prefs.screensaver || pageOpen)) setSaver('off');
@@ -194,7 +222,11 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
     if (!pageShown) return;
     const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     layerRef.current?.focus({ preventScroll: true });
-    return () => before?.focus({ preventScroll: true });
+    return () => {
+      const back = pageReturnRef.current ?? before;
+      pageReturnRef.current = null;
+      if (back?.isConnected) back.focus({ preventScroll: true });
+    };
   }, [pageShown]);
   useEffect(() => {
     if (!pageShown) return;

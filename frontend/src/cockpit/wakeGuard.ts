@@ -22,19 +22,29 @@ import { IdleTracker } from './idleTracker';
  * - no button or finger is down;
  * - no key is down. A key whose release never comes (a letter let go while Cmd
  *   is held, Alt+Tab away) counts as let go `WAKE_KEY_STALE_MS` after its last
- *   keydown: a key that is really held repeats well within that time, and
- *   every repeat counts as a keydown, marked as a repeat or not. While the
- *   window is in the background nothing is taken as let go: the count starts
- *   again when the window is back;
+ *   keydown, and every keydown of it counts, marked as a repeat or not. While
+ *   the window is in the background nothing is taken as let go: the count
+ *   starts again when the window is back;
  * - the wheel has stopped (or `WAKE_WHEEL_MAX_MS` have gone by: somebody who
  *   keeps it turning that long means to scroll);
  * - and nothing was pressed or let go for `WAKE_SETTLE_MS`, so the second
  *   press of a double tap is still the wake. This last wait ends
  *   `WAKE_MAX_MS` after the wake: somebody who types on without a pause gets
- *   the keyboard back at the next moment no key is down.
+ *   the keyboard back at the next moment no key is down;
+ * - or `WAKE_HARD_MS` have gone by since the wake (or since the window came
+ *   back from the background), whatever is still down.
  *
- * A key that is held and keeps repeating holds the guard for as long as it
- * repeats. That is meant: its repeats must go nowhere.
+ * **What is carried over.** The stale time is a guess: a held key repeats as
+ * slowly as the system is set to (seconds, with the slow-keys settings some
+ * people need). So a key that does harm when it lands by itself (Enter and
+ * Space send, submit and press; Backspace and Delete eat the draft) is not
+ * given up when it goes stale, and neither is any key that is still down at
+ * the hard limit. The guard goes, the app is usable, and one small listener
+ * stays for exactly those keys: it swallows their keydowns until their release
+ * is seen, at most `WAKE_CARRY_MS`. It cannot make typing dead: every other
+ * key is the user's. After the window was in the background it only swallows
+ * keydowns marked as repeats, because a release there goes unseen and the
+ * next plain press is a new one.
  */
 
 /** Nothing pressed or let go for this long: the waking input is over. */
@@ -45,17 +55,45 @@ export const WAKE_MAX_MS = 1000;
 export const WAKE_RELEASE_MS = 80;
 /**
  * A key with no keydown for this long is taken as let go, its release unseen.
- * Longer than the longest delay before a held key starts to repeat (one second
- * on the common systems).
+ * Longer than the usual delay before a held key starts to repeat; a system
+ * can be set far slower, which is what the carried keys are for.
  */
 export const WAKE_KEY_STALE_MS = 1500;
+/** The guard never stands longer than this after the wake, whatever is still down. */
+export const WAKE_HARD_MS = 5000;
+/** A carried key is given up this long after the guard went, its release unseen. */
+export const WAKE_CARRY_MS = 30_000;
 /** Wheel events closer together than this are one spin (momentum included). */
 export const WAKE_WHEEL_GAP_MS = 150;
 /** A spin is waited for this long at most: about as long as the momentum of a trackpad lasts. */
 export const WAKE_WHEEL_MAX_MS = 2000;
-/** A press whose release was not seen is taken as let go this long after it started. */
-export const WAKE_PRESS_KEEP_MS = 5000;
 const CHECK_MS = 40;
+
+/**
+ * Keys that act by themselves on what has the focus: they are followed until
+ * their release also when they have gone stale.
+ */
+const CARRY_KEYS = new Set([
+  'Enter',
+  'NumpadEnter',
+  'Space',
+  ' ',
+  'Spacebar',
+  'Backspace',
+  'Delete',
+  'NumpadDecimal',
+]);
+
+export interface WakeGuard {
+  /** Ends the guard at once, without `onClear`. Keys already carried over stay followed. */
+  stop: () => void;
+  /**
+   * Ends the screensaver without an input (an alarm that must be seen): from
+   * here it is as if an input had woken it, so a key pressed at that moment
+   * is still swallowed.
+   */
+  wake: () => void;
+}
 
 export interface WakeGuardOptions {
   /** The first input: the screensaver ends, the guard stays. */
@@ -114,15 +152,67 @@ const isMeta = (event: Event) =>
   (event as KeyboardEvent).key === 'Meta' || codeOf(event).startsWith('Meta');
 
 /**
- * Starts guarding. The returned function ends it at once, without `onClear`:
- * for a screensaver that is switched off or taken down by something else.
+ * Follows the given keys after the guard has gone: their keydowns (and the
+ * characters and releases that belong to them) are swallowed until each one's
+ * release is seen.
  */
+function carryKeys(codes: Set<string>, target: Window, now: () => number, away: boolean): void {
+  const capture = { capture: true, passive: false } as const;
+  const until = now() + WAKE_CARRY_MS;
+  /** The window was in the background since: a release there went unseen. */
+  let wasAway = away;
+  let timer = 0;
+  const end = () => {
+    for (const name of ['keydown', 'keypress', 'keyup']) {
+      target.removeEventListener(name, onKey, capture);
+    }
+    target.removeEventListener('blur', onAway);
+    target.document?.removeEventListener('visibilitychange', onVisibility);
+    target.clearTimeout(timer);
+    active.delete(end);
+  };
+  const drop = (code: string) => {
+    codes.delete(code);
+    if (codes.size === 0) end();
+  };
+  function onKey(event: Event) {
+    const code = codeOf(event);
+    if (!codes.has(code)) return;
+    if (now() >= until) {
+      end();
+      return;
+    }
+    // After the background a press that is not a repeat is a new one: the user's.
+    if (wasAway && event.type === 'keydown' && !(event as KeyboardEvent).repeat) {
+      drop(code);
+      return;
+    }
+    if (event.cancelable) event.preventDefault();
+    event.stopPropagation();
+    if (event.type === 'keyup') drop(code);
+  }
+  function onAway() {
+    wasAway = true;
+  }
+  function onVisibility() {
+    if (target.document?.visibilityState !== 'visible') onAway();
+  }
+  for (const name of ['keydown', 'keypress', 'keyup']) {
+    target.addEventListener(name, onKey, capture);
+  }
+  target.addEventListener('blur', onAway);
+  target.document?.addEventListener('visibilitychange', onVisibility);
+  timer = target.setTimeout(end, WAKE_CARRY_MS);
+  active.add(end);
+}
+
+/** Starts guarding, from the start of the screensaver. */
 export function installWakeGuard({
   onWake,
   onClear,
   target = window,
   now = steadyNow,
-}: WakeGuardOptions): () => void {
+}: WakeGuardOptions): WakeGuard {
   let wokeAt: number | null = null;
   /** The last key or press event, down or up. */
   let lastAt = -Infinity;
@@ -132,8 +222,14 @@ export function installWakeGuard({
   let timer = 0;
   /** The window is in the background or the tab is hidden: releases go unseen. */
   let away = false;
+  /** When the window was last back from the background. */
+  let backAt = -Infinity;
   /** Keys that are down as far as the guard was told, with the time of their last keydown. */
   const down = new Map<string, number>();
+  /** Of those, the ones first pressed while Cmd was down: their release is never reported. */
+  const underMeta = new Set<string>();
+  /** Keys given up as stale that are followed on after the guard has gone. */
+  const carry = new Set<string>();
   /** Presses that are down, with when they started. */
   const presses = new Map<string, number>();
   // Measured from where the pointer is when the first move arrives: a browser
@@ -162,15 +258,23 @@ export function installWakeGuard({
 
   const settled = (at: number): boolean => {
     if (wokeAt === null) return false;
-    for (const [kind, since] of presses) {
-      if (at - since >= WAKE_PRESS_KEEP_MS) presses.delete(kind);
+    // Not in the background: nobody is kept from the app there, and a key
+    // held across it is best met by the whole guard on return.
+    if (!away && at - Math.max(wokeAt, backAt) >= WAKE_HARD_MS) {
+      // Whatever is still down: a button is given up, a key is followed on.
+      for (const code of down.keys()) carry.add(code);
+      down.clear();
+      presses.clear();
+      return true;
     }
     if (presses.size > 0) return false;
     if (down.size > 0) {
       // In the background no release is seen and no repeat arrives: wait for the window.
       if (away) return false;
       for (const [code, last] of down) {
-        if (at - last >= WAKE_KEY_STALE_MS) down.delete(code);
+        if (at - last < WAKE_KEY_STALE_MS) continue;
+        down.delete(code);
+        if (CARRY_KEYS.has(code)) carry.add(code);
       }
       if (down.size > 0) return false;
     }
@@ -181,6 +285,7 @@ export function installWakeGuard({
   const check = () => {
     if (!settled(now())) return;
     detach();
+    if (carry.size > 0) carryKeys(carry, target, now, away);
     onClear();
   };
   const wake = () => {
@@ -194,16 +299,34 @@ export function installWakeGuard({
   const onKey = (event: Event) => {
     swallow(event);
     const at = now();
+    const code = codeOf(event);
     if (event.type === 'keydown') {
       const key = event as KeyboardEvent;
-      // A letter pressed while Cmd is down never reports its release, and
-      // pressing it again is not a repeat: it is not waited for. Cmd itself is.
-      if (!key.metaKey || isMeta(event) || key.repeat) down.set(codeOf(event), at);
+      const under = key.metaKey && !isMeta(event);
+      if (down.has(code)) {
+        // Held from before: every keydown of it counts, whatever else is down.
+        down.set(code, at);
+      } else if (!under || key.repeat) {
+        // A letter pressed while Cmd is down never reports its release, and
+        // pressing it again is not a repeat: it is not waited for unless it
+        // repeats. Cmd itself is.
+        down.set(code, at);
+        if (under) underMeta.add(code);
+      }
       wake();
     } else if (event.type === 'keyup') {
-      // With Cmd let go, the letters pressed under it are done too.
-      if (isMeta(event)) down.clear();
-      else down.delete(codeOf(event));
+      down.delete(code);
+      underMeta.delete(code);
+      carry.delete(code);
+      if (isMeta(event)) {
+        // With Cmd let go, the keys pressed under it are done too. A key that
+        // was down before Cmd still reports its release, and is waited for.
+        for (const other of underMeta) {
+          down.delete(other);
+          carry.delete(other);
+        }
+        underMeta.clear();
+      }
     }
     if (wokeAt !== null) lastAt = at;
   };
@@ -228,7 +351,8 @@ export function installWakeGuard({
       if (up !== 'touch' || !touches || touches.length === 0) presses.delete(up);
       releasedAt = at;
     }
-    if (kind) wake();
+    // A click with no press before it (a switch device, a script) wakes too.
+    if (kind || event.type === 'click') wake();
     if (wokeAt !== null) lastAt = at;
   };
   const onWheel = (event: Event) => {
@@ -259,6 +383,7 @@ export function installWakeGuard({
     if (!away) return;
     away = false;
     const at = now();
+    backAt = at;
     for (const code of down.keys()) down.set(code, at);
   }
   function onVisibility() {
@@ -281,7 +406,30 @@ export function installWakeGuard({
   target.addEventListener('focus', onBack);
   target.document?.addEventListener('visibilitychange', onVisibility);
 
-  return detach;
+  return { stop: detach, wake };
+}
+
+/** Input types that hold no text of their own: taking the focus from them stores nothing. */
+const NO_TEXT_TYPES = new Set([
+  'button',
+  'checkbox',
+  'color',
+  'file',
+  'image',
+  'radio',
+  'range',
+  'reset',
+  'submit',
+]);
+/** The message box: its draft stays where it is when the focus leaves. */
+const COMPOSER = 'textarea[name="chat-message-input"]';
+
+function holdsUnsavedText(element: Element | null): boolean {
+  if (!element || element.matches(COMPOSER)) return false;
+  const tag = element.tagName;
+  if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (tag === 'INPUT') return !NO_TEXT_TYPES.has((element as HTMLInputElement).type);
+  return (element as HTMLElement).isContentEditable === true;
 }
 
 /**
@@ -294,13 +442,17 @@ export function installWakeGuard({
  *   floating map panel) does not count: it may stay for days;
  * - part of the page is in full screen (the map, the visualizer, the
  *   soundscape): the cockpit would run behind it, unseen;
- * - the map's own camera screensaver is running (started by hand from a node).
+ * - the map's own camera screensaver is running (started by hand from a node);
+ * - the cursor is in a field other than the message box. The screensaver takes
+ *   the focus, and a settings field saves what is in it when it loses the
+ *   focus: a number that is half typed would be stored.
  */
 export function idleStartBlocked(
   mapScreensaverRunning: boolean,
   doc: Document = document
 ): boolean {
   if (mapScreensaverRunning) return true;
+  if (holdsUnsavedText(doc.activeElement)) return true;
   const full = doc.fullscreenElement;
   if (full && full !== doc.documentElement && full !== doc.body) return true;
   // A modal layer switches the page under it off this way.
