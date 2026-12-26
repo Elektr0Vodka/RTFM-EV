@@ -161,6 +161,7 @@ async def test_db():
     from app.event_sources import sources as event_source_reads
     from app.lan_observer import chat as lan_chat
     from app.lan_observer import counts as lan_counts
+    from app.lan_observer import filters as lan_filters
     from app.lan_observer import mesh as lan_mesh
     from app.lan_observer import reports as lan_reports
     from app.lan_observer import repository as lan_observer
@@ -301,6 +302,7 @@ async def test_db():
         lan_chat,
         lan_counts,
         lan_observer,
+        lan_filters,
         lan_mesh,
         lan_reports,
         wordlists,

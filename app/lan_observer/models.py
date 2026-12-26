@@ -16,6 +16,7 @@ from app.outbound_guard import DataSource
 Text = Annotated[str, Field(max_length=100)]
 Count = Annotated[int, Field(ge=0, le=2**32)]
 Byte = Annotated[int, Field(ge=0, le=255)]
+Small = Annotated[int, Field(ge=0, le=65535)]
 Name = Annotated[str, Field(min_length=1, max_length=64)]
 PublicKey = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 Color = Annotated[str, Field(pattern=r"^#[0-9a-f]{6}$")]
@@ -103,6 +104,72 @@ class LanNeighbours(_Reported):
     neighbors: Annotated[list[LanNeighbour], Field(max_length=255)]
 
 
+class LanFilterTotals(_Reported):
+    """Packets per rule of the packet filter, since the observer started or its statistics
+    were cleared. None: it did not report this one, which is not the same as 0."""
+
+    hops: Count | None = None
+    rate: Count | None = None
+    channel: Count | None = None
+    hash: Count | None = None
+    malformed: Count | None = None
+    advert: Count | None = None
+    path: Count | None = None
+    sender: Count | None = None
+    text: Count | None = None
+    age: Count | None = None
+    snr: Count | None = None
+    # Kept from the sender and text rules by an exception: relayed, so not a drop.
+    allow: Count | None = None
+    loop: Count | None = None
+    whitelist: Count | None = None
+    unscoped: Count | None = None
+    multipart: Count | None = None
+    advert_time: Count | None = None
+    flow: Count | None = None
+    key: Count | None = None
+    sweep: Count | None = None
+    dead: Count | None = None
+    forged: Count | None = None
+    air_gate: Count | None = None
+
+    def dropped(self) -> int | None:
+        """All drops that were reported, together."""
+        drops = self.model_dump(exclude={"allow"}, exclude_none=True)
+        return sum(drops.values()) if drops else None
+
+
+class LanFilterForged(_Reported):
+    """The rule for made-up hops. The hashes on its list are never published."""
+
+    listed: Small | None = None  # 0: the rule does nothing
+    run: Small | None = None  # how many of the first hops must all be listed
+
+
+class LanFilterAirGate(_Reported):
+    enabled: bool | None = None
+    limit: Annotated[float, Field(ge=0, le=100)] | None = None  # percent of an hour
+    # Ours (``messages.read_filter``): True when the observer said it has no limit, None
+    # when it said nothing about one.
+    no_limit: bool | None = None
+    over: Small | None = None  # neighbours at the limit now, counted with the gate off too
+
+
+class LanFilter(_Reported):
+    """The packet filter of a repeater. Its patterns, names, channels, paths and keys are in
+    the message too; they are dropped here, on purpose."""
+
+    enabled: bool | None = None
+    # The counters then say what would have been dropped, and nothing was.
+    dryrun: bool | None = None
+    uptime_secs: Count | None = None
+    boot_id: Count | None = None  # another one: the observer restarted
+    air_ms: Count | None = None  # estimated send time the drops saved
+    totals: LanFilterTotals
+    forged: LanFilterForged = LanFilterForged()
+    air_gate: LanFilterAirGate = LanFilterAirGate()
+
+
 # ── API ─────────────────────────────────────────────────────────────────
 
 
@@ -126,6 +193,8 @@ class _BrokerFields(BaseModel):
     tls_insecure: bool = False
     topic_prefix: Annotated[str, Field(max_length=100)] = "meshcore"
     history_days: Annotated[int, Field(ge=1, le=90)] = 7
+    # The packet filter statistics of the observers; on its own, without ``read_packets``.
+    read_filter: bool = False
     read_packets: bool = False
     packet_days: Annotated[int, Field(ge=1, le=30)] = 3
     packet_max_rows: Annotated[int, Field(ge=1000, le=1_000_000)] = 100_000
@@ -228,6 +297,12 @@ class LanConfigSnapshot(BaseModel):
     data: LanConfig
 
 
+class LanFilterSnapshot(BaseModel):
+    received_at: int
+    reported_at: int | None = None
+    data: LanFilter
+
+
 class LanObserver(LanItem):
     public_key: str
     name: str
@@ -240,6 +315,7 @@ class LanObserver(LanItem):
     reported_name: str | None = None
     status: LanStatusSnapshot | None = None
     config: LanConfigSnapshot | None = None
+    filter: LanFilterSnapshot | None = None
     # Since RTFM-EV started.
     accepted: int = 0
     # The part of ``accepted`` that were packets, repeats included.
@@ -282,6 +358,17 @@ class LanStatusSample(LanItem):
     noise_floor: int | None = None
     tx_air_secs: int | None = None
     rx_air_secs: int | None = None
+
+
+class LanFilterSample(LanItem):
+    """Counters as they were reported: a lower one, or another ``boot_id``, is a restart."""
+
+    received_at: int
+    uptime_secs: int | None = None
+    boot_id: int | None = None
+    dropped: int | None = Field(default=None, description="All drops together")
+    forged: int | None = Field(default=None, description="Null when not reported, never 0")
+    air_gate: int | None = Field(default=None, description="Null when not reported, never 0")
 
 
 class LanPacket(LanItem):

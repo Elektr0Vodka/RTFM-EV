@@ -13,6 +13,7 @@ covers it. When one fails:
 import ast
 import sys
 
+from app.lan_observer import messages
 from tests.source_scan import (
     LOCK_BLOCKS,
     Module,
@@ -419,6 +420,53 @@ def test_nobody_overrides_the_checked_publish_function():
         if isinstance(parent, ast.ClassDef)
     }
     assert definitions == {"app/fanout/mqtt_base.py::BaseMqttPublisher"}
+
+
+# ── what is read from LAN observers ─────────────────────────────────────
+
+# Topics RTFM-EV reads from the user's own broker. Each one is receive-only: stored in
+# `lan_*` tables, shown by the LAN router and the `lan_observer` / `lan_packets` browser
+# events, and nothing else. A new topic fails here until someone says so for it as well.
+RECEIVE_ONLY = "receive-only: "
+LAN_TOPICS = {
+    "status": RECEIVE_ONLY + "state of the observer",
+    "config": RECEIVE_ONLY + "settings of the observer",
+    "packets": RECEIVE_ONLY + "switch read_packets",
+    "neighbors": RECEIVE_ONLY + "switches read_packets and viewpoints",
+    # Not the `filter` topic of our own host repeater, which CommunityMqttPublisher
+    # publishes from the host repeater's own counters.
+    "filter": RECEIVE_ONLY + "switch read_filter; tests/test_lan_observer_filter.py",
+}
+# How the filter statistics can be reached in the code: models, functions, fields, table.
+FILTER_STATS = {
+    "LanFilter",
+    "LanFilterAirGate",
+    "LanFilterForged",
+    "LanFilterSample",
+    "LanFilterSnapshot",
+    "LanFilterTotals",
+    "filter_history",
+}
+
+
+def test_every_topic_of_a_lan_observer_is_receive_only():
+    everything = messages.subscriptions("p", packets=True, neighbours=True, filters=True)
+    assert {topic.split("/")[-1] for topic in everything} == set(LAN_TOPICS)
+    assert set(messages.MAX_BYTES) == set(LAN_TOPICS)
+    assert all(how.startswith(RECEIVE_ONLY) for how in LAN_TOPICS.values())
+
+
+def test_filter_statistics_of_an_observer_stay_with_the_lan_router():
+    """Also for the modules that may import the service: starting it is all they do."""
+    users = {
+        module.path
+        for module in app_modules()
+        for node in module.nodes
+        if last_name(node) in FILTER_STATS
+    }
+    assert "app/lan_observer/filters.py" in users
+    outside = {path for path in users if not path.startswith("app/lan_observer/")}
+    assert outside == {"app/routers/lan_observers.py"}
 
 
 # ── what a user does on purpose with LAN observer data ──────────────────

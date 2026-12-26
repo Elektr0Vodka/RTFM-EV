@@ -1,6 +1,198 @@
 {
+  "timestamp": "2026-12-24T10:15:34.000000+00:00",
   "origin": "Attic Observer",
   "origin_id": "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1",
-  "timestamp": "2026-12-24T10:15:34.000000+00:00",
-  "dropped": 3
+  "uptime_secs": 86400,
+  "boot_id": 4711,
+  "enabled": true,
+  "dryrun": false,
+  "totals": {
+    "hops": 30,
+    "rate": 120,
+    "channel": 12,
+    "hash": 7,
+    "malformed": 2,
+    "advert": 40,
+    "path": 412,
+    "sender": 6,
+    "text": 5,
+    "age": 4,
+    "snr": 3,
+    "allow": 9,
+    "loop": 31,
+    "whitelist": 44,
+    "unscoped": 8,
+    "multipart": 1,
+    "advert_time": 15,
+    "flow": 307,
+    "key": 13,
+    "sweep": 10,
+    "dead": 41,
+    "forged": 17,
+    "air_gate": 11
+  },
+  "air_ms": 214500,
+  "hops": {
+    "05": 30
+  },
+  "rate": {
+    "05": 120
+  },
+  "hash": {
+    "size": {
+      "1B": 7,
+      "2B": 0,
+      "3B": 0
+    }
+  },
+  "malformed": {
+    "short": 1,
+    "time": 0,
+    "empty": 1,
+    "utf8": 0
+  },
+  "channels": [
+    {
+      "hash": "a3",
+      "name": "#invented-channel",
+      "drops": 12
+    }
+  ],
+  "top_sources": [
+    {
+      "hash": "c4",
+      "drops": 9
+    }
+  ],
+  "advert": {
+    "window_h": 48,
+    "cache": 87,
+    "cache_size": 256,
+    "time": {
+      "enabled": true,
+      "skew_mins": 60,
+      "replay": 11,
+      "future": 4
+    }
+  },
+  "age": {
+    "max_mins": 60,
+    "clock_set": true
+  },
+  "paths": [
+    {
+      "prefix": "A1B2",
+      "drops": 412
+    }
+  ],
+  "senders": [
+    {
+      "pattern": "invented sender*",
+      "secs": 0,
+      "prob": 100,
+      "drops": 6,
+      "pass": 0
+    }
+  ],
+  "texts": [
+    {
+      "pattern": "*invented words*",
+      "secs": 60,
+      "prob": 100,
+      "drops": 5,
+      "pass": 2
+    }
+  ],
+  "watch": [
+    "#invented-private"
+  ],
+  "watch_private": [
+    "#invented-private"
+  ],
+  "allow": [
+    {
+      "pattern": "*invented exception*",
+      "channel": "any",
+      "hits": 9
+    }
+  ],
+  "snr": {
+    "min_db": null
+  },
+  "loop": {
+    "enabled": true,
+    "types": {
+      "05": 31
+    }
+  },
+  "whitelist": {
+    "enabled": true,
+    "channels": 3,
+    "limit": {
+      "per_day": 20,
+      "hour": 0,
+      "passed": 61,
+      "over": 44,
+      "checks": 2,
+      "blocked": 1
+    }
+  },
+  "unscoped": {
+    "hops_max": {
+      "04": 2
+    },
+    "drops": {
+      "04": 8
+    }
+  },
+  "multipart": {
+    "enabled": true
+  },
+  "path_first": {
+    "hops": 1,
+    "later": 6
+  },
+  "forged": {
+    "listed": 52,
+    "run": 3
+  },
+  "air_gate": {
+    "enabled": true,
+    "limit": 10.5,
+    "over": 1
+  },
+  "keys": [
+    {
+      "prefix": "A1B2C3D4",
+      "secs": 0,
+      "drops": 13
+    }
+  ],
+  "flow": {
+    "enabled": true,
+    "direct": false,
+    "acl_mult": 4,
+    "evicted": 2
+  },
+  "config": {
+    "05": {
+      "limit": 20,
+      "secs": 60,
+      "soft": 0,
+      "hops_max": 0
+    }
+  },
+  "region_gate": {
+    "enabled": false,
+    "duty": 4,
+    "level": 0,
+    "max_level": 0,
+    "threshold": 70,
+    "hysteresis": 10
+  },
+  "battery_gate": {
+    "enabled": false,
+    "state": "forwarding",
+    "mv": null
+  }
 }
