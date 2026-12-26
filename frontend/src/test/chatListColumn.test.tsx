@@ -277,3 +277,21 @@ describe('ChatListColumn', () => {
     expect(screen.getAllByTestId('chat-list-tile')).toHaveLength(4);
   });
 });
+
+describe('ChatListColumn Blocked entry', () => {
+  const entry = () => screen.queryByRole('button', { name: /^Blocked \(/ });
+  beforeEach(() => localStorage.clear());
+
+  it('is absent while no contact is blocked', () => {
+    renderColumn({ onOpenBlocked: vi.fn() });
+    expect(entry()).toBeNull();
+  });
+
+  it('counts blocked contacts and opens the Blocked view', () => {
+    const onOpenBlocked = vi.fn();
+    renderColumn({ onOpenBlocked, blockedKeys: [BOB] });
+    fireEvent.click(entry()!);
+    expect(entry()).toHaveTextContent('Blocked (1)');
+    expect(onOpenBlocked).toHaveBeenCalledTimes(1);
+  });
+});

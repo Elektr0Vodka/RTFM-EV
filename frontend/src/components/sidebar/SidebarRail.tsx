@@ -22,6 +22,8 @@ interface SidebarRailProps {
   favoriteTools: readonly SidebarToolKey[];
   /** Chats of the rail; null while the chat list column carries them. */
   chats: QuickConversationLists | null;
+  /** "Blocked (n)", when there is a blocked contact. */
+  blockedEntry?: ReactNode;
 }
 
 /** The collapsed sidebar: tool icons, then favorite tools, favorite and recent chats. */
@@ -33,6 +35,7 @@ export function SidebarRail({
   toolRow,
   favoriteTools,
   chats,
+  blockedEntry,
 }: SidebarRailProps) {
   return (
     <div className="flex-1 min-h-0 flex flex-col">
@@ -69,6 +72,12 @@ export function SidebarRail({
           />
         ) : (
           <ToolIcons groups={toolGroups} shared={toolRow} />
+        )}
+        {blockedEntry && (
+          <>
+            <div className="mx-2 my-1 border-t border-border" aria-hidden="true" />
+            {blockedEntry}
+          </>
         )}
       </div>
       {(chats || favoriteTools.length > 0) && (

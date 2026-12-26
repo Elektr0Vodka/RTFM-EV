@@ -76,6 +76,10 @@ def build_worker_env(
     env.update(entry.transport.env())
     env["MESHCORE_DATABASE_PATH"] = entry.database_path
     env["MESHCORE_WORKER_TOKEN"] = token
+    # Ids are never reused and the first radio is 1: any other was added to an
+    # install that already had a radio.
+    if entry.id > 1:
+        env["MESHCORE_ADDED_RADIO"] = "true"
     env.update(entry.env)
     return env
 

@@ -710,8 +710,9 @@ class Database:
 
         # A new install starts with the MCEU look, as a shared setting that can be
         # changed like any other. An existing install is never given one: there
-        # "nothing chosen" goes on meaning the theme it has always meant.
-        if new_install:
+        # "nothing chosen" goes on meaning the theme it has always meant. A radio
+        # added to a multi-radio install gets a new database in an existing one.
+        if new_install and not settings.added_radio:
             await self._connection.execute(
                 "UPDATE app_settings SET interface_settings = ? WHERE id = 1",
                 (json.dumps({"theme": FRESH_INSTALL_THEME}),),

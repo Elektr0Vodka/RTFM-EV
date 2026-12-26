@@ -63,6 +63,9 @@ class Settings(BaseSettings):
     # Multi-radio mode (plan 30): app.asgi serves the gateway, which runs one
     # worker process per radio. Off = this single-radio app, unchanged.
     multi_radio: bool = False
+    # Set by the gateway on the worker of every radio after the first. Never set by
+    # hand. A database such a worker creates is not a new install (app/database.py).
+    added_radio: bool = False
     # Set by the gateway on every worker it starts. Never set by hand.
     worker_token: str = ""
     # Server switch (env half) for the host repeater: live forwarding (a later

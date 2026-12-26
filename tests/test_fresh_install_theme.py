@@ -2,6 +2,7 @@
 
 import aiosqlite
 
+from app.config import settings
 from app.database import FRESH_INSTALL_THEME, Database
 
 
@@ -53,3 +54,8 @@ async def test_a_cleared_theme_is_not_set_again(tmp_path):
         await conn.execute("""UPDATE app_settings SET interface_settings = '{"theme":null}'""")
         await conn.commit()
     assert await _start(path) is None
+
+
+async def test_a_radio_added_to_an_install_keeps_the_old_default(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "added_radio", True)
+    assert await _start(str(tmp_path / "second.db")) is None

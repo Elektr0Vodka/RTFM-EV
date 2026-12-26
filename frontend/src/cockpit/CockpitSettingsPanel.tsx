@@ -9,7 +9,6 @@ import { SCREENSAVER_MAX_MINUTES, SCREENSAVER_MIN_MINUTES } from '../map/screens
 import { prefersReducedMotion } from '../utils/a11y';
 import {
   COCKPIT_CHAT_LEVELS,
-  COCKPIT_INSTRUMENT_IDS,
   COCKPIT_LAYOUTS,
   COCKPIT_MOTIONS,
   COCKPIT_QUALITIES,
@@ -26,6 +25,7 @@ import {
   useScreensaverChoice,
   type CockpitInstrumentId,
 } from './cockpitSettings';
+import { instrumentsOfCockpit, useActiveCockpit } from './setup/activeCockpit';
 
 /** The name of each instrument, as a key of the locale files. */
 const INSTRUMENT_NAMES: Record<CockpitInstrumentId, string> = {
@@ -34,6 +34,11 @@ const INSTRUMENT_NAMES: Record<CockpitInstrumentId, string> = {
   chat: 'cockpit_instrument_chat',
   speed: 'cockpit_instrument_speed',
   'node-facts': 'cockpit_instrument_node_facts',
+  protection: 'cockpit_instrument_protection',
+  watches: 'cockpit_instrument_watches',
+  clock: 'cockpit_instrument_clock',
+  'packet-kinds': 'cockpit_instrument_packet_kinds',
+  text: 'cockpit_instrument_text',
 };
 
 /**
@@ -44,6 +49,7 @@ const INSTRUMENT_NAMES: Record<CockpitInstrumentId, string> = {
 export function CockpitSettingsPanel({ webgl = true }: { webgl?: boolean }) {
   const t = useT();
   const prefs = useCockpitPrefs();
+  const active = useActiveCockpit();
   const choice = useScreensaverChoice();
   const minutes = useIdleMinutes();
   const reduced = prefersReducedMotion();
@@ -182,7 +188,7 @@ export function CockpitSettingsPanel({ webgl = true }: { webgl?: boolean }) {
 
       <div className="space-y-1">
         <div className="text-xs font-medium text-foreground">{t('cockpit_set_instruments')}</div>
-        {COCKPIT_INSTRUMENT_IDS.map((id) => (
+        {instrumentsOfCockpit(active?.cockpit ?? null).map((id) => (
           <SettingRow
             key={id}
             label={t(INSTRUMENT_NAMES[id])}

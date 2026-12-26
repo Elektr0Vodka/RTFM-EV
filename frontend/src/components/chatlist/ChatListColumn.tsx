@@ -25,6 +25,8 @@ import {
   useChatListCollapsed,
   type ChatListSort,
 } from '../../utils/chatListPreference';
+import { blockedContactKeys } from '../../utils/blockedContacts';
+import { BlockedContactsEntry } from '../sidebar/BlockedContactsEntry';
 import { useColumnWidth } from '../../utils/sidebarWidth';
 import { SidebarResizeHandle } from '../sidebar/SidebarResizeHandle';
 import {
@@ -69,6 +71,8 @@ export interface ChatListColumnProps {
   blockedKeys?: string[];
   blockedNames?: string[];
   contactGroups?: ContactGroup[];
+  /** Opens the Contact Manager on its Blocked view; absent: no "Blocked (n)". */
+  onOpenBlocked?: () => void;
 }
 
 function sameEntry(a: ChatListEntry, b: ChatListEntry): boolean {
@@ -106,6 +110,7 @@ export const ChatListColumn = memo(function ChatListColumn({
   blockedKeys = NO_STRINGS,
   blockedNames = NO_STRINGS,
   contactGroups = NO_GROUPS,
+  onOpenBlocked,
 }: ChatListColumnProps) {
   const t = useT();
   const collapsed = useChatListCollapsed();
@@ -158,6 +163,19 @@ export const ChatListColumn = memo(function ChatListColumn({
       ),
     [searched, filter, contactGroups, sort]
   );
+  const blockedCount = useMemo(
+    () => blockedContactKeys(contacts, blockedKeys, blockedNames).size,
+    [contacts, blockedKeys, blockedNames]
+  );
+  // Where contacts are listed, the way to the ones blocking took out.
+  const blockedEntry = (iconOnly: boolean) =>
+    onOpenBlocked &&
+    blockedCount > 0 &&
+    (filter === 'all' || filter === 'contacts') &&
+    !normalizedQuery && (
+      <BlockedContactsEntry count={blockedCount} onOpen={onOpenBlocked} iconOnly={iconOnly} />
+    );
+
   const pills = useMemo(
     () =>
       buildChatListPills(searched, contactGroups, {
@@ -338,6 +356,7 @@ export const ChatListColumn = memo(function ChatListColumn({
             <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
+        {blockedEntry(true)}
         {list}
       </aside>
     );
@@ -436,6 +455,7 @@ export const ChatListColumn = memo(function ChatListColumn({
           onChange={changeFilter}
           className="shrink-0 flex-nowrap overflow-x-auto px-3 pb-2 pt-1 [scrollbar-width:thin]"
         />
+        {blockedEntry(false)}
         {list}
       </aside>
       <SidebarResizeHandle column="chatlist" width={width} />
