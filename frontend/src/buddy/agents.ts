@@ -3,7 +3,7 @@ import { actingFor } from './buddyActing';
 import { restLayers, SpriteFigure, type SpriteData } from './buddyFigure';
 import { BUDDY_SCALE, DEFAULT_BUDDY_LOOK, type BuddyLook } from './buddyLook';
 import { BuddyPainter, loadSheet } from './buddyPainter';
-import { BuddyPlayer } from './buddyPlayer';
+import { BuddyPlayer, SCREEN_EDGE_PX } from './buddyPlayer';
 import { CUSTOM_BUDDY_AGENTS, type CustomBuddyAgent } from './customAgents';
 import {
   EV_CHARACTER_IDS,
@@ -125,6 +125,14 @@ const BALLOON_LINGER_MS = 6000;
 /** Room between the buddy and its balloon, for the tail. */
 const BALLOON_GAP_PX = 12;
 
+/** Move a placed fixed element back inside the window (its top left wins). */
+function keepInWindow(el: HTMLElement): void {
+  const inside = (value: string, size: number, room: number) =>
+    `${Math.max(SCREEN_EDGE_PX, Math.min(parseFloat(value), room - size - SCREEN_EDGE_PX))}px`;
+  el.style.left = inside(el.style.left, el.offsetWidth, window.innerWidth);
+  el.style.top = inside(el.style.top, el.offsetHeight, window.innerHeight);
+}
+
 /**
  * A player for a sprite sheet character. clippyjs supplies the elements on the
  * page, the balloon and dragging; its own animator and queue are left idle,
@@ -190,6 +198,12 @@ function playerFor(
   balloon._balloon.dataset.side = 'top-left';
   balloon._positionTip = (side: string) => {
     balloon._balloon.dataset.side = side;
+  };
+  // When the balloon is out on every side the library leaves it at the last one.
+  const placeBalloon = balloon.reposition;
+  balloon.reposition = () => {
+    placeBalloon.call(balloon);
+    keepInWindow(balloon._balloon);
   };
   const player = new BuddyPlayer({
     el,

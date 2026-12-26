@@ -161,10 +161,12 @@ export function placeMenu(buddy: Box, menu: Size, viewport: Size, insets: Insets
   const above = buddy.top - MENU_GAP_PX - minTop;
   const below = maxBottom - (buddy.top + buddy.height + MENU_GAP_PX);
   const under = buddy.top + buddy.height + MENU_GAP_PX;
+  // Clamped also when it fits: a buddy that is off screen has room on one side
+  // that reaches past the screen.
   if (height <= above) {
-    return { left: aligned, top: buddy.top - MENU_GAP_PX - height, maxWidth, maxHeight };
+    return { left: aligned, top: fitTop(buddy.top - MENU_GAP_PX - height), maxWidth, maxHeight };
   }
-  if (height <= below) return { left: aligned, top: under, maxWidth, maxHeight };
+  if (height <= below) return { left: aligned, top: fitTop(under), maxWidth, maxHeight };
 
   const beforeIt = buddy.left - MENU_GAP_PX - width;
   const afterIt = buddy.left + buddy.width + MENU_GAP_PX;

@@ -31,7 +31,7 @@ export const IDLE_PAUSE_MAX_MS = 20 * 1000;
 const BLINK_CHANCE = 0.6;
 const BLINK: BuddyScene = { animation: 'Blink' };
 /** The buddy stays this far from the screen edge. */
-const SCREEN_EDGE_PX = 5;
+export const SCREEN_EDGE_PX = 5;
 
 /** The buddy on the page: where it stands, its balloon and what it looks like. */
 export interface BuddyBody {
@@ -53,6 +53,8 @@ export interface BuddyBody {
    * host can have it say why it was gone. Returns a function that stops that.
    */
   onBack?(handler: () => void): () => void;
+  /** A buddy that wanders off by itself does not set off while `held`. */
+  holdStill?(held: boolean): void;
   /** What the character does for a mood, a direction or a trip. */
   acting: BuddyActing;
   /** Bring the buddy and its balloon back on screen. */
@@ -135,6 +137,11 @@ export class BuddyPlayer {
   /** Be told when a buddy that wandered off is back; a buddy that never does calls nothing. */
   onBack(handler: () => void): () => void {
     return this.body.onBack?.(handler) ?? (() => {});
+  }
+
+  /** Keep a buddy that wanders off by itself where it is, or let it go again. */
+  holdStill(held: boolean): void {
+    this.body.holdStill?.(held);
   }
 
   get size(): { width: number; height: number } {

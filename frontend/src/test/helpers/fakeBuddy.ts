@@ -96,6 +96,7 @@ export function makeFakeBuddy(animations: string[] = DEFAULT_ANIMATIONS) {
     voice: null,
     onBack: vi.fn(() => () => {}),
     canAttend: false,
+    holdStill: vi.fn(),
     attend: vi.fn((_notice: unknown, done: () => void) => done()),
     show: vi.fn(),
     hide: vi.fn((onGone: () => void) => onGone()),

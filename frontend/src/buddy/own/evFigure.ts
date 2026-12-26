@@ -245,6 +245,47 @@ class EvFigure implements BuddyFigure {
   /** He left by himself and has not come back yet: his element goes with him. */
   private roaming = false;
 
+  /** His spot when he last stood still; he walks back to it from a wander. */
+  private home: { left: number; top: number } | null = null;
+
+  /**
+   * The window changed size: he, the spot he is walking to and the one he
+   * returns to are brought inside it.
+   */
+  resized(): void {
+    const maxLeft = window.innerWidth - this.size.width - SCREEN_EDGE_PX;
+    const maxTop = window.innerHeight - this.size.height - SCREEN_EDGE_PX;
+    const inside = (left: number, top: number) => ({
+      left: Math.max(SCREEN_EDGE_PX, Math.min(left, maxLeft)),
+      top: Math.max(SCREEN_EDGE_PX, Math.min(top, maxTop)),
+    });
+    if (this.trip) {
+      const to = inside(this.trip.x, this.trip.y);
+      this.trip.x = to.left;
+      this.trip.y = to.top;
+    } else if (this.roaming || this.buddy.animator.isAway) {
+      // Gone for a walk in a window that is not there any more: back he comes.
+      if (this.home) this.wanderFrom(inside(this.home.left, this.home.top));
+      this.buddy.comeBack();
+    } else {
+      const { left, top } = this.corner();
+      const spot = inside(left, top);
+      this.el.style.left = `${spot.left}px`;
+      this.el.style.top = `${spot.top}px`;
+      this.standHere();
+      if (this.shown) this.wanderFrom(spot);
+    }
+    this.moved();
+  }
+
+  private wanderFrom(home: { left: number; top: number }): void {
+    this.home = home;
+    this.buddy.setWander({
+      stage: { width: window.innerWidth, height: window.innerHeight },
+      home: this.feetAt(home.left, home.top),
+    });
+  }
+
   /**
    * Let him wander off when nothing happens: tell him where he stands now and
    * how big the window is. Called when he is shown, dragged or the window
@@ -253,11 +294,7 @@ class EvFigure implements BuddyFigure {
   settle(): void {
     if (this.trip || this.roaming || this.buddy.animator.isBusy) return;
     this.standHere();
-    const { left, top } = this.corner();
-    this.buddy.setWander({
-      stage: { width: window.innerWidth, height: window.innerHeight },
-      home: this.feetAt(left, top),
-    });
+    this.wanderFrom(this.corner());
   }
 
   /** Called for every frame he draws: while he travels, his element goes with him. */
@@ -335,7 +372,11 @@ function makeBalloon(anchor: HTMLElement, buddy: EvBuddy) {
     );
     // Above him when there is room, else below.
     const above = box.top + box.height * 0.1 - own.height;
-    const top = above >= SCREEN_EDGE_PX ? above : box.bottom;
+    const wanted = above >= SCREEN_EDGE_PX ? above : box.bottom;
+    const top = Math.max(
+      SCREEN_EDGE_PX,
+      Math.min(wanted, window.innerHeight - own.height - SCREEN_EDGE_PX)
+    );
     el.style.left = `${left}px`;
     el.style.top = `${top}px`;
   };
@@ -439,7 +480,8 @@ export function createOwnPlayer(
   // Where he stands is his home; it moves with a drag and with the window.
   const settle = () => window.setTimeout(() => figure.settle(), 0);
   el.addEventListener('mouseup', settle);
-  window.addEventListener('resize', settle);
+  const resized = () => window.setTimeout(() => figure.resized(), 0);
+  window.addEventListener('resize', resized);
   const onTheme = () => buddy.setOptions({ outline: outlineForPage() });
   window.addEventListener(THEME_CHANGE_EVENT, onTheme);
   // He looks with the user: what is focused or clicked, or where the pointer rests.
@@ -461,6 +503,7 @@ export function createOwnPlayer(
     balloon: { el: balloon.el, speak: balloon.speak, hide: balloon.hide },
     figure,
     motion: look.motion,
+    holdStill: (held) => buddy.animator.setStayPut(held),
     reposition() {
       // From where the host put him (his style), not from a layout box.
       const x = parseFloat(el.style.left);
@@ -481,7 +524,7 @@ export function createOwnPlayer(
     },
     dispose() {
       window.removeEventListener(THEME_CHANGE_EVENT, onTheme);
-      window.removeEventListener('resize', settle);
+      window.removeEventListener('resize', resized);
       stopDragging();
       balloon.dispose();
       buddy.dispose();

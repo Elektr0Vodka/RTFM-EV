@@ -38,7 +38,7 @@ import {
   pageHelpSection,
 } from './buddyLogic';
 import { BuddyMenu, type BuddyMenuView } from './BuddyMenu';
-import type { BuddyPlayer } from './buddyPlayer';
+import { SCREEN_EDGE_PX, type BuddyPlayer } from './buddyPlayer';
 import {
   BUDDY_PREFS_CHANGE_EVENT,
   BUDDY_THEME_ID,
@@ -409,6 +409,17 @@ function ActiveBuddy({
     let cancelled = false;
     let created: BuddyPlayer | null = null;
     let clickTimer = 0;
+    // A window that got smaller (or a turned phone) also corrects the saved spot.
+    const keepSpotInWindow = () => {
+      const saved = getBuddyPosition();
+      if (!saved || !created) return;
+      const { width, height } = created.size;
+      const inside = (value: number, room: number) =>
+        Math.max(SCREEN_EDGE_PX, Math.min(value, room - SCREEN_EDGE_PX));
+      const x = inside(saved.x, window.innerWidth - width);
+      const y = inside(saved.y, window.innerHeight - height);
+      if (x !== saved.x || y !== saved.y) setBuddyPosition({ x, y });
+    };
     loadBuddyAgent(agentId, look)
       .then((a) => {
         if (cancelled) {
@@ -477,6 +488,7 @@ function ActiveBuddy({
           openTarget(target);
         });
 
+        window.addEventListener('resize', keepSpotInWindow);
         a.show();
         liveAgentRef.current = a;
         setAgent(a);
@@ -489,6 +501,7 @@ function ActiveBuddy({
     return () => {
       cancelled = true;
       window.clearTimeout(clickTimer);
+      window.removeEventListener('resize', keepSpotInWindow);
       liveAgentRef.current = null;
       created?.dispose();
       targetRef.current = null;
@@ -799,6 +812,11 @@ function ActiveBuddy({
     schedule();
     return () => window.clearTimeout(timer);
   }, [agent]);
+
+  // A buddy does not wander off from under its own menu.
+  useEffect(() => {
+    agent?.holdStill(menu !== null);
+  }, [agent, menu]);
 
   const helpSection = pageHelpSection(activePage);
   const helpTarget = useMemo<BuddyTarget | null>(
