@@ -211,6 +211,24 @@ describe('the cockpit this browser shows', () => {
     expect(localStorage.getItem(ACTIVE_COCKPIT_KEY)).toBeNull();
   });
 
+  it('keeps the revision of the saved cockpit it started from, when it is one', () => {
+    setActiveCockpit({ id: 'ab12', revision: 3, cockpit: doc() });
+    expect(getActiveCockpit()).toEqual({ id: 'ab12', revision: 3, cockpit: doc() });
+    for (const revision of [0, -1, 1.5, '3', null, 2 ** 60]) {
+      localStorage.setItem(
+        ACTIVE_COCKPIT_KEY,
+        JSON.stringify({ id: 'ab12', revision, cockpit: doc() })
+      );
+      expect(getActiveCockpit(), String(revision)).toEqual({ id: 'ab12', cockpit: doc() });
+    }
+    // A cockpit that is tied to no saved one has no revision.
+    localStorage.setItem(
+      ACTIVE_COCKPIT_KEY,
+      JSON.stringify({ id: null, revision: 3, cockpit: doc() })
+    );
+    expect(getActiveCockpit()).toEqual({ id: null, cockpit: doc() });
+  });
+
   it('reads what is stored as a cockpit file: what it does not know is left out', () => {
     localStorage.setItem(
       ACTIVE_COCKPIT_KEY,

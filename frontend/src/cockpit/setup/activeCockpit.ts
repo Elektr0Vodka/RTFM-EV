@@ -19,6 +19,8 @@ export const ACTIVE_COCKPIT_EVENT = 'rtfm-cockpit-active-change';
 export interface ActiveCockpit {
   /** The saved cockpit this is a copy of; null for one that is not saved. */
   id: string | null;
+  /** The revision of that saved cockpit this copy started from: a save names it. */
+  revision?: number;
   cockpit: CockpitDocument;
 }
 
@@ -41,11 +43,24 @@ export function getActiveCockpit(): ActiveCockpit | null {
   let active: ActiveCockpit | null = null;
   if (raw !== null) {
     try {
-      const stored = JSON.parse(raw) as { id?: unknown; cockpit?: unknown } | null;
+      const stored = JSON.parse(raw) as {
+        id?: unknown;
+        revision?: unknown;
+        cockpit?: unknown;
+      } | null;
       const result = checkCockpit(stored?.cockpit);
       if (result.ok) {
         const id = typeof stored?.id === 'string' && ID.test(stored.id) ? stored.id : null;
+        const revision = stored?.revision;
         active = { id, cockpit: result.cockpit };
+        if (
+          id !== null &&
+          typeof revision === 'number' &&
+          Number.isSafeInteger(revision) &&
+          revision > 0
+        ) {
+          active.revision = revision;
+        }
       }
     } catch {
       active = null;

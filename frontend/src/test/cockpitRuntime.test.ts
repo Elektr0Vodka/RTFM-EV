@@ -5,10 +5,15 @@ import { DEFAULT_COCKPIT_PREFS, type CockpitPrefs } from '../cockpit/cockpitSett
 import type { ChatContext, ChatMessageLike } from '../cockpit/data/chatModel';
 import { EMPTY_RADIO } from '../cockpit/data/cockpitState';
 import { SLOTS } from '../cockpit/instruments/slots';
+import { checkCockpit } from '../cockpit/setup/parseCockpit';
 import { FALLBACK_TOKENS, buildCockpitPalette } from '../cockpit/scene/cockpitPalette';
 
 /** Every string an instrument draws on its glass, in order. */
-const drawn = vi.hoisted(() => ({ texts: [] as string[] }));
+const drawn = vi.hoisted(() => ({
+  texts: [] as string[],
+  hulls: [] as string[],
+  warps: [] as string[],
+}));
 
 // The scene needs WebGL. Its stand-in gives every slot a glass that notes what
 // is written on it; the runtime and the instruments are the real ones.
@@ -46,8 +51,12 @@ vi.mock('../cockpit/scene/cockpitScene', () => {
       }
     }
     setPalette() {}
-    setHull() {}
-    setWarpStyle() {}
+    setHull(style: string) {
+      drawn.hulls.push(style);
+    }
+    setWarpStyle(style: string) {
+      drawn.warps.push(style);
+    }
     setPilot() {}
     setSlotUsed() {}
     setArrangement() {}
@@ -316,6 +325,30 @@ describe('the cockpit the user set up', () => {
     const again = draw(runtime);
     expect(again).toContain('COCKPIT_I_RADIO');
     expect(shows(again, 'call sign')).toBe(false);
+  });
+
+  const last = (list: string[]) => list[list.length - 1];
+
+  it('a cockpit without a hull or a warp style, or with one that was left out, gets the starting ones', () => {
+    drawn.hulls = [];
+    drawn.warps = [];
+    const runtime = started();
+    expect(drawn.hulls).toEqual(['dart']);
+    expect(drawn.warps).toEqual(['streaks']);
+    runtime.setCockpit(file({ hull: 'pod', warp: { style: 'field' } }) as never);
+    expect(last(drawn.hulls)).toBe('pod');
+    expect(last(drawn.warps)).toBe('field');
+    // What the file check makes of a hull and a warp style of a newer app: they are not there.
+    const later = checkCockpit(file({ hull: 'catamaran', warp: { style: 'ribbons' } }));
+    expect(later).toMatchObject({ ok: true, ignored: ['hull: catamaran', 'warp.style: ribbons'] });
+    if (!later.ok) return;
+    expect(later.cockpit.hull).toBeUndefined();
+    runtime.setCockpit(later.cockpit);
+    expect(last(drawn.hulls)).toBe('dart');
+    expect(last(drawn.warps)).toBe('streaks');
+    // And a name that reaches the scene without the check does no more.
+    runtime.setCockpit({ ...later.cockpit, hull: 'catamaran' });
+    expect(last(drawn.hulls)).toBe('dart');
   });
 
   it('an instrument switched off in the settings stays off in a cockpit that names it', () => {

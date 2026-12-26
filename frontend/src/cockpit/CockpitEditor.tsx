@@ -22,6 +22,7 @@ import {
   saveCockpit,
   type SavedCockpit,
 } from './setup/madeCockpits';
+import { MADE_COCKPITS_STALE_EVENT } from './setup/madeCockpitEvents';
 import {
   checkCockpit,
   cleanCockpitText,
@@ -35,6 +36,15 @@ const LIMITS = COCKPIT_SCHEMA.limits;
 const SAVED_PREFIX = 'saved:';
 const PRESET_PREFIX = 'preset:';
 const CURRENT = 'current';
+
+/** A name for the copy that is kept when another browser saved the cockpit first. */
+function copyName(name: string): string {
+  const mark = ' (2)';
+  return `${[...name]
+    .slice(0, LIMITS.name - mark.length)
+    .join('')
+    .trimEnd()}${mark}`;
+}
 
 /**
  * A text field of the cockpit file. The file keeps a text cleaned and trimmed;
@@ -85,21 +95,29 @@ export default function CockpitEditor() {
   const [saved, setSaved] = useState<SavedCockpit[] | null>(null);
   const [unreadable, setUnreadable] = useState<string[]>([]);
   const [confirmUnreadable, setConfirmUnreadable] = useState<string | null>(null);
+  /** What this version left out of the saved cockpit that was picked. */
+  const [leftOut, setLeftOut] = useState<string[]>([]);
   const [status, setStatus] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [themeTick, setThemeTick] = useState(0);
 
+  // The saved cockpits, read at the start and again whenever the server says
+  // they changed (this browser or another one saved or deleted one).
   useEffect(() => {
     let cancelled = false;
-    listSavedCockpits()
-      .then((list) => {
-        if (cancelled) return;
-        setSaved(list.saved);
-        setUnreadable(list.unreadable);
-      })
-      .catch(() => !cancelled && setSaved([]));
+    const load = () =>
+      listSavedCockpits()
+        .then((list) => {
+          if (cancelled) return;
+          setSaved(list.saved);
+          setUnreadable(list.unreadable);
+        })
+        .catch(() => !cancelled && setSaved((before) => before ?? []));
+    void load();
+    window.addEventListener(MADE_COCKPITS_STALE_EVENT, load);
     return () => {
       cancelled = true;
+      window.removeEventListener(MADE_COCKPITS_STALE_EVENT, load);
     };
   }, []);
   useEffect(() => {
@@ -127,7 +145,11 @@ export default function CockpitEditor() {
     if (!result.ok) return;
     setConfirmDelete(false);
     setStatus('');
-    setActiveCockpit({ id: keepId ? id : null, cockpit: result.cockpit });
+    setActiveCockpit(
+      keepId && id !== null
+        ? { id, revision: active?.revision, cockpit: result.cockpit }
+        : { id: null, cockpit: result.cockpit }
+    );
   };
 
   const setup = useMemo(() => setupFromCockpit(cockpit, 'full'), [cockpit]);
@@ -169,7 +191,10 @@ export default function CockpitEditor() {
     if (value === CURRENT) return;
     if (value.startsWith(SAVED_PREFIX)) {
       const found = saved?.find((each) => each.id === value.slice(SAVED_PREFIX.length));
-      if (found) setActiveCockpit({ id: found.id, cockpit: found.cockpit });
+      if (found) {
+        setActiveCockpit({ id: found.id, revision: found.revision, cockpit: found.cockpit });
+        setLeftOut(found.ignored);
+      }
     } else if (value.startsWith(PRESET_PREFIX)) {
       const preset = COCKPIT_PRESETS.find((each) => each.id === value.slice(PRESET_PREFIX.length));
       const result = preset && checkCockpit({ ...preset.cockpit, name: t(preset.nameKey) });
@@ -177,20 +202,45 @@ export default function CockpitEditor() {
     } else {
       setActiveCockpit(null);
     }
+    if (!value.startsWith(SAVED_PREFIX)) setLeftOut([]);
     setConfirmDelete(false);
     setStatus('');
   };
 
+  const keep = (stored: SavedCockpit) => {
+    setSaved((list) => [...(list ?? []).filter((each) => each.id !== stored.id), stored]);
+    setActiveCockpit({ id: stored.id, revision: stored.revision, cockpit: stored.cockpit });
+  };
+
   const save = async (asNew: boolean) => {
     try {
-      const stored = await saveCockpit(cockpit, asNew ? null : id);
-      if (!stored) throw new Error('unreadable');
-      setSaved((list) => [...(list ?? []).filter((each) => each.id !== stored.id), stored]);
-      setActiveCockpit(stored);
-      setStatus(t('cockpit_editor_saved', { name: stored.cockpit.name }));
-    } catch (error) {
-      const full = error instanceof Error && /at most/i.test(error.message);
-      setStatus(t(full ? 'cockpit_editor_save_full' : 'cockpit_editor_save_failed'));
+      // The revision this copy started from; one from before revisions were kept
+      // takes the one the list has.
+      const revision = active?.revision ?? saved?.find((each) => each.id === id)?.revision;
+      const over = asNew || id === null || revision === undefined ? null : { id, revision };
+      const outcome = await saveCockpit(cockpit, over);
+      if (outcome.kind === 'saved') {
+        keep(outcome.saved);
+        setStatus(t('cockpit_editor_saved', { name: outcome.saved.cockpit.name }));
+        return;
+      }
+      if (outcome.kind === 'full') {
+        setStatus(t('cockpit_editor_save_full'));
+        return;
+      }
+      // Another browser saved this cockpit first. Its version stays; what was
+      // made here is kept beside it, under a name of its own.
+      const copy = await saveCockpit({ ...cockpit, name: copyName(cockpit.name) }, null);
+      if (copy.kind === 'saved') {
+        keep(copy.saved);
+        setStatus(t('cockpit_editor_saved_copy', { name: copy.saved.cockpit.name }));
+      } else {
+        // No room for a copy: it stays on screen, tied to nothing, so nothing is lost.
+        setActiveCockpit({ id: null, cockpit });
+        setStatus(t('cockpit_editor_stale_full'));
+      }
+    } catch {
+      setStatus(t('cockpit_editor_save_failed'));
     }
   };
 
@@ -252,6 +302,16 @@ export default function CockpitEditor() {
             </optgroup>
           )}
         </Select>
+        {leftOut.length > 0 && (
+          <div className="text-xs text-muted-foreground" data-testid="cockpit-editor-left-out">
+            <p>{t('cockpit_editor_left_out')}</p>
+            <ul className="list-disc pl-4">
+              {leftOut.map((each, index) => (
+                <li key={`${index}:${each}`}>{each}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <label htmlFor={nameId} className="block text-xs text-muted-foreground">
           {t('cockpit_editor_name')}
         </label>

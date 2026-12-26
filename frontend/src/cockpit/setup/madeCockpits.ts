@@ -9,12 +9,18 @@ import { checkCockpit, type CockpitDocument } from './parseCockpit';
  */
 export interface SavedCockpit {
   id: string;
+  /** Goes up with every save on the server; a save names the one it changes. */
+  revision: number;
   cockpit: CockpitDocument;
+  /** What this version left out of it (a hull or an instrument of a newer app, a number out of range). */
+  ignored: string[];
 }
 
-function read(made: { id: string; cockpit: unknown }): SavedCockpit | null {
+function read(made: { id: string; cockpit: unknown; revision: number }): SavedCockpit | null {
   const result = checkCockpit(made.cockpit);
-  return result.ok ? { id: made.id, cockpit: result.cockpit } : null;
+  return result.ok
+    ? { id: made.id, revision: made.revision, cockpit: result.cockpit, ignored: result.ignored }
+    : null;
 }
 
 export interface SavedCockpits {
@@ -38,14 +44,33 @@ export async function listSavedCockpits(): Promise<SavedCockpits> {
   return { saved, unreadable };
 }
 
-/** Store a cockpit: a new one, or over the saved one with this id. */
+/**
+ * How a save went. `stale`: another browser saved this cockpit since this one
+ * read it, and nothing was written. `full`: the list holds as many as it takes.
+ */
+export type SaveOutcome =
+  { kind: 'saved'; saved: SavedCockpit } | { kind: 'stale' } | { kind: 'full' };
+
+/** The server says 409 for both "full" (a new one) and "changed elsewhere" (a save over one). */
+const refused = (error: unknown) => (error as { status?: unknown } | null)?.status === 409;
+
+/** Store a cockpit: a new one, or over `over.revision` of the saved one `over.id`. */
 export async function saveCockpit(
   cockpit: CockpitDocument,
-  id: string | null
-): Promise<SavedCockpit | null> {
-  const made =
-    id === null ? await api.createMadeCockpit(cockpit) : await api.saveMadeCockpit(id, cockpit);
-  return read(made);
+  over: { id: string; revision: number } | null
+): Promise<SaveOutcome> {
+  try {
+    const made =
+      over === null
+        ? await api.createMadeCockpit(cockpit)
+        : await api.saveMadeCockpit(over.id, cockpit, over.revision);
+    const saved = read(made);
+    if (!saved) throw new Error('The server returned a cockpit that cannot be read');
+    return { kind: 'saved', saved };
+  } catch (error) {
+    if (refused(error)) return { kind: over === null ? 'full' : 'stale' };
+    throw error;
+  }
 }
 
 export async function deleteSavedCockpit(id: string): Promise<void> {

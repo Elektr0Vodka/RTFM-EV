@@ -10,6 +10,8 @@ Branch: `feat/cockpit-editor`. No migration of its own (it uses the table of par
 - **Own colours** instead of the theme's, with three ready-made sets and a warning when the instruments would be hard to read.
 - **Space outside:** streaks, slow stars or a star field.
 - The cockpit you make is kept in this browser and is the one the screensaver shows. **Save** puts a copy on the server so you can pick it on another device. Three ready-made cockpits are in the same list.
+- If the same cockpit was saved in another browser since you opened it, that version stays and yours is kept beside it as a copy. The list of saved cockpits follows changes made elsewhere.
+- When a saved cockpit holds something this version does not know, the editor says what it left out.
 - The cockpit settings show a switch for each instrument your cockpit has.
 - Own colours can never hide an alert: where the instruments or an alert colour would be too close to the screen colour, the cockpit shows another shade of it, and the editor says so.
 - The Text instrument always shows that it is your own text, so a typed line cannot pass for a reading or an alarm.

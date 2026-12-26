@@ -239,11 +239,30 @@ describe('the cockpit never sends', () => {
       'app.cockpit_documents',
       'app.models',
       'app.repository.made_cockpits',
+      'app.websocket',
     ]);
     expect(imports(repository)).toEqual(['app.cockpit_documents', 'app.database', 'app.models']);
+    // The comments say what it does not do; only the code counts.
+    const code = (source: string) =>
+      source.replace(/"""[\s\S]*?"""/g, '').replace(/^\s*#.*$/gm, '');
     for (const source of [router, repository]) {
-      expect(source).not.toMatch(/radio|meshcore|send_|broadcast|fanout|httpx|requests|urllib/i);
+      expect(code(source)).not.toMatch(/radio|meshcore|send_|fanout|httpx|requests|urllib/i);
     }
+    // The one thing it takes from the WebSocket module: an empty note to this
+    // install's own open browsers, to read the list again. Nothing of a
+    // cockpit is in it, and such an event is not handed to any way out.
+    const routerCode = code(router);
+    expect(routerCode).toContain('from app.websocket import broadcast_event');
+    const told = [...routerCode.matchAll(/broadcast_event\(([^)]*)\)/g)].map((match) => match[1]);
+    expect(told).toEqual(['"made_cockpits", {}']);
+    expect(code(repository)).not.toMatch(/broadcast/);
+    const websocket = readFileSync('../app/websocket.py', 'utf-8');
+    expect(websocket).not.toContain('made_cockpits');
+    const fanout = websocket.slice(websocket.indexOf('def broadcast_event'));
+    // Only these kinds of event go on from there; an event of another kind stops at the browsers.
+    expect([...fanout.matchAll(/event_type == "(\w+)"/g)].map((match) => match[1]).sort()).toEqual(
+      expect.not.arrayContaining(['made_cockpits'])
+    );
   });
 
   it('knows every module it imports that talks to the server, and takes only readers from them', async () => {
