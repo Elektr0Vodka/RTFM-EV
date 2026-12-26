@@ -38,6 +38,15 @@ class _Client:
         self.tasks: list[asyncio.Task] = []
 
 
+def _built(build, item, *args) -> bytes | None:
+    """One item's event, or None when it cannot be written: the rest still goes out."""
+    try:
+        return build(item, *args)
+    except Exception:  # noqa: BLE001 - one bad row must not cost the whole snapshot
+        logger.warning("TAK Stream: an item could not be written, left out", exc_info=True)
+        return None
+
+
 class TakStreamServer:
     def __init__(
         self,
@@ -128,22 +137,23 @@ class TakStreamServer:
         settings = await AppSettingsRepository.get()
         hidden_keys, _hidden_names = await bot_lists.hidden_senders(settings)
         blocked = {k.lower() for k in hidden_keys or []}
-        events: list[bytes] = []
+        events: list[bytes | None] = []
         for contact in await ContactRepository.get_positioned(now - NODE_STALE_S):
             if contact.public_key.lower() in blocked:
                 continue
-            event = contact_event(contact, now, settings.manual_location_first)
-            if event is not None:
-                events.append(event)
-        positions = await TrackerRepository.positions(now - TRACKER_STALE_S, None, True, None, 5000)
-        events.extend(e for p in positions if (e := tracker_event(p, now)) is not None)
+            events.append(_built(contact_event, contact, now, settings.manual_location_first))
+        # Keyless reports never go out, so they are not read either.
+        positions = await TrackerRepository.positions(
+            now - TRACKER_STALE_S, None, True, None, 5000, keyless=False
+        )
+        events.extend(_built(tracker_event, p, now) for p in positions)
         objects = await TrackerRepository.objects(None, None, False, now)
-        events.extend(e for o in objects if (e := object_event(o, now)) is not None)
+        events.extend(_built(object_event, o, now) for o in objects)
         beacons = await collect_team_beacons(
             since=now - TRACKER_STALE_S, until=None, latest_per_sender=True
         )
-        events.extend(e for b in beacons.beacons if (e := team_beacon_event(b, now)) is not None)
-        return events
+        events.extend(_built(team_beacon_event, b, now) for b in beacons.beacons)
+        return [e for e in events if e is not None]
 
     async def _snapshot_loop(self) -> None:
         while True:
