@@ -3,6 +3,7 @@ import { Check, TriangleAlert } from 'lucide-react';
 import { useT } from '../../i18n';
 import { isWeak, ratioText, type ContrastPair } from '../../lib/themes/pageColors';
 import type { ThemeColors } from '../../lib/themes/parseTheme';
+import { cn } from '../../lib/utils';
 import { usePairName, useTokenName } from './tokenNames';
 
 interface ContrastTabProps {
@@ -27,8 +28,12 @@ export function ContrastTab({ pairs, shown, replaced }: ContrastTabProps) {
       )}
       <ul className="flex flex-col">
         {pairs.map((pair) => {
-          const { text, ground, ratio, min } = pair;
+          const { text, ground, ratio, min, worse } = pair;
           const weak = isWeak(pair);
+          const says = weak
+            ? t(worse ? 'theme_editor_weak' : 'theme_editor_weak_built_in', { min })
+            : t('theme_editor_fine', { min });
+          const tone = worse ? 'text-warning' : 'text-muted-foreground';
           return (
             <li
               key={`${text} ${ground}`}
@@ -43,15 +48,8 @@ export function ContrastTab({ pairs, shown, replaced }: ContrastTabProps) {
                 {t('theme_editor_sample')}
               </span>
               <span className="min-w-0 flex-1 break-words">{pairName(text, ground)}</span>
-              <span className={weak ? 'font-semibold text-warning' : 'text-muted-foreground'}>
-                {ratioText(ratio)}:1
-              </span>
-              <span
-                role="img"
-                aria-label={t(weak ? 'theme_editor_weak' : 'theme_editor_fine', { min })}
-                title={t(weak ? 'theme_editor_weak' : 'theme_editor_fine', { min })}
-                className={weak ? 'text-warning' : 'text-muted-foreground'}
-              >
+              <span className={cn(tone, worse && 'font-semibold')}>{ratioText(ratio)}:1</span>
+              <span role="img" aria-label={says} title={says} className={tone}>
                 {weak ? <TriangleAlert size={14} aria-hidden /> : <Check size={14} aria-hidden />}
               </span>
             </li>

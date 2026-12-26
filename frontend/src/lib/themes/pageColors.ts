@@ -121,18 +121,23 @@ export interface ContrastPair {
   ratio: number;
   /** The smallest ratio that is easy to read. */
   min: number;
+  /** Too weak, and weaker than in the built-in theme: the user's own colours did that. */
+  worse: boolean;
 }
 
-/** The colours that have to be told apart, the worst first. */
-export function contrastPairs(colors: ThemeColors): ContrastPair[] {
+/**
+ * The colours that have to be told apart, the worst first. `before` are those of the
+ * built-in theme, which has weak pairs of its own.
+ */
+export function contrastPairs(colors: ThemeColors, before: ThemeColors = {}): ContrastPair[] {
   return (THEME_SCHEMA.contrast as [string, string, number][])
     .filter(([text, ground]) => colors[text] && colors[ground])
-    .map(([text, ground, min]) => ({
-      text,
-      ground,
-      min,
-      ratio: contrastRatio(colors[text], colors[ground]),
-    }))
+    .map(([text, ground, min]) => {
+      const ratio = contrastRatio(colors[text], colors[ground]);
+      const was =
+        before[text] && before[ground] ? contrastRatio(before[text], before[ground]) : min;
+      return { text, ground, min, ratio, worse: ratio < min && ratio < was };
+    })
     .sort((a, b) => a.ratio / a.min - b.ratio / b.min);
 }
 

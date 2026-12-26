@@ -89,6 +89,22 @@ export function pairContrast(text: string, ground: string, colors: ThemeColors):
   return contrastRatio(share < 1 ? layered(colors[top], share, on) : colors[top], on);
 }
 
+/**
+ * The texts that cannot be read on one of their grounds as the theme is written, and
+ * not because the built-in theme is like that.
+ */
+export function unreadableText(colors: ThemeColors, builtIn: ThemeColors): string[] {
+  const wrote = { ...builtIn, ...colors };
+  return [...PAIRS].flatMap(([token, pairs]) => {
+    const unreadable = pairs.some(({ text, ground, tinted }) => {
+      const before = pairContrast(text, ground, builtIn) ?? SAFE_RATIO;
+      const written = pairContrast(text, ground, wrote) ?? SAFE_RATIO;
+      return !tinted && written < Math.min(SAFE_RATIO, before);
+    });
+    return unreadable ? [token] : [];
+  });
+}
+
 export interface Ground {
   color: string;
   /** The smallest contrast that will do on it. */

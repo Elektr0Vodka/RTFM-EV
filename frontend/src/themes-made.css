@@ -11,12 +11,26 @@
   padding-right: 22rem;
 }
 
+/* The scanlines and dark edges of a CRT theme stay off the editor: they lie over the
+   whole window, and small text there cannot be read any more. */
+:root[data-made-editor] body::before,
+:root[data-made-editor] body::after {
+  right: 22rem;
+}
+:root[data-made-theme]:has(.made-editor-panel[data-snap='half']) body::before,
+:root[data-made-theme]:has(.made-editor-panel[data-snap='half']) body::after {
+  bottom: 50dvh;
+}
+:root[data-made-theme]:has(.made-editor-panel[data-snap='full']) body::before,
+:root[data-made-theme]:has(.made-editor-panel[data-snap='full']) body::after {
+  bottom: 85dvh;
+}
+
 /* The editor keeps its own look, whatever the theme in it does: it must stay
-   readable to put a colour right. `--color-*` are what Tailwind's classes read. */
+   readable to put a colour right. First the variables that Tailwind's classes read
+   (`--color-*` are resolved on <html>, so they are set again here). */
 :root[data-made-theme] .made-editor-panel {
   color-scheme: dark;
-  color: hsl(var(--foreground));
-  font-family: 'Figtree', system-ui, sans-serif;
   --font-sans: 'Figtree', system-ui, sans-serif;
   --font-mono: ui-monospace, Consolas, monospace;
   --radius: 0.5rem;
@@ -52,12 +66,128 @@
   --color-primary-foreground: hsl(var(--primary-foreground));
   --color-ring: hsl(var(--ring));
   --color-warning: hsl(var(--warning));
-  --made-font-heading: 'Figtree', system-ui, sans-serif;
+  --made-font-heading: var(--font-sans);
   --made-border-width: 1px;
 }
-:root[data-made-theme] .made-editor-panel,
-:root[data-made-theme] .made-editor-panel * {
-  --tw-border-style: solid;
+/* Then the look itself. The built-in theme below a made one also styles elements
+   and classes directly (`[data-theme='ios'] .bg-popover`, `button`, `input`), and
+   the panel is in the same page. `:not(#_)` counts as an id, so these rules win
+   from all of that, and lose only from an inline style: the swatches. Everything
+   starts plain; a part that is forgotten here is then plain text on the panel.
+   themeEditorPanel.test.tsx measures the text under every built-in theme. */
+:root[data-made-theme] .made-editor-panel:not(#_) {
+  color: hsl(var(--foreground));
+  font-family: var(--font-sans);
+  background: hsl(var(--popover));
+  border: 0 solid hsl(var(--border));
+  box-shadow: 0 0 24px hsl(0 0% 0% / 0.35);
+  text-shadow: none;
+  backdrop-filter: none;
+  scrollbar-color: hsl(var(--input)) transparent;
+
+  &[data-slot='floating-panel'] {
+    border-left-width: 1px;
+  }
+  &[data-slot='bottom-sheet'] {
+    border-top-width: 1px;
+    border-radius: 8px 8px 0 0;
+  }
+
+  & * {
+    color: inherit;
+    font-family: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+    text-shadow: none;
+    background: none;
+    border-color: hsl(var(--border));
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+    filter: none;
+    backdrop-filter: none;
+    scrollbar-color: inherit;
+    --tw-border-style: solid;
+  }
+  & :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 1px;
+  }
+  & :disabled {
+    opacity: 0.5;
+  }
+
+  & .text-muted-foreground {
+    color: hsl(var(--muted-foreground));
+  }
+  & .text-warning {
+    color: hsl(var(--warning));
+  }
+  & .font-mono {
+    font-family: var(--font-mono);
+  }
+  & .bg-popover {
+    background: hsl(var(--popover));
+  }
+  & [data-testid='bottom-sheet-handle'] span {
+    background: hsl(var(--input));
+  }
+
+  & :is(input:not([type]), input[type='text'], select, textarea, option) {
+    color: hsl(var(--foreground));
+    background-color: hsl(var(--background));
+    border-color: hsl(var(--input));
+  }
+  & :is([data-slot='button'], [role='tablist'], input, select, textarea) {
+    border-radius: 6px;
+  }
+  & :is(.rounded, [role='tab'], input[type='color']) {
+    border-radius: 4px;
+  }
+  & .rounded-full {
+    border-radius: 9999px;
+  }
+  & :is(button, summary) {
+    font-weight: 500;
+  }
+  & button:has(> svg) {
+    padding: 0;
+  }
+  & [data-variant='default'] {
+    color: hsl(var(--primary-foreground));
+    background: hsl(var(--primary));
+  }
+  & [data-variant='outline'] {
+    background: hsl(var(--background));
+    border-color: hsl(var(--input));
+  }
+  & [data-variant='secondary'] {
+    background: hsl(var(--secondary));
+  }
+  & [data-variant='link'] {
+    color: hsl(var(--primary));
+  }
+  & :is([data-variant='outline'], [data-variant='ghost']):hover {
+    color: hsl(var(--foreground));
+    background: hsl(var(--accent));
+  }
+  & [role='tablist'] {
+    background: hsl(var(--muted));
+  }
+  & [role='tab'][data-state='active'] {
+    color: hsl(var(--foreground));
+    background: hsl(var(--background));
+  }
+  & [role='switch'] {
+    background: hsl(var(--input));
+    border-color: transparent;
+  }
+  & [role='switch'][data-state='checked'] {
+    background: hsl(var(--primary));
+  }
+  & [role='switch'] span {
+    background: hsl(var(--background));
+  }
 }
 
 /* Corners. Plain `rounded` is a fixed 4 px everywhere else; under a made theme it

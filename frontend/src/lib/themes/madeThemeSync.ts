@@ -44,23 +44,43 @@ export async function loadMadeThemes(): Promise<void> {
 }
 
 /**
+ * After a change that the server took: known here at once, so that the caller can
+ * paint it. Then the whole list again; without an answer to that the change still
+ * is one, and an older answer that is still on its way counts no more.
+ */
+function changed(list: MadeThemeList): void {
+  receiveMadeThemes(list);
+  loadMadeThemes().catch(() => {});
+}
+
+/**
  * Store a theme: a new one, or `over` a stored one, as long as nobody saved that
- * one meanwhile (409). Returns its id.
+ * one meanwhile (409).
  */
 export async function saveMadeTheme(
   theme: MadeTheme,
   over?: { id: string; revision: number }
-): Promise<string> {
+): Promise<ListedTheme> {
   const row = over
     ? await api.saveMadeTheme(serverId(over.id), theme, over.revision)
     : await api.createMadeTheme(theme);
-  await loadMadeThemes();
-  return MADE_THEME_PREFIX + row.id;
+  const entry = { id: MADE_THEME_PREFIX + row.id, theme, revision: row.revision };
+  const { themes, unreadable } = listMadeThemes();
+  const known = themes.some(({ id }) => id === entry.id);
+  changed({
+    themes: known ? themes.map((old) => (old.id === entry.id ? entry : old)) : [...themes, entry],
+    unreadable,
+  });
+  return entry;
 }
 
 export async function deleteMadeTheme(themeId: string): Promise<void> {
   await api.deleteMadeTheme(serverId(themeId));
-  await loadMadeThemes();
+  const { themes, unreadable } = listMadeThemes();
+  changed({
+    themes: themes.filter(({ id }) => id !== themeId),
+    unreadable: unreadable.filter((id) => id !== themeId),
+  });
 }
 
 /**

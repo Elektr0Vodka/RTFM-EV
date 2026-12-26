@@ -119,8 +119,8 @@ describe('made themes and the server', () => {
   it('saves a new one, then the same one', async () => {
     mocks.createMadeTheme.mockResolvedValue(row('7f3a'));
     mocks.saveMadeTheme.mockResolvedValue(row('7f3a'));
-    expect(await saveMadeTheme(theme())).toBe(ID);
-    expect(await saveMadeTheme(theme(), { id: ID, revision: 3 })).toBe(ID);
+    expect(await saveMadeTheme(theme())).toMatchObject({ id: ID, theme: theme() });
+    expect(await saveMadeTheme(theme(), { id: ID, revision: 3 })).toMatchObject({ id: ID });
     expect(mocks.saveMadeTheme).toHaveBeenCalledWith('7f3a', theme(), 3);
     await deleteMadeTheme(ID);
     expect(mocks.deleteMadeTheme).toHaveBeenCalledWith('7f3a');

@@ -8,11 +8,13 @@ import en from '../i18n/locales/en.json';
 import nl from '../i18n/locales/nl.json';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { resetMadeThemesForTests } from '../lib/themes/madeThemes';
+import { loadMadeThemes } from '../lib/themes/madeThemeSync';
 import { contrastPairs, isWeak, ratioText, shownColors, toHex } from '../lib/themes/pageColors';
 import { COLOR_TOKENS, THEME_SCHEMA, type MadeTheme } from '../lib/themes/parseTheme';
 import {
   changeTheme,
   DRAFT_KEY,
+  dropThemeDraft,
   getThemeDraft,
   openThemeEditor,
   redoTheme,
@@ -119,6 +121,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   // What a stylesheet would say; only the colours these tests look at.
   document.head.innerHTML =
     '<style>:root{--background:224 14% 8%;--foreground:0 0% 100%;--card:224 14% 12%;--primary:147 60% 39%;--primary-foreground:0 0% 100%;--radius:0.5rem}</style>';
@@ -264,14 +267,265 @@ describe('the theme editor', () => {
     const { unmount } = show();
     fireEvent.click(screen.getByRole('button', { name: 'New theme' }));
     fireEvent.change(await screen.findByLabelText('Background'), { target: { value: '#112233' } });
+    await waitFor(() => expect(paintedColor('--background')).toBe('210 50% 13.33%'));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    // The page is as before.
     expect(paintedColor('--background')).toBeUndefined();
+    expect(root.hasAttribute('data-made-theme')).toBe(false);
     unmount();
 
     resetThemeDraftForTests();
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
     expect((await screen.findByLabelText('Background')) as HTMLInputElement).toHaveValue('#112233');
+  });
+
+  /** A new theme with a change in it. */
+  async function begin(color = '#112233') {
+    const rendered = show();
+    fireEvent.click(screen.getByRole('button', { name: 'New theme' }));
+    fireEvent.change(await screen.findByLabelText('Background'), { target: { value: color } });
+    return rendered;
+  }
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+  it.each(['', 'Light'])('keeps the work while its name is %j', async (name) => {
+    const { unmount } = await begin();
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: name } });
+    press('Close');
+    unmount();
+    resetThemeDraftForTests();
+    show();
+    expect(screen.getByText(`"${name || 'My theme'}" has changes that are not saved.`));
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(await screen.findByLabelText('Background')).toHaveValue('#112233');
+    expect(screen.getByLabelText('Name')).toHaveValue(name);
+  });
+
+  it('throws work away only after a yes, in the editor and in the list', async () => {
+    await begin();
+    confirmMock.mockResolvedValue(false);
+    press('Discard');
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1));
+    expect(screen.getByLabelText('Background')).toHaveValue('#112233');
+    press('Close');
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
+
+    confirmMock.mockResolvedValue(true);
+    press('Discard');
+    await waitFor(() => expect(screen.queryByText(/not saved/)).not.toBeInTheDocument());
+    expect(getThemeDraft().draft).toBeNull();
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+    expect(paintedColor('--background')).toBeUndefined();
+  });
+
+  it('has nothing to keep of a new theme or a copy that was not changed', async () => {
+    serve([{ id: 'a1', theme: theme() }]);
+    show();
+    for (const name of ['New theme', 'Make a copy of Night']) {
+      fireEvent.click(await screen.findByRole('button', { name }));
+      await screen.findByLabelText('Background');
+      expect(screen.getByRole('button', { name: 'Save and use' })).toBeEnabled();
+      press('Close');
+      expect(getThemeDraft().draft).toBeNull();
+    }
+    expect(confirmMock).not.toHaveBeenCalled();
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+  });
+
+  it('keeps the work of every tab', async () => {
+    const { unmount } = await begin();
+    press('Close');
+    unmount();
+    const firstTab = sessionStorage.getItem('rtfm-theme-draft-tab')!;
+
+    // Another tab that was open before that, with other work, which is thrown away.
+    const kept = localStorage.getItem(DRAFT_KEY)!;
+    localStorage.removeItem(DRAFT_KEY);
+    sessionStorage.clear();
+    resetThemeDraftForTests();
+    expect(getThemeDraft().draft).toBeNull();
+    localStorage.setItem(DRAFT_KEY, kept);
+    openThemeEditor({ theme: theme({ name: 'Other' }), tone: 'dark' });
+    openThemeEditor({ theme: theme({ name: 'Third' }), tone: 'dark' });
+    dropThemeDraft();
+
+    // Back in the first one, after a reload.
+    sessionStorage.setItem('rtfm-theme-draft-tab', firstTab);
+    resetThemeDraftForTests();
+    expect(getThemeDraft().draft?.theme.variants.dark?.colors).toEqual({ background: '#112233' });
+  });
+
+  it('goes on with what is changed while it saves', async () => {
+    serve([{ id: 'a1', theme: theme() }]);
+    const saveNow = api.saveMadeTheme.getMockImplementation()!;
+    let answer = () => {};
+    api.saveMadeTheme.mockImplementationOnce(async (...args) => {
+      await new Promise<void>((resolve) => (answer = resolve));
+      return saveNow(...args);
+    });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Night' }));
+    fireEvent.change(await screen.findByLabelText('Background'), { target: { value: '#000000' } });
+    press('Save and use');
+    await waitFor(() => expect(api.saveMadeTheme).toHaveBeenCalled());
+    fireEvent.change(screen.getByLabelText('Background'), { target: { value: '#ff0000' } });
+    answer();
+    await waitFor(() => expect(getSavedTheme()).toBe('made:a1'));
+    expect(stored[0].theme?.variants.dark?.colors.background).toBe('#000000');
+    expect(screen.getByLabelText('Background')).toHaveValue('#ff0000');
+    await waitFor(() => expect(paintedColor('--background')).toBe('0 100% 50%'));
+
+    press('Save and use');
+    await waitFor(() => expect(getThemeDraft().draft).toBeNull());
+    expect(stored).toHaveLength(1);
+    expect(stored[0].theme?.variants.dark?.colors.background).toBe('#ff0000');
+  });
+
+  it.each(['New theme', 'Edit Night'])(
+    'has saved when only the list does not come after it (%s)',
+    async (name) => {
+      serve([{ id: 'a1', theme: theme() }]);
+      const failed = vi.spyOn(toast, 'error');
+      show();
+      fireEvent.click(await screen.findByRole('button', { name }));
+      fireEvent.change(await screen.findByLabelText('Background'), {
+        target: { value: '#ff0000' },
+      });
+      api.listMadeThemes.mockRejectedValue(new Error('Failed to fetch'));
+      press('Save and use');
+      await waitFor(() => expect(getThemeDraft().draft).toBeNull());
+      expect(failed).not.toHaveBeenCalled();
+      expect(paintedColor('--background')).toBe('0 100% 50%');
+      const names = name === 'New theme' ? ['Night', 'My theme'] : ['Night'];
+      expect(stored.map((row) => row.theme?.name)).toEqual(names);
+      expect(screen.getByRole('radio', { name: names[names.length - 1] })).toBeChecked();
+
+      press(`Delete ${names[names.length - 1]}`);
+      await waitFor(() => expect(getSavedTheme()).toBe('original'));
+      expect(failed).not.toHaveBeenCalled();
+    }
+  );
+
+  it('does not go back to an older list that comes in after a save', async () => {
+    serve([{ id: 'a1', theme: theme() }]);
+    show();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Night' }));
+    press('Edit Night');
+    fireEvent.change(await screen.findByLabelText('Background'), { target: { value: '#ff0000' } });
+    const older = structuredClone(stored);
+    let answer = () => {};
+    // The server says that a theme changed before it answers the save.
+    api.listMadeThemes.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => (answer = resolve));
+      return older;
+    });
+    const asked = loadMadeThemes();
+    press('Save and use');
+    await waitFor(() => expect(getThemeDraft().draft).toBeNull());
+    expect(paintedColor('--background')).toBe('0 100% 50%');
+    answer();
+    await asked;
+    expect(paintedColor('--background')).toBe('0 100% 50%');
+  });
+
+  it('shows who made an opened theme and what it is, to be changed', async () => {
+    serve([{ id: 'a1', theme: theme({ author: 'Someone', description: 'For at <b>night</b>' }) }]);
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Make a copy of Night' }));
+    expect(await screen.findByLabelText('Author')).toHaveValue('Someone');
+    expect(screen.getByLabelText('Author').closest('details')).toHaveAttribute('open');
+    expect(screen.getByLabelText('Description')).toHaveValue('For at <b>night</b>');
+    fireEvent.change(screen.getByLabelText('Author'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'My ' } });
+    expect(screen.getByLabelText('Description')).toHaveValue('My ');
+    press('Save and use');
+    await waitFor(() => expect(stored).toHaveLength(2));
+    expect(stored[1].theme).not.toHaveProperty('author');
+    expect(stored[1].theme?.description).toBe('My');
+  });
+
+  it('gives a copy of a theme with a long name another name', async () => {
+    serve([{ id: 'a1', theme: theme({ name: 'x'.repeat(60) }) }]);
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: /^Make a copy/ }));
+    expect(await screen.findByLabelText('Name')).toHaveValue(`${'x'.repeat(53)} (copy)`);
+  });
+
+  it('gives the focus back to the button that opened it', async () => {
+    serve([{ id: 'a1', theme: theme() }]);
+    show();
+    const edit = await screen.findByRole('button', { name: 'Edit Night' });
+    edit.focus();
+    fireEvent.click(edit);
+    await screen.findByLabelText('Background');
+    expect(screen.getByRole('dialog')).toHaveFocus();
+    press('Close');
+    expect(edit).toHaveFocus();
+
+    fireEvent.click(edit);
+    fireEvent.change(await screen.findByLabelText('Background'), { target: { value: '#112233' } });
+    press('Close');
+    const goOn = screen.getByRole('button', { name: 'Continue' });
+    goOn.focus();
+    fireEvent.click(goOn);
+    await screen.findByLabelText('Background');
+    press('Close');
+    // That button was gone meanwhile.
+    expect(screen.getByRole('region', { name: 'Your themes' })).toHaveFocus();
+  });
+
+  it('says how to get out of a theme that cannot be read', async () => {
+    serve([{ id: 'a1', theme: theme() }]);
+    show();
+    expect(await screen.findByText(/\?theme=reset/)).toBeInTheDocument();
+  });
+
+  it('asks once before a theme with unreadable text goes to every browser', async () => {
+    await begin('#101018');
+    fireEvent.change(screen.getByLabelText('Text'), { target: { value: '#141414' } });
+    confirmMock.mockResolvedValue(false);
+    press('Save and use');
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1));
+    expect(confirmMock.mock.calls[0][0].description).toContain('Text');
+    expect(api.createMadeTheme).not.toHaveBeenCalled();
+    confirmMock.mockResolvedValue(true);
+    press('Save and use');
+    await waitFor(() => expect(stored).toHaveLength(1));
+    expect(confirmMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not ask that for this browser alone', async () => {
+    localStorage.setItem('rtfm-own-settings', '{"own":["theme"],"ask":false}');
+    resetSharedSettingsForTests();
+    await begin('#ffffff');
+    press('Save and use');
+    await waitFor(() => expect(stored).toHaveLength(1));
+    expect(confirmMock).not.toHaveBeenCalled();
+  });
+
+  it('counts only what the own colours made worse', async () => {
+    // White on this green is 4.2:1 in the built-in theme already.
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'New theme' }));
+    await screen.findByLabelText('Background');
+    expect(screen.queryByText(/hard to read/)).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('img', { name: /hard to read/ })).toHaveLength(0);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Contrast' }));
+    expect(
+      (await screen.findAllByRole('img', { name: /lower in the built-in theme/ })).length
+    ).toBeGreaterThan(0);
+    expect(screen.getByText(/for the colors as you chose them/)).toBeInTheDocument();
+  });
+
+  it('warns on a small screen too', async () => {
+    screenSize.docked = false;
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'New theme' }));
+    fireEvent.change(await screen.findByLabelText('Text'), { target: { value: '#333333' } });
+    expect(await screen.findByText(/hard to read\. See Contrast/)).toBeInTheDocument();
   });
 
   it('asks before unsaved work is replaced', async () => {
@@ -416,7 +670,7 @@ describe('a theme file', () => {
     expect(api.createMadeTheme).not.toHaveBeenCalled();
     // The note is still there on the next visit.
     const kept = JSON.parse(localStorage.getItem(DRAFT_KEY)!);
-    expect(kept.leftOut).toContain('variants.light.base');
+    expect(kept[0].draft.leftOut).toContain('variants.light.base');
   });
 
   it('names an unknown base also after a long list of other names', async () => {

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { RotateCcw, TriangleAlert } from 'lucide-react';
 
 import { useT } from '../../i18n';
-import { isWeak, ratioText, toHex, type ContrastPair } from '../../lib/themes/pageColors';
+import { ratioText, toHex, type ContrastPair } from '../../lib/themes/pageColors';
 import { THEME_SCHEMA, type ThemeColors, type ThemeVersion } from '../../lib/themes/parseTheme';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -12,7 +12,7 @@ interface ColorFieldProps {
   name: string;
   value: string;
   changed: boolean;
-  /** What is hard to read because of this colour. */
+  /** What is harder to read than in the built-in theme because of this colour. */
   warning?: string;
   onChange: (hex: string | null) => void;
 }
@@ -81,7 +81,7 @@ export function ColorsTab({ version, shown, pairs, onColor }: ColorsTabProps) {
   const pairName = usePairName();
   const warningFor = (token: string) =>
     pairs
-      .filter((pair) => isWeak(pair) && (pair.text === token || pair.ground === token))
+      .filter((pair) => pair.worse && (pair.text === token || pair.ground === token))
       .map((pair) =>
         t('theme_editor_contrast_low', {
           pair: pairName(pair.text, pair.ground),

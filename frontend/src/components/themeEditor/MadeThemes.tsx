@@ -11,11 +11,11 @@ import {
   type ThemeTone,
 } from '../../lib/themes/parseTheme';
 import {
+  copyName,
   dropThemeDraft,
   firstTone,
   isChanged,
   openThemeEditor,
-  shortName,
   useThemeDraft,
   type ThemeDraft,
 } from '../../lib/themes/themeDraft';
@@ -86,11 +86,14 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
     return () => window.removeEventListener(THEME_CHANGE_EVENT, sync);
   }, []);
 
+  // While it is being changed a theme may have no name.
+  const draftName = draft?.theme.name.trim() || t('theme_editor_new_name');
+
   /** Open the editor; ask first when that throws away unsaved work. */
   const edit = async (next: ThemeDraft) => {
     if (draft && isChanged(draft) && !(next.id && next.id === draft.id)) {
       const sure = await confirm({
-        description: t('theme_editor_replace_draft', { name: draft.theme.name }),
+        description: t('theme_editor_replace_draft', { name: draftName }),
         confirmLabel: t('theme_editor_discard'),
         destructive: true,
       });
@@ -109,7 +112,7 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
       name: t('theme_editor_new_name'),
       variants: { [tone]: { base: builtInBase(), colors: {} } },
     };
-    void edit({ theme, tone });
+    void edit({ theme, start: theme, tone });
   };
 
   const openFile = async (file: File | undefined) => {
@@ -128,8 +131,18 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
   };
 
   const copy = ({ id, theme }: MadeThemeEntry) => {
-    const name = shortName(t('theme_editor_copy_name', { name: theme.name }));
-    void edit({ theme: { ...theme, name }, tone: toneShown(id, theme) });
+    const name = copyName(theme.name, (name) => t('theme_editor_copy_name', { name }));
+    const made = { ...theme, name };
+    void edit({ theme: made, start: made, tone: toneShown(id, theme) });
+  };
+
+  const discard = async () => {
+    const sure = await confirm({
+      description: t('theme_editor_discard_confirm', { name: draftName }),
+      confirmLabel: t('theme_editor_discard'),
+      destructive: true,
+    });
+    if (sure) dropThemeDraft();
   };
 
   /** Delete a theme; one that this version cannot read has none. */
@@ -169,7 +182,13 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
     edit({ id, revision, theme, saved: theme, tone: toneShown(id, theme) });
 
   return (
-    <section className="space-y-2 pt-3 pb-4" aria-label={t('theme_editor_yours')}>
+    // The focus comes back here when the editor closes and its button is gone.
+    <section
+      className="space-y-2 pt-3 pb-4 outline-hidden"
+      aria-label={t('theme_editor_yours')}
+      tabIndex={-1}
+      data-made-themes
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-sm font-medium">{t('theme_editor_yours')}</h4>
         <div className="flex flex-wrap gap-2">
@@ -205,7 +224,7 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
       {draft && !open && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border bg-muted/50 px-2 py-1.5 text-xs">
           <span className="min-w-0 flex-1 break-words">
-            {t('theme_editor_draft', { name: draft.theme.name })}
+            {t('theme_editor_draft', { name: draftName })}
           </span>
           <Button
             variant="link"
@@ -218,7 +237,7 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
           >
             {t('theme_editor_continue')}
           </Button>
-          <Button variant="link" size="2xs" className="px-0" onClick={dropThemeDraft}>
+          <Button variant="link" size="2xs" className="px-0" onClick={() => void discard()}>
             {t('theme_editor_discard')}
           </Button>
         </div>
@@ -281,6 +300,9 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
             </li>
           ))}
         </ul>
+      )}
+      {themes.length + unreadable.length > 0 && (
+        <p className="text-xs text-muted-foreground">{t('theme_editor_way_back')}</p>
       )}
     </section>
   );

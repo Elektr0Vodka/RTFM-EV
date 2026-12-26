@@ -6,7 +6,6 @@ import { useT } from '../../i18n';
 import { saveMadeTheme } from '../../lib/themes/madeThemeSync';
 import {
   contrastPairs,
-  isWeak,
   readBuiltInTheme,
   replacedText,
   shownColors,
@@ -17,18 +16,21 @@ import {
   nameProblem,
   THEME_SCHEMA,
   THEME_TONES,
+  type MadeTheme,
   type ThemeTone,
   type ThemeVersion,
 } from '../../lib/themes/parseTheme';
+import { unreadableText } from '../../lib/themes/safeColors';
 import {
   changeTheme,
   closeThemeEditor,
+  copyName,
   dropThemeDraft,
   isChanged,
   paintThemeDraft,
   redoTheme,
   setDraftTone,
-  shortName,
+  themeDraftStored,
   undoTheme,
   useThemeDraft,
   type ThemeDraft,
@@ -47,10 +49,12 @@ import { Label } from '../ui/label';
 import { Select } from '../ui/select';
 import { toast } from '../ui/sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { Textarea } from '../ui/textarea';
 import { ColorsTab } from './ColorsTab';
 import { ContrastTab } from './ContrastTab';
 import { LeftOutNote } from './LeftOutNote';
 import { ShapeTab } from './ShapeTab';
+import { useTokenName } from './tokenNames';
 
 const BASES = THEMES.filter((theme) => THEME_SCHEMA.bases.includes(theme.id));
 /** What a second version starts from. */
@@ -91,14 +95,22 @@ export function ThemeEditor({ draft }: { draft: ThemeDraft }) {
   const t = useT();
   const docked = useIsThemeEditorDocked();
   const panel = useRef<HTMLElement>(null);
+  const [opener] = useState(() => document.activeElement);
 
   // The page makes room for the panel (themes-made.css).
   useEffect(() => {
     if (!docked) return;
     document.documentElement.setAttribute('data-made-editor', '');
     panel.current?.focus();
-    return () => document.documentElement.removeAttribute('data-made-editor');
-  }, [docked]);
+    return () => {
+      document.documentElement.removeAttribute('data-made-editor');
+      // Back to the button that opened it, unless the user went on elsewhere.
+      if (document.activeElement && document.activeElement !== document.body) return;
+      const usable = opener?.isConnected && opener !== document.body;
+      const back = usable ? opener : document.querySelector('[data-made-themes]');
+      if (back instanceof HTMLElement) back.focus();
+    };
+  }, [docked, opener]);
 
   const close = () => {
     if (isChanged(draft)) toast.info(t('theme_editor_kept'));
@@ -130,23 +142,69 @@ export function ThemeEditor({ draft }: { draft: ThemeDraft }) {
   );
 }
 
+/** Who made it and what it is, as plain text. Open when a file or a copy brought some. */
+function AboutFields({ theme }: { theme: MadeTheme }) {
+  const t = useT();
+  const id = useId();
+  const { author = '', description = '' } = theme;
+  const [open] = useState(!!(author || description));
+  const { limits } = THEME_SCHEMA;
+  return (
+    <details open={open}>
+      <summary className="cursor-pointer text-xs text-muted-foreground pointer-coarse:py-3">
+        {t('theme_editor_about')}
+      </summary>
+      <Label htmlFor={`${id}-author`} className="text-xs font-normal text-muted-foreground">
+        {t('theme_editor_author')}
+      </Label>
+      <Input
+        id={`${id}-author`}
+        type="text"
+        value={author}
+        maxLength={limits.author}
+        className="mt-1 mb-2 h-8 text-sm"
+        onChange={(e) => changeTheme((now) => ({ ...now, author: e.target.value }), 'author')}
+      />
+      <Label htmlFor={`${id}-text`} className="text-xs font-normal text-muted-foreground">
+        {t('theme_editor_about_text')}
+      </Label>
+      <Textarea
+        id={`${id}-text`}
+        fieldSize="xs"
+        rows={3}
+        value={description}
+        maxLength={limits.description}
+        className="mt-1"
+        onChange={(e) =>
+          changeTheme((now) => ({ ...now, description: e.target.value }), 'description')
+        }
+      />
+    </details>
+  );
+}
+
 /** `compact`: in the sheet, where the colours need the little height there is. */
 function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }) {
   const t = useT();
   const confirm = useConfirm();
   const id = useId();
   const own = useIsOwnSetting('theme');
-  const { past, future } = useThemeDraft();
+  const nameOf = useTokenName();
+  const { past, future, session } = useThemeDraft();
   const [busy, setBusy] = useState(false);
   const { theme, tone } = draft;
   const version = theme.variants[tone]!;
   const look = useBuiltIn(version);
   const shown = useMemo(() => shownColors(version, look?.colors ?? {}), [version, look]);
-  const pairs = useMemo(() => contrastPairs(shown), [shown]);
-  const weak = pairs.filter(isWeak).length;
+  const pairs = useMemo(() => {
+    const before = shownColors({ base: version.base, colors: {} }, look?.colors ?? {});
+    return contrastPairs(shown, before);
+  }, [shown, version.base, look]);
+  const worse = pairs.filter((pair) => pair.worse).length;
   const replaced = useMemo(() => replacedText(version, look?.colors ?? {}), [version, look]);
   const changed = isChanged(draft);
   const badName = nameProblem(theme.name);
+  const draftName = theme.name.trim() || t('theme_editor_new_name');
 
   const setVersion = (change: (version: ThemeVersion) => ThemeVersion, key: string) =>
     changeTheme(
@@ -172,34 +230,45 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
   const removeTone = () =>
     changeTheme((now) => ({ ...now, variants: { ...now.variants, [tone]: undefined } }), 'remove');
 
+  /** Every browser gets it: ask once when text in it cannot be read as written. */
+  const sureToShare = async (): Promise<boolean> => {
+    if (own) return true;
+    const names = Object.values(theme.variants).flatMap(({ base, colors }) =>
+      unreadableText(colors, readBuiltInTheme(base, colors.card, paintThemeDraft).colors)
+    );
+    if (names.length === 0) return true;
+    return confirm({
+      description: t('theme_editor_save_weak_confirm', {
+        names: [...new Set(names)].map(nameOf).join(', '),
+      }),
+      confirmLabel: t('theme_editor_save'),
+    });
+  };
+
   const save = async () => {
     const checked = checkTheme(theme);
-    if (!checked.ok) return;
+    if (!checked.ok || !(await sureToShare())) return;
     setBusy(true);
     try {
       const { id, revision = 0 } = draft;
-      let stored = checked.theme;
       let changedElsewhere = false;
-      const saved = await saveMadeTheme(stored, id ? { id, revision } : undefined).catch(
+      const saved = await saveMadeTheme(checked.theme, id ? { id, revision } : undefined).catch(
         (error) => {
           // Another browser deleted or saved it meanwhile: this work becomes a new
           // theme, so that neither is lost.
           const status = id && error instanceof ApiError ? error.status : 0;
           if (status !== 404 && status !== 409) throw error;
           changedElsewhere = status === 409;
-          if (changedElsewhere) {
-            stored = {
-              ...stored,
-              name: shortName(t('theme_editor_copy_name', { name: stored.name })),
-            };
-          }
-          return saveMadeTheme(stored);
+          const name = copyName(checked.theme.name, (name) =>
+            t('theme_editor_copy_name', { name })
+          );
+          return saveMadeTheme(changedElsewhere ? { ...checked.theme, name } : checked.theme);
         }
       );
-      applyTheme(saved);
-      dropThemeDraft();
+      applyTheme(saved.id);
+      themeDraftStored(draft, session, saved);
       toast.success(
-        t('theme_editor_saved', { name: stored.name }),
+        t('theme_editor_saved', { name: saved.theme.name }),
         changedElsewhere
           ? {
               description: t('theme_editor_changed_elsewhere', { name: checked.theme.name }),
@@ -208,10 +277,11 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
           : undefined
       );
     } catch (error) {
-      setBusy(false);
       toast.error(t('theme_editor_save_failed'), {
         description: error instanceof Error ? error.message : t('error_unknown'),
       });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -219,7 +289,7 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
     const sure =
       !changed ||
       (await confirm({
-        description: t('theme_editor_discard_confirm', { name: theme.name }),
+        description: t('theme_editor_discard_confirm', { name: draftName }),
         confirmLabel: t('theme_editor_discard'),
         destructive: true,
       }));
@@ -326,6 +396,7 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
         </Select>
         <p className="pt-1 text-xs text-muted-foreground">{t('theme_editor_base_hint')}</p>
       </div>
+      <AboutFields key={session} theme={theme} />
     </>
   );
 
@@ -346,7 +417,7 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
           </TabsTrigger>
           <TabsTrigger value="contrast" className={TAB_CLASS}>
             {t('theme_editor_tab_contrast')}
-            {weak > 0 && <span className="ml-1 text-warning">({weak})</span>}
+            {worse > 0 && <span className="ml-1 text-warning">({worse})</span>}
           </TabsTrigger>
           {compact && (
             <TabsTrigger value="general" className={TAB_CLASS}>
@@ -389,8 +460,8 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
             {t(badName === 'reserved-name' ? 'theme_editor_name_taken' : 'theme_editor_name_empty')}
           </p>
         )}
-        {!compact && weak > 0 && (
-          <p className="text-xs text-warning">{t('theme_editor_weak_count', { count: weak })}</p>
+        {worse > 0 && (
+          <p className="text-xs text-warning">{t('theme_editor_weak_count', { count: worse })}</p>
         )}
         <div className="flex items-center gap-2">
           {compact && undoButtons}

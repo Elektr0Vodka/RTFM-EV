@@ -17,7 +17,9 @@ Colorblind mode and the reading font always go before a theme.
 
 ## Contrast
 
-The editor measures the text colors against the colors they are on (WCAG 2) and warns below 4.5:1, or 3:1 for the focus ring and the status dot. It warns only: a theme with a lower contrast can be saved. Built-in themes have pairs below 4.5:1 too, Original for example, so a new theme can start with warnings.
+The editor measures the text colors against the colors they are on (WCAG 2) and warns below 4.5:1, or 3:1 for the focus ring and the status dot. The numbers are for the colors as the theme has them, also where the app shows another one (below). Built-in themes have pairs below 4.5:1 too, Original for example. Those are in the list, but the count and the warning signs are only for pairs that your colors made worse than in the built-in theme.
+
+A theme with a lower contrast can be saved. The editor asks once more when text that has to stay readable is below 3:1 in your colors and the theme goes to every browser that follows the shared one.
 
 Some text stays readable whatever a theme says, because one shared theme is what every browser shows: the text of pages, windows and chat messages, error and warning text, and the text on the distress banner, in error messages and on buttons, also while the pointer is on one. Below 3:1 the app shows the shade that is easiest to read there, at 4.5:1 where one exists. Text that can be read is left as it is, and so is a weak color pair of the built-in theme that yours does not touch (white on the green Send button of Paper Grove is 3.3:1, for example). The theme itself is not changed, and the **Contrast** tab names the colors this happens to. The same goes for status text, packet badges and chat markup, which are mixed from other colors, and for the colors of colorblind mode on the cards of the theme.
 
@@ -31,7 +33,8 @@ Cards have the text color of the page. A dark page with white cards therefore en
 
 - On the server, in the database of the radio, at most 40. Every browser of the install can pick them.
 - Which theme is shown is a [shared setting](interface-and-settings.md#the-same-on-all-your-devices) with **This device only**, as for the built-in themes.
-- Unsaved work stays in the browser it was made in.
+- Unsaved work stays in the browser it was made in, for each tab its own (the last five). A new tab goes on with the last one.
+- The name, author and description are plain text. A file or a copy can bring the last two along; the editor shows them under **Author and description**.
 - Two browsers can change the same theme. The second one to save gets a new theme with "(copy)" behind its name, so no work is lost.
 - Deleting a theme gives everybody who uses it the built-in theme it builds on. One with a light and a dark version on different themes leaves **OS Light/Dark Mode**, or **MCEU Light/Dark** when both are MCEU themes, so nobody goes from light to dark.
 - A stored theme that this version of the app cannot read, for example after going back to an older version, stays in the list and can be deleted.
@@ -40,7 +43,9 @@ There are no user accounts, so everybody who can open the app can change and del
 
 ## The way back
 
-Open the app with `?theme=reset` before the `#`, for example `http://<server>:8000/?theme=reset`. This browser then has the **Original** theme for itself, also where a new install started with an MCEU theme; other browsers do not change.
+Open the app with `?theme=reset` before the `#`, for example `http://<server>:8000/?theme=reset`. This browser then has the **Original** theme for itself, also where a new install started with an MCEU theme; other browsers do not change. **Your themes** says so too.
+
+The editor itself has its own colors, which no theme changes, so a theme can also be put right with it.
 
 ## What a theme cannot do
 
