@@ -480,6 +480,117 @@
    ]
   },
   {
+   "name": "unknown base under a dark page in the light version: the dark fallback",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "light": {
+      "base": "brand-new-theme",
+      "colors": {
+       "background": "#101828",
+       "card": "#ffffff"
+      }
+     }
+    }
+   },
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "light": {
+      "base": "original",
+      "colors": {
+       "background": "#101828",
+       "card": "#ffffff"
+      }
+     }
+    }
+   },
+   "ignored": [
+    "variants.light.base"
+   ]
+  },
+  {
+   "name": "unknown base under a light page in the dark version: the light fallback",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "brand-new-theme",
+      "colors": {
+       "background": "#f0F4f8"
+      }
+     }
+    }
+   },
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "light",
+      "colors": {
+       "background": "#f0f4f8"
+      }
+     }
+    }
+   },
+   "ignored": [
+    "variants.dark.base"
+   ]
+  },
+  {
+   "name": "unknown base under a page that is just light, and just dark",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "light": {
+      "base": "brand-new-theme",
+      "colors": {
+       "background": "#7f7f7f"
+      }
+     },
+     "dark": {
+      "base": "brand-new-theme",
+      "colors": {
+       "background": "#0000ff"
+      }
+     }
+    }
+   },
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "light": {
+      "base": "original",
+      "colors": {
+       "background": "#7f7f7f"
+      }
+     },
+     "dark": {
+      "base": "light",
+      "colors": {
+       "background": "#0000ff"
+      }
+     }
+    }
+   },
+   "ignored": [
+    "variants.light.base",
+    "variants.dark.base"
+   ]
+  },
+  {
    "name": "unknown names of a choice are left out",
    "doc": {
     "format": "rtfm-ev-theme",
@@ -683,7 +794,7 @@
    ]
   },
   {
-   "name": "a very large number is left out",
+   "name": "the largest whole number is left out",
    "doc": {
     "format": "rtfm-ev-theme",
     "version": 1,
@@ -697,7 +808,7 @@
      }
     },
     "shape": {
-     "radius": 100000000000000000000,
+     "radius": 9007199254740991,
      "borderStyle": "solid"
     }
    },
@@ -802,6 +913,96 @@
     "format": "rtfm-ev-theme",
     "version": 1,
     "name": "South Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    }
+   },
+   "ignored": []
+  },
+  {
+   "name": "a number of a thousand digits under an unknown name is only an unknown name",
+   "text": "{\"format\":\"rtfm-ev-theme\",\"version\":1,\"name\":\"North Sea\",\"variants\":{\"dark\":{\"base\":\"original\",\"colors\":{\"primary\":\"#1f5f8b\"}}},\"newer\":1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000}",
+   "ignored": [
+    "newer"
+   ],
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "nesting up to the limit under an unknown name",
+   "text": "{\"format\":\"rtfm-ev-theme\",\"version\":1,\"name\":\"North Sea\",\"variants\":{\"dark\":{\"base\":\"original\",\"colors\":{\"primary\":\"#1f5f8b\"}}},\"newer\":[[[[[[[]]]]]]]}",
+   "ignored": [
+    "newer"
+   ],
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "brackets in a text are no nesting",
+   "text": "{\"format\":\"rtfm-ev-theme\",\"version\":1,\"name\":\"North Sea\",\"variants\":{\"dark\":{\"base\":\"original\",\"colors\":{\"primary\":\"#1f5f8b\"}}},\"newer\":\"\\\"[[[[[[[[[[[[[[[[[[[[\\\\\"}",
+   "ignored": [
+    "newer"
+   ],
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "characters newer than one of the readers stay beside others",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "a\u0897b",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    }
+   },
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "a\u0897b",
     "variants": {
      "dark": {
       "base": "original",
@@ -1549,6 +1750,177 @@
    },
    "code": "bad-value",
    "path": "shape.borderWidth"
+  },
+  {
+   "name": "base with a capital",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "Light"
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark.base"
+  },
+  {
+   "name": "font with a capital",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    },
+    "fonts": {
+     "sans": "Figtree"
+    }
+   },
+   "code": "bad-value",
+   "path": "fonts.sans"
+  },
+  {
+   "name": "line style with a capital",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    },
+    "shape": {
+     "borderStyle": "Solid"
+    }
+   },
+   "code": "bad-value",
+   "path": "shape.borderStyle"
+  },
+  {
+   "name": "shadow with a capital",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    },
+    "shape": {
+     "shadow": "None"
+    }
+   },
+   "code": "bad-value",
+   "path": "shape.shadow"
+  },
+  {
+   "name": "NaN under an unknown name",
+   "text": "{\"format\":\"rtfm-ev-theme\",\"version\":1,\"name\":\"North Sea\",\"variants\":{\"dark\":{\"base\":\"original\",\"colors\":{\"primary\":\"#1f5f8b\"}}},\"newer\":NaN}",
+   "code": "not-json",
+   "path": ""
+  },
+  {
+   "name": "Infinity under an unknown name",
+   "text": "{\"format\":\"rtfm-ev-theme\",\"version\":1,\"name\":\"North Sea\",\"variants\":{\"dark\":{\"base\":\"original\",\"colors\":{\"primary\":\"#1f5f8b\"}}},\"newer\":Infinity}",
+   "code": "not-json",
+   "path": ""
+  },
+  {
+   "name": "-Infinity under an unknown name",
+   "text": "{\"format\":\"rtfm-ev-theme\",\"version\":1,\"name\":\"North Sea\",\"variants\":{\"dark\":{\"base\":\"original\",\"colors\":{\"primary\":\"#1f5f8b\"}}},\"newer\":-Infinity}",
+   "code": "not-json",
+   "path": ""
+  },
+  {
+   "name": "radius of 400 digits",
+   "text": "{\"format\":\"rtfm-ev-theme\",\"version\":1,\"name\":\"North Sea\",\"variants\":{\"dark\":{\"base\":\"original\",\"colors\":{\"primary\":\"#1f5f8b\"}}},\"shape\":{\"radius\":1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000}}",
+   "code": "bad-value",
+   "path": "shape.radius"
+  },
+  {
+   "name": "borderWidth of 400 digits",
+   "text": "{\"format\":\"rtfm-ev-theme\",\"version\":1,\"name\":\"North Sea\",\"variants\":{\"dark\":{\"base\":\"original\",\"colors\":{\"primary\":\"#1f5f8b\"}}},\"shape\":{\"borderWidth\":1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000}}",
+   "code": "bad-value",
+   "path": "shape.borderWidth"
+  },
+  {
+   "name": "a whole number too large to be exact",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    },
+    "shape": {
+     "radius": 9007199254740992
+    }
+   },
+   "code": "bad-value",
+   "path": "shape.radius"
+  },
+  {
+   "name": "nesting over the limit under an unknown name",
+   "text": "{\"format\":\"rtfm-ev-theme\",\"version\":1,\"name\":\"North Sea\",\"variants\":{\"dark\":{\"base\":\"original\",\"colors\":{\"primary\":\"#1f5f8b\"}}},\"newer\":[[[[[[[[]]]]]]]]}",
+   "code": "too-deep",
+   "path": ""
+  },
+  {
+   "name": "name of only a new accent, U+1ACF",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "\u1acf\u1acf",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "name"
+  },
+  {
+   "name": "name of only a new accent, U+0897",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "\u0897\u0897",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "name"
   }
  ]
 }

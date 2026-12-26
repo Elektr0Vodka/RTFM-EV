@@ -21,6 +21,7 @@ import {
 import { emitStatusDotPulse } from '../utils/statusDotPulse';
 import { emitBuddyEvent } from '../buddy/buddyEvents';
 import { emitLiveMessageEvent } from '../utils/messageEvents';
+import { MADE_THEMES_STALE_EVENT } from '../lib/themes/madeThemes';
 import { conversationMessageCache } from './useConversationMessages';
 import { isMessageHiddenByHopWidth } from '../utils/pathUtils';
 import { botSenderName, isBotMessage, loadBotLists } from '../utils/botLists';
@@ -279,6 +280,8 @@ export function useRealtimeAppState({
         void loadBotLists().catch(console.error);
         // Settings another browser changed meanwhile.
         if (applySharedSettings) api.getSettings().then(applySharedSettings).catch(console.error);
+        // Same for the made themes: the one on the screen may have been edited.
+        window.dispatchEvent(new Event(MADE_THEMES_STALE_EVENT));
         // Same for the temporary radio session, scan and contact sightings.
         void loadTempRadio().catch(console.error);
         // And for views that follow messages outside the open chat.

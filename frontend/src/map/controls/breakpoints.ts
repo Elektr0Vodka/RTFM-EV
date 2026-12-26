@@ -19,6 +19,8 @@ export const SIDEBAR_AUTO_RAIL_QUERY = '(max-width: 1099.98px)';
 // From here the chat list can be its own column next to the sidebar (setting
 // "Chat list"). Narrower screens keep the chats in the sidebar, rail and drawer.
 export const CHAT_LIST_COLUMN_QUERY = '(min-width: 1100px)';
+// Room for the theme editor beside the app; below it the editor is a sheet.
+export const THEME_EDITOR_DOCK_QUERY = '(min-width: 1280px)';
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => {
@@ -74,6 +76,11 @@ export function useIsSidebarDrawer(): boolean {
 /** The fixed sidebar defaults to the icon rail at this width (tablets). */
 export function useIsSidebarAutoRail(): boolean {
   return useMediaQuery(SIDEBAR_AUTO_RAIL_QUERY);
+}
+
+/** Room for the theme editor beside the app, instead of a sheet over it. */
+export function useIsThemeEditorDocked(): boolean {
+  return useMediaQuery(THEME_EDITOR_DOCK_QUERY);
 }
 
 /** Wide enough for the separate chat list column. */

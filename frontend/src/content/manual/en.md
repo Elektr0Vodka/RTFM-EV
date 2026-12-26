@@ -73,6 +73,20 @@ The **Windows 95** theme comes with a **Desktop buddy**: Clippy shows up when yo
 
 **Size and movement.** Under **Settings > Appearance and accessibility**, **Size** makes the buddy **Small**, **Normal** or **Large**, and **Movement** says how much it moves: **Follow the system** (calm when your system asks for less motion), **Always move** or **Keep calm**. Where this guide says what a buddy does with less motion, that is what **Keep calm** gives. Both count for every buddy, also the ones you made, and are remembered per browser.
 
+### Your own theme
+
+**Your themes**, below the built-in ones (**Settings > Appearance and accessibility**, or the theme dialog), holds the themes made on this install. **New theme** opens the theme editor on the theme you use now. The editor stands at the right of the app, or in a sheet from the bottom on a small screen; the app stays usable, so you can walk through it and see every change at once. Until you save, only this page shows them.
+
+- **Open a file** opens a theme file (`.json`, at most 32 KB) in the editor. Nothing is stored until you save. What this version of the app does not know is left out, and the editor says what; a theme that builds on an unknown theme gets a light or a dark one under it.
+- **Based on** is the built-in theme that everything you do not change comes from, the page layout too. **Add a light version** or **Add a dark version** gives the theme both; it then follows the light or dark setting of the device. Fonts, shape and effects are the same for both. **Author and description** are plain text, kept with the theme; a file or a copy can bring them along.
+- **Colors** has every color in groups. Pick one, or type its value; the arrow behind it goes back to the built-in theme. A warning sign means that your colors make text in or on that color hard to read.
+- **Fonts and shape** has the fonts for text, headings and codes, the rounding of corners, the width and style of lines, shadows, and the CRT screen effects the theme starts with. An effect you do not touch stays as in the built-in theme.
+- **Contrast** lists the text colors with what they are on, the hardest to read first. Text needs at least 4.5:1, a line or a dot 3:1. The numbers are for the colors as you chose them, also where the app shows another one. The count on the tab is what your colors made worse than in the built-in theme, which can have weak pairs of its own. A theme with a lower contrast can be saved. The editor warns, and asks once more when text that has to stay readable is below 3:1 and the theme goes to every browser. Alarms, errors, buttons and the text of windows are kept readable: where one of them is below 3:1 the app shows the shade that is easiest to read, and this tab says for which. That does not cover text in a shaded box, such as a note or a label, when a theme mixes dark and light surfaces.
+- The arrows (or Ctrl+Z and Ctrl+Shift+Z) take a change back and make it again. Close the editor and your changes wait under **Your themes**, in this browser, for each tab its own.
+- **Save and use** stores the theme on the server, for every browser of this install (at most 40 themes), and picks it. A theme cannot have the name of a built-in one. Browsers that follow the shared theme get it too, unless you ticked **This device only**. The buttons behind a theme edit, copy and delete it. When another browser saved the same theme while you were changing it, yours becomes a new theme and both are kept. What you change while it is being saved stays in the editor. A theme from a newer version of the app that this one cannot read stays in the list, where you can delete it.
+- Colorblind mode and the reading font go before the colors and fonts of a theme.
+- Made a theme you cannot read? Open the app with `?theme=reset` in the address, before the `#`. This browser then gets the **Original** theme.
+
 ### The same on all your devices
 
 The theme, the CRT effects, the map tint, **Winter**, the sounds, the buddy and the event marks on graphs are shared by every browser that opens the app. Change one and the others follow: at once when they are open, otherwise the next time they open. There are no user accounts, so this counts for everybody who uses this install.
@@ -998,7 +1012,7 @@ The map start view, **Hand-set locations** (off: a contact's hand-set location i
 
 ### Appearance and accessibility
 
-Language, **The same on all your devices** (which settings this browser shares), color theme (including four CRT phosphor themes) and CRT screen effects, the **Desktop buddy** (after you have used the Windows 95 theme), **Winter**, branding (app name and icon, shared by all devices), a local label banner, **Date & time format**, the status bar (battery display, status dot), relative font size and **Accessibility** (a colourblind mode and a reading font for dyslexia, on top of any theme).
+Language, **The same on all your devices** (which settings this browser shares), color theme (including four CRT phosphor themes), the theme editor (**Your themes**) and CRT screen effects, the **Desktop buddy** (after you have used the Windows 95 theme), **Winter**, branding (app name and icon, shared by all devices), a local label banner, **Date & time format**, the status bar (battery display, status dot), relative font size and **Accessibility** (a colourblind mode and a reading font for dyslexia, on top of any theme).
 
 ### Integrations
 

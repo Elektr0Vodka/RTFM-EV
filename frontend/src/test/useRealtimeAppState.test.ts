@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { subscribeBuddyEvents, type BuddyEvent } from '../buddy/buddyEvents';
 import { conversationMessageCache } from '../hooks/useConversationMessages';
 import { useRealtimeAppState } from '../hooks/useRealtimeAppState';
+import { MADE_THEMES_STALE_EVENT } from '../lib/themes/madeThemes';
 import { subscribeLiveMessageEvents, type LiveMessageEvent } from '../utils/messageEvents';
 import {
   getRawPacketStatsSession,
@@ -183,6 +184,18 @@ describe('useRealtimeAppState', () => {
     });
     unsubscribe();
     expect(seen).toEqual([{ kind: 'reconnected' }]);
+  });
+
+  it('reconnect has the made themes read again: the one on the screen may have been edited', () => {
+    const { args } = createRealtimeArgs();
+    const { result } = renderHook(() => useRealtimeAppState(args));
+    const stale = vi.fn();
+    window.addEventListener(MADE_THEMES_STALE_EVENT, stale);
+    act(() => {
+      result.current.onReconnect?.();
+    });
+    window.removeEventListener(MADE_THEMES_STALE_EVENT, stale);
+    expect(stale).toHaveBeenCalledTimes(1);
   });
 
   it('reconnect skips active-conversation reconcile while browsing mid-history', async () => {

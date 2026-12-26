@@ -11,8 +11,8 @@
 // Reading font: `html:root[data-reading-font]` (accessibility.css) outranks
 // FONT_RULE. Colourblind mode writes inline properties. The light-surface tokens
 // in index.css, `:root[data-tone='light']`, are outranked by COLOR_RULE.
-// One thing goes before what a made theme says: alarms, errors and dialogs stay
-// readable (safeColors.ts).
+// One thing goes before what a made theme says: alarms, errors, dialogs and
+// messages stay readable (safeColors.ts), with the colourblind mode's colours too.
 
 import { hexToHsl, hslTripletToHex } from '../../utils/cvd/colorMath';
 import {
@@ -20,8 +20,10 @@ import {
   type FontRole,
   type MadeTheme,
   type ThemeColors,
+  type ThemeTone,
   type ThemeVersion,
 } from './parseTheme';
+import { derivedFixes, readableAs, toneOf } from './derivedText';
 import { readableOn, safeColors, SAFE_TOKENS } from './safeColors';
 
 const FONT_RULE = ':root[data-made-theme]';
@@ -73,6 +75,9 @@ export function tokenValue(token: string, hex: string): string {
 
 const LIT = 'mceu-selected';
 const LIT_TEXT = 'mceu-selected-foreground';
+const SURFACES = ['background', 'card', 'popover'];
+/** Accent, good and error text on a tint of that colour. */
+const INKS = ['mceu-accent-ink', 'mceu-ok-ink', 'mceu-bad-ink'];
 
 /**
  * The MCEU themes have colours of their own beside the common tokens. They
@@ -115,8 +120,17 @@ function mceuFollowers(
   const litText = dark ? shifted('primary', ink) : shifted('foreground', same);
   const wanted = litText ? hslTripletToHex(litText) : builtIn[LIT_TEXT];
   if (wanted && ground && (lit || litText)) {
-    const text = readableOn([{ color: ground, min: 4.5 }], [wanted]) ?? wanted;
+    const text = readableOn([{ color: ground, min: 4.5 }], wanted) ?? wanted;
     if (litText || text !== wanted) out.push([`--${LIT_TEXT}`, triplet(hexToHsl(text))]);
+  }
+
+  // Tinted text is on a card: an ink of light cards cannot stay on a dark one.
+  const all = { ...builtIn, ...colors };
+  for (const name of INKS) {
+    const found = out.find(([property]) => property === `--${name}`);
+    const color = found ? hslTripletToHex(found[1]) : builtIn[name];
+    const shown = color && readableAs(color, SURFACES, all, builtIn[name], builtIn);
+    if (shown && shown !== color) out.push([`--${name}`, triplet(hexToHsl(shown))]);
   }
 
   for (const [token, source] of [
@@ -131,31 +145,48 @@ function mceuFollowers(
   return out;
 }
 
+/** The status colours of the colourblind mode, for dark or for light cards. */
+export type StatusColors = (tone: ThemeTone) => ThemeColors;
+
 /**
  * Every colour property of one version of a theme. `builtIn`: the colours the
- * built-in theme under it has for these names, as far as they are known.
+ * built-in theme under it has for these names, as far as they are known. `status`:
+ * what the colourblind mode puts over any theme. Its colours were picked for the
+ * cards of the built-in themes, so on these surfaces they get another shade where
+ * they need one.
  */
 export function colorProperties(
   { base, colors }: ThemeVersion,
-  builtIn: ThemeColors
+  builtIn: ThemeColors,
+  status?: StatusColors
 ): [string, string][] {
-  const safe = safeColors(colors, builtIn);
+  const own = safeColors(colors, builtIn);
+  const usual = status ? { ...builtIn, ...status(toneOf(builtIn.card)) } : builtIn;
+  const wrote = { ...usual, ...colors, ...status?.(toneOf(colors.card ?? builtIn.card)) };
+  const safe = status
+    ? safeColors({ ...own, ...status(toneOf(own.card ?? builtIn.card)) }, usual, wrote)
+    : own;
   return [
-    ...mceuFollowers(base, safe, builtIn),
+    ...mceuFollowers(base, own, builtIn),
     ...Object.entries(safe).map(([token, hex]): [string, string] => [
       `--${token}`,
       tokenValue(token, hex),
     ]),
+    ...derivedFixes({ ...usual, ...safe }, usual, wrote).map(([name, hex]): [string, string] => [
+      name,
+      `hsl(${triplet(hexToHsl(hex))})`,
+    ]),
   ];
 }
 
-const NEEDED = [...SAFE_TOKENS, LIT, LIT_TEXT];
+// The last two are only in the mixes of derivedText.ts.
+const NEEDED = [...SAFE_TOKENS, LIT, LIT_TEXT, ...INKS, 'success', 'info'];
 const TRIPLET = /^[\d.]+ [\d.]+% [\d.]+%$/;
 const read = new Map<string, ThemeColors>();
 
 /**
- * The colours of the built-in theme in `data-theme` that safeColors and the lit
- * tab need. Only while no made theme is painted. Kept: they do not change.
+ * The colours of the built-in theme in `data-theme` that safeColors, the mixes of
+ * derivedText and the MCEU colours need. Only while no made theme is painted. Kept: they do not change.
  */
 function builtInColors(): ThemeColors {
   const root = document.documentElement;
@@ -220,10 +251,15 @@ function styleSheet(): CSSStyleSheet | null {
 }
 
 function fill(sheet: CSSStyleSheet, selector: string, properties: [string, string][]): void {
+  for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
+    if ((sheet.cssRules[i] as CSSStyleRule).selectorText === selector) sheet.deleteRule(i);
+  }
   const index = sheet.insertRule(`${selector} {}`, sheet.cssRules.length);
   const rule = sheet.cssRules[index] as CSSStyleRule;
   for (const [name, value] of properties) rule.style.setProperty(name, value);
 }
+
+let painted: { version: ThemeVersion; builtIn: ThemeColors } | null = null;
 
 /**
  * Paint `version` of `theme` over the built-in theme in `data-theme`, or take a
@@ -236,6 +272,7 @@ export function paintMadeTheme(made: { theme: MadeTheme; version: ThemeVersion }
     if (value === null) root.removeAttribute(name);
     else root.setAttribute(name, value);
   }
+  painted = null;
   if (!made) {
     document.getElementById(STYLE_ID)?.remove();
     return;
@@ -243,7 +280,20 @@ export function paintMadeTheme(made: { theme: MadeTheme; version: ThemeVersion }
   const sheet = styleSheet();
   if (!sheet) return;
   while (sheet.cssRules.length > 0) sheet.deleteRule(0);
-  const colors = colorProperties(made.version, builtInColors());
+  painted = { version: made.version, builtIn: builtInColors() };
   fill(sheet, FONT_RULE, fontProperties(made.theme));
-  fill(sheet, COLOR_RULE, colors);
+  fill(sheet, COLOR_RULE, colorProperties(painted.version, painted.builtIn));
+}
+
+/**
+ * Paint the colours of the made theme on the page again, for the colourblind mode
+ * (null: off). Returns that mode's colours as they can be read on this theme, by
+ * property name; null when no made theme is on the page.
+ */
+export function paintStatusColors(status: StatusColors | null): Map<string, string> | null {
+  const sheet = painted && styleSheet();
+  if (!painted || !sheet) return null;
+  const properties = colorProperties(painted.version, painted.builtIn, status ?? undefined);
+  fill(sheet, COLOR_RULE, properties);
+  return new Map(properties);
 }

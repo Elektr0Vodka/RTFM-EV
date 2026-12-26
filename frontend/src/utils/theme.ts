@@ -1,5 +1,5 @@
-import { getMadeTheme, isMadeThemeId } from '../lib/themes/madeThemes';
-import { paintMadeTheme } from '../lib/themes/paintTheme';
+import { getMadeTheme, isMadeThemeId, keepPainted, receiveKept } from '../lib/themes/madeThemes';
+import { paintMadeTheme, tokenValue } from '../lib/themes/paintTheme';
 import type { MadeTheme, ThemeVersion } from '../lib/themes/parseTheme';
 import { refreshCvdTokens } from './accessibility';
 import { applyCrt, CRT_CHANGE_EVENT, legacyCrtThemeId } from './crt';
@@ -7,6 +7,7 @@ import {
   onSharedChange,
   OWN_KEYS,
   readSetting,
+  setThisDeviceOnly,
   writeSetting,
   writeUnasked,
 } from './sharedSettings';
@@ -241,12 +242,24 @@ function followsOS(themeId: string): boolean {
   return themeId in FOLLOW_OS_PAIRS || !!(variants?.light && variants.dark);
 }
 
+/** The theme being edited: on this page only, over whatever was chosen. */
+let draft: ResolvedTheme | null = null;
+
+/**
+ * Show a theme on this page without choosing or keeping it (the theme editor),
+ * or go back to the chosen one with null.
+ */
+export function previewTheme(made: ResolvedTheme['made']): void {
+  draft = made && { base: made.version.base, made };
+  paint(getSavedTheme());
+}
+
 /**
  * The built-in theme whose rules are on the page. Unlike getSavedTheme, this
  * resolves follow-the-system ids and made themes, so it can be compared with a built-in id.
  */
 export function getEffectiveTheme(): string {
-  return resolveTheme(getSavedTheme()).base;
+  return (draft ?? resolveTheme(getSavedTheme())).base;
 }
 
 /** The entry of a built-in theme, or undefined for an id this version does not know. */
@@ -292,7 +305,33 @@ export function isDarkTheme(): boolean {
 export function applyTheme(themeId: string): void {
   if (themeId !== getSavedTheme()) writeSetting('theme', { theme: themeId });
 
-  const resolved = resolveTheme(themeId);
+  const { made, base } = resolveTheme(themeId);
+  if (made) {
+    const { theme, version } = made;
+    const { background } = version.colors;
+    keepPainted({ id: themeId, theme }, base, background && tokenValue('background', background));
+  }
+  paint(themeId);
+}
+
+/**
+ * `?theme=reset` in the address puts this browser on DEFAULT_THEME_ID, for when a
+ * made theme cannot be read; not on the shared theme, which may be that one.
+ * Other browsers keep theirs. Call at the start.
+ */
+export function resetThemeFromAddress(): void {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get('theme') !== 'reset') return;
+  setThisDeviceOnly('theme', true, { theme: DEFAULT_THEME_ID });
+  // Where this browser had a theme of its own already.
+  writeSetting('theme', { theme: DEFAULT_THEME_ID });
+  url.searchParams.delete('theme');
+  window.history.replaceState(window.history.state, '', url);
+}
+
+/** Paint the draft, else `themeId`, with everything that depends on the theme. */
+function paint(themeId: string): void {
+  const resolved = draft ?? resolveTheme(themeId);
   paintTheme(resolved);
 
   // Surface tone + colourblind status tokens follow the theme just applied.
@@ -343,12 +382,22 @@ export function applyTheme(themeId: string): void {
  * boot. Returns a function that stops it.
  */
 export function followSharedLook(): () => void {
-  return onSharedChange((ids) => {
+  // A made theme was changed, or is new here: another tab has it.
+  const onStorage = (event: StorageEvent) => {
+    const id = receiveKept(event);
+    if (id && id === getSavedTheme()) applyTheme(id);
+  };
+  window.addEventListener('storage', onStorage);
+  const stop = onSharedChange((ids) => {
     // Covers the CRT effects and tells the map about its tint as well.
     if (ids.includes('theme') || ids.includes('crt') || ids.includes('map_tint')) {
       applyTheme(getSavedTheme());
     }
   });
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    stop();
+  };
 }
 
 let followOSInitialized = false;

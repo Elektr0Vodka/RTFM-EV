@@ -73,6 +73,20 @@ Het thema **Windows 95** heeft een **Bureaubladmaatje**: Clippy verschijnt zodra
 
 **Grootte en beweging.** Onder **Instellingen > Weergave en toegankelijkheid** maakt **Grootte** het maatje **Klein**, **Normaal** of **Groot**, en bepaalt **Beweging** hoeveel het beweegt: **Systeem volgen** (rustig als je systeem om minder beweging vraagt), **Altijd bewegen** of **Rustig**. Waar deze handleiding zegt wat een maatje doet bij minder beweging, is dat wat **Rustig** geeft. Beide gelden voor elk maatje, ook voor zelfgemaakte, en worden per browser onthouden.
 
+### Je eigen thema
+
+**Je thema's**, onder de ingebouwde (**Instellingen > Weergave en toegankelijkheid**, of het themavenster), bevat de thema's die op deze installatie zijn gemaakt. **Nieuw thema** opent de thema-editor met het thema dat je nu gebruikt. De editor staat rechts naast de app, of op een klein scherm in een paneel onderaan; de app blijft bruikbaar, dus je kunt erdoorheen lopen en elke wijziging meteen zien. Tot je opslaat, ziet alleen deze pagina ze.
+
+- **Bestand openen** opent een themabestand (`.json`, hoogstens 32 KB) in de editor. Er wordt niets bewaard tot je opslaat. Wat deze versie van de app niet kent, wordt weggelaten, en de editor zegt wat; een thema dat voortbouwt op een onbekend thema krijgt er een licht of donker thema onder.
+- **Gebaseerd op** is het ingebouwde thema waar alles vandaan komt dat je niet verandert, ook de indeling van de pagina. **Lichte versie toevoegen** of **Donkere versie toevoegen** geeft het thema allebei; het volgt dan de lichte of donkere instelling van het apparaat. Letters, vorm en effecten zijn voor beide gelijk. **Maker en beschrijving** zijn gewone tekst die bij het thema wordt bewaard; een bestand of een kopie kan ze meebrengen.
+- **Kleuren** heeft elke kleur, in groepen. Kies er een of typ de waarde; de pijl erachter gaat terug naar het ingebouwde thema. Een waarschuwingsteken betekent dat tekst in of op die kleur door jouw kleuren slecht leesbaar is.
+- **Letters en vorm** heeft de lettertypen voor tekst, koppen en codes, de ronding van hoeken, de dikte en stijl van lijnen, schaduwen, en de CRT-schermeffecten waarmee het thema begint. Een effect dat je niet aanraakt, blijft zoals in het ingebouwde thema.
+- **Contrast** toont de tekstkleuren met waar ze op staan, de slechtst leesbare eerst. Tekst heeft minstens 4,5:1 nodig, een lijn of stip 3:1. De getallen gelden voor de kleuren zoals jij ze koos, ook waar de app een andere toont. Het aantal op het tabblad is wat door jouw kleuren slechter werd dan in het ingebouwde thema, dat zelf ook zwakke paren kan hebben. Een thema met minder contrast kun je opslaan. De editor waarschuwt, en vraagt het nog een keer als tekst die leesbaar moet blijven onder 3:1 zit en het thema naar elke browser gaat. Alarmen, fouten, knoppen en de tekst van vensters blijven leesbaar: waar iets daarvan onder 3:1 zit, toont de app de best leesbare tint, en dit tabblad zegt voor welke. Dat geldt niet voor tekst in een gekleurd vak, zoals een notitie of een label, als een thema donkere en lichte vlakken mengt.
+- De pijlen (of Ctrl+Z en Ctrl+Shift+Z) maken een wijziging ongedaan en weer opnieuw. Sluit je de editor, dan wachten je wijzigingen onder **Je thema's**, in deze browser, voor elk tabblad apart.
+- **Opslaan en gebruiken** bewaart het thema op de server, voor elke browser van deze installatie (hoogstens 40 thema's), en kiest het. Een thema kan niet de naam van een ingebouwd thema hebben. Browsers die het gedeelde thema volgen krijgen het ook, tenzij je **Alleen dit apparaat** hebt aangevinkt. Met de knoppen achter een thema bewerk, kopieer en verwijder je het. Heeft een andere browser hetzelfde thema opgeslagen terwijl je het aan het wijzigen was, dan wordt het jouwe een nieuw thema en blijven ze allebei bestaan. Wat je wijzigt terwijl het wordt opgeslagen, blijft in de editor staan. Een thema uit een nieuwere versie van de app dat deze niet kan lezen blijft in de lijst staan, waar je het kunt verwijderen.
+- De kleurenblindmodus en het leeslettertype gaan voor de kleuren en lettertypen van een thema.
+- Een thema gemaakt dat je niet kunt lezen? Open de app met `?theme=reset` in het adres, voor de `#`. Deze browser krijgt dan het thema **Original**.
+
 ### Hetzelfde op al je apparaten
 
 Het thema, de CRT-effecten, de kaartkleur, **Winter**, de geluiden, het maatje en de markeringen op grafieken worden gedeeld door elke browser die de app opent. Verander je er een, dan volgen de andere: meteen als ze openstaan, anders de volgende keer dat ze openen. Er zijn geen gebruikersaccounts, dus dit geldt voor iedereen die deze installatie gebruikt.
@@ -998,7 +1012,7 @@ De startweergave van de kaart, **Handmatige locaties** (uit: de handmatige locat
 
 ### Weergave en toegankelijkheid
 
-Taal, **Hetzelfde op al je apparaten** (welke instellingen deze browser deelt), kleurthema (inclusief vier CRT-fosforthema's) en CRT-schermeffecten, het **Bureaubladmaatje** (nadat je het thema Windows 95 hebt gebruikt), **Winter**, branding (appnaam en pictogram, gedeeld door alle apparaten), een lokaal label, **Datum- en tijdnotatie**, de statusbalk (batterijweergave, statuspunt), relatieve lettergrootte en **Toegankelijkheid** (een kleurenblindmodus en een leeslettertype voor dyslexie, bovenop elk thema).
+Taal, **Hetzelfde op al je apparaten** (welke instellingen deze browser deelt), kleurthema (inclusief vier CRT-fosforthema's), de thema-editor (**Je thema's**) en CRT-schermeffecten, het **Bureaubladmaatje** (nadat je het thema Windows 95 hebt gebruikt), **Winter**, branding (appnaam en pictogram, gedeeld door alle apparaten), een lokaal label, **Datum- en tijdnotatie**, de statusbalk (batterijweergave, statuspunt), relatieve lettergrootte en **Toegankelijkheid** (een kleurenblindmodus en een leeslettertype voor dyslexie, bovenop elk thema).
 
 ### Koppelingen
 
