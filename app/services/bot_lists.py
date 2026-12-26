@@ -415,9 +415,11 @@ class BotListService:
         """
         cleaned = sorted({n for n in names if n.strip()})
         await self.ensure_loaded()
-        kept = set(cleaned)
+        kept = name_keys(cleaned)
         would = {
-            name for name, _key in await BotListRepository.enabled_entries() if name not in kept
+            name
+            for name, _key in await BotListRepository.enabled_entries()
+            if name_key(name) not in kept
         }
         if len(would) > max(MAX_EFFECTIVE, len(self._names)):
             raise BotListLimit(

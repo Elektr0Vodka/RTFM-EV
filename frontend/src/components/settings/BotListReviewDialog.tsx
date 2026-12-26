@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from '../ui/dialog';
 import { toast } from '../ui/sonner';
+import { nameListed } from '../../utils/meshNames';
 
 /**
  * Names a refresh added to a subscription, for the user to confirm before
@@ -65,7 +66,8 @@ export function BotListReviewDialog({
     };
   }, [listId]);
 
-  const listed = entries.filter((entry) => !exceptions.includes(entry.name));
+  // "Never a bot" holds however the list writes the name.
+  const listed = entries.filter((entry) => !nameListed(exceptions, entry.name));
   const waiting = listed.filter((entry) => entry.forward_reviewed === false);
   const shown = mode === 'enable' ? listed : waiting;
 

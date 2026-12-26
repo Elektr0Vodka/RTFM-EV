@@ -162,6 +162,39 @@ describe('sender line in Details', () => {
     cleanup();
   });
 
+  it('keeps its place after a replaced character and says when the list is cut', () => {
+    const details = renderModal(
+      chan({ sender_name: 'Jan\u00a0de Vries\u202e', sender_key: null }),
+      []
+    );
+    expect(details.getByTestId('message-details-sender-hidden')).toHaveTextContent(
+      'not shown: U+00A0 U+202E'
+    );
+    cleanup();
+
+    const many = renderModal(
+      chan({ sender_name: `Al${'\u200b'.repeat(15)}ice`, sender_key: null }),
+      []
+    );
+    expect(many.getByTestId('message-details-sender-hidden')).toHaveTextContent('and 3 more');
+    cleanup();
+  });
+
+  it('marks a selector after a letter, and a name with brackets', () => {
+    const selector = renderModal(chan({ sender_name: 'Zo\u00eb\ufe0f', sender_key: null }), []);
+    expect(selector.getByTestId('message-details-sender-hidden')).toHaveTextContent('U+FE0F');
+    cleanup();
+
+    const bracketed = renderModal(
+      chan({ sender_name: null, sender_key: null, text: '[NL] B\u200bob: hello' }),
+      []
+    );
+    expect(bracketed.getByTestId('message-details-sender-hidden')).toHaveTextContent(
+      'Shown as [NL] Bob. The name as sent also holds characters that are not shown: U+200B'
+    );
+    cleanup();
+  });
+
   it('has no such line for a name that is shown as sent', () => {
     const details = renderModal(chan({ sender_name: '\u2764\ufe0f Bob' }), []);
     expect(details.queryByTestId('message-details-sender-hidden')).toBeNull();

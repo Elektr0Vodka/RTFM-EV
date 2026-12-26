@@ -225,12 +225,14 @@ def aggregate_filter_stats(
     # A list names a sender however the name is written (``name_key``).
     bot_name_keys: dict[str, set[str]] = {}
     for listed, of_lists in bot_names.items():
-        bot_name_keys.setdefault(name_key(listed), set()).update(of_lists)
+        if listed_key := name_key(listed):
+            bot_name_keys.setdefault(listed_key, set()).update(of_lists)
 
     for row in rows:
         if not start_ts <= row.received_at < end_ts:
             continue
-        lists = set(bot_name_keys.get(name_key(row.sender_name), ()))
+        sender_key_form = name_key(row.sender_name)
+        lists = set(bot_name_keys.get(sender_key_form, ())) if sender_key_form else set()
         lists.update(bot_keys.get((row.sender_key or "").lower(), ()))
         bot_now = bool(lists)
 

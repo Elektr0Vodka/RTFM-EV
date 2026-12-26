@@ -646,15 +646,17 @@ class MessageRepository:
             # (``app.mesh_names.name_key``), so an entry matches every way of
             # writing the same visible name. The exact comparison goes first:
             # it is the cheap one and nearly always decides.
-            keys = sorted(name_keys(blocked_names))
-            placeholders = ",".join("?" for _ in blocked_names)
-            key_placeholders = ",".join("?" for _ in keys) or "NULL"
+            # The lists go in as two JSON texts, read with json_each: a long
+            # list (bot lists hand over thousands of names) then costs four
+            # bound values, not four per name.
+            names_json = json.dumps(list(blocked_names))
+            keys_json = json.dumps(sorted(name_keys(blocked_names)))
+            in_names = "IN (SELECT value FROM json_each(?))"
             blocked_matchers.append(
-                f"({prefix}sender_name IS NOT NULL AND ({prefix}sender_name IN ({placeholders})"
-                f" OR {sql_name_key_expr(f'{prefix}sender_name')} IN ({key_placeholders})))"
+                f"({prefix}sender_name IS NOT NULL AND ({prefix}sender_name {in_names}"
+                f" OR {sql_name_key_expr(f'{prefix}sender_name')} {in_names}))"
             )
-            params.extend(blocked_names)
-            params.extend(keys)
+            params.extend((names_json, keys_json))
             # A channel row can be stored without a sender (the decoder rejects a
             # name with brackets) while chat still shows one: the "Sender: " prefix
             # of its text, by the rule of ``reaction_payloads.channel_sender``.
@@ -663,11 +665,10 @@ class MessageRepository:
                 f"({prefix}type = 'CHAN' AND {prefix}sender_name IS NULL"
                 f" AND instr({prefix}text, ': ') BETWEEN 2 AND 50"
                 f" AND instr({shown_sender}, ':') = 0"
-                f" AND ({shown_sender} IN ({placeholders})"
-                f" OR {sql_name_key_expr(shown_sender)} IN ({key_placeholders})))"
+                f" AND ({shown_sender} {in_names}"
+                f" OR {sql_name_key_expr(shown_sender)} {in_names}))"
             )
-            params.extend(blocked_names)
-            params.extend(keys)
+            params.extend((names_json, keys_json))
 
         if not blocked_matchers:
             return "", []
