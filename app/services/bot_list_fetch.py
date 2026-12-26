@@ -7,7 +7,7 @@ at most ``MAX_REDIRECTS``, with the same checks per hop.
 
 The other end is not trusted: the body is asked for and read uncompressed (a
 compressed one is refused, since it could expand far past the cap), reading
-stops at the file size cap, and the whole fetch (name lookup, every hop, the
+stops at the file size cap, no cookie is kept, and the whole fetch (name lookup, every hop, the
 body) has one deadline. Nothing here transmits on the radio.
 """
 
@@ -21,7 +21,12 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 import httpx
 
 from app.bot_lists.format import MAX_FILE_BYTES, BotListFile, BotListFormatError, parse_bot_list
-from app.services.url_safety import UnresolvedHostError, UnsafeUrlError, resolve_public_ip
+from app.services.url_safety import (
+    UnresolvedHostError,
+    UnsafeUrlError,
+    no_cookie_jar,
+    resolve_public_ip,
+)
 from app.version_info import user_agent
 
 # Per network operation (connect, one read). A server that drips bytes stays
@@ -132,7 +137,10 @@ async def _get_once(client: httpx.AsyncClient, target: str) -> tuple[int, str | 
 async def _fetch_body(start: str, transport: httpx.AsyncBaseTransport | None) -> bytes:
     current = start
     async with httpx.AsyncClient(
-        timeout=FETCH_TIMEOUT, follow_redirects=False, transport=transport
+        timeout=FETCH_TIMEOUT,
+        follow_redirects=False,
+        transport=transport,
+        cookies=no_cookie_jar(),
     ) as client:
         for _hop in range(MAX_REDIRECTS + 1):
             status, location, body = await _get_once(client, current)

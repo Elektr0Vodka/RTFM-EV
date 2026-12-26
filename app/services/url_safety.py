@@ -8,6 +8,7 @@ includes cloud metadata endpoints such as 169.254.169.254).
 
 import ipaddress
 import socket
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from urllib.parse import urlsplit
 
 
@@ -107,6 +108,15 @@ def _own_network_host(host: str) -> bool:
         name = host.rstrip(".").lower()
         return "." not in name or name.endswith(_OWN_NETWORK_SUFFIXES)
     return True
+
+
+def no_cookie_jar() -> CookieJar:
+    """A jar that keeps nothing, for a client that follows redirects by hand.
+
+    Requests go to the checked address, so a jar would hand a cookie of one host
+    to whatever host a redirect leads to.
+    """
+    return CookieJar(DefaultCookiePolicy(allowed_domains=[]))
 
 
 def resolve_typed_ip(url: str) -> str:

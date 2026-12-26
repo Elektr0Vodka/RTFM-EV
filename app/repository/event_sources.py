@@ -224,7 +224,8 @@ class EventSourceRepository:
     @staticmethod
     async def add_builtins_named(names: set[str]) -> None:
         """Add the on demand categories that ``names`` (folded) asks for, by key
-        or name, so a file from another install lands in them."""
+        or name, so the source's events in a file from another install land in
+        them."""
         keys = {
             key
             for key, (name, *_) in _ON_DEMAND.items()

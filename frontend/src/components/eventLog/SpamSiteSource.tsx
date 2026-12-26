@@ -16,7 +16,7 @@ import { RemoveSourceEvents } from './RemoveSourceEvents';
 /** The server's order (app/event_sources/spam_site.py). */
 const KINDS: SpamSiteKind[] = ['packet_flood', 'direct_flood', 'copies', 'chatter', 'new_nodes'];
 /** The server's limits (app/event_sources/spam_site.py MAX_BYTES, MAX_EVENTS). */
-const MAX_BYTES = 4 * 1024 * 1024;
+const MAX_BYTES = 1024 * 1024;
 const MAX_EVENTS = 500;
 
 /** The server's reasons (app/event_sources/spam_site.py), each with a text. */
