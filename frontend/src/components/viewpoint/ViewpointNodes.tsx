@@ -1,7 +1,8 @@
 /**
  * The Contacts page while the viewpoint is an observer or Merged: the nodes those
- * sources heard. A list to read: a node that only an observer heard is no contact, and
- * nothing here messages, saves, copies or exports one.
+ * sources heard. A list to read: a node that only an observer heard is no contact, unless
+ * the user allows adding one and does so (`viewpointActions.ts`). Nothing here messages,
+ * copies or exports one.
  */
 import { useMemo, useState } from 'react';
 import { BookUser } from 'lucide-react';
@@ -19,6 +20,7 @@ import { Input } from '../ui/input';
 import { Loading } from '../ui/loading';
 import { PageBody, PageHeader, PageShell } from '../ui/page';
 import { Select } from '../ui/select';
+import { AddNodeButton } from './AddNodeButton';
 import { useViewpointNodes } from './useViewpointMesh';
 import { ViewpointHeardWithin } from './ViewpointHeardWithin';
 import { useHeardWithin } from './viewpointRanges';
@@ -40,7 +42,7 @@ export function ViewpointNodes({
   const t = useT();
   const { ownRadio } = useViewpoint();
   const within = useHeardWithin();
-  const { nodes, loaded, error, more, filling } = useViewpointNodes(contacts, config);
+  const { nodes, ours, loaded, error, more, filling } = useViewpointNodes(contacts, config);
   const [query, setQuery] = useState('');
   const [role, setRole] = useState('all');
   const [sort, setSort] = useState('heard');
@@ -161,18 +163,20 @@ export function ViewpointNodes({
                     </p>
                   </div>
                   <ViewpointReports node={node} />
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    className="justify-self-start self-center"
-                    onClick={() => {
-                      setViewpointWalk(node.node_key);
-                      onOpenLinkWalk();
-                    }}
-                  >
-                    {t('viewpoint_show_links')}
-                  </Button>
+                  <div className="flex flex-wrap gap-2 justify-self-start self-center">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => {
+                        setViewpointWalk(node.node_key);
+                        onOpenLinkWalk();
+                      }}
+                    >
+                      {t('viewpoint_show_links')}
+                    </Button>
+                    <AddNodeButton node={node} ours={ours} />
+                  </div>
                 </li>
               ))}
             </ul>

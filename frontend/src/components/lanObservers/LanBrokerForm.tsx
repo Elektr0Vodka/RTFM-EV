@@ -301,6 +301,25 @@ export function LanBrokerForm({
                 onCheckedChange={(value) => set('viewpoints', value)}
               />
             </div>
+            {draft.viewpoints && (
+              <fieldset className="space-y-3 rounded-md border border-border p-3">
+                <legend className="px-1 text-sm font-medium">{t('lan_obs_actions')}</legend>
+                <p className="!mt-0 text-xs text-muted-foreground">{t('lan_obs_actions_help')}</p>
+                {(['add_contacts', 'reply'] as const).map((action) => (
+                  <div key={action} className="flex items-start justify-between gap-4">
+                    <div>
+                      <Label htmlFor={`lan-obs-${action}`}>{t(`lan_obs_${action}`)}</Label>
+                      <p className="text-xs text-muted-foreground">{t(`lan_obs_${action}_help`)}</p>
+                    </div>
+                    <Switch
+                      id={`lan-obs-${action}`}
+                      checked={draft[action]}
+                      onCheckedChange={(value) => set(action, value)}
+                    />
+                  </div>
+                ))}
+              </fieldset>
+            )}
           </>
         )}
       </div>

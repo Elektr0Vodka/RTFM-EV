@@ -29,6 +29,15 @@ describe('charts of LAN observer data', () => {
     ]);
   });
 
+  // "Mark this moment" would fill in an observer's key in an event of our own.
+  it('only draw events, and make none', () => {
+    const marks = sources.flatMap(({ path, text }) =>
+      [...text.matchAll(/\bmarks=\{\{[^]*?\}\}/g)].map(([tag]) => ({ path, tag }))
+    );
+    expect(marks).toHaveLength(2);
+    expect(marks.filter(({ tag }) => !/\bdrawOnly: true\b/.test(tag))).toEqual([]);
+  });
+
   it('do not come from a component that shares', () => {
     expect(sources.filter(({ text }) => SHARING.test(text)).map(({ path }) => path)).toEqual([]);
   });

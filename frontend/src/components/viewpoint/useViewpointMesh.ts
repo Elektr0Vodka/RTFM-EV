@@ -54,6 +54,11 @@ export interface ViewpointNodes {
   more: boolean;
   filling: boolean;
   resolve: (end: string) => string | null;
+  /**
+   * The keys of our contacts and of our own radio, whatever the viewpoint is. `own` of a
+   * node is only about what shows: it is never set while our own radio takes no part.
+   */
+  ours: ReadonlySet<string>;
 }
 
 /** The nodes of the chosen viewpoint. */
@@ -62,7 +67,7 @@ export function useViewpointNodes(
   config: RadioConfig | null,
   refreshKey = 0
 ): ViewpointNodes {
-  const { ownRadio, shown } = useViewpoint();
+  const { ownRadio, ownKeys, shown } = useViewpoint();
   const load = useCallback(
     async (signal: AbortSignal) =>
       shown.length === 0
@@ -79,9 +84,21 @@ export function useViewpointNodes(
     [value, ownRadio, contacts, config]
   );
   const resolve = useMemo(() => endResolver(nodes), [nodes]);
+  const ours = useMemo(
+    () =>
+      new Set(
+        [
+          ...contacts.map(({ public_key }) => public_key),
+          ...ownKeys,
+          ...(config ? [config.public_key] : []),
+        ].map((key) => key.toLowerCase())
+      ),
+    [contacts, ownKeys, config]
+  );
   return {
     nodes,
     resolve,
+    ours,
     error,
     loaded: value !== null,
     more: value?.more ?? false,
@@ -89,7 +106,11 @@ export function useViewpointNodes(
   };
 }
 
-/** The links of the chosen viewpoint over the last `hours`, between known nodes. */
+/**
+ * The links of the chosen viewpoint over the last `hours`, between known nodes. `own` says
+ * that our own packets of those hours have it: not traces, neighbour tables or routes, which
+ * Link walk has too.
+ */
 export function useViewpointLinks(
   hours: number,
   resolve: (end: string) => string | null

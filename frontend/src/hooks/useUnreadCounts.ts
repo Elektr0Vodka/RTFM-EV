@@ -68,7 +68,7 @@ export function useUnreadCounts(
   channels: Channel[],
   contacts: Contact[],
   openConversation: Conversation | null,
-  /** A notice hides the open chat (another viewpoint is chosen): nothing in it is read. */
+  /** Another viewpoint is chosen, so our own chat is not (all) shown: nothing in it is read. */
   chatHidden = false
 ): UseUnreadCountsResult {
   const activeConversation = chatHidden ? null : openConversation;
