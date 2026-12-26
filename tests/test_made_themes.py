@@ -85,6 +85,18 @@ class TestMigration:
             row = await (await conn.execute("SELECT COUNT(*) FROM made_themes")).fetchone()
             assert row[0] == 1
 
+    async def test_adds_the_revision_to_a_table_from_before_it(self):
+        async with aiosqlite.connect(":memory:") as conn:
+            await conn.execute(
+                "CREATE TABLE made_themes (id TEXT PRIMARY KEY, theme TEXT NOT NULL,"
+                " created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)"
+            )
+            await conn.execute("INSERT INTO made_themes VALUES ('a', '{}', 1, 1)")
+            await migrate(conn)
+            await migrate(conn)
+            rows = await (await conn.execute("SELECT id, revision FROM made_themes")).fetchall()
+            assert rows == [("a", 1)]
+
 
 @pytest.fixture
 def events(monkeypatch):
@@ -173,6 +185,40 @@ class TestApi:
         assert "made_theme" not in json.loads(await shared_look.shared_look_json())
         assert (await client.delete(f"{URL}/{made['id']}")).status_code == 200
         assert (await AppSettingsRepository.get()).interface_settings.theme is None
+
+    @pytest.mark.parametrize(
+        "damage",
+        [
+            "theme = CAST(x'7bff' AS TEXT)",
+            "theme = x'7bff'",
+            "theme = ''",
+            "id = CAST(x'ff2f' AS TEXT)",
+            "id = x'6162'",
+            "id = NULL",
+            "id = 'a/b?c'",
+            "revision = 'one'",
+            "revision = 9223372036854775807",
+            "updated_at = CAST(x'ff' AS TEXT)",
+        ],
+    )
+    async def test_a_damaged_row_does_not_hide_the_others_and_can_go(self, test_db, client, damage):
+        bad = (await client.post(URL, json=THEME)).json()
+        good = (await client.post(URL, json=THEME)).json()
+        async with test_db.tx() as conn:
+            await conn.execute(f"UPDATE made_themes SET {damage} WHERE id = ?", (bad["id"],))
+        first, second = (await client.get(URL)).json()
+        assert second == good
+        assert first["theme"] is None or damage.startswith("updated_at")
+        assert (await client.delete(f"{URL}/{first['id']}")).status_code == 200
+        assert (await client.get(URL)).json() == [good]
+
+    @pytest.mark.parametrize(
+        "revision", ["0", "-1", "9007199254740992", "9223372036854775808", "x"]
+    )
+    async def test_a_revision_that_cannot_be(self, test_db, client, revision):
+        made = (await client.post(URL, json=THEME)).json()
+        answer = await client.put(f"{URL}/{made['id']}?revision={revision}", json=THEME)
+        assert answer.status_code == 422
 
     async def test_a_name_of_a_built_in_theme(self, test_db, client):
         taken = {**THEME, "name": "Original"}
