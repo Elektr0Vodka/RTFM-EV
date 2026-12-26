@@ -577,7 +577,9 @@ export function ConversationPane({
           key={activeConversation.id}
           channelKey={activeConversation.id}
           channelName={activeConversation.name}
+          contacts={contacts}
           blockedNames={blockedNames}
+          blockedKeys={blockedKeys}
           hidesOwn={hidesOwn}
           ownMessages={messages}
           radioName={config?.name}

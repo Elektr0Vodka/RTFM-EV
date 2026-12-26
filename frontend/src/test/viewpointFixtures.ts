@@ -60,6 +60,7 @@ export function lanOverview(settings: Partial<LanObserverSettings> = {}): LanObs
       { ...lanObserver('d4'.repeat(32), 'Ourselves'), own_radio: true },
     ],
     unlisted: [],
+    own_keys: [],
     ignored: {},
     refusals: {},
   };

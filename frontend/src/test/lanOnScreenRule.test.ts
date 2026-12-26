@@ -3,7 +3,7 @@
 // so with useMarkLanOnScreen(). A viewpoint hides the button by itself.
 
 import { globSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const SRC = resolve(__dirname, '..');
@@ -51,21 +51,26 @@ describe('LAN observer data on the screen', () => {
     expect(unmarked.sort()).toEqual(NO_DATA);
   });
 
+  // These three hold the ways a user can do something with LAN data, LAN_ACTIONS in
+  // tests/test_outbound_paths.py. A new one is the owner's decision, not a line here.
+  const source = read('api.ts');
+  const writers = source
+    .slice(source.indexOf('export const api'))
+    .split(/\n {2}(?=[A-Za-z]\w*: )/)
+    .filter((member) => /method: '(POST|PUT|PATCH|DELETE)'/.test(member))
+    .map((member) => /^\w+/.exec(member)![0]);
+  const written = (path: string) =>
+    [...read(path).matchAll(/\bapi\s*\.(\w+)/g)]
+      .map(([, name]) => name)
+      .filter((name) => writers.includes(name));
+  const lanFiles = files.filter(
+    (path) => LAN_FOLDER.test(path) || path.startsWith('components/viewpoint/')
+  );
+  const short = (path: string) => path.split('/').pop();
+
   it('is not next to anything that sends or writes, but for what is listed', () => {
-    const source = read('api.ts');
-    const writers = source
-      .slice(source.indexOf('export const api'))
-      .split(/\n {2}(?=[A-Za-z]\w*: )/)
-      .filter((member) => /method: '(POST|PUT|PATCH|DELETE)'/.test(member))
-      .map((member) => /^\w+/.exec(member)![0]);
     expect(writers).toContain('sendChannelMessage');
-    const used = files
-      .filter((path) => LAN_FOLDER.test(path) || path.startsWith('components/viewpoint/'))
-      .flatMap((path) =>
-        [...read(path).matchAll(/\bapi\s*\.(\w+)/g)]
-          .filter(([, name]) => writers.includes(name))
-          .map(([, name]) => `${path.split('/').pop()} ${name}`)
-      );
+    const used = lanFiles.flatMap((path) => written(path).map((name) => `${short(path)} ${name}`));
     expect([...new Set(used)].sort()).toEqual([
       // Setting observers up.
       'LanBrokerForm.tsx saveLanObserverSettings',
@@ -76,7 +81,51 @@ describe('LAN observer data on the screen', () => {
       // Reads, with the packet in the body.
       'LanReports.tsx lookupLanPacket',
       // The user's own choice: a switch that is off, and a question.
-      'viewpointActions.ts createContact',
+      'viewpointActions.ts addLanContact',
     ]);
+  });
+
+  it('gets no way to send handed in, but for what is listed', () => {
+    // Callbacks that open, close or choose something on the screen.
+    const SCREEN =
+      /^on(Back|Cancel|Change|Changed|Close|Delete|LoadingChange|Open|OpenChannel|OpenLinkWalk|Saved|Source|Start|Window)$/;
+    const handed = lanFiles.flatMap((path) =>
+      [...read(path).matchAll(/^\s+(\w+)\??:\s*(\(.*)?/gm)]
+        .filter(([line, name]) => /^on[A-Z]/.test(name) || /=>\s*Promise</.test(line))
+        .filter(([, name]) => !SCREEN.test(name))
+        .map(([, name]) => `${short(path)} ${name}`)
+    );
+    expect([...new Set(handed)]).toEqual([
+      // What the user types themself, and the name a reply starts with.
+      'ViewpointChat.tsx onSend',
+      // The question a page asks, again and again; the two tests around this one hold what
+      // those questions can be.
+      'useRefreshed.ts load',
+    ]);
+    const chat = read('components/viewpoint/ViewpointChat.tsx');
+    // It only goes to the message box: no button of a message can call it.
+    expect(chat.match(/\bonSend\b.*/g)).toEqual([
+      'onSend: (text: string, smaz?: boolean) => Promise<void>;',
+      'onSend,',
+      'onSend={onSend}',
+    ]);
+  });
+
+  it('uses no hook or helper that writes, but for what is listed', () => {
+    const used = lanFiles.flatMap((path) =>
+      [...read(path).matchAll(/(?:from|import\()\s*'(\.[^']+)'/g)].flatMap(([, module]) => {
+        const base = relative(SRC, resolve(SRC, dirname(path), module)).replace(/\\/g, '/');
+        const found = ['.ts', '.tsx', '/index.ts', '/index.tsx']
+          .map((end) => base + end)
+          .find((file) => files.includes(file));
+        return found && found !== 'api.ts' && !lanFiles.includes(found)
+          ? written(found).map((name) => `${short(found)} ${name}`)
+          : [];
+      })
+    );
+    // A read: which of these hashes our own radio has, with the hashes in the body.
+    expect([...new Set(used)]).toEqual(['useKnownPackets.ts knownPackets']);
+    const raw = /\bfetch\(|sendBeacon|XMLHttpRequest|new WebSocket|clipboard|navigator\.share/;
+    expect(lanFiles.filter((path) => raw.test(read(path)))).toEqual([]);
   });
 });

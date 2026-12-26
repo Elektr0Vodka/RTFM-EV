@@ -13,8 +13,10 @@ import { ConfirmProvider } from '../components/ui/confirm-dialog';
 import { ViewpointMap } from '../components/viewpoint/ViewpointMap';
 import { ViewpointNodes } from '../components/viewpoint/ViewpointNodes';
 import {
+  OWN_SOURCE,
   applyViewpointOverview,
   resetViewpointStore,
+  setMergedSource,
   setViewpoint,
 } from '../stores/viewpointStore';
 import type { Channel, Contact, RadioConfig } from '../types';
@@ -50,13 +52,17 @@ const NOW = Math.floor(Date.now() / 1000);
 const ROOM = 'AA'.repeat(16);
 const HILL = 'b1'.repeat(32); // also in our own contacts
 const LAKE = 'c4'.repeat(32); // only the observer heard it
+const HOME = 'e5'.repeat(32); // our own radio, heard by the observer
+const BEFORE = 'f6'.repeat(32); // our own radio, while it is not connected
 const contact = { public_key: HILL, name: 'Hill', type: 2, lat: 52.1, lon: 5.2 } as Contact;
-const config = { public_key: 'e5'.repeat(32), name: 'Home', lat: 52, lon: 5 } as RadioConfig;
+const config = { public_key: HOME, name: 'Home', lat: 52, lon: 5 } as RadioConfig;
 
 function answer(path: string): unknown {
   const lan = { data_source: 'lan_observer', more: false, filling: false };
   if (path === '/lan-observers/nodes') {
-    const nodes = [HILL, LAKE].map((key) => lanNode(key, { observer: SHED, last_seen: NOW }));
+    const nodes = [HILL, LAKE, HOME, BEFORE].map((key) =>
+      lanNode(key, { observer: SHED, last_seen: NOW })
+    );
     return { ...lan, nodes };
   }
   if (path === '/lan-observers/links') return { ...lan, links: [] };
@@ -107,7 +113,7 @@ const pages = {
         />
       </ConfirmProvider>
     );
-    await screen.findByText(/^Nodes: [23]/);
+    await screen.findByText(/^Nodes: 4/);
     pressed = LAKE;
     act(() => press());
     await drawn.map();
@@ -128,7 +134,12 @@ const offered = () =>
     .map((button) => button.textContent)
     .filter((name) => name === 'Add as contact' || name === 'Reply');
 const allow = (add_contacts: boolean, reply: boolean) =>
-  act(() => applyViewpointOverview(lanOverview({ add_contacts, reply })));
+  act(() =>
+    applyViewpointOverview({
+      ...lanOverview({ add_contacts, reply }),
+      own_keys: [BEFORE],
+    })
+  );
 
 beforeEach(() => {
   localStorage.clear();
@@ -167,7 +178,7 @@ describe.each([
     const shows = (wanted: string[]) =>
       waitFor(async () => {
         await drawn[page]();
-        expect([...new Set(offered())]).toEqual(wanted);
+        expect(offered()).toEqual(wanted); // once: at the node only the observer heard
       });
     allow(!adds, adds); // the other one
     await shows([]);
@@ -178,17 +189,27 @@ describe.each([
   });
 });
 
-it('is not offered for a node of our own, in the list or on the map', async () => {
-  setViewpoint({ kind: 'merged' });
+it.each([
+  ['one observer', { kind: 'observer', key: SHED }],
+  ['Merged', { kind: 'merged' }],
+  ['Merged without our own radio', { kind: 'merged' }],
+] as const)('through %s: never for a contact or our own radio', async (name, view) => {
   allow(true, true);
+  if (name === 'Merged without our own radio') setMergedSource(OWN_SOURCE, false);
+  setViewpoint(view);
   await pages.list();
-  const hill = screen.getAllByTestId('viewpoint-node').find((row) => /Hill/.test(row.textContent!));
-  expect(within(hill!).queryByRole('button', { name: 'Add as contact' })).toBeNull();
-  expect(offered()).toEqual(['Add as contact']); // Lake
+  const rows = screen.getAllByTestId('viewpoint-node');
+  expect(rows).toHaveLength(4);
+  const having = rows.filter((row) =>
+    within(row).queryByRole('button', { name: 'Add as contact' })
+  );
+  expect(having.map((row) => row.textContent?.includes(LAKE.slice(0, 12)))).toEqual([true]);
   cleanup();
   await pages.map();
-  expect(offered()).toEqual(['Add as contact']);
-  pressed = HILL;
-  act(() => press());
-  expect(offered()).toEqual([]);
+  for (const key of [HILL, HOME, BEFORE, LAKE]) {
+    pressed = key;
+    act(() => press());
+    expect(await drawn.map()).toHaveTextContent(key.slice(0, 12));
+    expect(offered()).toEqual(key === LAKE ? ['Add as contact'] : []);
+  }
 });

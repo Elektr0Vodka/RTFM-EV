@@ -57,7 +57,10 @@ export function ViewpointMap({ contacts, config, home, onOpenLinkWalk }: Viewpoi
   const t = useT();
   const { ownRadio, observers } = useViewpoint();
   const within = useHeardWithin();
-  const { nodes, resolve, loaded, error, more, filling } = useViewpointNodes(contacts, config);
+  const { nodes, resolve, ours, loaded, error, more, filling } = useViewpointNodes(
+    contacts,
+    config
+  );
   const found = useViewpointLinks(within.hours, resolve);
   const [showLinks, setShowLinks] = useState(true);
   const [picked, setPicked] = useState<Picked>(null);
@@ -277,7 +280,7 @@ export function ViewpointMap({ contacts, config, home, onOpenLinkWalk }: Viewpoi
                     >
                       {t('viewpoint_show_links')}
                     </Button>
-                    <AddNodeButton node={node} />
+                    <AddNodeButton node={node} ours={ours} />
                   </div>
                 </>
               )}

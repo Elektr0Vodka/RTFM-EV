@@ -474,6 +474,7 @@ class LanObserverService:
         await counts.prune(now - settings.history_days * 86400)
         await mesh.prune(now - settings.history_days * 86400)
         await chat.prune(now - settings.history_days * 86400)
+        await chat.forget_other_channels(await self._channels())
         if self.viewpoints_on and not self.filling:
             await self.recheck()
 
@@ -533,8 +534,10 @@ class LanObserverService:
     async def _read_chat(self) -> bool:
         """Read a piece of the stored packets for messages in the user's channels; the
         caller holds ``_storing``. Returns whether there is more."""
-        channels = {key for key in await self._own_channels() if _CHANNEL_KEY.fullmatch(key)}
-        return await chat.read_some(channels, self._own_texts)
+        return await chat.read_some(await self._channels(), self._own_texts)
+
+    async def _channels(self) -> set[str]:
+        return {key for key in await self._own_channels() if _CHANNEL_KEY.fullmatch(key)}
 
     def _start_filling(self) -> None:
         if self.viewpoints_on and not self.filling:
@@ -651,6 +654,7 @@ class LanObserverService:
         """Channel messages these observers heard; ``extra``: those our own radio lacks."""
         found = await chat.messages(
             observers,
+            channels=await self._channels(),
             extra=extra,
             channel=channel.upper() if channel else None,
             query=query,
@@ -734,6 +738,7 @@ class LanObserverService:
                 for key, seen in reversed(self._unlisted.items())
                 if key not in own
             ],
+            own_keys=sorted(own),
             ignored=dict(self._ignored),
             refusals=refusals(),
         )
@@ -810,6 +815,15 @@ class LanObserverService:
                 await self._stop_filling()
             await self.prune()
         return await self.overview()
+
+    async def check_add_contact(self, public_key: str) -> None:
+        """Raises ``ObserverRefused`` unless the user allows making a contact of a node that
+        an observer heard, and it is not the radio RTFM-EV itself uses."""
+        settings = self._settings
+        if not (settings.enabled and self.viewpoints_on and settings.add_contacts):
+            raise ObserverRefused("switched_off", "Adding a node as contact is turned off")
+        if public_key in await self._own_keys():
+            raise ObserverRefused("own_radio", "This is the radio RTFM-EV itself uses")
 
     async def add_observer(
         self, public_key: str, *, name: str, color: str | None, enabled: bool

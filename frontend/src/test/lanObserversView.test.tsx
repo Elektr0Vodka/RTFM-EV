@@ -141,6 +141,7 @@ function overview(overrides: Partial<LanObserverOverview> = {}): LanObserverOver
     },
     observers: [observer()],
     unlisted: [],
+    own_keys: [],
     ignored: {},
     refusals: {},
     ...overrides,

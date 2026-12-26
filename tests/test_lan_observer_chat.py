@@ -249,6 +249,53 @@ async def test_a_removed_channel_takes_its_messages_along(service, test_db):
     assert CLUB in read and ROOM not in read
 
 
+async def test_a_removed_channel_is_gone_at_once(service, test_db):
+    await heard(service, said("Alice: room"), said("Alice: club", channel=CLUB))
+    await ChannelRepository.delete(ROOM)
+    assert await texts(service) == await texts(service, query="Alice") == ["club"]
+    assert await texts(service, channel=ROOM) == []
+    # Also stored no longer, without a new packet and with viewpoints off by then.
+    await configure(service, viewpoints=False)
+    await service.prune()
+    assert await count(test_db, "lan_messages") == 1
+
+
+async def test_a_removed_channel_goes_a_piece_at_a_time(service, test_db, monkeypatch):
+    monkeypatch.setattr(chat, "PRUNE_CHUNK", 3)
+    await heard(service, *(said(f"Alice: {n}") for n in range(8)))
+    pieces = []
+    really = test_db.tx
+
+    def tx():
+        pieces.append(1)
+        if len(pieces) == 3:
+            raise RuntimeError("stopped halfway")
+        return really()
+
+    monkeypatch.setattr(test_db, "tx", tx)
+    with pytest.raises(RuntimeError):
+        await chat.forget_other_channels({CLUB})
+    monkeypatch.setattr(test_db, "tx", really)
+    assert await count(test_db, "lan_messages") == 2
+    # The user has the channel after all: what was removed is read again.
+    await filled(service)
+    await service.recheck()
+    while await chat.read_some({ROOM, CLUB}, _own_chat_has):
+        pass
+    assert len(await texts(service)) == 8
+    await chat.forget_other_channels({CLUB})
+    assert await count(test_db, "lan_messages") == 0
+
+
+async def test_a_search_uses_the_reader_for_long_reads(service, test_db, monkeypatch):
+    await heard(service, said())
+    used = []
+    really = test_db.heavy_readonly
+    monkeypatch.setattr(test_db, "heavy_readonly", lambda: used.append(1) or really())
+    assert await texts(service, channel=ROOM) == ["hello"] and used == []
+    assert await texts(service, query="hel") == ["hello"] and used == [1]
+
+
 async def test_numbers_of_reports_that_are_given_out_again(service):
     """Without its newest rows SQLite numbers new reports from below what was read."""
     await heard(service, said("Alice: 1"), said("Alice: 2"), key=OTHER)

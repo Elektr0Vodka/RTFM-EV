@@ -19,6 +19,8 @@ const PAGE = 100;
 const NOTHING: Loaded<never> = { rows: [], more: false };
 /** The payload type of a channel message, in the first byte of a frame. */
 const GROUP_TEXT = 5;
+/** A search goes through every message, so new packets make it look again this often. */
+const SEARCH_AGAIN_MS = 10_000;
 
 const lanId = (message: LanMessage) => message.hash;
 const ownId = (message: Message) => String(message.id);
@@ -127,20 +129,28 @@ export function useViewpointMessages(
     setLoadingOlder(false);
     void refresh();
     const stop = setVisibleInterval(() => void refresh(), LAN_REFRESH_MS);
+    let again: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = subscribeLanPacketsEvents(({ receptions, more }) => {
       const isNew = receptions.some(
         ({ public_key, data }) =>
           observers.includes(public_key) &&
           ((parseInt(data.slice(0, 2), 16) >> 2) & 0x0f) === GROUP_TEXT
       );
-      if (more > 0 || isNew) void refresh();
+      if (!(more > 0 || isNew)) return;
+      if (!query) void refresh();
+      else
+        again ??= setTimeout(() => {
+          again = undefined;
+          void refresh();
+        }, SEARCH_AGAIN_MS);
     });
     return () => {
       controller.abort();
+      clearTimeout(again);
       stop();
       unsubscribe();
     };
-  }, [refresh, observers]);
+  }, [refresh, observers, query]);
 
   const askedFor = useRef(refreshKey);
   useEffect(() => {

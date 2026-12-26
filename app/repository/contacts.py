@@ -170,6 +170,17 @@ class ContactRepository:
         return ContactUpsert.model_validate(contact)
 
     @staticmethod
+    async def add_if_new(public_key: str, name: str | None, contact_type: int) -> bool:
+        """Add a contact, or change nothing when there is one with this key already."""
+        async with db.tx() as conn:
+            cursor = await conn.execute(
+                "INSERT INTO contacts (public_key, name, type) VALUES (?, ?, ?) "
+                "ON CONFLICT(public_key) DO NOTHING",
+                (public_key.lower(), name, contact_type),
+            )
+            return cursor.rowcount == 1
+
+    @staticmethod
     async def upsert(contact: ContactUpsert | Contact | Mapping[str, Any]) -> None:
         contact_row = ContactRepository._coerce_contact_upsert(contact)
         if (

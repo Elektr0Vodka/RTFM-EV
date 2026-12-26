@@ -85,6 +85,8 @@ FORBIDDEN_NAMES = NETWORK_CALLS | {
 IMPORTERS = {
     "app/main.py": "starts and stops the subscriber",
     ROUTER: "the API",
+    # Held to that one question by tests/test_outbound_paths.py.
+    "app/routers/lan_actions.py": "asks whether the user allows an action",
 }
 # Its database access (`app.lan_observer.repository`) stays with the API alone.
 REPOSITORY_IMPORTERS = {ROUTER}
@@ -317,4 +319,5 @@ def test_only_the_api_reaches_the_repository():
     read = "from app.lan_observer.repository import LanObserverRepository"
     assert outsider_problems(_package_module(start, "app/main.py")) == []
     assert outsider_problems(_package_module(read, "app/main.py")) != []
+    assert outsider_problems(_package_module(read, "app/routers/lan_actions.py")) != []
     assert outsider_problems(_package_module(read, ROUTER)) == []

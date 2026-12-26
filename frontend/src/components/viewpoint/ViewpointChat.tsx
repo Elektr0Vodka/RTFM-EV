@@ -10,23 +10,25 @@ import { Hash } from 'lucide-react';
 
 import { useT } from '../../i18n';
 import { useViewpoint } from '../../stores/viewpointStore';
-import type { Message } from '../../types';
+import type { Contact, Message } from '../../types';
 import { errorText } from '../../utils/localizedError';
-import { nameListed } from '../../utils/meshNames';
-import type { ViewpointMessage } from '../../utils/viewpointChat';
+import { blockedSender, type ViewpointMessage } from '../../utils/viewpointChat';
 import { MessageInput, type MessageInputHandle } from '../MessageInput';
 import { Button } from '../ui/button';
 import { useConfirm } from '../ui/confirm-dialog';
 import { Loading } from '../ui/loading';
 import { PageHeader, PageShell } from '../ui/page';
+import { toast } from '../ui/sonner';
 import { useViewpointMessages } from './useViewpointMessages';
-import { startOfReply } from './viewpointActions';
+import { nameForReply, startOfReply } from './viewpointActions';
 import { ViewpointMessageRow } from './ViewpointMessageRow';
 
 export interface ViewpointChatProps {
   channelKey: string;
   channelName: string;
+  contacts: Contact[];
   blockedNames?: string[];
+  blockedKeys?: string[];
   /** The filters of the regular chat; they go by what the server found in our own messages. */
   hidesOwn: (message: Message) => boolean;
   /** What the regular chat has loaded: a new one there is a reason to look again here. */
@@ -40,7 +42,9 @@ export interface ViewpointChatProps {
 export function ViewpointChat({
   channelKey,
   channelName,
+  contacts,
   blockedNames,
+  blockedKeys,
   hidesOwn,
   ownMessages,
   radioName,
@@ -55,12 +59,16 @@ export function ViewpointChat({
     ownMessages.reduce((newest, { id }) => Math.max(newest, id), 0)
   );
   const box = useRef<MessageInputHandle>(null);
+  const isBlocked = useMemo(
+    () => blockedSender(blockedNames, blockedKeys, contacts),
+    [blockedNames, blockedKeys, contacts]
+  );
   const shown = useMemo(
     () =>
       messages
-        .filter(({ sender, own }) => !nameListed(blockedNames, sender) && !(own && hidesOwn(own)))
+        .filter((message) => !isBlocked(message) && !(message.own && hidesOwn(message.own)))
         .reverse(),
-    [messages, blockedNames, hidesOwn]
+    [messages, isBlocked, hidesOwn]
   );
 
   return (
@@ -96,7 +104,7 @@ export function ViewpointChat({
           <ul aria-label={t('viewpoint_chat_messages')}>
             {shown.map((message) => (
               <ViewpointMessageRow key={message.key} message={message}>
-                {actions.reply && message.sender !== null && (
+                {actions.reply && nameForReply(message.sender) !== null && (
                   <ReplyButton
                     message={message}
                     onStart={(text) => box.current?.appendText(text)}
@@ -143,8 +151,12 @@ function ReplyButton({
   const t = useT();
   const confirm = useConfirm();
   const reply = async () => {
-    const text = await startOfReply(message, confirm, t);
-    if (text !== null) onStart(text);
+    try {
+      const text = await startOfReply(message, confirm, t);
+      if (text !== null) onStart(text);
+    } catch (error) {
+      toast.error(t('viewpoint_reply_failed'), { description: errorText(error, t) });
+    }
   };
   return (
     <Button type="button" size="xs" variant="ghost" onClick={() => void reply()}>

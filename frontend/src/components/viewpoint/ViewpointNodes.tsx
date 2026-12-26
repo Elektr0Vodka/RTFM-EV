@@ -42,7 +42,7 @@ export function ViewpointNodes({
   const t = useT();
   const { ownRadio } = useViewpoint();
   const within = useHeardWithin();
-  const { nodes, loaded, error, more, filling } = useViewpointNodes(contacts, config);
+  const { nodes, ours, loaded, error, more, filling } = useViewpointNodes(contacts, config);
   const [query, setQuery] = useState('');
   const [role, setRole] = useState('all');
   const [sort, setSort] = useState('heard');
@@ -175,7 +175,7 @@ export function ViewpointNodes({
                     >
                       {t('viewpoint_show_links')}
                     </Button>
-                    <AddNodeButton node={node} />
+                    <AddNodeButton node={node} ours={ours} />
                   </div>
                 </li>
               ))}

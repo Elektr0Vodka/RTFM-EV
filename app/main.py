@@ -107,6 +107,7 @@ from app.routers import (
     ha_import,
     health,
     host_repeater,
+    lan_actions,
     lan_discovery,
     lan_observers,
     links,
@@ -604,6 +605,7 @@ app.include_router(snmp.nodes_router, prefix="/api")
 app.include_router(snmp_agent.router, prefix="/api")
 app.include_router(lan_discovery.router, prefix="/api")
 app.include_router(lan_observers.router, prefix="/api")
+app.include_router(lan_actions.router, prefix="/api")
 app.include_router(fleet.router, prefix="/api")
 app.include_router(fleet_vault.router, prefix="/api")
 app.include_router(fleet_config.router, prefix="/api")

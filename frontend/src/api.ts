@@ -2421,6 +2421,12 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(settings),
     }),
+  /** Make a contact of a node that only an observer heard; see `viewpointActions.ts`. */
+  addLanContact: (node: { public_key: string; name: string | null; type: number }) =>
+    fetchJson<Contact>('/lan-observers/add-contact', {
+      method: 'POST',
+      body: JSON.stringify(node),
+    }),
   addLanObserver: (observer: { public_key: string; name: string; color: string | null }) =>
     fetchJson<LanObserver>('/lan-observers/observers', {
       method: 'POST',

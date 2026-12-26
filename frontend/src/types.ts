@@ -2914,6 +2914,8 @@ export interface LanObserverOverview {
   link: LanObserverLink;
   observers: LanObserver[];
   unlisted: (LanItem & { public_key: string; last_seen: number })[];
+  /** Of the radio RTFM-EV itself uses, also while it is not connected. */
+  own_keys: string[];
   ignored: Record<string, number>;
   refusals: Record<string, number>;
 }

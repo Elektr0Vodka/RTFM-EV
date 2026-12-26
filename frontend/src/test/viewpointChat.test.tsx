@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ConversationPane } from '../components/ConversationPane';
 import { ConfirmProvider } from '../components/ui/confirm-dialog';
+import { Toaster } from '../components/ui/sonner';
 import { AddNodeButton } from '../components/viewpoint/AddNodeButton';
 import { ViewpointSearch } from '../components/viewpoint/ViewpointSearch';
 import {
@@ -19,8 +20,9 @@ import {
   setViewpoint,
   type Viewpoint,
 } from '../stores/viewpointStore';
-import type { Channel, LanMessage, Message, RadioConfig } from '../types';
+import type { Channel, Contact, LanMessage, Message, RadioConfig } from '../types';
 import { emitLanPacketsEvent } from '../utils/lanObserverEvents';
+import { blockedSender, type ViewpointMessage } from '../utils/viewpointChat';
 import type { ViewpointNode } from '../utils/viewpointMesh';
 import { ATTIC, SHED, lanNode, lanOverview } from './viewpointFixtures';
 
@@ -80,6 +82,9 @@ interface Call {
 let calls: Call[];
 let theirs: LanMessage[];
 let ours: Message[];
+/** The switches as the server has them. */
+let stored: { add_contacts?: boolean; reply?: boolean };
+let refuse: Response | null;
 
 function answer({ method, path, params }: Call): unknown {
   const limit = Number(params.get('limit'));
@@ -102,7 +107,11 @@ function answer({ method, path, params }: Call): unknown {
     const before = params.get('before');
     return ours.filter((m) => before === null || m.received_at < Number(before)).slice(0, limit);
   }
-  if (path === '/contacts' && method === 'POST') return { public_key: NODE };
+  if (path === '/lan-observers/add-contact' && method === 'POST') {
+    if (refuse) return refuse;
+    return { public_key: NODE };
+  }
+  if (path === '/lan-observers') return lanOverview(stored);
   throw new Error(`No answer for ${method} ${path}`);
 }
 
@@ -138,10 +147,14 @@ const texts = () => rows().map((row) => row.querySelector('p')!.textContent);
 const loaded = () => screen.findAllByTestId('viewpoint-message', {}, { timeout: 5000 });
 const asked = (path: string) => calls.filter((call) => call.path === path);
 const box = () => screen.getByRole<HTMLTextAreaElement>('textbox');
-const allow = (actions: { add_contacts?: boolean; reply?: boolean }) =>
+const allow = (actions: { add_contacts?: boolean; reply?: boolean }) => {
+  stored = actions;
   act(() => applyViewpointOverview(lanOverview(actions)));
+};
 
 beforeEach(() => {
+  stored = {};
+  refuse = null;
   localStorage.clear();
   resetViewpointStore();
   applyViewpointOverview(lanOverview());
@@ -160,7 +173,9 @@ beforeEach(() => {
         body: init?.body ? JSON.parse(String(init.body)) : null,
       };
       calls.push(call);
-      return new Response(JSON.stringify(answer(call)), {
+      const found = answer(call);
+      if (found instanceof Response) return found;
+      return new Response(JSON.stringify(found), {
         headers: { 'Content-Type': 'application/json' },
       });
     })
@@ -221,7 +236,9 @@ describe.each(views)('what a stranger wrote, through %s', (_name, view) => {
     theirs = [lanMessage(1, { text: BAIT })];
     ours = [];
     setViewpoint(view);
-    const { container } = render(<ViewpointSearch channels={[channel]} onOpenChannel={() => {}} />);
+    const { container } = render(
+      <ViewpointSearch channels={[channel]} contacts={[]} onOpenChannel={() => {}} />
+    );
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'example' } });
     await loaded();
     isPlain(container);
@@ -340,7 +357,7 @@ describe('the search', () => {
   it('asks both sides for the words, and opens the channel', async () => {
     const open = vi.fn();
     setViewpoint({ kind: 'merged' });
-    render(<ViewpointSearch channels={[channel]} onOpenChannel={open} />);
+    render(<ViewpointSearch channels={[channel]} contacts={[]} onOpenChannel={open} />);
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: ' h' } });
     await new Promise((done) => setTimeout(done, 400));
     expect(calls).toEqual([]); // too short
@@ -369,10 +386,11 @@ describe('actions the user may allow', () => {
     own: false,
     reports: [lanNode(NODE)],
   };
-  const addButton = (changes: Partial<ViewpointNode> = {}) =>
+  const addButton = (changes: Partial<ViewpointNode> = {}, ours: string[] = []) =>
     render(
       <ConfirmProvider>
-        <AddNodeButton node={{ ...node, ...changes }} />
+        <AddNodeButton node={{ ...node, ...changes }} ours={new Set(ours)} />
+        <Toaster />
       </ConfirmProvider>
     );
 
@@ -396,7 +414,15 @@ describe('actions the user may allow', () => {
     add();
     let dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Add Lake as contact?');
-    expect(dialog).toHaveTextContent(/onto your radio, and to integrations/);
+    for (const said of [
+      /not in your contacts; an observer/,
+      /integrations that pass contacts on get it/,
+      /phone apps and AI clients can read it/,
+      /onto your radio, for example when you message, pin or favourite it/,
+      /host repeater counts it as a contact/,
+    ]) {
+      expect(dialog).toHaveTextContent(said);
+    }
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(calls).toEqual([]);
@@ -404,19 +430,68 @@ describe('actions the user may allow', () => {
     dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add as contact' }));
     await waitFor(() => expect(calls).toHaveLength(1));
-    expect(calls[0]).toMatchObject({ method: 'POST', path: '/contacts' });
-    expect(calls[0].body).toEqual({
-      public_key: NODE,
-      name: 'Lake',
-      type: 2,
-      try_historical: false,
-    });
+    expect(calls[0]).toMatchObject({ method: 'POST', path: '/lan-observers/add-contact' });
+    expect(calls[0].body).toEqual({ public_key: NODE, name: 'Lake', type: 2 });
   });
 
-  it('has nothing to add for a node of our own', () => {
+  it('has nothing to add for a contact, whatever the viewpoint says', () => {
     allow({ add_contacts: true });
-    addButton({ own: true });
+    addButton({ own: false }, [NODE]);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('saves the name as the question shows it', async () => {
+    allow({ add_contacts: true });
+    addButton({ name: 'La\u202eke\n!reboot' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add as contact' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Add Lake!reboot as contact?');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add as contact' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toMatchObject({ name: 'Lake!reboot' });
+  });
+
+  it('says why the server refused, and reads the switches again', async () => {
+    allow({ add_contacts: true });
+    addButton();
+    stored = {}; // turned off in another browser
+    refuse = new Response(JSON.stringify({ detail: 'x', code: 'switched_off', params: {} }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/json' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add as contact' }));
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add as contact' }));
+    expect(await screen.findByText(/turned off on the LAN Observers page/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Add as contact' })).toBeNull()
+    );
+  });
+
+  it.each(['add', 'reply'] as const)('%s: a held Enter does not answer', async (kind) => {
+    theirs = [lanMessage(1)];
+    ours = [];
+    allow({ add_contacts: true, reply: true });
+    setViewpoint({ kind: 'observer', key: SHED });
+    if (kind === 'add') addButton();
+    else {
+      render(chat());
+      await loaded();
+    }
+    const name = kind === 'add' ? 'Add as contact' : 'Reply';
+    fireEvent.click(screen.getByRole('button', { name }));
+    const dialog = await screen.findByRole('alertdialog');
+    const [cancel, confirm] = within(dialog).getAllByRole('button');
+    expect(cancel).toHaveTextContent('Cancel');
+    await waitFor(() => expect(cancel).toHaveFocus());
+    // A browser presses the button for each keydown that is not stopped.
+    for (const button of [cancel, confirm]) {
+      expect(fireEvent.keyDown(button, { key: 'Enter', repeat: true })).toBe(false);
+      expect(fireEvent.keyDown(button, { key: ' ', repeat: true })).toBe(false);
+      expect(fireEvent.keyDown(button, { key: 'Enter' })).toBe(true);
+    }
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(calls.every(({ method }) => method === 'GET')).toBe(true);
   });
 
   it('starts a reply after asking: the name in the box, and nothing sent', async () => {
@@ -429,7 +504,10 @@ describe('actions the user may allow', () => {
     const reply = () => fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
     reply();
     let dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent(/Your radio did not hear this message/);
+    expect(dialog).toHaveTextContent(/not among those of your own radio/);
+    expect(dialog).toHaveTextContent('and nothing else: @[Eve] The sender chose that name.');
+    expect(dialog).toHaveTextContent(/also to integrations that take your own messages/);
+    expect(dialog).not.toHaveTextContent('their secret words');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(box().value).toBe('');
@@ -451,4 +529,123 @@ describe('actions the user may allow', () => {
     await waitFor(() => expect(box().value).toBe('@[Bob] '));
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
+
+  it('puts exactly what the question shows in the box', async () => {
+    theirs = [lanMessage(1, { sender: 'Bob\u202e\u200b www.evil.example' })];
+    ours = [];
+    allow({ reply: true });
+    setViewpoint({ kind: 'merged' });
+    render(chat());
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('nothing else: @[Bob www.evil.example] The sender');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reply' }));
+    await waitFor(() => expect(box().value).toBe('@[Bob www.evil.example] '));
+  });
+
+  it.each(['Bob\n!reboot now', 'Bob\u2028x', 'Bob\tx', 'Bob\u0085x', '\u200b', null])(
+    'offers no reply to the name %j',
+    async (sender) => {
+      theirs = [lanMessage(1, { sender })];
+      ours = [];
+      allow({ reply: true });
+      setViewpoint({ kind: 'merged' });
+      render(chat());
+      await loaded();
+      expect(screen.queryByRole('button', { name: 'Reply' })).toBeNull();
+    }
+  );
+
+  it('starts no reply once another browser turned it off', async () => {
+    theirs = [lanMessage(1)];
+    ours = [];
+    allow({ reply: true });
+    setViewpoint({ kind: 'merged' });
+    render(chat());
+    await loaded();
+    stored = {};
+    fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Reply' })).toBeNull());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(box().value).toBe('');
+  });
+});
+
+describe('who the user blocked', () => {
+  const EVE = 'e1'.repeat(32);
+  const people = [
+    { public_key: EVE, name: 'Eve' },
+    { public_key: 'b2'.repeat(32), name: 'Bob' },
+  ] as Contact[];
+
+  it.each([
+    ['in a channel', false],
+    ['in the search', true],
+  ])('is not there %s, by name or by key', async (_where, search) => {
+    theirs = [
+      lanMessage(1),
+      lanMessage(2, { sender: 'E\u200bve' }),
+      lanMessage(3, { sender: 'Dan' }),
+      lanMessage(4, { sender: 'Kim' }),
+    ];
+    ours = [
+      ownMessage(5, { sender_key: EVE, sender_name: 'Old', text: 'Old: ours 5' }),
+      ownMessage(6),
+    ];
+    setViewpoint({ kind: 'merged' });
+    const lists = { contacts: people, blockedKeys: [EVE], blockedNames: ['Dan'] };
+    render(
+      search ? (
+        <ViewpointSearch channels={[channel]} onOpenChannel={() => {}} {...lists} />
+      ) : (
+        chat(lists)
+      )
+    );
+    if (search) fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'ours' } });
+    await loaded();
+    expect(texts().sort()).toEqual(['ours 6', 'theirs 4']);
+  });
+
+  it('goes by the name only when all contacts of that name are blocked', () => {
+    const of = (sender: string, own: Partial<Message> | null = null) =>
+      ({ sender, own }) as ViewpointMessage;
+    const twins = [...people, { public_key: 'f3'.repeat(32), name: 'Eve' } as Contact];
+    expect(blockedSender([], [EVE.toUpperCase()], people)(of('Eve'))).toBe(true);
+    expect(blockedSender([], [EVE], twins)(of('Eve'))).toBe(false);
+    expect(blockedSender([], [EVE], twins)(of('Eve', { sender_key: EVE }))).toBe(true);
+    expect(blockedSender([], [EVE], people)(of('Eve', { outgoing: true }))).toBe(false);
+    expect(blockedSender(undefined, undefined, people)(of('Eve'))).toBe(false);
+  });
+});
+
+it('a search looks again once for many new packets, a channel at every one', async () => {
+  setViewpoint({ kind: 'observer', key: SHED });
+  render(<ViewpointSearch channels={[channel]} contacts={[]} onOpenChannel={() => {}} />);
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'theirs' } });
+  await loaded();
+  expect(asked('/lan-observers/messages')).toHaveLength(1);
+  vi.useFakeTimers();
+  try {
+    const packet = () => act(() => emitLanPacketsEvent({ receptions: [], more: 1 }));
+    for (let i = 0; i < 5; i++) packet();
+    await act(() => vi.advanceTimersByTimeAsync(9_000));
+    expect(asked('/lan-observers/messages')).toHaveLength(1);
+    await act(() => vi.advanceTimersByTimeAsync(1_500));
+    expect(asked('/lan-observers/messages')).toHaveLength(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('a search leaves out a channel the user no longer has', async () => {
+  setViewpoint({ kind: 'observer', key: SHED });
+  const view = (channels: Channel[]) => (
+    <ViewpointSearch channels={channels} contacts={[]} onOpenChannel={() => {}} />
+  );
+  const { rerender } = render(view([channel]));
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'theirs' } });
+  await loaded();
+  rerender(view([]));
+  expect(rows()).toEqual([]);
 });

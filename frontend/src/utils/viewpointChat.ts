@@ -3,7 +3,8 @@
  * between when our own radio takes part. A LAN message keeps its own type; the two only
  * share the row they are shown in.
  */
-import type { LanMessage, Message } from '../types';
+import type { Contact, LanMessage, Message } from '../types';
+import { nameKey, nameListed } from './meshNames';
 import { parseSenderFromText } from './messageParser';
 
 export interface ViewpointMessage {
@@ -110,5 +111,31 @@ export function mergeMessages(
   return {
     messages: [...theirs.map(fromLan), ...mine.map(fromOwn)].sort((a, b) => b.at - a.at),
     more: lan.more || own.more,
+  };
+}
+
+/**
+ * Whether the user blocked the sender of a message, by name or by key. A channel message
+ * has no key, only a name: it is that of a blocked key when the contact of that name is
+ * blocked, and every contact with the name when there are more, as in our own chat.
+ */
+export function blockedSender(
+  names: string[] | undefined,
+  keys: string[] | undefined,
+  contacts: Contact[]
+): (message: ViewpointMessage) => boolean {
+  const blocked = new Set((keys ?? []).map((key) => key.toLowerCase()));
+  const byName = new Map<string, boolean>();
+  if (blocked.size > 0) {
+    for (const { name, public_key } of contacts) {
+      const key = nameKey(name);
+      if (key) byName.set(key, (byName.get(key) ?? true) && blocked.has(public_key.toLowerCase()));
+    }
+  }
+  return ({ sender, own }) => {
+    if (nameListed(names, sender)) return true;
+    if (own?.outgoing) return false;
+    if (own?.sender_key) return blocked.has(own.sender_key.toLowerCase());
+    return byName.get(nameKey(sender)) === true;
   };
 }

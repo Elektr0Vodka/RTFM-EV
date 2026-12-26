@@ -6,9 +6,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 
 import { useT } from '../../i18n';
-import type { Channel } from '../../types';
+import type { Channel, Contact } from '../../types';
 import { errorText } from '../../utils/localizedError';
-import { nameListed } from '../../utils/meshNames';
+import { blockedSender } from '../../utils/viewpointChat';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Loading } from '../ui/loading';
@@ -22,7 +22,9 @@ const MIN_CHARS = 2;
 
 interface Props {
   channels: Channel[];
+  contacts: Contact[];
   blockedNames?: string[];
+  blockedKeys?: string[];
   onOpenChannel: (channel: Channel) => void;
 }
 
@@ -56,7 +58,14 @@ export function ViewpointSearch(props: Props) {
   );
 }
 
-function Results({ channels, blockedNames, onOpenChannel, query }: Props & { query: string }) {
+function Results({
+  channels,
+  contacts,
+  blockedNames,
+  blockedKeys,
+  onOpenChannel,
+  query,
+}: Props & { query: string }) {
   const t = useT();
   const { messages, loaded, more, filling, error, loadingOlder, loadOlder } = useViewpointMessages({
     query,
@@ -65,7 +74,14 @@ function Results({ channels, blockedNames, onOpenChannel, query }: Props & { que
     () => new Map(channels.map((channel) => [channel.key.toUpperCase(), channel])),
     [channels]
   );
-  const shown = messages.filter(({ sender }) => !nameListed(blockedNames, sender));
+  const isBlocked = useMemo(
+    () => blockedSender(blockedNames, blockedKeys, contacts),
+    [blockedNames, blockedKeys, contacts]
+  );
+  // Without a channel the user has: it was removed since the answer came.
+  const shown = messages.filter(
+    (message) => byKey.has(message.channelKey.toUpperCase()) && !isBlocked(message)
+  );
   return (
     <>
       {!loaded && error == null && <Loading />}

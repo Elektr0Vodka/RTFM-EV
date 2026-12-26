@@ -167,24 +167,29 @@ Adverts, Relay reception and the page of one link are worked out from the stored
 
 Open a channel while you look through an observer or Merged and you see its messages as the chosen sources heard them, in order of time. **Merged** puts them between those of your own chat. With each is who heard it, over how many relays and with what signal. One your own radio does not have is marked **not heard by your radio**.
 
-- RTFM-EV opens the messages itself, on your own server, with the keys of the channels you have. A channel you add later is read back from the packets that are still stored; one you remove takes its messages along. Compressed (SMAZ) text is readable; other formats show as they were sent.
+- RTFM-EV opens the messages itself, on your own server, with the keys of the channels you have. A channel you add later is read back from the packets that are still stored; one you remove takes its messages along: they no longer show from that moment. Compressed (SMAZ) text is readable; other formats show as they were sent.
 - **Channels only.** Direct messages that only an observer heard are not opened, also not those to you. A direct chat shows the notice that it has your own radio only.
 - **Plain text.** Someone you do not know wrote it, and your radio may not even have heard it. So there are no links, link previews, pictures, maps, mentions, translation or reactions, and nothing is looked up for it.
 - These messages never notify, make no sound, do not count as unread, and do not reach phone apps, push, integrations or the MCP server. Spam Guard, the bot lists, the channel finder and event marks do not see them.
-- Names you blocked are left out. **Hide spam** and the other chat filters work on your own messages only, because Spam Guard does not judge what observers heard.
+- Who you blocked is left out, by name and by key. A channel message has a name and no key, so a blocked key works through your contacts: a message is left out when its name is that of a blocked contact and no other contact has that name. **Hide spam** and the other chat filters work on your own messages only, because Spam Guard does not judge what observers heard.
 - You can write in the channel as always. That is your own message: it goes out over your own radio, and shows in the chat of one observer only once that observer hears it.
 - A message you deleted from your own chat can still show in a viewpoint, because the observer heard it too. It goes with **Keep history**, or when you remove the observer.
 - Kept as long as **Keep history**, also after the packets are gone, with at most 50,000 messages (one per observer that heard it); the oldest go first.
-- **Message Search** looks through the same messages, for words in the text or the name. The filters of the regular search (`user:`, `channel:`) are for your own messages.
+- **Message Search** looks through the same messages, for words in the text or the name. While results are open it looks for new ones every 10 seconds at most. The filters of the regular search (`user:`, `channel:`) are for your own messages.
 
 ### What you may do with it
 
-RTFM-EV never acts by itself on something only an observer heard. What you do with it on purpose is up to you. Under **Viewpoints** in the broker settings there is a switch per kind, all off, and each asks once more before it does anything:
+RTFM-EV never acts by itself on something only an observer heard. What you do with it on purpose is up to you. Under **Viewpoints** in the broker settings there is a switch per kind, all off, and each asks once more before it does anything. The switches are settings of RTFM-EV, not of one browser:
 
 | Switch | What it does |
 |---|---|
-| **Add a node as contact** | **Add as contact** at a node in the node list and on the map. Saves its key, name and type, not its position. From then on it is a regular contact: what you have set up for contacts applies to it, so it can go onto your radio and to integrations that pass contacts on |
-| **Reply to a message** | **Reply** at a message in the chat. Puts the name of the sender in the message box, not what they wrote. Nothing is sent until you press Send, and then it goes out over your own radio. The sender may not hear you: your radio did not hear them |
+| **Add a node as contact** | **Add as contact** at a node in the node list and on the map, not at a contact you have or at your own radio. Saves its key, name and type, not its position. From then on it is a regular contact, for everything that uses contacts: integrations that pass contacts on get it, connected phone apps and AI clients can read it, it goes onto your radio (for example when you message, pin or favourite it), and the host repeater counts it as a contact if you set it to always pass traffic of contacts |
+| **Reply to a message** | **Reply** at a message in the chat. Puts the name of the sender in the message box, exactly as the question shows it, and not what they wrote. The sender chose that name, so read it: it can be up to 49 characters of any text. Nothing is sent until you press Send. Then it goes out over your own radio as a message of your own, also to integrations that take your own messages. The sender may not hear you: your radio did not hear them |
+
+- **Adding** is refused by the server while its switch is off, also from a page that was open before. It never changes a contact you have.
+- **Reply** is different: once sent, the message is like any other of yours, so the server cannot tell and refuse it. The switch decides whether the button works, and the page asks for it again at every press.
+- Names are saved and filled in without line breaks and characters you cannot see. A name with line breaks or control characters gets no **Reply**.
+- In both questions **Cancel** is selected first, and a key you still hold down answers nothing.
 
 Other things, such as a trace to such a node, work once it is a contact. Sharing and exporting stay off, without a switch.
 

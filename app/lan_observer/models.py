@@ -268,6 +268,8 @@ class LanObserverOverview(BaseModel):
     link: LanObserverLink
     observers: list[LanObserver]
     unlisted: list[LanUnlistedNode]
+    # Of the radio RTFM-EV itself uses, also while it is not connected.
+    own_keys: list[str]
     # Messages that belong to no listed observer, and those the queue had no room for.
     ignored: dict[str, int]
     # Attempts to send LAN data out that the guard stopped: always empty, or a bug.

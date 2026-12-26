@@ -598,6 +598,17 @@ async def create_contact(
         manual_lon=request.manual_lon,
     )
     await ContactRepository.upsert(contact_upsert)
+    stored = await finish_new_contact(lower_key, request.name)
+
+    # Trigger historical decryption if requested
+    if request.try_historical:
+        await start_historical_dm_decryption(background_tasks, lower_key, request.name)
+    return stored
+
+
+async def finish_new_contact(lower_key: str, name: str | None) -> Contact:
+    """What follows once a contact made by hand is stored: join it with its prefix
+    contacts, note its name, and tell the browsers and integrations."""
     logger.info("Created contact %s", lower_key[:12])
     promoted_keys = await promote_prefix_contacts_for_contact(
         public_key=lower_key,
@@ -606,14 +617,10 @@ async def create_contact(
 
     await record_contact_name_and_reconcile(
         public_key=lower_key,
-        contact_name=request.name,
+        contact_name=name,
         timestamp=int(time.time()),
         log=logger,
     )
-
-    # Trigger historical decryption if requested
-    if request.try_historical:
-        await start_historical_dm_decryption(background_tasks, lower_key, request.name)
 
     stored = await ContactRepository.get_by_key(lower_key)
     if stored is None:

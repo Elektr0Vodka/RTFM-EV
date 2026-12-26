@@ -805,7 +805,9 @@ function AppShellInner({
                   ) : (
                     <ViewpointSearch
                       channels={conversationPaneProps.channels}
+                      contacts={conversationPaneProps.contacts}
                       blockedNames={conversationPaneProps.blockedNames}
+                      blockedKeys={conversationPaneProps.blockedKeys}
                       onOpenChannel={({ key, name }) =>
                         conversationPaneProps.onSelectConversation({
                           type: 'channel',

@@ -116,22 +116,42 @@ def _open(rows: list, channels: Iterable[str]) -> list[_Found]:
 
 
 async def _progress(channels: set[str]) -> tuple[dict[str, int], int]:
-    """How far each channel was read, and the last stored report. Channels the user no
-    longer has are forgotten here, with their messages."""
+    """How far each channel was read, and the last stored report."""
+    await forget_other_channels(channels)
     async with db.readonly() as conn:
         async with conn.execute("SELECT channel_key, read_to FROM lan_channels") as cursor:
             read = {row["channel_key"]: row["read_to"] for row in await cursor.fetchall()}
         async with conn.execute("SELECT MAX(id) FROM lan_receptions") as cursor:
             row = await cursor.fetchone()
-    for gone in read.keys() - channels:
-        await _forget_channel(gone)
     return {channel: read.get(channel, 0) for channel in channels}, (row[0] if row else 0) or 0
 
 
+async def forget_other_channels(channels: set[str]) -> None:
+    """Forget the channels the user no longer has, with their messages."""
+    async with db.readonly() as conn:
+        async with conn.execute("SELECT channel_key FROM lan_channels") as cursor:
+            known = {row["channel_key"] for row in await cursor.fetchall()}
+    for gone in known - channels:
+        await _forget_channel(gone)
+
+
 async def _forget_channel(channel: str) -> None:
-    async with db.tx() as conn:
-        await conn.execute("DELETE FROM lan_messages WHERE channel_key = ?", (channel,))
-        await conn.execute("DELETE FROM lan_channels WHERE channel_key = ?", (channel,))
+    """A piece at a time, so others can write in between. The channel itself goes last, and
+    counts as not read from the first piece on: if this stops halfway, the rest goes the next
+    time, or is read again when the user has the channel back."""
+    while True:
+        async with db.tx() as conn:
+            await conn.execute(
+                "UPDATE lan_channels SET read_to = 0 WHERE channel_key = ?", (channel,)
+            )
+            cursor = await conn.execute(
+                "DELETE FROM lan_messages WHERE (hash, public_key) IN "
+                "(SELECT hash, public_key FROM lan_messages WHERE channel_key = ? LIMIT ?)",
+                (channel, PRUNE_CHUNK),
+            )
+            if cursor.rowcount < PRUNE_CHUNK:
+                await conn.execute("DELETE FROM lan_channels WHERE channel_key = ?", (channel,))
+                return
 
 
 async def read_some(channels: set[str], own_texts: OwnTexts) -> bool:
@@ -233,6 +253,7 @@ async def recheck(since: int, own_texts: OwnTexts) -> None:
 async def messages(
     observers: list[str],
     *,
+    channels: set[str],
     extra: bool,
     channel: str | None,
     query: str | None,
@@ -241,14 +262,18 @@ async def messages(
 ) -> list[LanMessage]:
     """Messages at least one of these observers heard, the newest first.
 
-    ``extra``: only those our own radio does not have. ``before``: older than this one,
+    ``channels``: those the user has now; the messages of one they removed can still be
+    there. ``extra``: only those our own radio does not have. ``before``: older than this one,
     by its time and hash.
     """
-    where = [f"public_key IN ({','.join('?' * len(observers))})"]
-    params: list = [*observers]
-    if channel is not None:
-        where.append("channel_key = ?")
-        params.append(channel)
+    asked = channels if channel is None else channels & {channel}
+    if not asked:
+        return []
+    where = [
+        f"public_key IN ({','.join('?' * len(observers))})",
+        f"channel_key IN ({','.join('?' * len(asked))})",
+    ]
+    params: list = [*observers, *sorted(asked)]
     if extra:
         where.append("own_radio = 0")
     if query:
@@ -259,7 +284,8 @@ async def messages(
     if before is not None:
         older = "HAVING (MIN(received_at), hash) < (?, ?) "
         params += before
-    async with db.readonly() as conn:
+    # Words are looked for in every message: on the reader for long reads.
+    async with db.heavy_readonly() if query else db.readonly() as conn:
         async with conn.execute(
             "SELECT hash, MIN(received_at) AS at FROM lan_messages "
             f"WHERE {' AND '.join(where)} GROUP BY hash {older}"
