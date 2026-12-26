@@ -88,6 +88,51 @@ describe('Automatic sources', () => {
     );
   });
 
+  it('waits for the count before it can be turned on with stored data', async () => {
+    let answer: (found: { count: number; items: [] }) => void = () => {};
+    vi.spyOn(api, 'previewEventSource').mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    page();
+    const item = await row('spam_packet_flood');
+    fireEvent.click(within(item).getByRole('checkbox'));
+    fireEvent.click(within(item).getByRole('radio', { name: 'Also from stored data' }));
+    const turnOn = within(item).getByRole('button', { name: 'Turn on' });
+    expect(turnOn).toBeDisabled();
+    await waitFor(() => expect(api.previewEventSource).toHaveBeenCalled());
+    answer({ count: 1, items: [] });
+    await waitFor(() => expect(turnOn).toBeEnabled());
+  });
+
+  it('says when the count cannot be made', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(api, 'previewEventSource').mockRejectedValue(new Error('database is locked'));
+    page();
+    const item = await row('spam_packet_flood');
+    fireEvent.click(within(item).getByRole('checkbox'));
+    fireEvent.click(within(item).getByRole('radio', { name: 'Also from stored data' }));
+    expect(await within(item).findByRole('alert')).toHaveTextContent(
+      'Could not count the events: database is locked'
+    );
+    expect(within(item).getByRole('button', { name: 'Turn on' })).toBeDisabled();
+  });
+
+  it('lets a level field be cleared and typed again', async () => {
+    page();
+    const item = await row('spam_packet_flood');
+    fireEvent.click(within(item).getByRole('checkbox'));
+    const field = within(item).getByLabelText('And at least');
+    fireEvent.change(field, { target: { value: '' } });
+    expect(field).toHaveValue(null);
+    fireEvent.change(field, { target: { value: '50' } });
+    expect(field).toHaveValue(50);
+    fireEvent.change(field, { target: { value: '' } });
+    fireEvent.blur(field);
+    expect(field).toHaveValue(50);
+  });
+
   it('turns a source off without asking', async () => {
     const save = update();
     page();

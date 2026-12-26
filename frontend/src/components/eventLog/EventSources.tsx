@@ -16,24 +16,29 @@ const errorText = (err: unknown) => (err instanceof Error ? err.message : String
 /** What switching the source on would add, asked again when a choice changes. */
 function usePreview(source: EventSource, ask: boolean, level: EventSourceLevel | null) {
   const [preview, setPreview] = useState<EventSourcePreview | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const multiple = level?.multiple;
   const minimum = level?.minimum;
   useEffect(() => {
     setPreview(null);
+    setFailed(null);
     if (!ask) return;
     let stale = false;
     const timer = setTimeout(() => {
       api
         .previewEventSource(source.id, { look_back: true, multiple, minimum })
         .then((found) => !stale && setPreview(found))
-        .catch((err) => console.error('event sources: preview failed', err));
+        .catch((err) => {
+          console.error('event sources: preview failed', err);
+          if (!stale) setFailed(errorText(err));
+        });
     }, 300);
     return () => {
       stale = true;
       clearTimeout(timer);
     };
   }, [source.id, ask, multiple, minimum]);
-  return preview;
+  return { preview, failed };
 }
 
 /** The level of a spam wave source; an empty or too small field keeps the old value. */
@@ -46,6 +51,8 @@ function LevelFields({
 }) {
   const t = useT();
   const id = useId();
+  // What is being typed, which may be empty for a moment.
+  const [draft, setDraft] = useState<Partial<Record<keyof EventSourceLevel, string>>>({});
   const field = (name: keyof EventSourceLevel, label: string) => (
     <div className="space-y-1">
       <Label htmlFor={`${id}-${name}`} className="text-xs">
@@ -56,11 +63,13 @@ function LevelFields({
         type="number"
         min={1}
         className="h-8 w-28 text-xs"
-        value={level[name]}
+        value={draft[name] ?? level[name]}
         onChange={(e) => {
+          setDraft({ ...draft, [name]: e.target.value });
           const value = Number(e.target.value);
           if (value >= 1) onChange({ ...level, [name]: value });
         }}
+        onBlur={() => setDraft({ ...draft, [name]: undefined })}
       />
     </div>
   );
@@ -81,7 +90,7 @@ function SourceRow({ source, reload }: { source: EventSource; reload: () => Prom
   const [lookBack, setLookBack] = useState(false);
   const [level, setLevel] = useState(source.level);
   const [busy, setBusy] = useState(false);
-  const preview = usePreview(source, asking && lookBack, level);
+  const { preview, failed } = usePreview(source, asking && lookBack, level);
   const changed =
     level !== null &&
     (level.multiple !== source.level?.multiple || level.minimum !== source.level?.minimum);
@@ -166,11 +175,16 @@ function SourceRow({ source, reload }: { source: EventSource; reload: () => Prom
           {lookBack && preview && (
             <p aria-live="polite">{t('event_source_preview', { count: preview.count })}</p>
           )}
+          {lookBack && failed && (
+            <p role="alert" className="break-words text-destructive">
+              {t('event_source_preview_failed', { error: failed })}
+            </p>
+          )}
           <div className="flex gap-2">
             <Button
               type="button"
               size="sm"
-              disabled={busy}
+              disabled={busy || (lookBack && !preview)}
               onClick={() =>
                 void save({ enabled: true, lang: locale, look_back: lookBack, ...level })
               }

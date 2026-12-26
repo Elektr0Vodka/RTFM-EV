@@ -30,17 +30,18 @@ The **Automatic** tab (`#event-log/sources`) lists sources that add events from 
 | Spam Guard lockdowns | a period | Spam Guard (it keeps one day) | yes, one day |
 | Host repeater armed | a period | the host repeater | no |
 | Spam: burst of new nodes | a period | new contacts per hour | yes |
-| Spam: packet flood | a period | text, request and group data packets per hour | yes |
+| Spam: packet spike | a period | text, request and group data packets per hour; heavy request polling counts too | yes |
 | Spam: direct message flood | a period | flooded messages and requests per hour to at least 100 different destinations | yes, as far as raw packets are kept |
 | Spam: copy wave | a period | channel messages Spam Guard caught as repeats | yes |
 | Spam: chatter wave | a period | sender names Spam Guard caught per hour | yes |
 | Spam: forged path starts | a period | messages Spam Guard caught for a route start that keeps changing | yes |
 
-The last five need what they read: the copy, chatter and forged path sources see only what Spam Guard judged.
+The last three need what they read: the copy, chatter and forged path sources see only what Spam Guard judged.
 
-- **Level** (spam waves): an hour counts when it reaches *times the normal hour* (the median hour of the last 14 days, or of the period looked back) and at least the minimum. A wave is one period; it ends after two quiet hours.
+- **Level** (spam waves): an hour counts when it reaches *times the normal hour* (the median hour of the last 14 days; when looking back, of the 90 days read) and at least the minimum. A wave is one period; it ends after two quiet hours.
 - **Look back** reads up to 90 days, and only as far as your retention settings keep the data. Before you turn it on the page says how many events it adds.
-- **Limits:** changes within 15 minutes are one event, and a source adds at most 10 events for one day.
+- **Still going on:** a lockdown, an armed host repeater and a wave that reaches the running hour have no end until they are over.
+- **Limits:** radio setting changes within 15 minutes are one event. A source adds at most 10 events for one day, and all sources together at most 30.
 - Such an event is labelled **Found by the app** and is an ordinary event: edit, hide or delete it. An edited one is not changed by the app again, a deleted one does not come back. Turning a source off stops new events and removes nothing.
 - The time is when the app saw the change, on this server's clock.
 - Titles are written in the language you had when you turned the source on.

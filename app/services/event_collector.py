@@ -154,9 +154,10 @@ class EventCollector:
         """End the periods still open at the last time they were seen."""
         changed = False
         for span in stored.state.get("spans", []):
-            if span.pop("open", False):
-                if await EventSourceRepository.close(stored.id, span["ref"], span["end"]):
-                    changed = True
+            if span.pop("open", False) and await EventSourceRepository.close(
+                stored.id, span["ref"], span["end"]
+            ):
+                changed = True
         return changed
 
     async def run_once(self, *, now: int | None = None) -> None:
