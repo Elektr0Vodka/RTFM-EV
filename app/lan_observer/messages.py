@@ -12,18 +12,22 @@ from typing import Any, Generic, NoReturn, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
-from app.lan_observer.models import LanConfig, LanNeighbours, LanStatus
+from app.lan_observer.models import LanConfig, LanFilter, LanNeighbours, LanStatus
 from app.path_utils import packet_identity_digest, parse_packet_envelope
 
 STATUS = "status"
 CONFIG = "config"
 PACKETS = "packets"
 NEIGHBOURS = "neighbors"
+FILTER = "filter"
 
 # Largest message read, per topic. The firmware's config buffer goes up to 12 KB. A
 # packet is at most 510 hex characters, with its path once more as a list. A neighbour
-# table is cut off by the firmware at its buffer of 10,240 bytes.
-MAX_BYTES = {STATUS: 4096, CONFIG: 16384, PACKETS: 4096, NEIGHBOURS: 16384}
+# table is cut off by the firmware at its buffer of 10,240 bytes. Filter statistics are at
+# most about 10 KB, from a buffer of 12 KB.
+MAX_BYTES = {STATUS: 4096, CONFIG: 16384, PACKETS: 4096, NEIGHBOURS: 16384, FILTER: 16384}
+# Objects and lists inside each other in filter statistics; the firmware goes to 4.
+MAX_FILTER_DEPTH = 10
 
 MAX_FRAME_BYTES = 255  # MAX_TRANS_UNIT
 _FRAME = re.compile(rf"(?:[0-9a-fA-F]{{2}}){{1,{MAX_FRAME_BYTES}}}")
@@ -67,9 +71,16 @@ class PacketReport:
     reported_at: int | None
 
 
-def subscriptions(prefix: str, *, packets: bool, neighbours: bool = False) -> list[str]:
+def subscriptions(
+    prefix: str, *, packets: bool, neighbours: bool = False, filters: bool = False
+) -> list[str]:
     """``<prefix>/<key>/<type>`` and ``<prefix>/<region>/<key>/<type>``."""
-    kinds = [STATUS, CONFIG, *([PACKETS] if packets else []), *([NEIGHBOURS] if neighbours else [])]
+    kinds = [STATUS, CONFIG]
+    kinds += [
+        kind
+        for kind, wanted in ((PACKETS, packets), (NEIGHBOURS, neighbours), (FILTER, filters))
+        if wanted
+    ]
     return [f"{prefix}/{middle}/{kind}" for kind in kinds for middle in ("+", "+/+")]
 
 
@@ -104,6 +115,32 @@ def read_neighbours(payload: bytes, key: str) -> Report[LanNeighbours]:
     if "subject_id" in message:  # the table of another node, passed on by the sender
         raise Rejected("other_subject")
     return _report(message, _checked(LanNeighbours, message))
+
+
+def read_filter(payload: bytes, key: str) -> Report[LanFilter]:
+    message = _read_object(payload, key, FILTER)
+    if _deeper_than(MAX_FILTER_DEPTH, message):
+        raise Rejected("wrong_field")
+    gate = message.get("air_gate")
+    if isinstance(gate, dict):
+        # ``limit: null`` is "no limit"; without a ``limit`` nothing is known about it.
+        gate = {name: value for name, value in gate.items() if name != "no_limit"}
+        if "limit" in gate:
+            gate["no_limit"] = gate["limit"] is None
+        message["air_gate"] = gate
+    return _report(message, _checked(LanFilter, message))
+
+
+def _deeper_than(depth: int, value: Any) -> bool:
+    level = [value]
+    for _ in range(depth):
+        level = [
+            child
+            for item in level
+            if isinstance(item, dict | list)
+            for child in (item.values() if isinstance(item, dict) else item)
+        ]
+    return any(isinstance(item, dict | list) for item in level)
 
 
 def read_packet(payload: bytes, key: str) -> PacketReport:

@@ -1,5 +1,11 @@
 /** Figures for the list and the page of a LAN observer. For showing only, as all LAN data. */
-import type { LanPacket, LanStatusSample, LanTraffic } from '../types';
+import type {
+  LanFilterSample,
+  LanFilterTotals,
+  LanPacket,
+  LanStatusSample,
+  LanTraffic,
+} from '../types';
 
 /** Packets per bucket, all kinds together; a bucket without any stays, as 0. */
 export function packetsPerHour(traffic: LanTraffic): number[] {
@@ -60,6 +66,50 @@ export function noiseByHour(samples: LanStatusSample[]): {
     low: all.reduce((a, b) => Math.min(a, b), Infinity),
     high: all.reduce((a, b) => Math.max(a, b), -Infinity),
   };
+}
+
+/** All drops together, of the rules it reported; null when it reported none. */
+export function filterDrops({ allow: _relayed, ...drops }: LanFilterTotals): number | null {
+  const reported = Object.values(drops).filter((value) => value !== null);
+  return reported.length ? reported.reduce((sum, value) => sum + value, 0) : null;
+}
+
+/**
+ * Drops per hour between two reports, from the running totals, as the SNMP graphs do it:
+ * no point when the observer restarted or its statistics were cleared in between.
+ */
+export function dropRates(
+  samples: LanFilterSample[],
+  key: 'dropped' | 'forged' | 'air_gate'
+): { time: number; value: number }[] {
+  const points: { time: number; value: number }[] = [];
+  let last: LanFilterSample | null = null;
+  for (const sample of samples) {
+    const total = sample[key];
+    if (total === null) continue;
+    if (last) {
+      const seconds = sample.received_at - last.received_at;
+      const more = total - last[key]!;
+      if (seconds > 0 && more >= 0 && !restarted(last, sample)) {
+        points.push({
+          time: sample.received_at,
+          value: Math.round((more / seconds) * 3600 * 100) / 100,
+        });
+      }
+    }
+    last = sample;
+  }
+  return points;
+}
+
+function restarted(before: LanFilterSample, after: LanFilterSample): boolean {
+  const differs = (a: number | null, b: number | null) => a !== null && b !== null && a !== b;
+  return (
+    differs(before.boot_id, after.boot_id) ||
+    (before.uptime_secs !== null &&
+      after.uptime_secs !== null &&
+      after.uptime_secs < before.uptime_secs)
+  );
 }
 
 /** Periods to choose from, in days: the usual ones within the history, and all of it. */

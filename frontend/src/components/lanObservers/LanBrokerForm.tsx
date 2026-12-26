@@ -324,6 +324,18 @@ export function LanBrokerForm({
         )}
       </div>
 
+      <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
+        <div>
+          <Label htmlFor="lan-obs-read-filter">{t('lan_obs_read_filter')}</Label>
+          <p className="text-xs text-muted-foreground">{t('lan_obs_read_filter_help')}</p>
+        </div>
+        <Switch
+          id="lan-obs-read-filter"
+          checked={draft.read_filter}
+          onCheckedChange={(value) => set('read_filter', value)}
+        />
+      </div>
+
       <p className="flex gap-1.5 text-xs text-warning-text" data-testid="lan-obs-bridge-warning">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
         <span>{t('lan_obs_bridge_warning')}</span>

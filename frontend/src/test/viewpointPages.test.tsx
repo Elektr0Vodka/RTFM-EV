@@ -44,7 +44,15 @@ import type {
   RawPacket,
 } from '../types';
 import { emitLanPacketsEvent } from '../utils/lanObserverEvents';
-import { ATTIC, SHED, lanLink, lanNode, lanOverview, lanTraffic } from './viewpointFixtures';
+import {
+  ATTIC,
+  SHED,
+  lanFilter,
+  lanLink,
+  lanNode,
+  lanOverview,
+  lanTraffic,
+} from './viewpointFixtures';
 
 const NOW = Math.floor(Date.now() / 1000);
 // One acknowledgement over two paths, and one only the observers heard.
@@ -114,7 +122,11 @@ let advertsSay: object = {};
 let ownLinks: object[] = [];
 
 function answer(path: string, params: URLSearchParams): unknown {
-  if (path === '/lan-observers') return lanOverview();
+  if (path === '/lan-observers') {
+    const overview = lanOverview();
+    overview.observers[1].filter = { received_at: NOW, reported_at: null, data: lanFilter() };
+    return overview;
+  }
   if (path === '/lan-observers/packets') {
     const all = [
       lanPacket(1, SAME_VIA_TWO, ATTIC),
@@ -270,6 +282,13 @@ function answer(path: string, params: URLSearchParams): unknown {
     };
   }
   if (path === `/links/${SELF}`) return { node: { pubkey: SELF }, days: 7, links: [] };
+  if (path.endsWith('/filter-history')) {
+    return [0, 300, 600].map((at) => ({
+      data_source: 'lan_observer',
+      received_at: NOW - 900 + at,
+      ...{ uptime_secs: 1000 + at, boot_id: 1, dropped: at, forged: at / 100, air_gate: 0 },
+    }));
+  }
   if (path.startsWith('/lan-observers/observers/')) {
     return [0, 300].map((at) => ({
       data_source: 'lan_observer',
@@ -311,7 +330,7 @@ const READS = [
   // Only a link between two nodes of our own data: Hill and our own radio.
   /^GET \/links\/(b1){32}\/(e5){32}\/(summary|timeseries)$/,
   /^GET \/links\/(e5){32}$/, // our own radio's links
-  /^GET \/lan-observers\/observers\/[0-9a-f]{64}\/history$/,
+  /^GET \/lan-observers\/observers\/[0-9a-f]{64}\/(history|filter-history)$/,
   /^POST \/lan-observers\/lookup$/,
   /^POST \/packets\/known$/,
   /^GET \/packets\/history$/,
@@ -484,6 +503,7 @@ describe('nothing leaves the app from the LAN Observers page', () => {
       await screen.findAllByRole('img', { name: 'Noise floor' });
       await screen.findByRole('img', { name: 'Signal' });
       await screen.findByTestId('packet-types-chart');
+      await screen.findByRole('img', { name: 'Dropped per hour, all rules' });
     } else {
       await screen.findAllByRole('img', { name: /packets heard in the last 24 hours/ });
     }

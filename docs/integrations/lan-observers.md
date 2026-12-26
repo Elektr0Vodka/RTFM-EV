@@ -2,7 +2,7 @@
 
 An observer is a repeater or room server with MQTT observer firmware. If you have some on your own network and an MQTT broker of your own, RTFM-EV can read what they report from that broker and show it on **Tools > LAN Observers**: battery, noise floor, airtime, uptime, firmware and the settings each observer runs with.
 
-It is off by default. Reading the packets they hear and send is a second switch, also off by default; those show on the [Packets page](../features/packet-tools.md#packets). A third one, [Viewpoints](#viewpoints), lets you look at some pages through an observer.
+It is off by default. Reading the packets they hear and send is a second switch, also off by default; those show on the [Packets page](../features/packet-tools.md#packets). So is reading what [their packet filter](#the-packet-filter-of-an-observer) dropped. A last one, [Viewpoints](#viewpoints), lets you look at some pages through an observer.
 
 ## What it never does
 
@@ -36,6 +36,8 @@ These steps are for the DMC observer firmware. They were taken from its source a
 
 Status is sent every 5 minutes (`set mqtt.interval`). Repeaters also send their settings, about once a minute, when `mqtt.config` is on and the slot's `extras` include it; a `custom` slot has that by default (`set mqtt4.extras all`). Room servers send no settings.
 
+Repeaters with the packet filter of the DMC firmware also report what it dropped, every 60 seconds unless `mqtt.filter.interval` says otherwise (60 to 600, `0` is off). That too needs the slot's `extras`: `all`, or `filter` for these reports alone.
+
 For packets, `mqtt.packets` and `mqtt.rx` must be on. What the observer sends itself is only reported in full with `set mqtt.tx on`.
 
 ## Set up RTFM-EV
@@ -49,8 +51,9 @@ Open **Tools > LAN Observers** and fill in your broker.
 | Connection | MQTT over TCP, or WebSocket with its path (`/mqtt`) |
 | Username, password | Leave empty for a broker without login |
 | Encrypted (TLS) | With **Accept any certificate** for a self-signed one |
-| Topic prefix | Default `meshcore`. Read are `<prefix>/<key>/status` and `config`, `packets` when that is on, and `neighbors` with Viewpoints on, with or without a region code before the key |
+| Topic prefix | Default `meshcore`. Read are `<prefix>/<key>/status` and `config`, `filter` and `packets` when those are on, and `neighbors` with Viewpoints on, with or without a region code before the key |
 | Keep history (days) | 1 to 90, default 7. Battery, noise floor and airtime are kept every few minutes |
+| Read filter statistics | Also read what the packet filter of your repeaters dropped, see [below](#the-packet-filter-of-an-observer). Off by default |
 | Read packets | Also store the packets the observers hear and send. Off by default |
 | Viewpoints | Look at some pages through an observer, see [Viewpoints](#viewpoints). Needs **Read packets**. Off by default |
 | Keep packets (days) | 1 to 30, default 3 |
@@ -76,12 +79,30 @@ The list has a row per observer: state, last message, battery, noise floor and h
 | Battery, noise floor, uptime, airtime, packet counts, receive errors, radio faults, messages waiting for the broker | Its newest status | |
 | Packets heard, by type | The hourly counts | Read observers, Read packets and Viewpoints |
 | Signal: RSSI against SNR | Its newest 500 stored packets, whatever period you choose | Read observers and Read packets |
+| Packet filter: what it dropped, see [below](#the-packet-filter-of-an-observer) | Its newest filter report, and the graphs from earlier ones | Read observers and Read filter statistics; a repeater |
 | History: battery, noise floor, airtime; for a period of two days or more also the noise floor per hour of the day | Its status messages | |
 | Settings of the observer | Its settings report | A repeater |
 
 Choose **24h**, **3d**, **7d** or longer, up to **Keep history**; packet counts show 31 days at most. **Radio faults** are the marks the firmware keeps until it restarts: send queue full, channel stayed busy, could not start receiving, radio watchdog. A mark RTFM-EV has no name for counts too and shows as unknown, with its value.
 
-These pages show LAN data like all others: no share, no export, no large panel behind a graph. Which nodes and links the observer heard is on the map and the Contact manager, through [Viewpoints](#viewpoints). Not read at all: its packet filter and the position in its settings.
+These pages show LAN data like all others: no share, no export, no large panel behind a graph. Which nodes and links the observer heard is on the map and the Contact manager, through [Viewpoints](#viewpoints). Not read at all: the position in its settings.
+
+## The packet filter of an observer
+
+With **Read filter statistics** on, the page of a repeater shows what its packet filter reported:
+
+- whether the filter is on, how many packets it dropped since it started or its statistics were cleared, and the send time that saved (an estimate of the firmware). In a **dry run** the counters say what would have been dropped, and nothing is;
+- the rules **Made-up hops** and **Airtime gate** with their settings: how many hashes are listed and how many hops in a row must match, the limit in percent of an hour, and how many neighbours are at that limit now. Then what each one dropped;
+- what every rule dropped, the most first;
+- a graph of drops per hour, and one for each of these two rules once it dropped something. Between two reports with a restart or cleared statistics in between there is no point, so a counter that starts over is no dip.
+
+**off** is an empty list or a gate that is switched off. **no limit set** is what the repeater itself reported. **unknown** means that its firmware does not report the value; only firmware with these counters has the two rules. It is never shown as 0.
+
+With these rules on, a repeater relays less than it hears, so missing relays of channel messages or adverts can be the filter and not a radio problem. A made-up hop carries the hash of a repeater that had nothing to do with the packet: a drop says nothing about that repeater.
+
+The newest report is kept per observer, without the patterns, names, channels, paths and keys that a report also contains: those are not stored. Of earlier reports only the total and the drops of the two rules are kept, one every four minutes or so, for as long as **Keep history**. All of it goes when you remove the observer. Switched off, RTFM-EV does not ask the broker for these reports.
+
+If you also poll the same repeater over SNMP, its SNMP page has these counters too. RTFM-EV never puts the two together.
 
 ## Packets
 

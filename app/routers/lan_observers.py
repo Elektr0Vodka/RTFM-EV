@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 
 from app.lan_observer.models import (
     LanAdverts,
+    LanFilterSample,
     LanLinkHistory,
     LanLinks,
     LanMessages,
@@ -96,6 +97,17 @@ async def get_lan_observer_history(
     """Battery, noise floor and airtime from the status messages, oldest first."""
     try:
         return await lan_observer_service.history(public_key, hours)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=NOT_LISTED) from None
+
+
+@router.get("/observers/{public_key}/filter-history", response_model=list[LanFilterSample])
+async def get_lan_filter_history(
+    public_key: str, hours: int = Query(default=24, ge=1, le=24 * 90)
+) -> list[LanFilterSample]:
+    """Counters of the observer's packet filter, oldest first. Null is "not reported"."""
+    try:
+        return await lan_observer_service.filter_history(public_key, hours)
     except KeyError:
         raise HTTPException(status_code=404, detail=NOT_LISTED) from None
 

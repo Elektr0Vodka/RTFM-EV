@@ -168,7 +168,8 @@ describe('one observer', () => {
 
   it('asks for nothing while observers are not read, whatever else is on', async () => {
     show(ATTIC, { enabled: false });
-    expect(await screen.findByText(/Turn on Read observers/)).toBeInTheDocument();
+    // Under Packets heard and under Packet filter.
+    expect(await screen.findAllByText(/Turn on Read observers/)).toHaveLength(2);
     expect(mocks.lanTraffic).not.toHaveBeenCalled();
     expect(mocks.lanPackets).not.toHaveBeenCalled();
   });

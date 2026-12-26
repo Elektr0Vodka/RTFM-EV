@@ -14,6 +14,7 @@ import { Button } from '../ui/button';
 import { PageBody, PageHeader, PageShell } from '../ui/page';
 import { SegmentedControl } from '../ui/segmented';
 import { StatTile } from '../ui/stat-tile';
+import { LanFilterStats } from './LanFilterStats';
 import { LanHeardPackets } from './LanHeardPackets';
 import { LanObserverEditor } from './LanObserverEditor';
 import { LanColorDot, LanObserverSwitch, LanStateBadge, ago } from './LanObserverTitle';
@@ -257,6 +258,15 @@ export function LanObserverPage({
             <LanSignal publicKey={observer.public_key} />
           </Section>
         )}
+        <Section title={t('lan_obs_filter')}>
+          {!settings.enabled ? (
+            <Note>{t('lan_obs_need_enabled')}</Note>
+          ) : settings.read_filter ? (
+            <LanFilterStats observer={observer} hours={hours} nowSec={nowSec} />
+          ) : (
+            <Note>{t('lan_obs_need_filter')}</Note>
+          )}
+        </Section>
         <Section title={t('lan_obs_history')}>
           <LanStatusPanel publicKey={observer.public_key} hours={hours} noiseByHour />
         </Section>

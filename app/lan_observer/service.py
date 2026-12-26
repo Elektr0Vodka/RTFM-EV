@@ -19,12 +19,13 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.background_tasks import run_in_background
-from app.lan_observer import chat, counts, mesh, messages, reports
+from app.lan_observer import chat, counts, filters, mesh, messages, reports
 from app.lan_observer.broker import CountingQueue, SubscribeOnlyClient
 from app.lan_observer.messages import Rejected
 from app.lan_observer.models import (
     LanAdvertHeard,
     LanAdverts,
+    LanFilterSample,
     LanLinkHistory,
     LanLinks,
     LanMessages,
@@ -142,6 +143,8 @@ class _Tally:
     reports_rate: _RateLimit = field(
         default_factory=lambda: _RateLimit(RATE_BURST, RATE_PER_SECOND)
     )
+    # Apart, so that too many of these do not cost a status.
+    filter_rate: _RateLimit = field(default_factory=lambda: _RateLimit(RATE_BURST, RATE_PER_SECOND))
     packets_rate: _RateLimit = field(
         default_factory=lambda: _RateLimit(PACKET_RATE_BURST, PACKET_RATE_PER_SECOND)
     )
@@ -276,6 +279,7 @@ class LanObserverService:
                             settings.topic_prefix,
                             packets=settings.read_packets,
                             neighbours=settings.read_packets and settings.viewpoints,
+                            filters=settings.read_filter,
                         )
                     )
                     self._set_link("connected")
@@ -340,6 +344,8 @@ class LanObserverService:
                     raise Rejected("other_topic")
                 if kind == messages.NEIGHBOURS and not self.viewpoints_on:
                     raise Rejected("other_topic")
+                if kind == messages.FILTER and not self._settings.read_filter:
+                    raise Rejected("other_topic")
                 await self._ingest(key, kind, payload, retained)
                 outcome = ACCEPTED
         except Rejected as rejected:
@@ -365,7 +371,9 @@ class LanObserverService:
         if retained:
             raise Rejected("retained")
         tally = self._tally(key)
-        limit = tally.packets_rate if kind == messages.PACKETS else tally.reports_rate
+        limit = {messages.PACKETS: tally.packets_rate, messages.FILTER: tally.filter_rate}.get(
+            kind, tally.reports_rate
+        )
         if not limit.take(self._clock()):
             raise Rejected("rate_limited")
         if not isinstance(payload, bytes | bytearray):
@@ -389,6 +397,11 @@ class LanObserverService:
         elif kind == messages.NEIGHBOURS:
             report = messages.read_neighbours(bytes(payload), key)
             await mesh.save_neighbours(key, report.data.neighbors, now=now)
+        elif kind == messages.FILTER:
+            stats = messages.read_filter(bytes(payload), key)
+            await filters.save(
+                key, stats.data, name=stats.name, reported_at=stats.reported_at, now=now
+            )
         else:
             config = messages.read_config(bytes(payload), key)
             await LanObserverRepository.save_config(
@@ -468,6 +481,7 @@ class LanObserverService:
         """Remove what is older, or more, than the settings allow; a piece at a time."""
         now, settings = self._now(), self._settings
         await LanObserverRepository.prune_history(now - settings.history_days * 86400)
+        await filters.prune(now - settings.history_days * 86400)
         before = now - settings.packet_days * 86400
         while await LanObserverRepository.prune_packets(before, settings.packet_max_rows):
             pass
@@ -761,6 +775,10 @@ class LanObserverService:
     async def history(self, public_key: str, hours: int) -> list[LanStatusSample]:
         self._require(public_key)
         return await LanObserverRepository.status_history(public_key, self._now() - hours * 3600)
+
+    async def filter_history(self, public_key: str, hours: int) -> list[LanFilterSample]:
+        self._require(public_key)
+        return await filters.history(public_key, self._now() - hours * 3600)
 
     async def packets(
         self,

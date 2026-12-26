@@ -1,5 +1,6 @@
 /** Made-up LAN observers for the viewpoint tests. */
 import type {
+  LanFilter,
   LanLink,
   LanNode,
   LanObserver,
@@ -24,6 +25,7 @@ export function lanObserver(publicKey: string, name: string): LanObserver {
     reported_name: null,
     status: null,
     config: null,
+    filter: null,
     accepted: 0,
     packets: 0,
     rejected: {},
@@ -43,6 +45,7 @@ export function lanOverview(settings: Partial<LanObserverSettings> = {}): LanObs
       tls_insecure: false,
       topic_prefix: 'meshcore',
       history_days: 7,
+      read_filter: true,
       read_packets: true,
       packet_days: 3,
       packet_max_rows: 100_000,
@@ -63,6 +66,29 @@ export function lanOverview(settings: Partial<LanObserverSettings> = {}): LanObs
     own_keys: [],
     ignored: {},
     refusals: {},
+  };
+}
+
+/** Every rule reported, with made-up numbers; `totals` and the rest can be changed. */
+export function lanFilter(
+  changes: Partial<Omit<LanFilter, 'totals'>> & { totals?: Partial<LanFilter['totals']> } = {}
+): LanFilter {
+  return {
+    enabled: true,
+    dryrun: false,
+    uptime_secs: 86_400,
+    boot_id: 4711,
+    air_ms: 7_260_000,
+    forged: { listed: 52, run: 3 },
+    air_gate: { enabled: true, limit: 10.5, no_limit: false, over: 1 },
+    ...changes,
+    totals: {
+      ...{ hops: 30, rate: 1200, channel: 12, hash: 7, malformed: 2, advert: 40, path: 412 },
+      ...{ sender: 6, text: 5, age: 4, snr: 3, allow: 900, loop: 31, whitelist: 44 },
+      ...{ unscoped: 8, multipart: 0, advert_time: 15, flow: 307, key: 13, sweep: 0, dead: 41 },
+      ...{ forged: 1017, air_gate: 11 },
+      ...changes.totals,
+    },
   };
 }
 

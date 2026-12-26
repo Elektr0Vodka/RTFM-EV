@@ -94,6 +94,7 @@ function observer(overrides: Partial<LanObserver> = {}): LanObserver {
     reported_name: 'Attic Observer',
     status: { received_at: now() - 60, reported_at: null, data: STATUS },
     config: { received_at: now() - 60, reported_at: null, data: CONFIG },
+    filter: null,
     accepted: 2,
     packets: 0,
     rejected: {},
@@ -124,6 +125,7 @@ function overview(overrides: Partial<LanObserverOverview> = {}): LanObserverOver
       tls_insecure: false,
       topic_prefix: 'meshcore',
       history_days: 7,
+      read_filter: false,
       read_packets: false,
       packet_days: 3,
       packet_max_rows: 100_000,
@@ -265,6 +267,21 @@ describe('LanObserversView', () => {
       read_packets: true,
       packet_days: 5,
       packet_max_rows: 20000,
+    });
+  });
+
+  it('has reading filter statistics off until it is switched on, without packets', async () => {
+    show();
+    mocks.saveLanObserverSettings.mockResolvedValue(overview());
+    fireEvent.click(await screen.findByRole('button', { name: 'Broker' }));
+    const filter = screen.getByRole('switch', { name: 'Read filter statistics' });
+    expect(filter).not.toBeChecked();
+    fireEvent.click(filter);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocks.saveLanObserverSettings).toHaveBeenCalledTimes(1));
+    expect(mocks.saveLanObserverSettings.mock.calls[0][0]).toMatchObject({
+      read_filter: true,
+      read_packets: false,
     });
   });
 

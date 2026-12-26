@@ -3,11 +3,13 @@
 from dataclasses import dataclass, field
 
 from app.database import db
-from app.lan_observer import chat, counts, mesh
+from app.lan_observer import chat, counts, filters, mesh
 from app.lan_observer.messages import PacketReport
 from app.lan_observer.models import (
     LanConfig,
     LanConfigSnapshot,
+    LanFilter,
+    LanFilterSnapshot,
     LanObserver,
     LanObserverSettings,
     LanObserverSettingsUpdate,
@@ -48,6 +50,7 @@ class StoredSettings:
     tls_insecure: bool = False
     topic_prefix: str = "meshcore"
     history_days: int = 7
+    read_filter: bool = False
     read_packets: bool = False
     packet_days: int = 3
     packet_max_rows: int = 100_000
@@ -83,6 +86,13 @@ def _to_observer(row) -> LanObserver:
             data=LanConfig.model_validate_json(row["config"]),
         )
         if row["config"]
+        else None,
+        filter=LanFilterSnapshot(
+            received_at=row["filter_received_at"],
+            reported_at=row["filter_reported_at"],
+            data=LanFilter.model_validate_json(row["filter_stats"]),
+        )
+        if row["filter_stats"]
         else None,
     )
 
@@ -141,6 +151,7 @@ class LanObserverRepository:
             tls_insecure=bool(row["tls_insecure"]),
             topic_prefix=row["topic_prefix"],
             history_days=row["history_days"],
+            read_filter=bool(row["read_filter"]),
             read_packets=bool(row["read_packets"]),
             packet_days=row["packet_days"],
             packet_max_rows=row["packet_max_rows"],
@@ -156,8 +167,8 @@ class LanObserverRepository:
                 "INSERT OR REPLACE INTO lan_observer_settings (id, enabled, broker_host, "
                 "broker_port, transport, websocket_path, username, password, use_tls, "
                 "tls_insecure, topic_prefix, history_days, read_packets, packet_days, "
-                "packet_max_rows, viewpoints, add_contacts, reply, rechecked_at) "
-                "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+                "packet_max_rows, viewpoints, add_contacts, reply, read_filter, rechecked_at) "
+                "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
                 # No setting, so it stays as it is.
                 "COALESCE((SELECT rechecked_at FROM lan_observer_settings WHERE id = 1), 0))",
                 (
@@ -178,6 +189,7 @@ class LanObserverRepository:
                     settings.viewpoints,
                     settings.add_contacts,
                     settings.reply,
+                    settings.read_filter,
                 ),
             )
 
@@ -233,6 +245,7 @@ class LanObserverRepository:
         await counts.forget_observer(public_key)
         await mesh.forget_observer(public_key)
         await chat.forget_observer(public_key)
+        await filters.forget_observer(public_key)
         async with db.tx() as conn:
             await conn.execute("DELETE FROM lan_status_history WHERE public_key = ?", (public_key,))
             await conn.execute("DELETE FROM lan_observers WHERE public_key = ?", (public_key,))

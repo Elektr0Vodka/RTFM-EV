@@ -2925,6 +2925,55 @@ export interface LanConfig {
   };
 }
 
+/** Packets per rule of an observer's packet filter. Null: not reported, which is not 0. */
+export type LanFilterTotals = Record<
+  | 'hops'
+  | 'rate'
+  | 'channel'
+  | 'hash'
+  | 'malformed'
+  | 'advert'
+  | 'path'
+  | 'sender'
+  | 'text'
+  | 'age'
+  | 'snr'
+  /** Kept from the sender and text rules by an exception: relayed, not dropped. */
+  | 'allow'
+  | 'loop'
+  | 'whitelist'
+  | 'unscoped'
+  | 'multipart'
+  | 'advert_time'
+  | 'flow'
+  | 'key'
+  | 'sweep'
+  | 'dead'
+  | 'forged'
+  | 'air_gate',
+  number | null
+>;
+
+/** The packet filter of an observer. Null everywhere: the observer did not report it. */
+export interface LanFilter {
+  enabled: boolean | null;
+  /** The counters say what would have been dropped; nothing was. */
+  dryrun: boolean | null;
+  uptime_secs: number | null;
+  boot_id: number | null;
+  air_ms: number | null;
+  totals: LanFilterTotals;
+  forged: { listed: number | null; run: number | null };
+  air_gate: {
+    enabled: boolean | null;
+    /** Percent of an hour. */
+    limit: number | null;
+    /** True: it said it has no limit. Null: it said nothing about one. */
+    no_limit: boolean | null;
+    over: number | null;
+  };
+}
+
 export interface LanSnapshot<Data> {
   received_at: number;
   /** The observer's own time stamp; null when it had no clock. */
@@ -2949,6 +2998,7 @@ export interface LanObserver extends LanItem {
   reported_name: string | null;
   status: LanSnapshot<LanStatus> | null;
   config: LanSnapshot<LanConfig> | null;
+  filter: LanSnapshot<LanFilter> | null;
   /** Messages since the server started, the refused ones per reason. */
   accepted: number;
   /** The part of `accepted` that were packets. */
@@ -2968,6 +3018,8 @@ export interface LanObserverSettings {
   tls_insecure: boolean;
   topic_prefix: string;
   history_days: number;
+  /** Off by default: what the packet filter of the observers dropped. */
+  read_filter: boolean;
   /** Off by default: the packets the observers hear and send. */
   read_packets: boolean;
   packet_days: number;
@@ -3014,6 +3066,17 @@ export interface LanStatusSample extends LanItem {
 }
 
 /** Packets of one kind in one bucket. Not the shape of our own report, on purpose. */
+/** Counters as reported: they start over when the observer does. */
+export interface LanFilterSample extends LanItem {
+  received_at: number;
+  uptime_secs: number | null;
+  boot_id: number | null;
+  /** All drops together. */
+  dropped: number | null;
+  forged: number | null;
+  air_gate: number | null;
+}
+
 export interface LanTrafficCell extends LanItem {
   bucket: number;
   payload_type: string;

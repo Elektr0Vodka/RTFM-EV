@@ -3,8 +3,8 @@
 
     python scripts/demo/fake_lan_observer.py 127.0.0.1 --port 21883
 
-Development only: give it a scratch broker. Two listed-looking nodes report status
-and settings, a third only shows up as "also on your broker", and a few broken
+Development only: give it a scratch broker. Two listed-looking nodes report status,
+settings and filter statistics, a third only shows up as "also on your broker", and a few broken
 messages show the counters. Each round has packets too: one that both observers heard,
 one that the shed sent itself, and in the first round one with a wrong hash. The hash
 comes from RTFM-EV's own code. Six invented relays advertise themselves over each other,
@@ -145,6 +145,38 @@ def neighbours(key: str, name: str) -> dict:
     }
 
 
+def filter_stats(key: str, name: str, step: int, *, newest_rules: bool) -> dict:
+    """What a packet filter dropped; older firmware does not have the two newest rules."""
+    message = {
+        "timestamp": now(),
+        "origin": name,
+        "origin_id": key.upper(),
+        "uptime_secs": 86400 + step * 5,
+        "boot_id": 4711,
+        "enabled": True,
+        "dryrun": False,
+        "totals": {
+            "hops": 30 + step // 4,
+            "rate": 1200 + step * 3,
+            "channel": 12,
+            "hash": 7,
+            "malformed": 2,
+            "advert": 40 + step,
+            "path": 412 + step,
+            "sender": 0,
+            "text": 0,
+            "age": 4,
+            "allow": 9,
+        },
+        "air_ms": 7_260_000 + step * 900,
+    }
+    if newest_rules:
+        message["totals"] |= {"forged": 1017 + step * 2, "air_gate": 11 + step // 3}
+        message["forged"] = {"listed": 52, "run": 3}
+        message["air_gate"] = {"enabled": True, "limit": 10.5, "over": step % 2}
+    return message
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("host")
@@ -171,6 +203,8 @@ def main() -> None:
         send(ATTIC, "status", status(ATTIC, "Attic Observer", step))
         send(ATTIC, "config", config(ATTIC, "Attic Observer"))
         send(SHED, "status", status(SHED, "Shed <b>Observer</b>", step, battery_mv=0))
+        for key, name in ((ATTIC, "Attic Observer"), (SHED, "Shed <b>Observer</b>")):
+            send(key, "filter", filter_stats(key, name, step, newest_rules=key == ATTIC))
         send(UNLISTED, "status", status(UNLISTED, "Not On The List", step))
         shared = flood_ack("11", step * 2)
         send(ATTIC, "packets", packet(ATTIC, "Attic Observer", shared))
