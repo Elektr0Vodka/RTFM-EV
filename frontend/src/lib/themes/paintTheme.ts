@@ -162,8 +162,9 @@ export function colorProperties(
 ): [string, string][] {
   const own = safeColors(colors, builtIn);
   const usual = status ? { ...builtIn, ...status(toneOf(builtIn.card)) } : builtIn;
+  const wrote = { ...usual, ...colors, ...status?.(toneOf(colors.card ?? builtIn.card)) };
   const safe = status
-    ? safeColors({ ...own, ...status(toneOf(own.card ?? builtIn.card)) }, usual)
+    ? safeColors({ ...own, ...status(toneOf(own.card ?? builtIn.card)) }, usual, wrote)
     : own;
   return [
     ...mceuFollowers(base, own, builtIn),
@@ -171,7 +172,7 @@ export function colorProperties(
       `--${token}`,
       tokenValue(token, hex),
     ]),
-    ...derivedFixes({ ...usual, ...safe }, usual).map(([name, hex]): [string, string] => [
+    ...derivedFixes({ ...usual, ...safe }, usual, wrote).map(([name, hex]): [string, string] => [
       name,
       `hsl(${triplet(hexToHsl(hex))})`,
     ]),

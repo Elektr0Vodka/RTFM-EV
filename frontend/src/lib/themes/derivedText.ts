@@ -7,7 +7,7 @@
 
 import { contrastRatio, hexToHsl, mixOklab } from '../../utils/cvd/colorMath';
 import { THEME_SCHEMA, type ThemeColors, type ThemeTone } from './parseTheme';
-import { readableOn, SAFE_RATIO } from './safeColors';
+import { groundColor, readableOn, SAFE_RATIO } from './safeColors';
 
 /** A token, or `share` percent of the first with the second. */
 export type Recipe = string | [first: Recipe, share: number, second: Recipe];
@@ -82,7 +82,7 @@ export interface DerivedText {
   /** The CSS custom property. */
   name: string;
   recipe: Recipe;
-  /** The tokens of what it is read on. */
+  /** What it is read on, as the grounds in themeSchema.json. */
   on: readonly string[];
 }
 
@@ -93,7 +93,7 @@ export function derivedTexts(tone: ThemeTone): DerivedText[] {
     ...Object.entries(STATUS).map(([token, share]) => ({
       name: `--${token}-text`,
       recipe: mix(token, share[tone]),
-      on: SURFACES,
+      on: [...SURFACES, ...SURFACES.map((surface) => `${token}/15 ${surface}`)],
     })),
     ...THEME_SCHEMA.colors.categories.map((token) => ({
       name: `--color-${token}-text`,
@@ -120,42 +120,58 @@ export function mixed(recipe: Recipe, colors: ThemeColors): string | undefined {
 }
 
 /**
- * `color`, or its best shade where it is hard to read on one of the `on` tokens. As
+ * `color`, or its best shade where it is hard to read on one of the `on` grounds. As
  * in safeColors, a pair may be as weak as it is in the built-in theme (`usual`, with
- * the colours `builtIn`). `colors`: all colours on the page.
+ * the colours `builtIn`), unless it was better as the theme `wrote` it. `colors`: all
+ * colours on the page.
  */
 export function readableAs(
   color: string,
   on: readonly string[],
   colors: ThemeColors,
   usual: string | undefined,
-  builtIn: ThemeColors
+  builtIn: ThemeColors,
+  wrote?: { color: string | undefined; colors: ThemeColors }
 ): string {
-  const grounds = on.flatMap((token) => {
-    if (!colors[token]) return [];
-    const before = usual && builtIn[token] ? contrastRatio(usual, builtIn[token]) : SAFE_RATIO;
-    return [{ color: colors[token], min: Math.min(SAFE_RATIO, before) }];
+  const grounds = on.flatMap((ground) => {
+    const now = groundColor(ground, colors);
+    const was = groundColor(ground, builtIn);
+    if (!now) return [];
+    const before = usual && was ? contrastRatio(usual, was) : SAFE_RATIO;
+    const first = wrote && groundColor(ground, wrote.colors);
+    const written = wrote?.color && first ? contrastRatio(wrote.color, first) : 0;
+    return [{ color: now, min: Math.min(SAFE_RATIO, Math.max(before, written)) }];
   });
-  // The text colour has been looked at before: it is there when no shade will do.
-  return readableOn(grounds, color) ?? colors[TEXT] ?? color;
+  // See-through grounds count as long as a shade goes on those too. The text colour
+  // has been looked at before: it is there when no shade will do.
+  const solid = grounds.filter((_, i) => i < on.filter((ground) => !ground.includes(' ')).length);
+  return readableOn(grounds, color) ?? readableOn(solid, color) ?? colors[TEXT] ?? color;
 }
 
 /**
  * The mixes that nobody could read with `colors` (all colours on the page), each
- * with the colour to show instead. `builtIn`: those of the built-in theme.
+ * with the colour to show instead. `builtIn`: those of the built-in theme; `wrote`:
+ * those that would be there as the theme says it.
  */
 export function derivedFixes(
   colors: ThemeColors,
-  builtIn: ThemeColors
+  builtIn: ThemeColors,
+  wrote: ThemeColors = colors
 ): [name: string, hex: string][] {
   const [tone, usualTone] = [toneOf(colors.card), toneOf(builtIn.card)];
   const all = { ...CATEGORY_COLORS[tone], ...colors };
   const before = { ...CATEGORY_COLORS[usualTone], ...builtIn };
   const usual = derivedTexts(usualTone);
+  const wroteTone = toneOf(wrote.card);
+  const first = { ...CATEGORY_COLORS[wroteTone], ...wrote };
+  const written = derivedTexts(wroteTone);
   return derivedTexts(tone).flatMap(({ name, recipe, on }, i): [string, string][] => {
     const color = mixed(recipe, all);
     if (!color) return [];
-    const shown = readableAs(color, on, all, mixed(usual[i].recipe, before), before);
+    const shown = readableAs(color, on, all, mixed(usual[i].recipe, before), before, {
+      color: mixed(written[i].recipe, first),
+      colors: first,
+    });
     return shown === color ? [] : [[name, shown]];
   });
 }

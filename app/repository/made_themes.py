@@ -12,29 +12,35 @@ from app.theme_documents import ThemeError, check_theme
 
 logger = logging.getLogger(__name__)
 
-_COLUMNS = "id, theme, updated_at"
+_COLUMNS = "id, theme, updated_at, revision"
 
 
-def _made_theme(row) -> MadeTheme | None:
-    """The stored theme, checked again: the database file can be changed by hand."""
+def _made_theme(row) -> MadeTheme:
+    """The stored theme, checked again: the database file can be changed by hand.
+
+    One that does not read as a theme is listed without it. It counts for the
+    limit, so it has to be seen to be deleted.
+    """
     try:
         theme = check_theme(json.loads(row["theme"]))
     except (ThemeError, ValueError, RecursionError):
-        logger.warning("Stored theme %s does not read as a theme; left out", row["id"])
-        return None
-    return MadeTheme(id=row["id"], theme=theme, updated_at=row["updated_at"])
+        logger.warning("Stored theme %s does not read as a theme", row["id"])
+        theme = None
+    return MadeTheme(
+        id=row["id"], theme=theme, updated_at=row["updated_at"], revision=row["revision"]
+    )
 
 
 class MadeThemeRepository:
     @staticmethod
     async def list() -> list[MadeTheme]:
-        """Every made theme, oldest first."""
+        """Every made theme, oldest first. ``theme`` is None for one that cannot be read."""
         async with db.readonly() as conn:
             async with conn.execute(
                 f"SELECT {_COLUMNS} FROM made_themes ORDER BY created_at, rowid"
             ) as cursor:
                 rows = await cursor.fetchall()
-        return [theme for row in rows if (theme := _made_theme(row))]
+        return [_made_theme(row) for row in rows]
 
     @staticmethod
     async def get(theme_id: str) -> MadeTheme | None:
@@ -60,20 +66,23 @@ class MadeThemeRepository:
             ) as cursor:
                 if cursor.rowcount == 0:
                     return None
-        return MadeTheme(id=theme_id, theme=theme, updated_at=now)
+        return MadeTheme(id=theme_id, theme=theme, updated_at=now, revision=1)
 
     @staticmethod
-    async def update(theme_id: str, theme: dict[str, Any]) -> MadeTheme | None:
-        """Replace a theme. None when there is no such theme."""
+    async def update(theme_id: str, theme: dict[str, Any], revision: int) -> MadeTheme | None:
+        """Replace ``revision`` of a theme. None when that is not the stored one."""
         now = int(time.time())
         async with db.tx() as conn:
             async with conn.execute(
-                "UPDATE made_themes SET theme = ?, updated_at = ? WHERE id = ?",
-                (json.dumps(theme), now, theme_id),
+                """
+                UPDATE made_themes SET theme = ?, updated_at = ?, revision = revision + 1
+                WHERE id = ? AND revision = ?
+                """,
+                (json.dumps(theme), now, theme_id, revision),
             ) as cursor:
                 if cursor.rowcount == 0:
                     return None
-        return MadeTheme(id=theme_id, theme=theme, updated_at=now)
+        return MadeTheme(id=theme_id, theme=theme, updated_at=now, revision=revision + 1)
 
     @staticmethod
     async def delete(theme_id: str) -> bool:

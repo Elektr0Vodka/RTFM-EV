@@ -1255,8 +1255,9 @@ export const api = {
   listMadeThemes: () => fetchJson<MadeThemeRow[]>('/themes/made'),
   createMadeTheme: (theme: MadeTheme) =>
     fetchJson<MadeThemeRow>('/themes/made', { method: 'POST', body: JSON.stringify(theme) }),
-  saveMadeTheme: (id: string, theme: MadeTheme) =>
-    fetchJson<MadeThemeRow>(`/themes/made/${encodeURIComponent(id)}`, {
+  /** Replace `revision` of a theme; 409 when somebody saved another one meanwhile. */
+  saveMadeTheme: (id: string, theme: MadeTheme, revision: number) =>
+    fetchJson<MadeThemeRow>(`/themes/made/${encodeURIComponent(id)}?revision=${revision}`, {
       method: 'PUT',
       body: JSON.stringify(theme),
     }),
