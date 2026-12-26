@@ -153,6 +153,11 @@ describe('own colours over the theme', () => {
     expect(screenReadable(withOwnColours(palette, { glow: '#ffffff', screen: '#101010' }))).toBe(
       true
     );
+    // In between: a mid grey on a dark grey can be told apart, and still is not readable.
+    const midGrey = withOwnColours(palette, { glow: '#808080', screen: '#404040' });
+    expect(contrastRatio(midGrey.glow, midGrey.screen)).toBeGreaterThan(2);
+    expect(contrastRatio(midGrey.glow, midGrey.screen)).toBeLessThan(4.5);
+    expect(screenReadable(midGrey)).toBe(false);
   });
 });
 
