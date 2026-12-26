@@ -20,4 +20,5 @@ Branch: `feat/cockpit-editor`. No migration of its own (it uses the table of par
 - Who calls in distress shows on Watches only at the chat level "Names and text". Node names are not covered by the chat level; the docs say so.
 - Watches says "All quiet" only when the node watch state could be read.
 - A cockpit deleted in another browser is reported on Save and can be saved as a new one.
+- Saving a cockpit with a revision number that cannot exist is refused (422) instead of failing inside the server.
 - Nothing in the editor sends over the radio. Trinkets and a share code follow in part 3.
