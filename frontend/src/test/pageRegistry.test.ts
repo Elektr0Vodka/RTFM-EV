@@ -106,6 +106,7 @@ describe('page registry: hashes', () => {
     ['#watches', { type: 'watches', name: 'watches' }],
     ['#event-log', { type: 'event-log', name: 'event-log' }],
     ['#event-log/categories', { type: 'event-log', name: 'categories' }],
+    ['#event-log/sources', { type: 'event-log', name: 'sources' }],
   ];
 
   it.each(TAB_HASHES)('%s opens its page and tab', (hash, expected) => {

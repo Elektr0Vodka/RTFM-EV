@@ -50,6 +50,10 @@ export const EVENT_SUBJECT_TYPES = ['install', 'contact', 'channel', 'radio'] as
 
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
+/** Blank lines around the note go; the indentation of a table stays. */
+const noteOf = (value: string): string | null =>
+  value.trim() ? value.trimEnd().replace(/^[\r\n]+/, '') : null;
+
 /** A list the subject is picked from, read when that kind of subject is chosen. */
 function useList<T>(wanted: boolean, read: (signal: AbortSignal) => Promise<T[]>) {
   const [list, setList] = useState<T[] | undefined>(undefined);
@@ -96,6 +100,10 @@ export function EventDialog({
   const cut = event?.note_truncated === true;
   const [note, setNote] = useState(cut ? '' : (event?.note ?? ''));
   const [noteMissing, setNoteMissing] = useState(cut);
+  // The event as the form opened it: saving sends only what differs from it, so
+  // what changed meanwhile (an end the app filled in) is left alone.
+  const [opened] = useState(event);
+  const openedNote = useRef(event?.note ?? '');
   const [managing, setManaging] = useState(false);
   const [categoryId, setCategoryId] = useState<number | null>(event?.category_id ?? null);
   const [now] = useState(() => Math.floor(Date.now() / 1000));
@@ -119,7 +127,8 @@ export function EventDialog({
     api.getEventMark(cutId).then(
       (whole) => {
         if (gone) return;
-        setNote(whole.note ?? '');
+        openedNote.current = whole.note ?? '';
+        setNote(openedNote.current);
         setNoteMissing(false);
       },
       (err) => !gone && setProblem(messageOf(err))
@@ -169,8 +178,7 @@ export function EventDialog({
     const fields: EventMarkInput = {
       category_id: categoryId,
       title,
-      // Blank lines around the note go; the indentation of a table stays.
-      note: note.trim() ? note.trimEnd().replace(/^[\r\n]+/, '') : null,
+      note: noteOf(note),
       starts_at: startsAt,
       ends_at: endsAt,
       subject_type: subjectType,
@@ -180,14 +188,41 @@ export function EventDialog({
     setProblem(null);
     setBusy(true);
     try {
-      if (event) await api.updateEventMark(event.id, fields);
-      else await api.createEventMark(fields);
+      if (opened) {
+        const changes = changedFields(opened, fields);
+        if (Object.keys(changes).length > 0) await api.updateEventMark(opened.id, changes);
+      } else await api.createEventMark(fields);
       eventMarksChanged();
       onClose();
     } catch (err) {
       setProblem(messageOf(err));
       setBusy(false);
     }
+  };
+
+  /** The fields that differ from the event as it was opened. */
+  const changedFields = (was: EventMark, fields: EventMarkInput): Partial<EventMarkInput> => {
+    const before: EventMarkInput = {
+      category_id: was.category_id,
+      title: was.title,
+      note: noteOf(openedNote.current),
+      starts_at: was.starts_at,
+      ends_at: was.ends_at,
+      subject_type: was.subject_type,
+      subject_key: was.subject_key,
+      hidden: was.hidden,
+    };
+    const changes = Object.fromEntries(
+      Object.entries(fields).filter(
+        ([name, value]) => value !== before[name as keyof typeof before]
+      )
+    ) as Partial<EventMarkInput>;
+    // The server reads the subject from its two fields together.
+    if ('subject_type' in changes || 'subject_key' in changes) {
+      changes.subject_type = fields.subject_type;
+      changes.subject_key = fields.subject_key;
+    }
+    return changes;
   };
 
   const remove = async () => {
