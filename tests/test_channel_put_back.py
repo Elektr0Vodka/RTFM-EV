@@ -13,7 +13,11 @@ from meshcore import EventType
 
 from app.models import ChannelSet, ChannelSetEntry
 from app.radio import radio_manager
-from app.radio_sync import _store_pending_channel_message, sync_and_offload_channels
+from app.radio_sync import (
+    _query_radio_time,
+    _store_pending_channel_message,
+    sync_and_offload_channels,
+)
 from app.repository import AppSettingsRepository, ChannelRepository, MessageRepository
 from app.repository.radio_channels import RadioChannelRepository
 from app.services import channel_put_back
@@ -55,8 +59,8 @@ def _over_tcp(monkeypatch):
 async def _connect(radio):
     radio.is_connected = True
     radio_manager._meshcore = radio
+    radio_manager._reset_connected_runtime_state()
     radio_manager.max_channels = len(radio.slots)
-    radio_manager.reset_channel_send_cache()
     return await sync_and_offload_channels(radio)
 
 
@@ -1155,3 +1159,108 @@ async def test_a_channel_without_a_key_is_loaded_once(on):
             check_before_write=True,
         )
     assert radio.names == {0: "Open"} and items[0].status == "already_loaded"
+
+
+async def test_the_choice_stands_when_the_contacts_are_synced_in_between(on):
+    """A full contact sync, at any time while connected, syncs the channels too."""
+    radio = FakeChannelRadio({0: FAMILY})
+    await _connect(radio)
+    await AppSettingsRepository.update(channels_put_back=False)
+    await sync_and_offload_channels(radio)
+    await radio_manager.pause_connection()
+    assert radio.held == {0: FAMILY}
+
+
+# -- a radio that answers again --
+
+
+@pytest.mark.parametrize("size", [2, 8])
+async def test_sending_works_again_after_many_lost_answers(on, impatient, monkeypatch, size):
+    _over_tcp(monkeypatch)
+    async with HeldLink(size=size) as radio:
+        await _connect(radio)
+        radio.commands.default_timeout = 0.05
+        monkeypatch.setattr(channel_put_back, "SEND_SECONDS", 0.05)
+        radio.lose_answers(1000)
+        for _ in range(size + 2):
+            with pytest.raises(HTTPException):
+                await _send(radio, A)
+        radio.lose_answers(0)
+        radio.commands.default_timeout = 1
+        monkeypatch.setattr(channel_put_back, "SEND_SECONDS", 1)
+        await _send(radio, A)
+        assert radio.sent_on == [A[1]]
+
+
+async def test_a_read_before_the_choice_is_known_is_counted_too(on, impatient):
+    async with HeldLink({0: FAMILY}) as radio:
+        radio_manager._meshcore = radio
+        radio_manager._reset_connected_runtime_state()
+        radio.commands.default_timeout = 0.05
+        radio.hold_answers({1: 0.15})
+        with patch.object(AppSettingsRepository, "get", side_effect=OSError("locked")):
+            await channel_put_back.get_channel(radio, 0)
+        radio.put(0, *CLUB)
+        radio.commands.default_timeout = 1
+        event = await channel_put_back.read_slot(radio, 0, 1)
+        assert channel_put_back.content_of(event) == CLUB
+
+
+async def test_a_late_answer_does_not_cost_another_app_its_channel(on, impatient, monkeypatch):
+    """Answers in order and nothing passed on by a proxy: a read of the clock and one of the
+    slot stay unanswered, another app takes the slot, then the old answers come one by one."""
+    monkeypatch.setattr(channel_put_back, "SEND_SECONDS", 0.4)
+    monkeypatch.setattr(channel_put_back, "CLOCK_GRACE_SECONDS", 0.1, raising=False)
+    async with HeldLink() as radio:
+        await _connect(radio)
+        radio.commands.default_timeout = 0.4
+        radio.hold_answers({1: 0.9, 2: 0.15})
+        assert await _query_radio_time(radio) is None
+        with pytest.raises(HTTPException):
+            await _send(radio, A)
+        radio.put(0, *CLUB)
+        with contextlib.suppress(HTTPException):
+            await _send(radio, A)
+        await radio_manager.pause_connection()
+        assert CLUB in radio.held.values()
+
+
+@pytest.mark.parametrize("size", [2, 3])
+async def test_with_every_slot_waiting_an_old_answer_is_still_not_the_current_one(on, size):
+    """The old answers come in while the slot is asked again."""
+    async with HeldLink({0: FAMILY}, size=size) as radio:
+        await _connect(radio)
+        radio.put(0, *FAMILY)
+        radio.hold_answers({1: 0.05 * (2 * size + 2), size: 0.08, size + 1: 0.08})
+        for _ in range(size + 1):
+            event = await channel_put_back.read_slot(radio, 0, 0.05)
+            assert channel_put_back.unanswered(event)
+        radio.put(0, *CLUB)
+        contents = []
+        for _ in range(6):
+            event = await channel_put_back.read_slot(radio, 0, 0.12)
+            contents.append(channel_put_back.content_of(event))
+        assert contents[-1] == CLUB and FAMILY not in contents
+
+
+async def test_two_open_reads_of_one_slot_need_two_answers(on):
+    async with HeldLink(size=2) as radio:
+        await _connect(radio)
+        radio.put(1, *FAMILY)
+        radio.hold_answers({1: 0.3, 3: 0.3})
+        for _ in range(3):  # reads slot 0, then slot 1 twice
+            await channel_put_back.read_slot(radio, 0, 0.05)
+        radio.put(1, *CLUB)
+        await asyncio.sleep(0.25)  # the first two answers are in
+        event = await channel_put_back.read_slot(radio, 1, 1)
+        assert channel_put_back.content_of(event) == CLUB
+
+
+async def test_a_send_that_cannot_read_the_slot_is_in_the_log(on, impatient, caplog):
+    async with HeldLink() as radio:
+        await _connect(radio)
+        radio.lose_answers(1000)
+        with caplog.at_level(logging.WARNING), pytest.raises(HTTPException) as failure:
+            await _send(radio, A)
+    assert "slot 0 could not be read" in caplog.text and A[1] not in caplog.text.upper()
+    assert "disconnect the radio and connect it again" in failure.value.detail

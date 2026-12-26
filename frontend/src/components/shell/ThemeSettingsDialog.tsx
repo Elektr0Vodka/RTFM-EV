@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 
 import { useT } from '../../i18n';
 import { ThemeSelector } from '../settings/ThemeSelector';
+import { MadeThemes } from '../themeEditor/MadeThemes';
 import { CrtEffects } from '../settings/CrtEffects';
 import { BuddySettings } from '../settings/BuddySettings';
 import { WinterSettings } from '../settings/WinterSettings';
@@ -100,6 +101,8 @@ export function ThemeSettingsDialog({ open, onOpenChange }: ThemeSettingsDialogP
         <div>
           <DialogSection title={t('settings_theme_legend')} {...sectionProps('theme')}>
             <ThemeSelector />
+            {/* The editor stands beside the app, which this dialog covers. */}
+            <MadeThemes onEdit={() => onOpenChange(false)} />
           </DialogSection>
           <DialogSection title={t('settings_crt_effects_legend')} {...sectionProps('crt')}>
             <CrtEffects />

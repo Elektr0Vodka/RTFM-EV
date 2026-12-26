@@ -344,6 +344,9 @@ async def _build_channel_audit(mc: Any, max_channels: int | None = None) -> Debu
         slot: channel_key for channel_key, slot in radio_runtime.get_channel_send_cache_snapshot()
     }
 
+    if radio_runtime.kept_slots is not None:
+        cache_key_by_slot = {s: key for s, key in radio_runtime.kept_slots.held.items() if key}
+
     matched_slots = 0
     wrong_slots: list[DebugChannelSlotMismatch] = []
     for slot in range(get_radio_channel_limit(max_channels)):

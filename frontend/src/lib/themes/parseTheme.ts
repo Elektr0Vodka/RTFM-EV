@@ -116,7 +116,8 @@ class Reader {
   }
 
   private leaveOut(key: string): void {
-    if (this.ignored.length < IGNORED_MAX) {
+    // The base always: the whole look depends on it.
+    if (this.ignored.length < IGNORED_MAX || key === 'base') {
       this.ignored.push(cleanText(this.at(key)).slice(0, IGNORED_LENGTH));
     }
   }
@@ -178,7 +179,9 @@ class Reader {
 
 /** Text of a stranger as a person reads it: nothing hidden, nothing piled up. */
 export function cleanText(text: string): string {
-  return shownName(text.replace(NO_CHARACTER, '')).replace(STACKED, '$1');
+  // A line break or a tab is no character to see, but it keeps words apart.
+  const oneLine = text.replace(/[\t-\r\x85]/g, ' ');
+  return shownName(oneLine.replace(NO_CHARACTER, '')).replace(STACKED, '$1');
 }
 
 /**
