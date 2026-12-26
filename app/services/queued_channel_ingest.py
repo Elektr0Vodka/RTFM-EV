@@ -45,6 +45,8 @@ QUEUED_FRAME_GRACE_SECONDS = 3.0
 OTHER_CHANNEL_COPY_WINDOW_SECONDS = 60
 # The hourly check can still find a copy on the radio that late.
 SAME_CHANNEL_COPY_WINDOW_SECONDS = 2 * 3600
+# A message can wait on the radio from one connection to the next.
+LEFT_ON_RADIO_WINDOW_SECONDS = 7 * 86400
 # A frame of 176 bytes leaves 165 for the text; a cut character makes it a little less.
 CUT_TEXT_BYTES = 160
 _pending: set[asyncio.Task] = set()
@@ -103,27 +105,40 @@ async def on_channel_data(event: "Event") -> None:
     _store_later(store_channel_data(channel_key, payload))
 
 
-async def is_stored_copy(channel_key: str, payload: dict) -> bool:
-    """True when this queued message is already there from its raw packet.
+async def _stored_text(payload: dict) -> tuple[str, str | None]:
+    """The text as stored, and the sender when the radio may have cut the text.
 
-    The radio cuts a queued text to its frame size, so a long one is recognised by its
-    sender and time.
+    The radio cuts a queued text to its frame size, so a long one can only be recognised
+    by its sender and time.
     """
-    ts = payload.get("sender_timestamp")
-    if ts is None:
-        return False
     wire_text = payload.get("text", "")
     sender_name, message_text = _split_sender(wire_text)
     decoded = await decode_message_text(message_text)
     text = f"{sender_name}: {decoded}" if sender_name else decoded
-    cut = len(wire_text.encode()) >= CUT_TEXT_BYTES
-    return await MessageRepository.has_channel_copy(
-        channel_key,
-        text,
-        ts,
-        sender_name if cut else None,
-        int(time.time()) - SAME_CHANNEL_COPY_WINDOW_SECONDS,
+    return text, sender_name if len(wire_text.encode()) >= CUT_TEXT_BYTES else None
+
+
+async def is_stored_elsewhere(
+    channel_key: str, payload: dict, window: int = LEFT_ON_RADIO_WINDOW_SECONDS
+) -> bool:
+    """True when another channel has this queued message: its raw packet told which one."""
+    ts = payload.get("sender_timestamp")
+    if ts is None:
+        return False
+    text, cut_sender = await _stored_text(payload)
+    return await MessageRepository.has_recent_copy_in_other_channel(
+        text, ts, channel_key, int(time.time()) - window, cut_sender
     )
+
+
+async def is_stored_copy(channel_key: str, payload: dict) -> bool:
+    """True when this queued message is already there from its raw packet."""
+    ts = payload.get("sender_timestamp")
+    if ts is None:
+        return False
+    text, cut_sender = await _stored_text(payload)
+    since = int(time.time()) - SAME_CHANNEL_COPY_WINDOW_SECONDS
+    return await MessageRepository.has_channel_copy(channel_key, text, ts, cut_sender, since)
 
 
 async def _kept_channel(channel_key: str, slot: object) -> str | None:

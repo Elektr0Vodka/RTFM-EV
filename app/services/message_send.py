@@ -379,6 +379,11 @@ async def send_channel_message_with_effective_scope(
                     else ""
                 ),
             )
+            if not await channel_put_back.may_overwrite(mc, channel_slot):
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Could not save the channel in the radio's slot before {action_label}",
+                )
             try:
                 set_result = await mc.commands.set_channel(
                     channel_idx=channel_slot,

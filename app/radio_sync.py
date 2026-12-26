@@ -378,6 +378,9 @@ async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = Non
             synced += 1
             logger.debug("Synced channel %s: %s", key_hex[:8], result.payload.get("channel_name"))
 
+            if already_read and not await channel_put_back.may_overwrite(mc, idx):
+                continue
+
             # Clear from radio (set empty name and zero key)
             try:
                 clear_result = await mc.commands.set_channel(
@@ -459,7 +462,7 @@ async def _store_pending_direct_message(event) -> None:
 
 async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
     """Persist a CHANNEL_MSG_RECV event pulled via get_msg()."""
-    from app.services.queued_channel_ingest import is_stored_copy
+    from app.services.queued_channel_ingest import is_stored_copy, is_stored_elsewhere
 
     channel_idx = payload.get("channel_idx")
     if channel_idx is None:
@@ -484,6 +487,12 @@ async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
             "Could not resolve channel slot %d for pending message; message cannot be stored",
             normalized_channel_idx,
         )
+        return
+
+    if (await AppSettingsRepository.get()).channels_put_back and await is_stored_elsewhere(
+        channel_key, payload
+    ):
+        # Left on the radio when the slots changed, so its slot now names another channel.
         return
 
     received_at = int(time.time())

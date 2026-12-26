@@ -30,7 +30,7 @@ from app.models import (
     ChannelSetEntry,
     Contact,
 )
-from app.services.channel_put_back import is_empty_slot
+from app.services.channel_put_back import is_empty_slot, write_slot
 
 logger = logging.getLogger(__name__)
 
@@ -65,8 +65,8 @@ async def apply_channel_set(
 ) -> list[ChannelSetApplyItem]:
     """Load ``entries`` into free radio slots; one result item per entry, in order.
 
-    ``check_before_write``: the radio keeps its channels (``services/channel_keep.py``), so
-    a slot is read again right before it is written and skipped when it is not empty.
+    ``check_before_write``: what is on the radio matters (``services/channel_put_back.py``),
+    so a slot is read again right before it is written and skipped when it is not empty.
     """
     first_slot = 0 if reuse_enabled else SEND_SLOT + 1
     slot_by_key: dict[str, int] = {}
@@ -103,11 +103,14 @@ async def apply_channel_set(
 
         slot = free_slots[0]
         try:
-            result = await mc.commands.set_channel(
-                channel_idx=slot,
-                channel_name=entry.name,
-                channel_secret=bytes.fromhex(key),
-            )
+            if check_before_write:
+                result = await write_slot(mc, slot, entry.name, key)
+            else:
+                result = await mc.commands.set_channel(
+                    channel_idx=slot,
+                    channel_name=entry.name,
+                    channel_secret=bytes.fromhex(key),
+                )
             ok = result is not None and result.type != EventType.ERROR
             if not ok:
                 logger.warning(

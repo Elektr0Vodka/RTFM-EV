@@ -1652,9 +1652,15 @@ class MessageRepository:
 
     @staticmethod
     async def has_recent_copy_in_other_channel(
-        text: str, sender_timestamp: int, conversation_key: str, since: int
+        text: str,
+        sender_timestamp: int,
+        conversation_key: str,
+        since: int,
+        cut_sender: str | None = None,
     ) -> bool:
         """True if another channel stored this text + timestamp since ``since``.
+
+        ``cut_sender``: the text is incomplete, so this sender with that time counts too.
 
         Bounded by ``received_at`` so the (type, received_at, ...) index serves it
         instead of scanning every stored channel message.
@@ -1664,10 +1670,10 @@ class MessageRepository:
                 """
                 SELECT 1 FROM messages
                 WHERE type = 'CHAN' AND received_at >= ? AND conversation_key <> ?
-                  AND text = ? AND sender_timestamp = ?
+                  AND sender_timestamp = ? AND (text = ? OR sender_name = ?)
                 LIMIT 1
                 """,
-                (since, conversation_key, text, sender_timestamp),
+                (since, conversation_key, sender_timestamp, text, cut_sender),
             ) as cursor:
                 return await cursor.fetchone() is not None
 

@@ -163,6 +163,8 @@ def quiet_node(monkeypatch, test_db):
     monkeypatch.setattr(keystore, "_public_key", bytes(key.verify_key))
     for name in ("broadcast_health", "broadcast_success", "broadcast_error"):
         monkeypatch.setattr(f"app.websocket.{name}", lambda *_a, **_k: None)
+    # The invented advert is not signed; the walk is about the marker, not the signature.
+    monkeypatch.setattr("app.fanout.map_upload.verify_advert_signature", lambda _payload: True)
     outbound_guard.reset_refusals()
     yield
     outbound_guard.reset_refusals()

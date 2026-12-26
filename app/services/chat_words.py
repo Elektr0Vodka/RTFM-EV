@@ -44,6 +44,75 @@ DEFAULT_LIST_NAME = "From chat"
 SCAN_RESULT_LIMIT = 5000
 MENTION_PAGES_PER_TICK = 25
 MESSAGE_CLIP = 200
+# A live pass reads a message once it is this old, so a filter that flags
+# messages a little after they arrive (Spam Guard) has had its say.
+SETTLE_SECONDS = 150
+# New words taken from chat per hour, new ``#channel`` names per hour in which
+# their message arrived, and how many words may wait for review. Past a limit
+# the most used words go first.
+NEW_WORDS_PER_HOUR = 300
+NEW_MENTIONS_PER_HOUR = 300
+MAX_PENDING_WORDS = 5000
+_HOUR_SECONDS = 3600
+
+
+class HourBudget:
+    """How many new items may still be taken this hour. In memory."""
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self._taken: list[tuple[int, int]] = []
+
+    def reset(self) -> None:
+        self._taken.clear()
+
+    def left(self, now: int) -> int:
+        self._taken = [(ts, n) for ts, n in self._taken if now - ts < _HOUR_SECONDS]
+        return max(0, self.limit - sum(n for _, n in self._taken))
+
+    def take(self, count: int, now: int) -> None:
+        if count > 0:
+            self._taken.append((now, count))
+
+
+def _settled(rows: list[ChannelMessageRow], now: int) -> list[ChannelMessageRow]:
+    """The rows up to the first one that is too young to read yet.
+
+    A row dated after now (stored while the clock ran ahead) is not young: it
+    is read, or it would hold everything behind it until that time comes.
+    """
+    cutoff = now - SETTLE_SECONDS
+    for index, row in enumerate(rows):
+        if cutoff < row.received_at <= now:
+            return rows[:index]
+    return rows
+
+
+class ArrivalBudget:
+    """New items per hour in which their message arrived. In memory.
+
+    Counted by the hour of arrival, not by the hour in which the pass runs: a
+    first pass over weeks of stored chat takes a few names from each hour and
+    loses none, while a burst inside one hour is held to the limit whenever it
+    is read.
+    """
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self._taken: dict[int, int] = {}
+
+    def reset(self) -> None:
+        self._taken.clear()
+
+    def take(self, received_at: int) -> bool:
+        """Whether an item that arrived at ``received_at`` still fits; counts it if so."""
+        hour = received_at // _HOUR_SECONDS
+        if self._taken.get(hour, 0) >= self.limit:
+            return False
+        if len(self._taken) > 50_000:  # years of hours; start over rather than grow
+            self._taken.clear()
+        self._taken[hour] = self._taken.get(hour, 0) + 1
+        return True
 
 
 class BloomFilter:
@@ -113,8 +182,12 @@ class ChatWordLearner:
         # Time of the last live pass, kept in memory: a pass that changes
         # nothing writes no row (it runs every 30 s, also while switched off).
         self._last_run_at: int | None = None
+        self._word_budget = HourBudget(NEW_WORDS_PER_HOUR)
+        self._mention_budget = ArrivalBudget(NEW_MENTIONS_PER_HOUR)
 
     def reset(self) -> None:
+        self._word_budget.reset()
+        self._mention_budget.reset()
         self._known = None
         self._known_signature = None
         self._last_run_at = None
@@ -233,6 +306,15 @@ class ChatWordLearner:
             await ChatWordsRepository.save_config(config)
             return config
 
+    @staticmethod
+    async def _hidden_senders() -> tuple[list[str] | None, list[str] | None]:
+        """Keys and names whose messages chat hides: they teach nothing either."""
+        from app.repository import AppSettingsRepository
+        from app.services.bot_lists import bot_lists
+
+        await bot_lists.ensure_loaded()
+        return await bot_lists.hidden_senders(await AppSettingsRepository.get())
+
     # --- live learning ----------------------------------------------------
 
     async def learn_once(self) -> int:
@@ -257,29 +339,54 @@ class ChatWordLearner:
         """Count ``#channel`` mentions in chat after the mention cursor.
 
         The first run reads all stored chat, ``MENTION_PAGES_PER_TICK`` pages a
-        tick, so a large history does not hold the loop. Every received channel
-        message counts here, on any channel.
+        tick, so a large history does not hold the loop. Received channel
+        messages on any channel count, except the ones a filter flagged and
+        the ones of blocked senders. New names are limited per hour of arrival
+        (``ArrivalBudget``).
         """
         recorded = 0
+        now = int(time.time())
+        blocked_keys, blocked_names = await self._hidden_senders()
         for _ in range(MENTION_PAGES_PER_TICK):
-            rows = await ChatWordsRepository.channel_messages(
-                after_id=config.mentions_cursor_id, limit=PAGE_SIZE
+            page = await ChatWordsRepository.channel_messages(
+                after_id=config.mentions_cursor_id,
+                limit=PAGE_SIZE,
+                blocked_keys=blocked_keys,
+                blocked_names=blocked_names,
             )
+            rows = _settled(page, now)
             if not rows:
                 break
             found: dict[str, tuple[int, int, str | None, str]] = {}
+            first_seen: dict[str, int] = {}
             for row in rows:
                 body = message_body(row.text, row.sender_name)
                 for name in extract_channel_mentions(body):
                     count = found[name][0] + 1 if name in found else 1
                     found[name] = (count, row.received_at, row.channel_name, body[:MESSAGE_CLIP])
+                    first_seen.setdefault(name, row.received_at)
+            found = await self._within_mention_budget(found, first_seen)
             await ChatWordsRepository.record_mentions(found)
             recorded += sum(v[0] for v in found.values())
             config.mentions_cursor_id = rows[-1].id
-            if len(rows) < PAGE_SIZE:
+            if len(page) < PAGE_SIZE or len(rows) < len(page):
                 break
             await asyncio.sleep(0)
         return recorded
+
+    async def _within_mention_budget(
+        self, found: dict[str, tuple[int, int, str | None, str]], first_seen: dict[str, int]
+    ) -> dict[str, tuple[int, int, str | None, str]]:
+        """Names already counted, plus the new ones their hour of arrival still takes.
+
+        The names used most in these messages go first.
+        """
+        if not found:
+            return found
+        known = await ChatWordsRepository.known_mention_names(list(found))
+        fresh = sorted((n for n in found if n not in known), key=lambda n: (-found[n][0], n))
+        keep = known | {name for name in fresh if self._mention_budget.take(first_seen[name])}
+        return {name: value for name, value in found.items() if name in keep}
 
     async def _learn(self, config: LearnerConfig) -> int:
         bloom, held = await self._is_known_fn()
@@ -290,14 +397,21 @@ class ChatWordLearner:
             return held.get(word) == "rejected" or word in bloom
 
         total = 0
+        now = int(time.time())
+        blocked_keys, blocked_names = await self._hidden_senders()
         while True:
-            rows = await ChatWordsRepository.channel_messages(
-                after_id=config.cursor_id, limit=PAGE_SIZE
+            page = await ChatWordsRepository.channel_messages(
+                after_id=config.cursor_id,
+                limit=PAGE_SIZE,
+                blocked_keys=blocked_keys,
+                blocked_names=blocked_names,
             )
+            rows = _settled(page, now)
             if not rows:
                 break
             found: dict[str, Candidate] = {}
             _collect(rows, excluded, is_known, found)
+            found = self._within_word_budget(found, held, config.mode, now)
             if found:
                 words = list(found)
                 if config.mode == "auto":
@@ -316,12 +430,32 @@ class ChatWordLearner:
                     for word in words:
                         held.setdefault(word, "pending")
             config.cursor_id = rows[-1].id
-            if len(rows) < PAGE_SIZE:
+            if len(page) < PAGE_SIZE or len(rows) < len(page):
                 break
             await asyncio.sleep(0)
         if total:
             logger.info("Learn from chat: %d new word(s) (%s)", total, config.mode)
         return total
+
+    def _within_word_budget(
+        self, found: dict[str, Candidate], held: dict[str, str], mode: str, now: int
+    ) -> dict[str, Candidate]:
+        """Words already waiting for review, plus as many new ones as there is room for.
+
+        Room is what this hour still takes and, in review mode, what the review
+        list still holds. The words used most in these messages go first.
+        """
+        fresh = sorted(
+            (c for c in found.values() if c.word not in held),
+            key=lambda c: (-c.mentions, -c.last_seen, c.word),
+        )
+        room = self._word_budget.left(now)
+        if mode != "auto":
+            pending = sum(1 for status in held.values() if status == "pending")
+            room = min(room, max(0, MAX_PENDING_WORDS - pending))
+        taken = {c.word for c in fresh[:room]}
+        self._word_budget.take(len(taken), now)
+        return {w: c for w, c in found.items() if w in taken or w in held}
 
     # --- one-off scan -----------------------------------------------------
 
@@ -343,9 +477,14 @@ class ChatWordLearner:
         found: dict[str, Candidate] = {}
         scanned = 0
         cursor = 0
+        blocked_keys, blocked_names = await self._hidden_senders()
         while True:
             rows = await ChatWordsRepository.channel_messages(
-                after_id=cursor, limit=PAGE_SIZE, since=since
+                after_id=cursor,
+                limit=PAGE_SIZE,
+                since=since,
+                blocked_keys=blocked_keys,
+                blocked_names=blocked_names,
             )
             if not rows:
                 break

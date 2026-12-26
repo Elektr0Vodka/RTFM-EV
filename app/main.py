@@ -1,5 +1,6 @@
 import logging
 import sys
+import time
 
 # ---------------------------------------------------------------------------
 # Windows event-loop advisory for MQTT fanout
@@ -462,6 +463,7 @@ async def _services(app: FastAPI):
     yield
 
     # First, while there is time left: a container is killed 10 s after the stop signal.
+    stopping_at = time.monotonic()
     await channel_put_back.put_back_at_shutdown(radio_manager)
     await bridge_server.stop()
     await tak_stream_server.stop()
@@ -504,7 +506,7 @@ async def _services(app: FastAPI):
     await stop_telemetry_collect()
     if radio_manager.meshcore:
         await radio_manager.meshcore.stop_auto_message_fetching()
-    await radio_manager.disconnect(put_back_seconds=channel_put_back.SHUTDOWN_SECONDS)
+    await radio_manager.disconnect(put_back_seconds=channel_put_back.seconds_left(stopping_at))
     await perf_sampler.stop()
     await loop_watch.stop()
     logging.getLogger().removeHandler(log_tail)

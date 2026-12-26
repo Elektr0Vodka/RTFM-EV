@@ -10,6 +10,8 @@ import hashlib
 from types import SimpleNamespace
 
 from meshcore import EventType
+from meshcore.commands import CommandHandler
+from meshcore.events import Event, EventDispatcher
 
 EMPTY = ("", bytes(16))
 
@@ -41,6 +43,10 @@ class FakeChannelRadio:
         self.before = None
 
     # -- the library's side --
+    def subscribe(self, event_type, callback, attribute_filters=None):
+        """Only answers that come at another moment need this; see ``LateRadio``."""
+        return SimpleNamespace(unsubscribe=lambda: None)
+
     async def get_channel(self, idx):
         await self._arrive("get", idx)
         if idx >= len(self.slots) or idx in self.unreadable:
@@ -104,3 +110,52 @@ class FakeChannelRadio:
     @property
     def names(self) -> dict[int, str]:
         return {i: n for i, (n, _) in enumerate(self.slots) if n}
+
+
+class LateRadio(FakeChannelRadio):
+    """The same slots behind the library's real command layer, which can answer late.
+
+    The radio handles commands in order. ``stalls`` holds ``(command, slot, seconds)``:
+    the first time that command comes, everything waits that long before it is handled.
+    """
+
+    def __init__(self, slots=None, size=8, pub="aa"):
+        super().__init__(slots, size, pub)
+        self.stalls: list[tuple[str, int, float]] = []
+        self.dispatcher = EventDispatcher()
+        self.commands = CommandHandler()
+        self.commands.dispatcher = self.dispatcher
+        self._inbox: asyncio.Queue = asyncio.Queue()
+        self.commands._sender_func = self._inbox.put
+
+    async def __aenter__(self):
+        await self.dispatcher.start()
+        self._task = asyncio.create_task(self._run())
+        return self
+
+    async def __aexit__(self, *_):
+        self._task.cancel()
+        await self.dispatcher.stop()
+
+    def subscribe(self, event_type, callback, attribute_filters=None):
+        return self.dispatcher.subscribe(event_type, callback, attribute_filters)
+
+    async def _run(self):
+        while True:
+            data = await self._inbox.get()
+            what = {31: "get", 32: "set", 3: "text"}.get(data[0])
+            slot = data[2] if what == "text" else data[1] if what else None
+            for stall in self.stalls:
+                if stall[:2] == (what, slot):
+                    self.stalls.remove(stall)
+                    await asyncio.sleep(stall[2])
+                    break
+            if what == "get":
+                answer = await super().get_channel(slot)
+            elif what == "set":
+                answer = await super().send(data)
+            elif what == "text":
+                answer = await self.send_chan_msg(slot, data[7:], data[3:7])
+            else:
+                answer = _event(EventType.NO_MORE_MSGS)
+            await self.dispatcher.dispatch(Event(answer.type, answer.payload, answer.payload))

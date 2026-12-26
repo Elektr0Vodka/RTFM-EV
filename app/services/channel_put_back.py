@@ -10,6 +10,10 @@ Rules:
   is back on the radio or is deleted in RTFM-EV.
 - Every slot is read right before it is written. Only an empty slot, or one that still
   holds what RTFM-EV put there, is written.
+- While connected, sends use the slots. A channel found in such a slot that is not on the
+  list yet is added to it first (``may_overwrite``).
+- The library returns the next slot answer that arrives, also a late one for another slot.
+  ``read_slot`` waits for the answer about the slot it asked for.
 - One time limit covers the whole step, so a radio that does not answer cannot hold up a
   disconnect or a shutdown.
 
@@ -19,24 +23,28 @@ commands only; nothing is transmitted, and no channel key is logged.
 
 import asyncio
 import logging
+import time
 from dataclasses import dataclass
 from typing import Any, Literal
 
 from meshcore import EventType
+from meshcore.events import Event
 
 from app.channel_constants import is_public_channel_key
 from app.models import ChannelPutBackFailure, ChannelPutBackResult
-from app.radio import RadioOperationBusyError
+from app.radio import RadioOperationBusyError, radio_manager
 from app.repository import AppSettingsRepository, ChannelRepository
 from app.repository.radio_channels import RadioChannelRepository
 
 logger = logging.getLogger(__name__)
 
 DISCONNECT_SECONDS = 15.0
-# Docker and the multi-radio supervisor kill the app 10 s after asking it to stop.
+# Docker and the multi-radio supervisor kill the app 10 s after asking it to stop. This
+# includes the wait for a busy radio.
 SHUTDOWN_SECONDS = 6.0
 SHUTDOWN_LOCK_SECONDS = 2.0
 COMMAND_SECONDS = 2.0
+CONNECT_SECONDS = 5.0
 # Reading what is still queued on the radio may not use up the time for the channels.
 DRAIN_SECONDS = 3.0
 MAX_UNANSWERED = 2
@@ -55,6 +63,35 @@ def radio_key_of(mc: Any) -> str | None:
     info = getattr(mc, "self_info", None)
     key = info.get("public_key") if isinstance(info, dict) else None
     return key.strip().lower() if isinstance(key, str) and key.strip() else None
+
+
+async def read_slot(mc: Any, slot: int, seconds: float | None = None) -> Any:
+    """The radio's answer about this slot; an error event with a reason when none came.
+
+    An answer about another slot belongs to an earlier command that was given up on.
+    """
+    answer: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
+
+    def take(event: Any) -> None:
+        if not answer.done():
+            answer.set_result(event)
+
+    # Before asking, so an answer right behind a late one is not missed.
+    subscription = mc.subscribe(EventType.CHANNEL_INFO, take, {"channel_idx": slot})
+    try:
+        async with asyncio.timeout(seconds or COMMAND_SECONDS):
+            event = await mc.commands.get_channel(slot)
+            if (
+                event is not None
+                and event.type == EventType.CHANNEL_INFO
+                and event.payload.get("channel_idx") != slot
+            ):
+                event = await answer
+            return event
+    except TimeoutError:
+        return Event(EventType.ERROR, {"reason": "timeout"})
+    finally:
+        subscription.unsubscribe()
 
 
 def unanswered(event: Any) -> bool:
@@ -91,20 +128,11 @@ async def read_all(mc: Any, channel_limit: int) -> dict[int, Any]:
     """The radio's answer for every slot; one that stays unanswered is asked twice."""
     results: dict[int, Any] = {}
     for idx in range(channel_limit):
-        result = await mc.commands.get_channel(idx)
+        result = await read_slot(mc, idx, CONNECT_SECONDS)
         if unanswered(result):
-            result = await mc.commands.get_channel(idx)
+            result = await read_slot(mc, idx, CONNECT_SECONDS)
         results[idx] = result
     return results
-
-
-async def read_slot(mc: Any, slot: int) -> Any:
-    """The radio's answer for one slot, None when it takes too long."""
-    try:
-        async with asyncio.timeout(COMMAND_SECONDS):
-            return await mc.commands.get_channel(slot)
-    except TimeoutError:
-        return None
 
 
 async def is_empty_slot(mc: Any, slot: int) -> bool:
@@ -140,6 +168,7 @@ async def read_and_save(mc: Any, channel_limit: int) -> dict[int, Any]:
         logger.warning("Could not read the settings before the channel sync: %s", exc)
         wanted = True
     if not wanted:
+        await _forget_old_list(mc)
         return {}
     results = await read_all(mc, channel_limit)
     found: list[tuple[int, str, str]] = []
@@ -155,6 +184,46 @@ async def read_and_save(mc: Any, channel_limit: int) -> dict[int, Any]:
     return results
 
 
+async def _forget_old_list(mc: Any) -> None:
+    """The option is off and the slots are cleared again: a list from before is out of date."""
+    radio = radio_key_of(mc)
+    if radio is None:
+        return
+    try:
+        if await RadioChannelRepository.saved(radio):
+            await RadioChannelRepository.forget_saved(radio)
+    except Exception as exc:
+        logger.warning("Could not remove the old list of radio channels: %s", exc)
+
+
+async def may_overwrite(mc: Any, slot: int) -> bool:
+    """Before RTFM-EV writes a slot while connected: save a channel that is not its own.
+
+    True when the slot may be used, always so with the option off. Another client can have
+    put a channel there, or the slot could not be read or stored when connecting.
+    """
+    try:
+        if not (await AppSettingsRepository.get()).channels_put_back:
+            return True
+        content = content_of(await read_slot(mc, slot))
+        radio = radio_key_of(mc)
+        if content is None or radio is None:
+            return False
+        name, key = content
+        if not name or (await RadioChannelRepository.filled(radio)).get(slot) == key:
+            return True
+        key = key or "00" * 16
+        known = {
+            (c.slot, c.channel_key, c.source) for c in await RadioChannelRepository.saved(radio)
+        }
+        if (slot, key, "radio") not in known:
+            await RadioChannelRepository.remember_found(radio, [(slot, name, key)])
+        return True
+    except Exception as exc:
+        logger.warning("Could not save what is in radio slot %d: %s", slot, exc)
+        return False
+
+
 async def note_filled(mc: Any, channel_key: str, slot: int, *, by_hand: bool = False) -> None:
     """Record that RTFM-EV wrote a channel into a slot. Never raises: a send goes on.
 
@@ -164,6 +233,9 @@ async def note_filled(mc: Any, channel_key: str, slot: int, *, by_hand: bool = F
     if radio is None:
         return
     try:
+        # A send waits for this. Over TCP every send loads its channel again.
+        if (await RadioChannelRepository.filled(radio)).get(slot) == channel_key.upper():
+            return
         await RadioChannelRepository.set_filled(radio, slot, channel_key, by_hand=by_hand)
     except Exception as exc:
         logger.warning("Could not record the channel in radio slot %d: %s", slot, exc)
@@ -247,8 +319,12 @@ class _PutBack:
         self.reasons: dict[str, Reason] = {}
         self.restored = 0
         self.unanswered = 0
+        # After one unanswered command a late confirmation can be taken for the next one.
+        self.unsure = False
 
     def _count(self, event: Any) -> None:
+        if unanswered(event):
+            self.unsure = True
         self.unanswered = self.unanswered + 1 if unanswered(event) else 0
         if self.unanswered >= MAX_UNANSWERED:
             raise _RadioSilent
@@ -261,7 +337,12 @@ class _PutBack:
     async def _write(self, slot: int, name: str, key: str) -> bool:
         event = await write_slot(self.mc, slot, name, key)
         self._count(event)
-        return event is not None and event.type == EventType.OK
+        if event is None or event.type != EventType.OK:
+            return False
+        if not self.unsure:
+            return True
+        content = await self._read(slot)
+        return content is not None and content[1] == ("" if not name else key)
 
     def _may_write(self, slot: int, content: tuple[str, str] | None) -> bool:
         if content is None:
@@ -290,6 +371,10 @@ class _PutBack:
         return False
 
     async def _put_all_back(self) -> None:
+        await self._remove_ours()
+        # The radio queues a message by its slot number. RTFM-EV's own slots are empty now,
+        # so what is waiting still belongs to the channels that were in them.
+        await _fetch_waiting_messages(self.mc)
         for item in [i for i in self.waiting.values() if i.slot is not None]:
             if item.slot is not None and item.slot < self.limit and item.slot not in self.settled:
                 await self._try_slot(item, item.slot)
@@ -297,7 +382,6 @@ class _PutBack:
         homeless = [i for i in self.waiting.values() if i.key not in self.reasons]
         if homeless:
             await self._place(homeless)
-        await self._remove_leftovers()
 
     async def _place(self, items: list[_Wanted]) -> None:
         """Channels without a slot of their own: where they are already, else a free slot."""
@@ -321,16 +405,22 @@ class _PutBack:
             else:
                 self.reasons[item.key] = "no_free_slot"
 
-    async def _remove_leftovers(self) -> None:
-        """Clear what RTFM-EV loaded for its own sends."""
+    async def _remove_ours(self) -> None:
+        """Clear what RTFM-EV loaded itself, except a channel that belongs in that slot."""
         for slot, key in sorted(self.filled.items()):
-            if slot in self.settled or slot >= self.limit:
+            if slot >= self.limit:
                 continue
             content = await self._read(slot)
             if content is None:
                 continue
-            if content[0] and content[1] == key and not await self._write(slot, "", "00" * 16):
-                continue
+            item = self.waiting.get(key)
+            if content[0] and content[1] == key:
+                if item is not None and item.slot == slot:
+                    await self._is_back(item, slot)
+                    continue
+                if not await self._write(slot, "", "00" * 16):
+                    continue
+            del self.filled[slot]
             await RadioChannelRepository.clear_filled(self.radio, [slot])
 
 
@@ -338,7 +428,6 @@ async def _fetch_waiting_messages(mc: Any) -> None:
     """Fetch what the radio has queued: those messages name a slot, not a channel."""
     from app.radio_sync import drain_pending_messages
 
-    await mc.stop_auto_message_fetching()
     try:
         async with asyncio.timeout(DRAIN_SECONDS):
             await drain_pending_messages(mc)
@@ -366,7 +455,10 @@ async def put_back(
         filled = await RadioChannelRepository.filled(radio)
         work = _PutBack(mc, radio, channel_limit, wanted, filled)
         async with asyncio.timeout(seconds):
-            await _fetch_waiting_messages(mc)
+            await mc.stop_auto_message_fetching()
+            # The connection can stay open when closing it fails. Sends must then not count
+            # on a slot this changes.
+            radio_manager.reset_channel_send_cache()
             await work._put_all_back()
     except TimeoutError:
         timed_out, rest = True, "no_time"
@@ -394,18 +486,24 @@ async def put_back(
     return result
 
 
-async def put_back_at_shutdown(radio_manager: Any) -> None:
+def seconds_left(stopping_at: float) -> float | None:
+    """Time to put channels back at the end of a shutdown; None when there is too little."""
+    left = SHUTDOWN_SECONDS - (time.monotonic() - stopping_at)
+    return left if left >= 1 else None
+
+
+async def put_back_at_shutdown(manager: Any) -> None:
     """First step of a shutdown: put the channels back and close the connection.
 
     Does nothing with the option off. When something else keeps the radio busy, the end of
     the shutdown does it, once the background tasks have stopped.
     """
-    if not radio_manager.is_connected:
+    if not manager.is_connected:
         return
     try:
         if not (await AppSettingsRepository.get()).channels_put_back:
             return
-        await radio_manager.pause_connection(
+        await manager.pause_connection(
             put_back_seconds=SHUTDOWN_SECONDS, lock_seconds=SHUTDOWN_LOCK_SECONDS
         )
     except RadioOperationBusyError:
