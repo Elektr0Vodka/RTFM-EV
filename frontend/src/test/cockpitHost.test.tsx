@@ -675,6 +675,40 @@ describe('cockpit screensaver: waking', () => {
     expect(document.activeElement).toBe(box);
   });
 
+  it('a distress call is said at once from outside the app that is switched off', async () => {
+    const { view } = await started();
+    const region = () => screen.getByTestId('cockpit-alarm-announce');
+    // Nothing to say while all is quiet.
+    expect(region().textContent).toBe('');
+    expect(region().getAttribute('role')).toBe('alert');
+    act(() => mergeDistressEvents([alarm(12)]));
+    // At once, while the app (and the banner in it) is still inert.
+    expect(view.container.hasAttribute('inert')).toBe(true);
+    expect(region().textContent).toBe('Distress call from Ann. The screensaver has ended.');
+    expect(region().closest('[inert]')).toBeNull();
+    expect(view.container.contains(region())).toBe(false);
+    await pass(4500);
+    // The app is back and says it itself from here.
+    expect(screen.queryByTestId('cockpit-alarm-announce')).toBeNull();
+    expect(document.querySelector('[inert]')).toBeNull();
+  });
+
+  it('a name from the mesh in that line is bounded and plain text', async () => {
+    await started();
+    act(() =>
+      mergeDistressEvents([
+        { ...alarm(13), sender_name: `<img src=x onerror=alert(1)>\u202e${'n'.repeat(200)}` },
+      ])
+    );
+    const region = screen.getByTestId('cockpit-alarm-announce');
+    expect(region.querySelector('img')).toBeNull();
+    expect(region.textContent).toContain('<img src=x');
+    expect(region.textContent).not.toContain('\u202e');
+    expect(region.textContent?.length).toBeLessThan(120);
+    act(() => mergeDistressEvents([{ ...alarm(13), sender_name: null }]));
+    expect(region.textContent).toBe('Distress call. The screensaver has ended.');
+  });
+
   it('a distress call that opens just as it starts ends it too', async () => {
     setScreensaverChoice('cockpit');
     setIdleMinutes(1);

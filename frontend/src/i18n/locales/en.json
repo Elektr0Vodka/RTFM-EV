@@ -10529,6 +10529,8 @@
   "cockpit_settings": "Cockpit settings",
   "cockpit_no_webgl": "This browser has no WebGL, so the cockpit cannot be drawn. The cockpit screensaver does not start either.",
   "cockpit_overlay_label": "Cockpit screensaver. Press any key to go back.",
+  "cockpit_alarm_announce": "Distress call from {name}. The screensaver has ended.",
+  "cockpit_alarm_announce_unknown": "Distress call. The screensaver has ended.",
   "cockpit_scene_label": "Cockpit: your buddy flies a ship through the traffic your radio hears.",
   "cockpit_set_heading": "Cockpit and screensaver",
   "cockpit_set_per_browser": "These settings belong to this browser.",
