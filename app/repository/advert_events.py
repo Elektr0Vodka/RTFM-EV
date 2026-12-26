@@ -85,26 +85,42 @@ class AdvertEventRepository:
         return int(row["sender_timestamp"]), int(row["first_seen"])
 
     @staticmethod
-    async def latest_clock_readings_since(since_ts: int) -> list[tuple[str, int, int]]:
+    async def latest_clock_readings_since(
+        since_ts: int, *, known_before: int | None = None
+    ) -> list[tuple[str, int, int]]:
         """``(public_key, sender_timestamp, first_seen)``: each node's newest reading.
 
         Only adverts first heard at or after ``since_ts`` count. One row per
         node, so a node that advertises often does not outweigh the others.
+
+        With ``known_before`` only nodes that are a contact first heard at or
+        before that time are returned: the nodes whose clocks may be weighed
+        against this server's. A node that turned up after it has a reading in
+        the full list, but no say in that comparison.
         """
+        known = ""
+        params: list[int] = [since_ts]
+        if known_before is not None:
+            known = """
+                      AND public_key IN (
+                          SELECT public_key FROM contacts
+                          WHERE first_seen IS NOT NULL AND first_seen <= ?
+                      )"""
+            params.append(known_before)
         async with db.readonly() as conn:
             async with conn.execute(
-                """
+                f"""
                 SELECT public_key, sender_timestamp, first_seen FROM (
                     SELECT public_key, sender_timestamp, first_seen,
                            ROW_NUMBER() OVER (
                                PARTITION BY public_key ORDER BY first_seen DESC
                            ) AS rn
                     FROM advert_events
-                    WHERE first_seen >= ? AND sender_timestamp IS NOT NULL
+                    WHERE first_seen >= ? AND sender_timestamp IS NOT NULL{known}
                 )
                 WHERE rn = 1
                 """,
-                (since_ts,),
+                params,
             ) as cur:
                 rows = await cur.fetchall()
         return [

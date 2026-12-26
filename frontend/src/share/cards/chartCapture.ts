@@ -20,6 +20,15 @@ export interface ChartLegendItem {
   color: string;
 }
 
+/** The event marks of a graph, placed as fractions (0..1) of its plot. */
+export interface ChartMarkSnapshot {
+  /** By x. `clip` is the shape as a CSS clip-path, `colour` a resolved colour. */
+  flags: { x: number; colour: string; clip: string; label: string }[];
+  bands: { x: number; width: number; colour: string }[];
+  /** Of the bands. */
+  opacity: number;
+}
+
 /**
  * A chart as it is on screen, made self-contained so it can be drawn into a
  * canvas: the SVG with every computed style written inline (classes and CSS
@@ -42,6 +51,8 @@ export interface ChartSnapshot {
   /** The page background behind the chart, as a CSS colour. */
   background: string;
   tone: CardTone;
+  /** Set while the graph shows event marks. */
+  marks?: ChartMarkSnapshot;
 }
 
 // The styles a chart's look depends on. Copied from the live element because

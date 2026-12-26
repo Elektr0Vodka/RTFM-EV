@@ -185,6 +185,7 @@ class AppSettingsRepository:
                    map_home_mode, map_home_lat, map_home_lon, map_home_zoom,
                    manual_location_first,
                    channels_put_back, channels_put_back_what, channels_put_back_set,
+                   keyless_tracker_reports,
                    los_elevation_source, los_custom_tiles_url,
                    los_custom_tiles_encoding, los_custom_tiles_max_zoom
             FROM app_settings WHERE id = 1
@@ -369,6 +370,7 @@ class AppSettingsRepository:
         if channels_put_back_what not in ("original", "loadout", "both"):
             channels_put_back_what = "original"
         channels_put_back_set = _col("channels_put_back_set", "")
+        keyless_tracker_reports = bool(_col("keyless_tracker_reports", 0))
         los_elevation_source = _col("los_elevation_source", "global")
         if los_elevation_source not in ("global", "ahn_dtm", "ahn_dsm", "ahn_dtm_3dbag", "custom"):
             los_elevation_source = "global"
@@ -877,6 +879,7 @@ class AppSettingsRepository:
             channels_put_back=channels_put_back,
             channels_put_back_what=channels_put_back_what,
             channels_put_back_set=channels_put_back_set,
+            keyless_tracker_reports=keyless_tracker_reports,
             los_elevation_source=los_elevation_source,
             los_custom_tiles_url=los_custom_tiles_url,
             los_custom_tiles_encoding=los_custom_tiles_encoding,
@@ -992,6 +995,7 @@ class AppSettingsRepository:
         channels_put_back: bool | None = None,
         channels_put_back_what: str | None = None,
         channels_put_back_set: str | None = None,
+        keyless_tracker_reports: bool | None = None,
         los_elevation_source: str | None = None,
         los_custom_tiles_url: str | None = None,
         los_custom_tiles_encoding: str | None = None,
@@ -1134,6 +1138,9 @@ class AppSettingsRepository:
         if channels_put_back_set is not None:
             updates.append("channels_put_back_set = ?")
             params.append(channels_put_back_set)
+        if keyless_tracker_reports is not None:
+            updates.append("keyless_tracker_reports = ?")
+            params.append(1 if keyless_tracker_reports else 0)
         if los_elevation_source is not None:
             updates.append("los_elevation_source = ?")
             params.append(los_elevation_source)
@@ -1533,6 +1540,7 @@ class AppSettingsRepository:
         channels_put_back: bool | None = None,
         channels_put_back_what: str | None = None,
         channels_put_back_set: str | None = None,
+        keyless_tracker_reports: bool | None = None,
         los_elevation_source: str | None = None,
         los_custom_tiles_url: str | None = None,
         los_custom_tiles_encoding: str | None = None,
@@ -1647,6 +1655,7 @@ class AppSettingsRepository:
                 channels_put_back=channels_put_back,
                 channels_put_back_what=channels_put_back_what,
                 channels_put_back_set=channels_put_back_set,
+                keyless_tracker_reports=keyless_tracker_reports,
                 los_elevation_source=los_elevation_source,
                 los_custom_tiles_url=los_custom_tiles_url,
                 los_custom_tiles_encoding=los_custom_tiles_encoding,

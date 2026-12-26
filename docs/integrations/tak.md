@@ -19,13 +19,28 @@ MeshCoreNG GPS trackers send their position reports on a channel with a fixed ke
 
 - Key: `5F303AC5075F800F0F47113199D51053`
 
-Their reports then show on the **Trackers** overlay with the node's name. The older MeshCoreNG Location packets (payload type 0x0D) are not encrypted and show there without a channel.
+Their reports then show on the **Trackers** overlay with the node's name.
+
+The older MeshCoreNG Location packets (payload type 0x0D) carry no key and no signature, so nothing says who sent one. They are named in the packet feed and left off the map. To show them as trackers too, switch on **Settings > Map > Trackers sent without a key > Show MeshCoreNG Location packets as trackers**. It is off on a new install and after an update. With it on:
+
+- such a tracker is an open ring on the map, its name ends in a question mark, and its popup says **Sent without a key: the sender is not verified**;
+- it is a tracker of its own, also under a node id that a tracker on a channel uses;
+- switching it off again takes the stored ones off the map as well;
+- a report without a name shows its node id, never the name of a contact;
+- at most 60 different trackers are taken per hour, and one fix per tracker every 30 seconds;
+- they are never passed on to the TAK Stream.
+
+## Who can send tracker positions
+
+The `ATAK_DATA` key and the MeshCoreNG tracker key are published in the source of those projects. Anybody who knows a channel's key can send positions, callsigns and map objects on it, and RTFM-EV cannot check who a sender is. Treat what the Trackers overlay shows as what was sent, not as proof of where somebody is. An ATAK team that needs more sets an encryption passphrase in the plugin; RTFM-EV then only counts their traffic.
 
 These decoders were written from the source of the projects and have not been checked against captured traffic yet.
 
 ## Feed ATAK or WinTAK from RTFM-EV
 
 Set `MESHCORE_TAK_STREAM_ENABLED=true` and restart. RTFM-EV then listens on TCP port 8088 (`MESHCORE_TAK_STREAM_PORT`) and streams Cursor-on-Target events: your positioned nodes (heard in the last hour), ATAK, SAR and MeshCoreNG trackers and MeshCore TEAM beacons (last 15 minutes), and ATAK map objects. A client gets everything on connect and again every 30 seconds, plus new trackers as they are decoded. Whatever a client sends is ignored; nothing reaches the mesh.
+
+What the stream sends on from the mesh is cleaned first. A tracker or map object keeps the id it was shared with, so ATAK updates it in place, unless that id is one RTFM-EV uses for its own markers (they start with `RTFM-EV-`), is longer than 128 characters or holds white space other than a plain space: then it gets an id of RTFM-EV's own, and so does a tracker that came without one. Tasking types (the ones that start with `t-`) are messages to a client rather than items on a map and are not passed on. A stale time is kept within a year, speed and course must be finite numbers, and an item that cannot be written is left out without holding up the rest. A map object whose type is not a Cursor-on-Target type goes out as an unknown ground item. Tracker reports sent without a key are left out.
 
 - **Docker:** publish the port next to the web port:
 

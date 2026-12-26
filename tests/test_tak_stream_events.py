@@ -2,6 +2,8 @@
 
 import xml.etree.ElementTree as ET
 
+import pytest
+
 from app.models import (
     CONTACT_TYPE_CLIENT,
     CONTACT_TYPE_REPEATER,
@@ -136,8 +138,25 @@ def test_tracker_event_sar_uid():
 
 
 def test_tracker_event_meshcoreng_uid():
-    position = _position(source="meshcoreng", identity="1a2b3c4d", display_name="NG")
+    position = _position(
+        source="meshcoreng", identity="1a2b3c4d", display_name="NG", channel_key="AB" * 16
+    )
     assert _parse(tracker_event(position, NOW)).get("uid") == "RTFM-EV-NG-1a2b3c4d"
+
+
+def test_tracker_event_keyless_report_is_not_streamed():
+    position = _position(source="meshcoreng", identity="1a2b3c4d", display_name="NG")
+    assert tracker_event(position, NOW) is None
+
+
+@pytest.mark.parametrize(
+    "uid",
+    ["RTFM-EV-a1b2c3d4e5f6", "rtfm-ev-atak-other", "ANDROID-" + "X" * 200, "two\twords", ""],
+    ids=["own-node", "own-lower-case", "too-long", "tab", "empty"],
+)
+def test_tracker_event_does_not_take_an_unusable_uid(uid):
+    root = _parse(tracker_event(_position(cot_uid=uid), NOW))
+    assert root.get("uid") == "RTFM-EV-ATAK-JESTER_25"
 
 
 def test_tracker_event_expired_none():
@@ -184,3 +203,33 @@ def test_noncharacters_are_dropped():
         cot_event_xml("X", "a-f-G", 1.0, 2.0, "A" + chr(0xFFFE) + "B" + chr(0xFFFF), NOW, NOW + 60)
     )
     assert root.find("detail/contact").get("callsign") == "AB"
+
+
+def _object(**fields) -> TrackerObject:
+    base = {"uid": "u-1", "cot_type": "a-h-G", "lat": 52.0, "lon": 5.0, "received_at": NOW - 5}
+    base.update(fields)
+    return TrackerObject(**base)
+
+
+@pytest.mark.parametrize(
+    "uid",
+    ["RTFM-EV-a1b2c3d4e5f6", "RTFM-EV-SAR-a1b2c3d4e5f6", "x" * 200, "two\twords"],
+    ids=["own-node", "own-tracker", "too-long", "tab"],
+)
+def test_object_event_gives_an_unusable_uid_one_of_its_own(uid):
+    first = _parse(object_event(_object(uid=uid), NOW)).get("uid")
+    assert first.startswith("RTFM-EV-OBJ-")
+    assert len(first) == len("RTFM-EV-OBJ-") + 12
+    # The same object keeps the same uid, another one gets another.
+    assert _parse(object_event(_object(uid=uid), NOW)).get("uid") == first
+    assert _parse(object_event(_object(uid=uid + "2"), NOW)).get("uid") != first
+
+
+@pytest.mark.parametrize("cot_type", ["a h G", "", "a-" * 40, "9-x", "a-h-G<x>"])
+def test_object_event_replaces_a_type_that_is_not_one(cot_type):
+    assert _parse(object_event(_object(cot_type=cot_type), NOW)).get("type") == "a-u-G"
+
+
+@pytest.mark.parametrize("cot_type", ["a-h-G", "b-m-p-s-m", "u-d-f", "b-m-p-s-p-loc", "a-f-G-U-C"])
+def test_object_event_keeps_a_real_type(cot_type):
+    assert _parse(object_event(_object(cot_type=cot_type), NOW)).get("type") == cot_type
