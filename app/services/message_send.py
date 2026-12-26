@@ -354,6 +354,8 @@ async def send_channel_message_with_effective_scope(
                 )
 
         needs_configure, evicted_channel_key = False, None
+        if getattr(radio_manager, "kept_slots_decided", None) is False:
+            await channel_keep.decide(radio_manager)
         if isinstance(getattr(radio_manager, "kept_slots", None), KeptSlots):
             channel_slot = await channel_keep.slot_for_send(
                 mc,

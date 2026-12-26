@@ -351,9 +351,8 @@ async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = Non
         radio_manager.reset_channel_send_cache()
         channel_limit = get_radio_channel_limit(max_channels)
 
-        if await channel_keep.wanted():
+        if await channel_keep.decide(radio_manager):
             return await channel_keep.begin(mc, radio_manager, channel_limit)
-        radio_manager.kept_slots = None
 
         # With "put channels back" on: read and store every slot before clearing any.
         already_read = await channel_put_back.read_and_save(mc, channel_limit)
@@ -483,13 +482,12 @@ async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
         logger.warning("Pending channel message had invalid channel_idx=%r", channel_idx)
         return
 
+    kept = radio_manager.kept_slots is not None
     put_back = (await AppSettingsRepository.get()).channels_put_back
     channel_key, channel_name = await _resolve_channel_for_pending_message(
-        mc, normalized_channel_idx, check_slot=put_back
+        mc, normalized_channel_idx, check_slot=kept or put_back
     )
-    if radio_manager.kept_slots is not None and (
-        channel_key is None or await is_stored_copy(channel_key, payload)
-    ):
+    if kept and (channel_key is None or await is_stored_copy(channel_key, payload)):
         return
     if channel_key is None:
         logger.warning(
@@ -498,7 +496,7 @@ async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
         )
         return
 
-    if put_back and await is_stored_elsewhere(channel_key, payload):
+    if (kept or put_back) and await is_stored_elsewhere(channel_key, payload):
         # Left on the radio when the slots changed, so its slot now names another channel.
         return
 

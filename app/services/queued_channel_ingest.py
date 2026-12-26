@@ -75,6 +75,11 @@ def _channel_key_for_slot(slot: object) -> str | None:
     return key
 
 
+def _arrival() -> tuple[float, ...]:
+    """When this frame came in; only of use when its slot is looked at again later."""
+    return () if radio_manager.kept_slots is None else (time.monotonic(),)
+
+
 def _split_sender(text: str) -> tuple[str | None, str]:
     from app.radio_sync import _split_channel_sender_and_text
 
@@ -92,7 +97,7 @@ async def on_channel_message(event: "Event") -> None:
             payload.get("channel_idx"),
         )
         return
-    _store_later(store_channel_message(channel_key, payload))
+    _store_later(store_channel_message(channel_key, payload, *_arrival()))
 
 
 async def on_channel_data(event: "Event") -> None:
@@ -102,7 +107,7 @@ async def on_channel_data(event: "Event") -> None:
     if channel_key is None:
         logger.debug("Queued channel data on unknown slot %r", payload.get("channel_idx"))
         return
-    _store_later(store_channel_data(channel_key, payload))
+    _store_later(store_channel_data(channel_key, payload, *_arrival()))
 
 
 async def _stored_text(payload: dict) -> tuple[str, str | None]:
@@ -141,13 +146,15 @@ async def is_stored_copy(channel_key: str, payload: dict) -> bool:
     return await MessageRepository.has_channel_copy(channel_key, text, ts, cut_sender, since)
 
 
-async def _kept_channel(channel_key: str, slot: object) -> str | None:
+async def _kept_channel(channel_key: str, slot: object, arrived_at: float | None) -> str | None:
     """Where a message from a kept slot belongs; None for a channel deleted in RTFM-EV."""
-    key = await channel_keep.channel_in_slot_now(slot, channel_key)
+    key = await channel_keep.channel_in_slot(slot, channel_key, arrived_at)
     return key if await ChannelRepository.get_by_key(key) is not None else None
 
 
-async def store_channel_message(channel_key: str, payload: dict) -> None:
+async def store_channel_message(
+    channel_key: str, payload: dict, arrived_at: float | None = None
+) -> None:
     """Store a queued channel message unless it is already stored."""
     kept = radio_manager.kept_slots is not None
     # Kept channels queue every message, so nearly all of these are copies.
@@ -157,17 +164,20 @@ async def store_channel_message(channel_key: str, payload: dict) -> None:
     received_at = int(time.time())
     ts = payload.get("sender_timestamp")
     sender_name, message_text = _split_sender(payload.get("text", ""))
+    stored_text, cut_sender = await _stored_text(payload)
     # A frame names only a slot, and the slot may have changed under us. The raw
     # packet decrypted to the real channel, so its row wins over this copy.
-    decoded = await decode_message_text(message_text)
-    stored_text = f"{sender_name}: {decoded}" if sender_name else decoded
     if ts is not None and await MessageRepository.has_recent_copy_in_other_channel(
-        stored_text, ts, channel_key, received_at - OTHER_CHANNEL_COPY_WINDOW_SECONDS
+        stored_text,
+        ts,
+        channel_key,
+        received_at - OTHER_CHANNEL_COPY_WINDOW_SECONDS,
+        cut_sender if kept else None,
     ):
         logger.debug("Queued channel message already stored in another channel; skipped")
         return
     if kept:
-        actual_key = await _kept_channel(channel_key, payload.get("channel_idx"))
+        actual_key = await _kept_channel(channel_key, payload.get("channel_idx"), arrived_at)
         if actual_key is None:
             return
         channel_key, channel = actual_key, await ChannelRepository.get_by_key(actual_key)
@@ -188,17 +198,27 @@ async def store_channel_message(channel_key: str, payload: dict) -> None:
         logger.warning("Failed to store a queued channel message", exc_info=True)
 
 
-async def _is_stored_text_without_time(channel_key: str, data_type: int, blob: bytes) -> bool:
-    """MCMP v2 carries no time, so its queued copy is recognised by its text."""
+async def _is_stored_datagram_text(channel_key: str, data_type: int, blob: bytes) -> bool:
+    """True when the text of a queued datagram is already there, in whichever channel.
+
+    MCMP v2 carries no time and is recognised by its text alone. A copy with a time in its
+    own channel is recognised when it is stored.
+    """
     mco = await parse_mco_datagram(data_type, blob)
-    if mco is None or not mco.text or mco.timestamp is not None:
+    if mco is None or not mco.text:
         return False
     text = f"{mco.sender_name}: {mco.text}" if mco.sender_name else mco.text
     since = int(time.time()) - OTHER_CHANNEL_COPY_WINDOW_SECONDS
-    return await MessageRepository.has_recent_channel_text(channel_key, text, since)
+    if mco.timestamp is None:
+        return await MessageRepository.has_recent_channel_text(text, since)
+    return await MessageRepository.has_recent_copy_in_other_channel(
+        text, mco.timestamp, channel_key, since
+    )
 
 
-async def store_channel_data(channel_key: str, payload: dict) -> None:
+async def store_channel_data(
+    channel_key: str, payload: dict, arrived_at: float | None = None
+) -> None:
     """Store a queued channel datagram like a received GRP_DATA."""
     try:
         blob = bytes.fromhex(payload.get("payload") or "")
@@ -208,9 +228,9 @@ async def store_channel_data(channel_key: str, payload: dict) -> None:
         return
 
     if radio_manager.kept_slots is not None:
-        if await _is_stored_text_without_time(channel_key, data_type, blob):
+        if await _is_stored_datagram_text(channel_key, data_type, blob):
             return
-        actual_key = await _kept_channel(channel_key, payload.get("channel_idx"))
+        actual_key = await _kept_channel(channel_key, payload.get("channel_idx"), arrived_at)
         if actual_key is None:
             return
         channel_key = actual_key

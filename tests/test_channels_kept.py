@@ -1,5 +1,6 @@
 """Option A: the channels stay on the radio while RTFM-EV is connected."""
 
+import asyncio
 import time
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -19,7 +20,7 @@ from app.repository.radio_channels import RadioChannelRepository
 from app.services import channel_keep, channel_put_back
 from app.services import queued_channel_ingest as queue
 from app.services.message_send import send_channel_message_with_effective_scope
-from tests.fake_channel_radio import FakeChannelRadio, key_of
+from tests.fake_channel_radio import FakeChannelRadio, LateRadio, key_of
 
 FAMILY = ("Family", key_of("own key of Family"))
 WORK = ("Work", key_of("own key of Work"))
@@ -36,7 +37,7 @@ def chan(name):
 @pytest.fixture(autouse=True)
 def _manager(monkeypatch):
     def reset():
-        radio_manager.kept_slots = None
+        radio_manager.forget_kept_slots()
         radio_manager.reset_channel_send_cache()
         radio_manager.clear_pending_message_channel_slots()
         radio_manager._operation_lock = None
@@ -141,7 +142,7 @@ async def test_switched_off_again_the_channels_are_cleared_at_the_next_connect(k
 
 async def test_without_a_sync_at_connect_sending_still_finds_the_slots(kept):
     radio = FakeChannelRadio(KEPT)
-    await channel_keep.begin_without_sync(radio_manager)  # MESHCORE_SKIP_POST_CONNECT_SYNC
+    await channel_keep.decide(radio_manager)  # MESHCORE_SKIP_POST_CONNECT_SYNC
     await _send(radio, chan("#new"))
     await _send(radio, WORK)
     assert radio.held == {**KEPT, 3: chan("#new")}
@@ -253,6 +254,19 @@ async def test_what_rtfm_loaded_stays_its_own_after_a_reconnect(kept):
     assert radio.held == {0: FAMILY, 1: chan("#b")}
 
 
+async def test_a_channel_the_user_put_back_is_no_longer_rtfms(kept):
+    radio = FakeChannelRadio({0: FAMILY}, size=2)
+    await _connect(radio)
+    await _send(radio, chan("#a"))
+    radio.put(1, "Theirs")
+    await _connect(radio)
+    radio.put(1, "#a")
+    await _connect(radio)
+    with pytest.raises(HTTPException):
+        await _send(radio, chan("#b"))
+    assert radio.held == {0: FAMILY, 1: chan("#a")}
+
+
 async def test_an_unreadable_slot_or_one_without_a_name_is_not_free(kept):
     radio = FakeChannelRadio({0: FAMILY}, size=4)
     radio.slots[1] = ("", bytes.fromhex(key_of("nameless")))
@@ -296,6 +310,158 @@ async def test_no_key_reaches_the_log(kept, caplog):
     text = caplog.text.lower()
     for key in (FAMILY[1], WORK[1], CLUB[1], key_of("#a"), key_of("Theirs")):
         assert key.lower() not in text
+
+
+# -- a radio that answers late --
+
+
+async def test_a_late_answer_does_not_send_on_another_channel(kept, link, monkeypatch):
+    monkeypatch.setattr(channel_put_back, "COMMAND_SECONDS", 0.2)
+    async with LateRadio(KEPT) as radio:
+        await _connect(radio)
+        radio.stalls = [("get", 1, 0.3)]
+        await _send(radio, WORK)
+        assert radio.sent_on == [WORK[1]]
+        assert radio.held == KEPT
+
+
+async def test_a_late_answer_does_not_make_a_taken_slot_look_free(kept, link, monkeypatch):
+    monkeypatch.setattr(channel_put_back, "COMMAND_SECONDS", 0.2)
+    async with LateRadio(KEPT, size=6) as radio:
+        await _connect(radio)
+        radio.put(4, "Precious")
+        # The empty slot 3 is given up on; its answer comes while slot 4 is being read.
+        radio.stalls = [("get", 3, 0.3)]
+        await _send(radio, chan("#new"))
+        assert radio.held[4] == chan("Precious")
+        assert radio.sent_on == [key_of("#new")]
+
+
+# -- when RTFM-EV does not know what to do --
+
+
+@pytest.mark.parametrize("failures", [1, 99])
+async def test_unreadable_settings_clear_nothing(kept, failures):
+    radio = FakeChannelRadio(KEPT)
+    real = AppSettingsRepository.get
+    left = [failures]
+
+    async def locked():
+        if left[0]:
+            left[0] -= 1
+            raise OSError("database is locked")
+        return await real()
+
+    with patch.object(AppSettingsRepository, "get", side_effect=locked):
+        await _connect(radio)
+    assert radio.held == KEPT
+    await _send(radio, chan("#new"))
+    assert radio.held == {**KEPT, 3: chan("#new")}
+
+
+async def test_unreadable_settings_without_a_sync_overwrite_nothing(kept):
+    radio = FakeChannelRadio(KEPT)
+    with patch.object(AppSettingsRepository, "get", side_effect=OSError("database is locked")):
+        await channel_keep.decide(radio_manager)
+    await _send(radio, chan("#new"))
+    assert radio.held == {**KEPT, 3: chan("#new")}
+
+
+async def test_a_send_before_the_connect_setup_got_to_the_channels(kept, link):
+    """The setup can run out of time first; the connection then stays usable."""
+    radio = FakeChannelRadio(KEPT)
+    radio_manager._meshcore = radio
+    radio_manager._reset_connected_runtime_state()
+    radio_manager.max_channels = len(radio.slots)
+    await _send(radio, chan("#new"))
+    assert radio.held == {**KEPT, 3: chan("#new")}
+
+
+async def test_the_choice_counts_from_the_next_connect(test_db):
+    """A full sync also runs while connected."""
+    radio = FakeChannelRadio(KEPT)
+    await AppSettingsRepository.update(channels_kept=True)
+    await _connect(radio)
+    await AppSettingsRepository.update(channels_kept=False)
+    await sync_and_offload_channels(radio)
+    assert radio.held == KEPT
+    await _connect(radio)
+    assert radio.held == {}
+
+
+# -- a channel that makes room while a message waits to be stored --
+
+
+async def _queue_then_send_on_b(radio, queued, handler, monkeypatch):
+    monkeypatch.setattr(queue, "QUEUED_FRAME_GRACE_SECONDS", 0.05)
+    with patch.object(queue, "broadcast_event"):
+        await handler(SimpleNamespace(payload=queued))
+        await _send(radio, chan("#b"))
+        await asyncio.gather(*queue._pending)
+    assert radio.held[1] == chan("#b")
+
+
+async def test_a_message_stays_in_the_channel_it_came_in_on(kept, monkeypatch):
+    radio = FakeChannelRadio({0: FAMILY}, size=2)
+    await _connect(radio)
+    await _send(radio, chan("#a"))
+    queued = {"channel_idx": 1, "text": "Bob: hi", "sender_timestamp": int(time.time())}
+    await _queue_then_send_on_b(radio, queued, queue.on_channel_message, monkeypatch)
+    assert [m.conversation_key for m in await _messages()] == [key_of("#a")]
+
+
+async def test_a_datagram_stays_in_the_channel_it_came_in_on(kept, monkeypatch):
+    radio = FakeChannelRadio({0: FAMILY}, size=2)
+    await _connect(radio)
+    await _send(radio, chan("#a"))
+    queued = {"channel_idx": 1, "data_type": 0x1234, "payload": "0102030405", "path_len": 0}
+    await _queue_then_send_on_b(radio, queued, queue.on_channel_data, monkeypatch)
+    assert [m.conversation_key for m in await _messages()] == [key_of("#a")]
+
+
+async def _stored_on_a(text, ts):
+    await MessageRepository.create(
+        msg_type="CHAN",
+        text=text,
+        conversation_key=key_of("#a"),
+        sender_timestamp=ts,
+        received_at=int(time.time()),
+        sender_name="Bob",
+    )
+
+
+@pytest.mark.parametrize("body", ["hi", "x" * 162], ids=["short", "cut off by the frame"])
+@pytest.mark.parametrize("way", ["event", "poll"])
+async def test_a_copy_that_is_fetched_after_its_slot_changed(kept, body, way):
+    radio = FakeChannelRadio({0: FAMILY}, size=2)
+    await _connect(radio)
+    now = int(time.time())
+    await _send(radio, chan("#a"))
+    await _stored_on_a(f"Bob: {body}", now)
+    await _send(radio, chan("#b"))
+    queued = {"channel_idx": 1, "text": f"Bob: {body}"[:165], "sender_timestamp": now}
+    with patch.object(queue, "broadcast_event"), patch("app.radio_sync.broadcast_event"):
+        if way == "event":
+            await queue.store_channel_message(key_of("#b"), queued)
+        else:
+            await _store_pending_channel_message(radio, queued)
+    assert [m.conversation_key for m in await _messages()] == [key_of("#a")]
+
+
+async def test_a_datagram_copy_that_is_fetched_after_its_slot_changed(kept):
+    from app import mcmp
+    from tests.test_mco_text import _envelope
+
+    radio = FakeChannelRadio({0: FAMILY}, size=2)
+    await _connect(radio)
+    await _send(radio, chan("#a"))
+    await _stored_on_a("Bob: hello hello hello", None)
+    await _send(radio, chan("#b"))
+    blob = _envelope("Bob", mcmp.compress("hello hello hello"))
+    queued = {"channel_idx": 1, "data_type": 0xFFF1, "payload": blob.hex(), "path_len": 0}
+    with patch.object(queue, "broadcast_event"):
+        await queue.store_channel_data(key_of("#b"), queued)
+    assert [m.conversation_key for m in await _messages()] == [key_of("#a")]
 
 
 # -- received messages: stored, shown and forwarded once --

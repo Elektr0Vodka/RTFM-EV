@@ -234,7 +234,10 @@ async def note_filled(mc: Any, channel_key: str, slot: int, *, by_hand: bool = F
         return
     try:
         # A send waits for this. Over TCP every send loads its channel again.
-        if (await RadioChannelRepository.filled(radio)).get(slot) == channel_key.upper():
+        if (
+            not by_hand
+            and (await RadioChannelRepository.filled(radio)).get(slot) == channel_key.upper()
+        ):
             return
         await RadioChannelRepository.set_filled(radio, slot, channel_key, by_hand=by_hand)
     except Exception as exc:

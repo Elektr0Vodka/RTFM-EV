@@ -60,7 +60,7 @@ There are two options for this, both off by default, in Settings > Contacts and 
 
 ### Keep channels on the radio
 
-The channels stay on the radio, so other apps see them also while RTFM-EV is connected. It starts at the next connect.
+The channels stay on the radio, so other apps see them also while RTFM-EV is connected. Turning it on or off counts from the next connect.
 
 - To send, RTFM-EV uses the slot the channel is in. A channel that is not on the radio goes into a free slot first. Without a free slot, sending gives an error: remove a channel from the radio with another app, or turn the option off. Channels RTFM-EV loaded earlier for its own sends do make room.
 - Every slot is read again right before a send, because another app can change it at any time. Between that last look and the send there is a gap of one radio command that RTFM-EV cannot close. If another app changes that same slot in exactly that moment, the message goes out on the other channel.

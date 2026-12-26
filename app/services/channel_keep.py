@@ -13,6 +13,8 @@ Rules:
   command that RTFM-EV cannot close.
 - A slot that cannot be read is not free, and neither is one with a key but no name.
 - A channel deleted in RTFM-EV stays on the radio and out of the app.
+- The choice is made once per connection (``decide``). When the setting cannot be read,
+  the channels are kept.
 
 The caller holds the radio operation lock. Local radio commands only; nothing is
 transmitted here, and no channel key is logged.
@@ -38,12 +40,21 @@ NO_KEY = "0" * 32
 REFRESH_SECONDS = 3000
 
 
-async def wanted() -> bool:
-    try:
-        return (await AppSettingsRepository.get()).channels_kept
-    except Exception as exc:
-        logger.warning("Could not read the settings before the channel sync: %s", exc)
-        return False
+async def decide(radio_manager: Any) -> bool:
+    """Whether the radio keeps its channels during this connection.
+
+    Also called before a write, for a connection whose setup did not get this far: the
+    slots were then not read, and a send looks at them itself.
+    """
+    if not radio_manager.kept_slots_decided:
+        try:
+            keep = (await AppSettingsRepository.get()).channels_kept
+        except Exception as exc:
+            logger.warning("Could not read the settings, so no channel is cleared: %s", exc)
+            keep = True
+        radio_manager.kept_slots = KeptSlots() if keep else None
+        radio_manager.kept_slots_decided = True
+    return radio_manager.kept_slots is not None
 
 
 def _held(content: tuple[str, str]) -> str:
@@ -72,27 +83,33 @@ async def copy_to_database(event: Any) -> str | None:
     return key
 
 
-async def begin_without_sync(radio_manager: Any) -> None:
-    """MESHCORE_SKIP_POST_CONNECT_SYNC: nothing is read now, a send looks at the slots."""
-    if await wanted():
-        radio_manager.kept_slots = KeptSlots()
-
-
 async def begin(mc: Any, radio_manager: Any, limit: int) -> dict:
     """In place of the clearing at connect: read every slot and copy its channel."""
-    radio_manager.kept_slots = KeptSlots()
     synced = await _read_all(mc, radio_manager.kept_slots, limit)
     radio = slots.radio_key_of(mc)
     if radio is not None:
         await RadioChannelRepository.loadouts_are_the_users(radio)
+        await _drop_replaced(radio, radio_manager.kept_slots)
     logger.info("Channels on the radio are kept: %d copied, none cleared", synced)
     return {"synced": synced, "cleared": 0}
+
+
+async def _drop_replaced(radio: str, kept: KeptSlots) -> None:
+    """A slot that holds something else by now is not RTFM-EV's, also not when its channel
+    comes back later: then another client put it there."""
+    filled = await RadioChannelRepository.filled(radio)
+    gone = [slot for slot, key in filled.items() if kept.held.get(slot, key) != key]
+    if gone:
+        await RadioChannelRepository.clear_filled(radio, gone)
 
 
 async def refresh(mc: Any, kept: KeptSlots, limit: int) -> None:
     """The hourly check: take over what other clients changed on the radio."""
     if time.time() - kept.read_at >= REFRESH_SECONDS:
         await _read_all(mc, kept, limit)
+        radio = slots.radio_key_of(mc)
+        if radio is not None:
+            await _drop_replaced(radio, kept)
 
 
 async def _read_all(mc: Any, kept: KeptSlots, limit: int) -> int:
@@ -171,7 +188,7 @@ class _SlotFinder:
                 status_code=422,
                 detail=f"Failed to configure channel on radio before {self.action}",
             )
-        self.kept.held[slot] = self.key
+        self.kept.wrote(slot, self.key)
         await _show_on_radio(self.kept)
         # The last thing before the send, so another client's change is seen.
         return self._is_ours(await self._read(slot))
@@ -223,10 +240,12 @@ async def slot_for_send(
 # -- queued messages --
 
 
-async def channel_in_slot_now(slot: object, expected: str) -> str:
-    """The key of the channel in a slot at this moment; ``expected`` when it cannot be read.
+async def channel_in_slot(slot: object, expected: str, arrived_at: float | None) -> str:
+    """The key of the channel a queued message came in on; ``expected`` when unknown.
 
-    A queued message names only its slot, and another client may have changed that one.
+    The message names only its slot, and another client may have changed that one, so the
+    slot is read. Not when RTFM-EV itself wrote it after the message arrived
+    (``arrived_at``, monotonic): ``expected`` is from before that.
     """
     from app.radio import radio_manager
 
@@ -235,6 +254,9 @@ async def channel_in_slot_now(slot: object, expected: str) -> str:
         return expected
     try:
         async with radio_manager.radio_operation("check_channel_slot") as mc:
+            # Under the lock: a send that was busy has written its slot by now.
+            if arrived_at is not None and kept.written.get(slot, -1.0) >= arrived_at:
+                return expected
             event = await slots.read_slot(mc, slot)
         content = slots.content_of(event)
         if content is None or not content[0]:

@@ -214,6 +214,12 @@ class KeptSlots:
     # Channel key to when RTFM-EV last sent on it (monotonic seconds).
     used: dict[str, float] = field(default_factory=dict)
     read_at: float = 0.0
+    # Slot to when RTFM-EV last wrote it (monotonic seconds).
+    written: dict[int, float] = field(default_factory=dict)
+
+    def wrote(self, slot: int, channel_key: str) -> None:
+        self.held[slot] = channel_key
+        self.written[slot] = time.monotonic()
 
 
 class RadioManager:
@@ -261,6 +267,8 @@ class RadioManager:
         self._pending_message_channel_key_by_slot: dict[int, str] = {}
         # Set at connect when the channels stay on the radio; then nothing uses the two above.
         self.kept_slots: KeptSlots | None = None
+        # Whether this connection knows if the channels are kept; the setup can fail first.
+        self.kept_slots_decided = False
         # Live view of the radio lock (Performance > Radio queue): who holds it
         # since when, and who waits for it since when (monotonic seconds).
         self._op_holder: tuple[str, float] | None = None
@@ -340,8 +348,13 @@ class RadioManager:
         self.full_capture_supported_flags = 0
         self.rx_ring_drops = 0
         self.reset_channel_send_cache()
-        self.kept_slots = None
+        self.forget_kept_slots()
         self.clear_pending_message_channel_slots()
+
+    def forget_kept_slots(self) -> None:
+        """A new connection: decide again whether the radio keeps its channels."""
+        self.kept_slots = None
+        self.kept_slots_decided = False
 
     @asynccontextmanager
     async def radio_operation(

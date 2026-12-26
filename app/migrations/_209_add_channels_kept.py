@@ -8,6 +8,7 @@ async def migrate(conn: aiosqlite.Connection) -> None:
     deleted in RTFM-EV while the option was on. They are still on the radio, so without
     this list every connect would bring them back. ``radio_filled_slots.by_hand``: the
     channel came from a loadout, so it is the user's and never makes room for another.
+    Which rows did is not known for those from before this column, so they all count as such.
 
     Idempotent: guards the table and every column. An older build ignores all of it.
     """
@@ -26,5 +27,7 @@ async def migrate(conn: aiosqlite.Connection) -> None:
             await conn.execute(
                 f"ALTER TABLE {table} ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0"
             )
+            if column == "by_hand":
+                await conn.execute("UPDATE radio_filled_slots SET by_hand = 1")
 
     await conn.commit()

@@ -1641,12 +1641,13 @@ class MessageRepository:
                 return await cursor.fetchone() is not None
 
     @staticmethod
-    async def has_recent_channel_text(conversation_key: str, text: str, since: int) -> bool:
+    async def has_recent_channel_text(text: str, since: int) -> bool:
+        """True if any channel holds this text; for messages that carry no time."""
         async with db.readonly() as conn:
             async with conn.execute(
-                "SELECT 1 FROM messages WHERE type = 'CHAN' AND conversation_key = ? "
+                "SELECT 1 FROM messages WHERE type = 'CHAN' "
                 "AND received_at >= ? AND text = ? LIMIT 1",
-                (conversation_key.upper(), since, text),
+                (since, text),
             ) as cursor:
                 return await cursor.fetchone() is not None
 

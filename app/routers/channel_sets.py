@@ -28,7 +28,7 @@ from app.models import (
 from app.radio import KeptSlots
 from app.radio_sync import get_radio_channel_limit, protect_loadout_contacts
 from app.repository import AppSettingsRepository, ChannelRepository, ContactRepository
-from app.services import channel_put_back
+from app.services import channel_keep, channel_put_back
 from app.services.channel_set_apply import apply_channel_set, apply_contacts
 from app.services.radio_runtime import radio_runtime as radio_manager
 
@@ -211,6 +211,8 @@ async def apply_channel_set_to_radio(set_id: str) -> ChannelSetApplyResult:
 
     radio_manager.require_connected()
     async with radio_manager.radio_operation("channel_set_apply") as mc:
+        if radio_manager.kept_slots_decided is False:
+            await channel_keep.decide(radio_manager)
         kept = radio_manager.kept_slots
         if not isinstance(kept, KeptSlots):
             kept = None
@@ -221,9 +223,7 @@ async def apply_channel_set_to_radio(set_id: str) -> ChannelSetApplyResult:
             entries,
             channel_limit=get_radio_channel_limit(),
             reuse_enabled=reuse_enabled or kept is not None,
-            check_before_write=kept is not None
-            or app_settings.channels_put_back is True
-            or app_settings.channels_kept is True,
+            check_before_write=kept is not None or app_settings.channels_put_back is True,
         )
         for item in items:
             if item.slot is not None:
@@ -238,6 +238,9 @@ async def apply_channel_set_to_radio(set_id: str) -> ChannelSetApplyResult:
         else:
             loaded = {item.slot: item.key for item in items if item.slot is not None}
             kept.held.update(loaded)
+            for item in items:
+                if item.slot is not None and item.status == "loaded":
+                    kept.wrote(item.slot, item.key)
             # The user's from now on, also one RTFM-EV had loaded for a send.
             await channel_put_back.note_cleared(mc, list(loaded))
         contact_items = await apply_contacts(mc, contact_entries) if contact_entries else []
