@@ -31,7 +31,9 @@ async def require_token(request: Request, call_next):
 @app.get("/")
 async def index():
     status = int(os.environ.get("FAKE_INDEX_STATUS", "200"))
-    return HTMLResponse("<h1>fake worker</h1>", status_code=status)
+    look = os.environ.get("FAKE_SHARED_LOOK", "")
+    meta = f'<meta name="rtfm-shared-settings" content="{look}" />' if look else ""
+    return HTMLResponse(f"{meta}<h1>fake worker</h1>", status_code=status)
 
 
 @app.get("/api/health")

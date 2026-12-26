@@ -461,3 +461,36 @@ def test_workspace_of_a_worker_updating_its_database_is_proxied(gateway):
     assert client.get(f"/r/{URL_A}/").status_code == 503
     supervisor.worker(1).migrating = True
     assert "fake worker" in client.get(f"/r/{URL_A}/").text
+
+
+PLACEHOLDER = '<meta name="rtfm-shared-settings" content="" />'
+LOOK = "{&quot;theme&quot;:&quot;mceu-follow-os&quot;}"
+
+
+def _radios_page_with_placeholder(gateway, tmp_path, monkeypatch) -> None:
+    (tmp_path / "frontend" / "index.html").write_text(f"<html>{PLACEHOLDER}</html>")
+    monkeypatch.setenv("FAKE_SHARED_LOOK", LOOK)
+
+
+def test_radios_page_wears_the_first_radios_look(gateway, tmp_path, monkeypatch):
+    client, _, _ = gateway
+    _radios_page_with_placeholder(gateway, tmp_path, monkeypatch)
+    page = client.get("/gateway/")
+    assert f'content="{LOOK}"' in page.text
+    assert page.headers["cache-control"] == "no-store"
+
+
+def test_radios_page_leaves_the_look_to_a_browser_that_opened_a_radio(
+    gateway, tmp_path, monkeypatch
+):
+    client, _, _ = gateway
+    _radios_page_with_placeholder(gateway, tmp_path, monkeypatch)
+    client.cookies.set("rtfm_last_radio", "1")
+    assert PLACEHOLDER in client.get("/gateway/").text
+
+
+def test_radios_page_without_a_running_first_radio_is_plain(gateway, tmp_path, monkeypatch):
+    client, _, supervisor = gateway
+    _radios_page_with_placeholder(gateway, tmp_path, monkeypatch)
+    supervisor.worker(1).state = "starting"
+    assert PLACEHOLDER in client.get("/gateway/").text
