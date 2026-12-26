@@ -7,6 +7,7 @@ import time
 from collections import OrderedDict
 from contextlib import asynccontextmanager, nullcontext
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from meshcore import EventType, MeshCore
 from meshcore.ble_cx import BleConnectAfterPairingError
@@ -17,6 +18,9 @@ from app.config import settings
 from app.keystore import clear_keys
 from app.outbound_guard import OutboundPath, check_outbound
 from app.perf.recorders import radio_ops
+
+if TYPE_CHECKING:
+    from app.models import ChannelPutBackResult
 
 logger = logging.getLogger(__name__)
 MAX_FRONTEND_RECONNECT_ERROR_BROADCASTS = 3
@@ -553,11 +557,26 @@ class RadioManager:
         """Allow connection monitor and manual reconnects to establish transport again."""
         self._connection_desired = True
 
-    async def pause_connection(self) -> None:
-        """Stop automatic reconnect attempts and tear down any current transport."""
+    async def pause_connection(
+        self,
+        *,
+        put_back_seconds: float | None = None,
+        lock_seconds: float | None = None,
+    ) -> "ChannelPutBackResult | None":
+        """Stop automatic reconnect attempts and tear down any current transport.
+
+        A planned disconnect: channels go back on the radio first when that option is on.
+        """
+        from app.services import channel_put_back
+
         self._connection_desired = False
         self._last_connected = False
-        await self.disconnect()
+        return await self.disconnect(
+            put_back_seconds=put_back_seconds or channel_put_back.DISCONNECT_SECONDS,
+            lock_seconds=lock_seconds,
+            # Someone who presses Disconnect can wait for a running operation.
+            wait_counts=put_back_seconds is not None,
+        )
 
     def _reset_reconnect_error_broadcasts(self) -> None:
         self._frontend_reconnect_error_broadcasts = 0
@@ -702,21 +721,50 @@ class RadioManager:
         self._setup_complete = False
         logger.debug("BLE connection established")
 
-    async def disconnect(self) -> None:
-        """Disconnect from the radio."""
+    async def disconnect(
+        self,
+        *,
+        put_back_seconds: float | None = None,
+        lock_seconds: float | None = None,
+        wait_counts: bool = True,
+    ) -> "ChannelPutBackResult | None":
+        """Disconnect from the radio.
+
+        ``put_back_seconds`` marks a planned disconnect: channels go back on the radio
+        within that time, under the same lock as the closing, so nothing can use the slots
+        in between. The wait for a running radio operation is part of that time, unless
+        ``wait_counts`` is False. ``lock_seconds`` limits that wait
+        (``RadioOperationBusyError``); by default there is no limit.
+        """
         from app.radio_sync import stop_background_contact_reconciliation
 
         clear_keys()
         self._reset_reconnect_error_broadcasts()
         if self._meshcore is None:
-            return
+            return None
 
         await stop_background_contact_reconciliation()
-        await self._acquire_operation_lock("disconnect", blocking=True)
+        waiting_since = time.monotonic()
+        try:
+            async with asyncio.timeout(lock_seconds):
+                await self._acquire_operation_lock("disconnect", blocking=True)
+        except TimeoutError:
+            raise RadioOperationBusyError("Radio is busy (operation: disconnect)") from None
         try:
             mc = self._meshcore
             if mc is None:
-                return
+                return None
+
+            put_back = None
+            if put_back_seconds is not None:
+                if wait_counts:
+                    put_back_seconds -= time.monotonic() - waiting_since
+                from app.radio_sync import get_radio_channel_limit
+                from app.services import channel_put_back
+
+                put_back = await channel_put_back.put_back(
+                    mc, get_radio_channel_limit(), put_back_seconds
+                )
 
             logger.debug("Disconnecting from radio")
             await self._disable_meshcore_auto_reconnect(mc)
@@ -729,6 +777,7 @@ class RadioManager:
                 self._meshcore = None
             self._reset_connected_runtime_state()
             logger.debug("Radio disconnected")
+            return put_back
         finally:
             self._release_operation_lock("disconnect")
 

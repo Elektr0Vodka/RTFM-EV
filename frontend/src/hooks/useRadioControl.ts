@@ -90,9 +90,10 @@ export function useRadioControl() {
   }, [fetchConfig]);
 
   const handleDisconnect = useCallback(async () => {
-    await api.disconnectRadio();
+    const answer = await api.disconnectRadio();
     const pausedHealth = await api.getHealth();
     setHealth(pausedHealth);
+    return answer?.channels_put_back ?? null;
   }, []);
 
   const handleReconnect = useCallback(async () => {
