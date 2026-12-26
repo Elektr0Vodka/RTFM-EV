@@ -676,6 +676,8 @@ async def direct_message(key, *, outgoing, at=NOW):
         conversation_key=key * 32,
         sender_timestamp=at,
         outgoing=outgoing,
+        # Sent from this app: what a relationship needs.
+        sent_here=outgoing,
     )
 
 

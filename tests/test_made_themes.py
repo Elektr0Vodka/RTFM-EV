@@ -65,6 +65,15 @@ class TestThemeFile:
         with pytest.raises(ThemeError):
             parse_theme(raw.encode())
 
+    def test_writes_the_lowest_version_that_covers_what_is_in_it(self, monkeypatch):
+        monkeypatch.setitem(SCHEMA, "version", 3)
+        monkeypatch.setitem(SCHEMA, "newIn", {"shape.shadow": 2, "colors.overlay": 3})
+        assert check_theme({**THEME, "version": 3})["version"] == 1
+        shadow = {**THEME, "version": 3, "shape": {"shadow": "none"}}
+        assert check_theme(shadow)["version"] == 2
+        dark = {"base": "original", "colors": {"overlay": "#000000"}}
+        assert check_theme({**THEME, "variants": {"dark": dark}})["version"] == 3
+
 
 class TestMigration:
     async def test_can_run_twice_and_keeps_the_rows(self):
@@ -132,6 +141,17 @@ class TestApi:
         assert await MadeThemeRepository.get(made["id"]) is None
         # It can still be thrown away.
         assert (await client.delete(f"{URL}/{made['id']}")).status_code == 200
+
+    async def test_a_name_of_a_built_in_theme(self, test_db, client):
+        taken = {**THEME, "name": "Original"}
+        answer = await client.post(URL, json=taken)
+        assert answer.status_code == 422
+        assert "reserved-name" in answer.json()["detail"]
+        # A stored one stays when a built-in theme gets its name later.
+        made = (await client.post(URL, json=THEME)).json()
+        async with test_db.tx() as conn:
+            await conn.execute("UPDATE made_themes SET theme = ?", (json.dumps(taken),))
+        assert [t["id"] for t in (await client.get(URL)).json()] == [made["id"]]
 
     async def test_deleting_the_shared_theme_leaves_its_base(self, test_db, client, events):
         theme = {**THEME, "variants": {"dark": {"base": "mceu-dark", "colors": {}}}}

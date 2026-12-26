@@ -3,10 +3,12 @@
 // choice is a name from a list, a number is inside a range. Nothing in a file is
 // ever used as CSS, HTML or an address.
 //
-// What is not known is left out and listed (a newer app may write more); what is
-// known but wrong refuses the whole file. app/theme_documents.py keeps the same
-// rules; tests/fixtures/theme_documents.json holds the examples both must agree on.
+// What is not known is left out and listed, a key as well as the name of a font or
+// a number outside its range: a newer app may write more. What is of the wrong
+// kind refuses the whole file. tests/fixtures/theme_documents.json holds the
+// examples; the notes in themeSchema.json are the rules for changing the format.
 
+import { nameKey, shownName } from '../../utils/meshNames';
 import schema from './themeSchema.json';
 
 export const THEME_SCHEMA = schema;
@@ -34,7 +36,10 @@ export interface ThemeShape {
   shadow?: string;
 }
 
-/** Screen effects the theme starts with; the user's own switches win. */
+/**
+ * Screen effects the theme starts with; the user's own switches win. The built-in
+ * theme decides about an effect that is not here.
+ */
 export type ThemeEffects = Partial<Record<string, boolean>>;
 
 export interface MadeTheme {
@@ -51,7 +56,13 @@ export interface MadeTheme {
 }
 
 export type ThemeErrorCode =
-  'too-large' | 'not-json' | 'not-a-theme' | 'newer-version' | 'no-version' | 'bad-value';
+  | 'too-large'
+  | 'not-json'
+  | 'not-a-theme'
+  | 'newer-version'
+  | 'no-version'
+  | 'reserved-name'
+  | 'bad-value';
 
 export type ThemeResult =
   | { ok: true; theme: MadeTheme; ignored: string[] }
@@ -60,9 +71,15 @@ export type ThemeResult =
 export const COLOR_TOKENS: readonly string[] = Object.values(schema.colors).flat();
 
 const HEX = /^#[0-9a-f]{6}$/i;
-// Control, format (text direction, zero width), lone surrogates, private use and
-// line separators: what a name could use to look like another one.
-const INVISIBLE = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}]/gu;
+/** How a name in the format looks; one that is not known is from a newer app. */
+const NAME = /^[a-z0-9-]{1,40}$/;
+// Lone surrogates and private use: nothing says how they look.
+const NO_CHARACTER = /[\p{Cs}\p{Co}]/gu;
+// More accents on one letter than any language has: they run over other text.
+const STACKED = /(\p{M}{3})\p{M}+/gu;
+/** Something to see: more than spaces and loose accents. */
+const VISIBLE = /[^\p{M}\s]/u;
+const reserved = new Set(schema.reservedNames.map((name) => name.toLowerCase()));
 /** How many left-out names are listed, and how much of each. */
 const IGNORED_MAX = 20;
 const IGNORED_LENGTH = 60;
@@ -90,10 +107,18 @@ class Reader {
     known: readonly string[]
   ) {
     for (const key of Object.keys(fields)) {
-      if (!known.includes(key) && ignored.length < IGNORED_MAX) {
-        ignored.push(cleanText(this.at(key)).slice(0, IGNORED_LENGTH));
-      }
+      if (!known.includes(key)) this.leaveOut(key);
     }
+  }
+
+  private leaveOut(key: string): void {
+    if (this.ignored.length < IGNORED_MAX) {
+      this.ignored.push(cleanText(this.at(key)).slice(0, IGNORED_LENGTH));
+    }
+  }
+
+  has(key: string): boolean {
+    return Object.prototype.hasOwnProperty.call(this.fields, key);
   }
 
   private at(key: string): string {
@@ -101,7 +126,7 @@ class Reader {
   }
 
   private get<T>(key: string, read: (value: unknown) => T | undefined): T | undefined {
-    if (!Object.prototype.hasOwnProperty.call(this.fields, key)) return undefined;
+    if (!this.has(key)) return undefined;
     const value = read(this.fields[key]);
     if (value === undefined) throw new Refused('bad-value', this.at(key));
     return value;
@@ -127,13 +152,19 @@ class Reader {
   }
 
   choice(key: string, from: readonly string[]): string | undefined {
-    return this.get(key, (v) => (typeof v === 'string' && from.includes(v) ? v : undefined));
+    const name = this.get(key, (v) => (typeof v === 'string' && NAME.test(v) ? v : undefined));
+    if (name === undefined || from.includes(name)) return name;
+    this.leaveOut(key);
+    return undefined;
   }
 
   integer(key: string, [min, max]: readonly number[]): number | undefined {
-    return this.get(key, (v) =>
-      typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : undefined
+    const value = this.get(key, (v) =>
+      typeof v === 'number' && Number.isInteger(v) ? v : undefined
     );
+    if (value === undefined || (value >= min && value <= max)) return value;
+    this.leaveOut(key);
+    return undefined;
   }
 
   flag(key: string): boolean | undefined {
@@ -141,8 +172,14 @@ class Reader {
   }
 }
 
+/** Text of a stranger as a person reads it: nothing hidden, nothing piled up. */
 export function cleanText(text: string): string {
-  return text.replace(INVISIBLE, '').trim();
+  return shownName(text.replace(NO_CHARACTER, '')).replace(STACKED, '$1');
+}
+
+/** Whether a made theme cannot have this name: a built-in theme has it. */
+export function isReservedName(name: string): boolean {
+  return reserved.has(nameKey(name).toLowerCase());
 }
 
 /** `read(name)` for every name, without the ones that are not there. */
@@ -157,15 +194,30 @@ function collect<K extends string, T>(
   return found.length > 0 ? (Object.fromEntries(found) as Partial<Record<K, T>>) : undefined;
 }
 
-function readVersion(reader: Reader | undefined, path: string): ThemeVersion | undefined {
+function readVersion(reader: Reader | undefined, tone: ThemeTone): ThemeVersion | undefined {
   if (!reader) return undefined;
-  const base = reader.choice('base', schema.bases);
-  if (!base) throw new Refused('bad-value', `${path}.base`);
+  if (!reader.has('base')) throw new Refused('bad-value', `variants.${tone}.base`);
+  const base = reader.choice('base', schema.bases) ?? schema.fallbackBases[tone];
   const colors = reader.object('colors', COLOR_TOKENS);
   return {
     base,
     colors: (collect(COLOR_TOKENS, (token) => colors?.color(token)) ?? {}) as ThemeColors,
   };
+}
+
+/** The lowest version of the format that has everything in this theme. */
+function lowestVersion({ variants, fonts, shape, effects }: Partial<MadeTheme>): number {
+  const newIn = schema.newIn as Record<string, number>;
+  const parts = {
+    colors: { ...variants?.light?.colors, ...variants?.dark?.colors },
+    fonts,
+    shape,
+    effects,
+  };
+  const names = Object.entries(parts).flatMap(([part, set]) =>
+    Object.keys(set ?? {}).map((key) => `${part}.${key}`)
+  );
+  return Math.max(1, ...names.map((name) => newIn[name] ?? 1));
 }
 
 const TOP_LEVEL = [
@@ -191,13 +243,14 @@ function readTheme(value: unknown): { theme: MadeTheme; ignored: string[] } {
   const ignored: string[] = [];
   const top = new Reader(value, '', ignored, TOP_LEVEL);
   const name = top.text('name', schema.limits.name);
-  if (!name) throw new Refused('bad-value', 'name');
+  if (!name || !VISIBLE.test(name)) throw new Refused('bad-value', 'name');
+  if (isReservedName(name)) throw new Refused('reserved-name', 'name');
   const author = top.text('author', schema.limits.author);
   const description = top.text('description', schema.limits.description);
 
   const versions = top.object('variants', THEME_TONES);
   const variants = collect(THEME_TONES, (tone) =>
-    readVersion(versions?.object(tone, ['base', 'colors']), `variants.${tone}`)
+    readVersion(versions?.object(tone, ['base', 'colors']), tone)
   );
   if (!variants) throw new Refused('no-version', 'variants');
 
@@ -216,17 +269,20 @@ function readTheme(value: unknown): { theme: MadeTheme; ignored: string[] } {
   const effectFields = top.object('effects', schema.effects);
   const effects = collect(schema.effects, (effect) => effectFields?.flag(effect));
 
+  const parts = {
+    variants,
+    ...(fonts && { fonts }),
+    ...(setShape && { shape: setShape as ThemeShape }),
+    ...(effects && { effects }),
+  };
   return {
     theme: {
       format: schema.format,
-      version: schema.version,
+      version: lowestVersion(parts),
       name,
       ...(author && { author }),
       ...(description && { description }),
-      variants,
-      ...(fonts && { fonts }),
-      ...(setShape && { shape: setShape as ThemeShape }),
-      ...(effects && { effects }),
+      ...parts,
     },
     ignored,
   };

@@ -9,6 +9,7 @@ import {
   writeTheme,
   type MadeTheme,
 } from '../lib/themes/parseTheme';
+import { CRT_EFFECTS } from '../utils/crt';
 import { FOLLOW_OS_THEME_ID, MCEU_FOLLOW_OS_THEME_ID, THEMES } from '../utils/theme';
 
 interface Example {
@@ -41,6 +42,26 @@ describe('reading a theme file', () => {
 
   it.each(examples.accepted)('writes a file that reads the same: $name', ({ theme }) => {
     expect(parseTheme(writeTheme(theme))).toEqual({ ok: true, theme, ignored: [] });
+  });
+
+  it('writes the lowest version that covers what is in the theme', () => {
+    const schema = THEME_SCHEMA as { version: number; newIn: Record<string, number> };
+    const before = { version: schema.version, newIn: schema.newIn };
+    schema.version = 3;
+    schema.newIn = { 'shape.shadow': 2, 'colors.overlay': 3 };
+    try {
+      const doc = examples.accepted[0].doc as MadeTheme;
+      const versionOf = (theme: MadeTheme) => {
+        const result = checkTheme(theme);
+        return result.ok && result.theme.version;
+      };
+      expect(versionOf(doc)).toBe(1);
+      expect(versionOf({ ...doc, version: 3, shape: { shadow: 'none' } })).toBe(2);
+      const colors = { overlay: '#000000' };
+      expect(versionOf({ ...doc, variants: { light: { base: 'light', colors } } })).toBe(3);
+    } finally {
+      Object.assign(schema, before);
+    }
   });
 
   it('refuses a large file before it is parsed', () => {
@@ -84,7 +105,24 @@ describe('the theme schema', () => {
     expect([...THEME_SCHEMA.bases].sort()).toEqual(builtIn.sort());
   });
 
-  it('checks contrast between tokens that exist', () => {
+  it('reserves the names of the built-in themes, and falls back to bases that exist', () => {
+    expect(THEME_SCHEMA.reservedNames).toEqual(THEMES.map((theme) => theme.name));
+    expect(THEME_SCHEMA.bases).toEqual(
+      expect.arrayContaining(Object.values(THEME_SCHEMA.fallbackBases))
+    );
+  });
+
+  it('knows the screen effects of the app', () => {
+    expect(THEME_SCHEMA.effects).toEqual([...CRT_EFFECTS]);
+  });
+
+  it('checks contrast between tokens that exist, also for every safety pair', () => {
+    const safety = Object.entries(THEME_SCHEMA.safety.text).flatMap(([text, grounds]) =>
+      grounds.map((ground) => `${text} ${ground}`)
+    );
+    const listed = THEME_SCHEMA.contrast.map(([text, ground]) => `${text} ${ground}`);
+    expect(listed).toEqual(expect.arrayContaining(safety));
+    expect(new Set(listed).size).toBe(listed.length);
     for (const [text, ground] of THEME_SCHEMA.contrast) {
       expect(COLOR_TOKENS).toContain(text);
       expect(COLOR_TOKENS).toContain(ground);

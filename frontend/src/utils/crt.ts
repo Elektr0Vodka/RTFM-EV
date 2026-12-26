@@ -87,14 +87,16 @@ export function setCrtMapTint(enabled: boolean): void {
 }
 
 /** An effect's on/off state. An explicit stored value wins; otherwise the
- *  default follows the active theme: what a made theme says (`data-made-effects`,
- *  see lib/themes/paintTheme.ts), else ON under a CRT theme and OFF elsewhere. */
+ *  default follows the active theme: what a made theme says about this effect
+ *  (`data-made-effects`, see lib/themes/paintTheme.ts), else ON under a CRT theme
+ *  and OFF elsewhere. */
 export function getCrtEffect(effect: CrtEffect): boolean {
   const stored = readSetting('crt', effect);
   if (stored === '1') return true;
   if (stored === '0') return false;
-  const made = document.documentElement.dataset.madeEffects;
-  if (made !== undefined) return made.split(' ').includes(effect);
+  const made = document.documentElement.dataset.madeEffects?.split(' ');
+  if (made?.includes(effect)) return true;
+  if (made?.includes(`no-${effect}`)) return false;
   return getActiveCrtPhosphor() !== null;
 }
 

@@ -10,8 +10,9 @@ import { useEffect, useState } from 'react';
 
 import { api, isAbortError } from '../api';
 import { useT } from '../i18n';
-import { clockBins, clockOffsetText, type ClockState } from '../utils/clockOffset';
+import { clockOffsetText, type ClockState } from '../utils/clockOffset';
 import { contactTypeLabel } from '../utils/contactTypeLabel';
+import { ClockHistogram } from './ClockHistogram';
 import { ClockSyncDialog, type ClockSyncTarget } from './ClockSyncDialog';
 import { relTime, StatTile } from './meshHealthShared';
 import { Button } from './ui/button';
@@ -51,12 +52,6 @@ const WINDOW_DAYS = 7;
 const CONTACT_TYPE_REPEATER = 2;
 
 type SortColumn = 'name' | 'type' | 'offset' | 'advert';
-
-const barColor: Record<ClockState, string> = {
-  behind: 'bg-info',
-  in_sync: 'bg-success',
-  ahead: 'bg-warning',
-};
 
 const nodeName = (node: ClockReportNode) => node.name || node.public_key.slice(0, 12);
 
@@ -140,8 +135,6 @@ export function MeshClocksPanel({ refreshKey, onLoadingChange, onOpenNode }: Pro
     const signed = state === 'ahead' ? Math.max(...offsets) : -Math.max(...offsets);
     return t('clocks_tile_largest', { offset: clockOffsetText(signed, state, t) });
   };
-  const bins = clockBins(read.map((n) => n.offset_seconds ?? 0));
-  const tallest = Math.max(...bins.map((b) => b.count), 1);
 
   const tracked = data.nodes.filter((n) => n.tracked);
   // Ahead cannot be set back and in sync needs nothing.
@@ -225,41 +218,7 @@ export function MeshClocksPanel({ refreshKey, onLoadingChange, onOpenNode }: Pro
         </div>
       </div>
 
-      <section className="rounded border border-border p-3">
-        <h3 className="text-micro font-medium uppercase tracking-wide text-muted-foreground">
-          {t('clocks_histogram_title')}
-        </h3>
-        <div className="mt-2 flex items-end gap-0.5 sm:gap-1">
-          {bins.map((bin, index) => {
-            // Of the three in-sync bars only the middle one is labelled.
-            const middle = index === (bins.length - 1) / 2;
-            return (
-              <div key={index} className="flex min-w-0 flex-1 flex-col items-center">
-                <span className="h-4 text-micro tabular-nums text-muted-foreground">
-                  {bin.count || ''}
-                </span>
-                <div className="flex h-24 w-full items-end">
-                  <div
-                    className={`w-full rounded-t-sm ${barColor[bin.state]}`}
-                    style={{ height: `${(bin.count / tallest) * 100}%`, minHeight: 2 }}
-                  />
-                </div>
-                <span className="h-4 whitespace-nowrap text-micro text-muted-foreground">
-                  {middle ? t('clocks_bin_in_sync') : bin.label}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-        <div className="mt-1 flex flex-wrap gap-3 text-micro text-muted-foreground">
-          {(['behind', 'in_sync', 'ahead'] as const).map((state) => (
-            <span key={state} className="flex items-center gap-1">
-              <span className={`h-2 w-2 rounded-full ${barColor[state]}`} aria-hidden="true" />
-              {t(`clocks_legend_${state}`)}
-            </span>
-          ))}
-        </div>
-      </section>
+      <ClockHistogram offsets={read.map((n) => n.offset_seconds ?? 0)} />
 
       <section className="rounded border border-border p-3" data-testid="clock-tracked-table">
         <div className="flex items-center justify-between gap-2">

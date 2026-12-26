@@ -230,6 +230,46 @@ async function loadMouths({ mouth }: AgentModuleLoaders): Promise<HTMLImageEleme
   }
 }
 
+/** The data and pictures of a sprite-sheet buddy. */
+export interface SpriteBuddyAssets {
+  data: SpriteData;
+  sheet: HTMLImageElement;
+  /** The patches of its mouth, for one that can talk. */
+  mouthSheet: HTMLImageElement | null;
+}
+
+/**
+ * The sprite-sheet buddies by id, as maps: a map only answers for the ids put
+ * into it, where an object also answers for names every object has
+ * (`constructor`, `toString`).
+ */
+const CUSTOM_SPRITES: ReadonlyMap<string, AgentModuleLoaders> = new Map(
+  Object.entries(CUSTOM_AGENTS)
+);
+const LIBRARY_SPRITES: ReadonlyMap<string, () => Promise<{ default: AgentModuleLoaders }>> =
+  new Map(Object.entries(AGENT_MODULES));
+
+/**
+ * The data and pictures of a sprite-sheet buddy, without putting it on the
+ * page: for a host that draws it somewhere else (the Cockpit's cabin screen).
+ * Null for a buddy that is not a sprite sheet, and for an id that names no
+ * buddy at all: the id comes from stored settings and is never trusted to be
+ * one.
+ */
+export async function loadSpriteBuddyAssets(id: BuddyAgentId): Promise<SpriteBuddyAssets | null> {
+  if (isEvCharacterId(id) || isMadeBuddy(id)) return null;
+  let loaders = CUSTOM_SPRITES.get(id);
+  if (!loaders) {
+    const load = LIBRARY_SPRITES.get(id);
+    if (typeof load !== 'function') return null;
+    loaders = (await load()).default;
+  }
+  if (typeof loaders.agent !== 'function' || typeof loaders.map !== 'function') return null;
+  const [data, map] = await Promise.all([loaders.agent(), loaders.map()]);
+  const [sheet, mouthSheet] = await Promise.all([loadSheet(map.default), loadMouths(loaders)]);
+  return { data: data.default as SpriteData, sheet, mouthSheet };
+}
+
 /**
  * Load the character's data + sprite sheet and create it (hidden, appended to
  * body). `look` is for good: another size or motion means loading it again.

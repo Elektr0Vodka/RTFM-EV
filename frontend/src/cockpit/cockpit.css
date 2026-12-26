@@ -1,0 +1,14 @@
+/* The cockpit's layer over the app, and the corner buddy while it is on. */
+
+.cockpit-layer {
+  /* Space is dark on every theme; the scene paints over this once it is loaded. */
+  background: black;
+  color-scheme: dark;
+}
+
+/* While the cockpit covers the app the corner buddy is put away. An own (3D)
+   buddy that is not on screen stops drawing and gives its WebGL context back. */
+html[data-cockpit-on] [data-buddy],
+html[data-cockpit-on] [data-buddy-balloon] {
+  display: none !important;
+}

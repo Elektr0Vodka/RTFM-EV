@@ -21,7 +21,7 @@ are held together by the shared cases in ``tests/data/mesh_name_cases.json``.
 """
 
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from functools import lru_cache
 
 _ZWJ = 0x200D  # joins emoji such as families
@@ -184,6 +184,62 @@ def shown_name(name: str | None) -> str:
     return _shown_name(name) if name else ""
 
 
+_QUANTIFIERS = frozenset("?*+{")
+
+
+@lru_cache(maxsize=1024)
+def pattern_key(pattern: str) -> str | None:
+    """A name pattern written the way ``name_key`` writes a name, or None.
+
+    Only what cannot change what the pattern means is rewritten:
+
+    * an emoji selector or joiner right after a literal symbol is dropped;
+    * a letter and its accent are composed.
+
+    None when the pattern needs none of that, and None when it holds anything
+    else that ``name_key`` would touch: an invisible character or a space of
+    another kind, on its own or in a class, or a selector, joiner or accent
+    with a repeat mark after it. Such a pattern says something about those very characters, and
+    is tried as written only.
+    """
+    out: list[str] = []
+    in_class = False
+    index = 0
+    size = len(pattern)
+    while index < size:
+        ch = pattern[index]
+        code = ord(ch)
+        following = pattern[index + 1] if index + 1 < size else ""
+        if ch == "\\" and following:
+            out.append(ch + following)
+            index += 2
+            continue
+        touched = code in _SPACES and code != 0x20 or (code > 0x7F and _in(code, _INVISIBLE))
+        if in_class:
+            if touched or unicodedata.combining(ch):
+                return None
+            in_class = ch != "]"
+            out.append(ch)
+        elif ch == "[":
+            in_class = True
+            out.append(ch)
+        elif code in _EMOJI_SELECTORS or code == _ZWJ:
+            last = out[-1] if out else ""
+            if len(last) != 1 or not _takes_selector(last) or following in _QUANTIFIERS:
+                return None
+        elif (
+            touched
+            or unicodedata.combining(ch)
+            and (following in _QUANTIFIERS or not out or len(out[-1]) != 1 or not out[-1].isalpha())
+        ):
+            return None
+        else:
+            out.append(ch)
+        index += 1
+    key = unicodedata.normalize("NFC", "".join(out))
+    return key if key != pattern else None
+
+
 def name_keys(names: Iterable[str] | None) -> frozenset[str]:
     """The keys of a list of names, without the ones that read as nothing."""
     return frozenset(key for key in map(name_key, names or ()) if key)
@@ -199,6 +255,26 @@ def name_listed(name: str | None, names: Iterable[str] | None) -> bool:
         return True
     key = name_key(name)
     return bool(key) and key in name_keys(listed)
+
+
+def name_matcher(names: Iterable[str] | None) -> Callable[[str | None], bool]:
+    """``name_listed`` for many names against one list: the list is read once.
+
+    Exactly as saved first, then as it reads, so a name of which nothing is
+    seen matches only its own entry.
+    """
+    saved = frozenset(names or ())
+    keys = name_keys(saved)
+
+    def listed(name: str | None) -> bool:
+        if not name:
+            return False
+        if name in saved:
+            return True
+        key = name_key(name)
+        return bool(key) and key in keys
+
+    return listed
 
 
 def sql_name_key(value: object) -> str | None:

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { Map as MlMap } from 'maplibre-gl';
 import { setMapLock2D } from './engine/mapLock2D';
+import { setMapScreensaverRunning } from './screensaverRunning';
+import { getScreensaverChoice } from '../cockpit/cockpitSettings';
 import { prefersReducedMotion } from '../utils/a11y';
 import {
   readCamera,
@@ -53,6 +55,7 @@ export function useMapScreensaver(opts: UseMapScreensaverOptions) {
     lastActivityRef.current = Date.now();
     if (!activeRef.current) return;
     activeRef.current = false;
+    setMapScreensaverRunning(false);
     manualRef.current = false;
     runRef.current?.stop();
     runRef.current = null;
@@ -76,6 +79,7 @@ export function useMapScreensaver(opts: UseMapScreensaverOptions) {
     const map = o.mapRef.current;
     if (!map || activeRef.current) return;
     activeRef.current = true;
+    setMapScreensaverRunning(true);
     manualRef.current = !!manual;
     savedRef.current = readCamera(map);
     if (!o.tilt3D) setMapLock2D(map, false);
@@ -154,6 +158,8 @@ export function useMapScreensaver(opts: UseMapScreensaverOptions) {
       // Never by itself for someone who asked for less motion. The popup
       // buttons (startAt) are an explicit request and still work.
       if (prefersReducedMotion()) return;
+      // One screensaver for the app: while the cockpit is it, the map camera stays put.
+      if (getScreensaverChoice() === 'cockpit') return;
       if (Date.now() - lastActivityRef.current >= idleMs) start();
     }, IDLE_CHECK_MS);
     return () => clearInterval(timer);
@@ -174,6 +180,7 @@ export function useMapScreensaver(opts: UseMapScreensaverOptions) {
       runRef.current?.stop();
       runRef.current = null;
       activeRef.current = false;
+      setMapScreensaverRunning(false);
       manualRef.current = false;
     },
     []

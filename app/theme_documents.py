@@ -3,7 +3,8 @@
 A shared theme comes from a stranger. Everything is rebuilt from typed values (a
 colour is six hex digits, a choice is a name from a list, a number is inside a
 range), so a stored theme cannot carry CSS, markup or an address. What is not
-known is left out; what is known but wrong refuses the whole file.
+known is left out, a key as well as the name of a font or a number outside its
+range: a newer app may write more. What is of the wrong kind refuses the whole file.
 
 ``frontend/src/lib/themes/parseTheme.ts`` keeps the same rules for files and for
 what the server sends; ``tests/fixtures/theme_documents.json`` holds the examples
@@ -18,6 +19,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from app.mesh_names import name_key, shown_name
+
 SCHEMA: dict[str, Any] = json.loads(
     Path(__file__).with_name("theme_schema.json").read_text(encoding="utf-8")
 )
@@ -27,8 +30,12 @@ _TONES = ("light", "dark")
 _FONT_ROLES = ("sans", "heading", "mono")
 _COLOR_TOKENS = [token for group in SCHEMA["colors"].values() for token in group]
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
-# Control, format (text direction, zero width), surrogates, private use, line separators.
-_INVISIBLE = {"Cc", "Cf", "Cs", "Co", "Zl", "Zp"}
+# How a name in the format looks; one that is not known is from a newer app.
+_NAME = re.compile(r"[A-Za-z0-9-]{1,40}")
+_LEFT_OUT = object()
+_RESERVED = {name.lower() for name in SCHEMA["reservedNames"]}
+# More accents on one letter than any language has: they run over other text.
+_ACCENTS_MAX = 3
 
 
 class ThemeError(ValueError):
@@ -40,8 +47,21 @@ class ThemeError(ValueError):
         self.path = path
 
 
+def _is_accent(ch: str) -> bool:
+    return unicodedata.category(ch).startswith("M")
+
+
 def _clean(text: str) -> str:
-    return "".join(ch for ch in text if unicodedata.category(ch) not in _INVISIBLE).strip()
+    """Text of a stranger as a person reads it: nothing hidden, nothing piled up."""
+    # Lone surrogates and private use: nothing says how they look.
+    known = "".join(ch for ch in text if unicodedata.category(ch) not in ("Cs", "Co"))
+    kept: list[str] = []
+    accents = 0
+    for ch in shown_name(known):
+        accents = accents + 1 if _is_accent(ch) else 0
+        if accents <= _ACCENTS_MAX:
+            kept.append(ch)
+    return "".join(kept)
 
 
 def _text(limit: int) -> Callable[[Any], str | None]:
@@ -52,16 +72,27 @@ def _text(limit: int) -> Callable[[Any], str | None]:
     return read
 
 
-def _choice(names: list[str]) -> Callable[[Any], str | None]:
-    return lambda value: value if isinstance(value, str) and value in names else None
-
-
-def _integer(limits: list[int]) -> Callable[[Any], int | None]:
-    def read(value: Any) -> int | None:
-        if isinstance(value, bool) or not isinstance(value, int | float):
+def _choice(names: list[str]) -> Callable[[Any], Any]:
+    def read(value: Any) -> Any:
+        if not isinstance(value, str) or not _NAME.fullmatch(value):
             return None
-        whole = value == value and abs(value) < 1e9 and value == int(value)
-        return int(value) if whole and limits[0] <= value <= limits[1] else None
+        return value if value in names else _LEFT_OUT
+
+    return read
+
+
+def _whole(value: Any) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return int(value) if isinstance(value, int) or value.is_integer() else None
+
+
+def _integer(limits: list[int]) -> Callable[[Any], Any]:
+    def read(value: Any) -> Any:
+        whole = _whole(value)
+        if whole is None or limits[0] <= whole <= limits[1]:
+            return whole
+        return _LEFT_OUT
 
     return read
 
@@ -79,13 +110,13 @@ def _object(value: Any) -> dict[str, Any] | None:
 
 
 def _get(fields: dict[str, Any], path: str, key: str, read: Callable[[Any], Any]) -> Any:
-    """The checked value of ``key``, or None when it is not there."""
+    """The checked value of ``key``, or None when it is not there or left out."""
     if key not in fields:
         return None
     value = read(fields[key])
     if value is None:
         raise ThemeError("bad-value", f"{path}.{key}" if path else key)
-    return value
+    return None if value is _LEFT_OUT else value
 
 
 def _part(
@@ -98,20 +129,30 @@ def _part(
     return {name: value for name, value in found.items() if value is not None}
 
 
+def _lowest_version(theme: dict[str, Any]) -> int:
+    """The lowest version of the format that has everything in this theme."""
+    names = [
+        f"{part}.{key}" for part in ("fonts", "shape", "effects") for key in theme.get(part, {})
+    ]
+    for version in theme["variants"].values():
+        names += [f"colors.{token}" for token in version["colors"]]
+    return max([1, *(SCHEMA["newIn"].get(name, 1) for name in names)])
+
+
 def check_theme(value: Any) -> dict[str, Any]:
     """The theme in ``value``, rebuilt from checked values. Raises ``ThemeError``."""
     if not isinstance(value, dict) or value.get("format") != SCHEMA["format"]:
         raise ThemeError("not-a-theme")
-    version = _integer([1, 10**9 - 1])(value.get("version"))
-    if version is None:
+    version = _whole(value.get("version"))
+    if version is None or version < 1:
         raise ThemeError("bad-value", "version")
     if version > SCHEMA["version"]:
         raise ThemeError("newer-version")
 
     limits, shape = SCHEMA["limits"], SCHEMA["shape"]
-    theme: dict[str, Any] = {"format": SCHEMA["format"], "version": SCHEMA["version"]}
+    theme: dict[str, Any] = {"format": SCHEMA["format"], "version": 1}
     name = _get(value, "", "name", _text(limits["name"]))
-    if not name:
+    if not name or all(ch.isspace() or _is_accent(ch) for ch in name):
         raise ThemeError("bad-value", "name")
     theme["name"] = name
     for key in ("author", "description"):
@@ -125,9 +166,9 @@ def check_theme(value: Any) -> dict[str, Any]:
         if fields is None:
             continue
         path = f"variants.{tone}"
-        base = _get(fields, path, "base", _choice(SCHEMA["bases"]))
-        if base is None:
+        if "base" not in fields:
             raise ThemeError("bad-value", f"{path}.base")
+        base = _get(fields, path, "base", _choice(SCHEMA["bases"])) or SCHEMA["fallbackBases"][tone]
         colors = _part(fields, path, "colors", dict.fromkeys(_COLOR_TOKENS, _color))
         variants[tone] = {"base": base, "colors": colors}
     if not variants:
@@ -147,6 +188,7 @@ def check_theme(value: Any) -> dict[str, Any]:
     for key, reads in parts.items():
         if part := _part(value, "", key, reads):
             theme[key] = part
+    theme["version"] = _lowest_version(theme)
     return theme
 
 
@@ -158,4 +200,9 @@ def parse_theme(raw: bytes) -> dict[str, Any]:
         value = json.loads(raw.decode("utf-8"))
     except (ValueError, RecursionError) as exc:
         raise ThemeError("not-json") from exc
-    return check_theme(value)
+    theme = check_theme(value)
+    # Only at the door: a theme that is stored stays when a later version of the
+    # app has a built-in theme with its name.
+    if name_key(theme["name"]).lower() in _RESERVED:
+        raise ThemeError("reserved-name", "name")
+    return theme

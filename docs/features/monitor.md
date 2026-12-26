@@ -1,6 +1,6 @@
 # Monitor
 
-The **Monitor** group in the sidebar: My Node, Dashboards, Mesh Health, Watches, Performance and Soundscape. Everything here works from data RTFM-EV already stored or measured; none of these pages transmits, unless a card runs a command on your own radio.
+The **Monitor** group in the sidebar: My Node, Dashboards, Mesh Health, Watches, Performance, Soundscape and Cockpit. Everything here works from data RTFM-EV already stored or measured; none of these pages transmits, unless a card runs a command on your own radio.
 
 Per-screen detail: User Guide section Tools ([English source](../../frontend/src/content/manual/en.md#tools)).
 
@@ -45,7 +45,7 @@ One page with tabs; each tab has its own address (`#mesh-health/<tab>`).
 - **Firmware updates:** meshcore_fuota traffic from direct neighbours, grouped by update campaign.
 - **Loops:** stored paths that pass the same relay twice, as Loop, Probable or Possible, per packet and per node (also on the contact page).
 - **Scope audit:** the regions a repeater declares next to the regions heard from it.
-- **Clocks:** how far each node's clock is from the server, from the newest advert of each node in the last 7 days: counts, a histogram, your tracked repeaters and the other nodes out of sync. Passive, except **Sync clocks...**, which after a confirmation logs in to each tracked repeater that is behind (or has no reading) over the mesh in turn and sets its clock.
+- **Clocks:** how far each node's clock is from the server, from the newest advert of each node in the last 7 days: counts, a histogram, your tracked repeaters and the other nodes out of sync. Passive, except **Sync clocks...**, which after a confirmation logs in to each tracked repeater that is behind (or has no reading) over the mesh in turn and sets its clock. Whether this server's own clock agrees with the mesh is decided by the nodes heard in the last day that it has known for more than a day.
 - **Route watch:** routes you define (two or more repeaters or room servers in order). Every 5 minutes the server matches stored packet paths against them and judges each route healthy, unhealthy or no coverage, with a 30-day strip. A healthy route that turns bad sends a Web Push and a desktop buddy line. Passive: nothing is sent.
 - **Link walk:** one node in the centre with its observed links around it. Click a neighbour to walk to it; a breadcrumb and Back retrace the walk, and a search box starts from another node. Links come from the last 30 days of stored evidence: signal your radio measured, traces that came back (the SNR of every hop), neighbour tables already fetched from repeaters, neighbouring relays in heard paths, and routes held for contacts. The line colour is the mean SNR (many overheard links have none), the line style the kind of evidence. Also in a map node's popup under **More > Link walk from here**. Addresses: `#mesh-health/link-walk/<public key>` and `#map/walk/<public key>`. Passive: nothing is sent.
 
@@ -64,3 +64,7 @@ RTFM-EV watching itself: CPU, memory, event-loop lag (with the stack of what was
 ## Soundscape
 
 Generative music made from the packets the radio hears, from the sound button in the header or as its own page with a light field for a wall screen. Every packet type is a voice whose loop plays when that type was heard; a clearer signal plays a higher note, more hops a longer echo. Several moods, a volume and a switch for the music bed. All sound is synthesised in the browser; nothing is sent over the radio.
+
+## Cockpit
+
+A full-window scene in which your buddy flies a small ship through the traffic your radio hears, with instruments for the scope, radio, chat, speed and node facts. It is also the app's screensaver when you switch that on. See [Cockpit](cockpit.md).

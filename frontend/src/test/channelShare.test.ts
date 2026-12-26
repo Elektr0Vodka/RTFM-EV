@@ -4,6 +4,7 @@ import { api } from '../api';
 import {
   addSharedChannel,
   findNameClash,
+  findNameClashes,
   buildChannelShareLink,
   channelShareName,
   parseChannelShareLink,
@@ -153,6 +154,38 @@ describe('findNameClash', () => {
     expect(findNameClash(share, [{ name: 'Teams', key: 'AB'.repeat(16) }])).toBeNull();
     expect(findNameClash(share, [{ name: 'Team', key: PRIVATE_KEY.toLowerCase() }])).toBeNull();
     expect(findNameClash(share, [])).toBeNull();
+  });
+});
+
+describe('findNameClashes', () => {
+  const have = [
+    { name: 'Team', key: 'AB'.repeat(16) },
+    { name: '#ops', key: 'CD'.repeat(16) },
+  ];
+
+  it('names the channels the user has under the same name with another key', () => {
+    const picks = [
+      { name: 'team\u200b', key: PRIVATE_KEY },
+      { name: 'Ops', key: PRIVATE_KEY },
+      { name: 'New', key: PRIVATE_KEY },
+      { name: 'Team', key: 'ab'.repeat(16) }, // the same channel
+    ];
+    expect(findNameClashes(picks, have)).toEqual(['Team', '#ops']);
+  });
+
+  it('names what two entries of the list itself share', () => {
+    const picks = [
+      { name: 'Fresh', key: PRIVATE_KEY },
+      { name: 'fresh\u200b', key: 'EE'.repeat(16) },
+      { name: 'Fresh', key: PRIVATE_KEY.toLowerCase() }, // the same entry again
+      { name: 'Team', key: PRIVATE_KEY },
+    ];
+    expect(findNameClashes(picks, have)).toEqual(['Team', 'Fresh']);
+  });
+
+  it('is empty when nothing clashes', () => {
+    expect(findNameClashes([{ name: 'New', key: PRIVATE_KEY }], have)).toEqual([]);
+    expect(findNameClashes([], have)).toEqual([]);
   });
 });
 

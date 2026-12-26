@@ -99,14 +99,14 @@ export function useViewpointLinks(
     async (signal: AbortSignal) => {
       const since = Math.floor(Date.now() / 1000) - hours * 3600;
       const [own, lan] = await Promise.all([
-        ownRadio ? api.getTrafficLinks(signal, { since }) : [],
+        ownRadio ? api.getLinkPairs(since, signal) : [],
         shown.length === 0
           ? NO_LINKS
           : api.lanLinks({ observers: shown.map((o) => o.public_key), since }, signal),
       ]);
       const ours: OwnLink[] = own.map(({ a, b, last_seen }) => ({
-        a: a.pubkey.toLowerCase(),
-        b: b.pubkey.toLowerCase(),
+        a: a.toLowerCase(),
+        b: b.toLowerCase(),
         heardAt: last_seen,
       }));
       return { ours, lan };
