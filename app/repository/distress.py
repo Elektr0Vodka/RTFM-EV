@@ -137,6 +137,39 @@ class DistressRepository:
         return ids
 
     @staticmethod
+    async def sounded_since(since: int, until: int) -> list[tuple[str, str, int]]:
+        """``(msg_type, conversation_key, received_at)`` of the open alarms that
+        sounded, received after ``since`` and not after ``until``, and after
+        the last acknowledge."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT msg_type, conversation_key, received_at FROM distress_events "
+                "WHERE alarm = 1 AND throttled = 0 AND acknowledged_at IS NULL "
+                "AND received_at > ? AND received_at <= ? "
+                "AND received_at > COALESCE("
+                "(SELECT MAX(acknowledged_at) FROM distress_events WHERE acknowledged_at <= ?), 0) "
+                "ORDER BY received_at",
+                (since, until, until),
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return [(r["msg_type"], r["conversation_key"], int(r["received_at"])) for r in rows]
+
+    @staticmethod
+    async def wrote_to(public_key: str) -> bool:
+        """Whether this app sent this contact a direct message.
+
+        ``sent_here`` is what counts: it is set only by the app's own send
+        path, which ``outgoing`` alone does not say for every stored row.
+        """
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT 1 FROM messages WHERE type = 'PRIV' AND conversation_key = ? "
+                "AND sent_here = 1 LIMIT 1",
+                (public_key.lower(),),
+            ) as cursor:
+                return await cursor.fetchone() is not None
+
+    @staticmethod
     async def mark_throttled(event_id: int) -> None:
         """Flag a just-stored alert as throttled (stored without siren or push)."""
         async with db.tx() as conn:
