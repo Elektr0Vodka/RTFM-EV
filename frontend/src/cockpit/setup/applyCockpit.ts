@@ -63,6 +63,14 @@ export function withOwnColours(
   colours: Readonly<Record<string, string>> | undefined
 ): CockpitPalette {
   if (!colours) return palette;
+  return keptReadable(ownColours(palette, colours));
+}
+
+/** The colours as they were picked, before anything is put right. */
+function ownColours(
+  palette: CockpitPalette,
+  colours: Readonly<Record<string, string>>
+): CockpitPalette {
   const own = (name: string): Rgb | null => {
     const value = colours[name];
     return value === undefined ? null : hexToRgb(value);
@@ -133,8 +141,57 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
 
 /** Text on a screen reads well from this contrast up. */
 export const SCREEN_CONTRAST_MIN = 4.5;
+/**
+ * What has to stay readable whatever a cockpit file says: what the
+ * instruments draw with, and the colours of an alert (a lost radio, a
+ * lockdown, a distress call). Under this contrast with the screen the cockpit
+ * shows another shade of the colour.
+ */
+export const SCREEN_SAFE_MIN = 3;
+const SAFE_ON_SCREEN = ['glow', 'caution', 'danger', 'good'] as const;
+
+/** `colour`, or the nearest lighter or darker shade of it that can be told from `ground`. */
+export function readableOn(colour: Rgb, ground: Rgb, ratio = SCREEN_SAFE_MIN): Rgb {
+  if (contrastRatio(colour, ground) >= ratio) return colour;
+  // Away from the ground first: lighter on a dark screen, darker on a light one.
+  const ends = luma(ground) < 0.5 ? [0xffffff, 0x000000] : [0x000000, 0xffffff];
+  for (const end of ends) {
+    for (let share = 0.1; share <= 1.001; share += 0.1) {
+      const shade = mix(colour, end, share);
+      if (contrastRatio(shade, ground) >= ratio) return shade;
+    }
+  }
+  return ends[0];
+}
+
+/** The palette with what must stay readable put right against the screen colour. */
+function keptReadable(palette: CockpitPalette): CockpitPalette {
+  const next = { ...palette };
+  for (const name of SAFE_ON_SCREEN) next[name] = readableOn(palette[name], palette.screen);
+  if (next.glow !== palette.glow) {
+    next.glowDim = readableOn(mix(next.glow, 0x000000, 0.38), palette.screen, 2);
+    next.screenLine = mix(palette.screen, next.glow, 0.16);
+  }
+  return next;
+}
 
 /** Whether what the instruments draw with can be read on their screens. */
 export function screenReadable(palette: Pick<CockpitPalette, 'glow' | 'screen'>): boolean {
   return contrastRatio(palette.glow, palette.screen) >= SCREEN_CONTRAST_MIN;
+}
+
+/**
+ * Whether a cockpit's own colours leave everything on a screen readable as it
+ * was picked: the instruments well, and every alert colour at all. The editor
+ * warns when this is false; the cockpit itself then shows other shades.
+ */
+export function ownColoursReadable(
+  palette: CockpitPalette,
+  colours: Readonly<Record<string, string>> | undefined
+): boolean {
+  const picked = colours ? ownColours(palette, colours) : palette;
+  return (
+    screenReadable(picked) &&
+    SAFE_ON_SCREEN.every((name) => contrastRatio(picked[name], picked.screen) >= SCREEN_SAFE_MIN)
+  );
 }

@@ -6,7 +6,7 @@
       "cockpit": {
         "format": "rtfm-ev-cockpit",
         "version": 1,
-        "hull": "hauler",
+        "hull": "barge",
         "slots": {
           "left": {
             "instruments": ["protection"]
@@ -38,7 +38,7 @@
       "cockpit": {
         "format": "rtfm-ev-cockpit",
         "version": 1,
-        "hull": "fighter",
+        "hull": "dart",
         "slots": {
           "left": {
             "instruments": ["packet-kinds"]

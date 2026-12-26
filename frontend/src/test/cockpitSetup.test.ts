@@ -26,6 +26,8 @@ import {
   coloursOf,
   contrastRatio,
   hexToRgb,
+  ownColoursReadable,
+  readableOn,
   rgbToHex,
   screenReadable,
   setupFromCockpit,
@@ -147,17 +149,51 @@ describe('own colours over the theme', () => {
     expect(contrastRatio(0xffffff, 0x000000)).toBeCloseTo(21, 5);
     expect(contrastRatio(0x777777, 0x777777)).toBeCloseTo(1, 5);
     expect(screenReadable(palette)).toBe(true);
-    expect(screenReadable(withOwnColours(palette, { glow: '#202020', screen: '#101010' }))).toBe(
-      false
-    );
-    expect(screenReadable(withOwnColours(palette, { glow: '#ffffff', screen: '#101010' }))).toBe(
-      true
-    );
+    expect(ownColoursReadable(palette, { glow: '#202020', screen: '#101010' })).toBe(false);
+    expect(ownColoursReadable(palette, { glow: '#ffffff', screen: '#101010' })).toBe(true);
+    expect(ownColoursReadable(palette, undefined)).toBe(true);
     // In between: a mid grey on a dark grey can be told apart, and still is not readable.
-    const midGrey = withOwnColours(palette, { glow: '#808080', screen: '#404040' });
-    expect(contrastRatio(midGrey.glow, midGrey.screen)).toBeGreaterThan(2);
-    expect(contrastRatio(midGrey.glow, midGrey.screen)).toBeLessThan(4.5);
-    expect(screenReadable(midGrey)).toBe(false);
+    const grey = { glow: 0x808080, screen: 0x404040 };
+    expect(contrastRatio(grey.glow, grey.screen)).toBeGreaterThan(2);
+    expect(contrastRatio(grey.glow, grey.screen)).toBeLessThan(4.5);
+    expect(screenReadable(grey)).toBe(false);
+    expect(ownColoursReadable(palette, { glow: '#808080', screen: '#404040' })).toBe(false);
+  });
+
+  it('own colours cannot hide an alert: a screen in the alert colour gets another shade of it', () => {
+    const danger = rgbToHex(palette.danger);
+    const caution = rgbToHex(palette.caution);
+    for (const screen of [danger, caution, rgbToHex(palette.good), rgbToHex(palette.glow)]) {
+      // The editor warns about it.
+      expect(ownColoursReadable(palette, { screen }), screen).toBe(false);
+      // And the cockpit shows every alert colour and the instruments so they can be told from the screen.
+      const shown = withOwnColours(palette, { screen });
+      for (const name of ['glow', 'caution', 'danger', 'good'] as const) {
+        expect(
+          contrastRatio(shown[name], shown.screen),
+          `${name} on ${screen}`
+        ).toBeGreaterThanOrEqual(3);
+      }
+      expect(rgbToHex(shown.screen)).toBe(screen);
+    }
+    // White and black screens, the ends of the range.
+    for (const screen of ['#ffffff', '#000000', '#7f7f7f']) {
+      const shown = withOwnColours(palette, { screen, glow: screen });
+      for (const name of ['glow', 'caution', 'danger', 'good'] as const) {
+        expect(contrastRatio(shown[name], shown.screen)).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it('a colour that can be read is left exactly as it was picked', () => {
+    expect(readableOn(0xffcc00, 0x000000)).toBe(0xffcc00);
+    const own = withOwnColours(palette, { glow: '#ffcc00', screen: '#000000' });
+    expect(rgbToHex(own.glow)).toBe('#ffcc00');
+    expect(own.danger).toBe(palette.danger);
+    // Put right by the smallest step that is enough, towards the far end from the screen.
+    const fixed = readableOn(0x202020, 0x101010);
+    expect(contrastRatio(fixed, 0x101010)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(fixed, 0x101010)).toBeLessThan(6);
   });
 });
 
@@ -180,11 +216,11 @@ describe('the cockpit this browser shows', () => {
       ACTIVE_COCKPIT_KEY,
       JSON.stringify({
         id: '../../etc',
-        cockpit: { ...doc(), onload: 'alert(1)', hull: 'hauler' },
+        cockpit: { ...doc(), onload: 'alert(1)', hull: 'barge' },
         extra: true,
       })
     );
-    expect(getActiveCockpit()).toEqual({ id: null, cockpit: doc({ hull: 'hauler' }) });
+    expect(getActiveCockpit()).toEqual({ id: null, cockpit: doc({ hull: 'barge' }) });
   });
 
   it('stored text that is not a cockpit gives the starting cockpit', () => {
@@ -193,11 +229,19 @@ describe('the cockpit this browser shows', () => {
       'null',
       '[]',
       JSON.stringify({ id: 'a', cockpit: { format: 'rtfm-ev-theme' } }),
-      JSON.stringify({ id: 'a', cockpit: { ...doc(), hull: 'saucer' } }),
+      JSON.stringify({ id: 'a', cockpit: { ...doc(), hull: 3 } }),
     ]) {
       localStorage.setItem(ACTIVE_COCKPIT_KEY, stored);
       expect(getActiveCockpit(), stored).toBeNull();
     }
+  });
+
+  it('a stored hull of a newer app is left out, the cockpit stays', () => {
+    localStorage.setItem(
+      ACTIVE_COCKPIT_KEY,
+      JSON.stringify({ id: 'a1', cockpit: { ...doc(), hull: 'saucer', warp: { style: 'field' } } })
+    );
+    expect(getActiveCockpit()).toEqual({ id: 'a1', cockpit: doc({ warp: { style: 'field' } }) });
   });
 
   it('the settings show a switch for the instruments this cockpit can have on screen', () => {
@@ -246,8 +290,8 @@ describe('hull and warp styles', () => {
   });
 
   it('a name they do not know gives the starting one', () => {
-    expect(hullStyleOf(undefined)).toBe('fighter');
-    expect(hullStyleOf('saucer')).toBe('fighter');
+    expect(hullStyleOf(undefined)).toBe('dart');
+    expect(hullStyleOf('saucer')).toBe('dart');
     expect(hullStyleOf('pod')).toBe('pod');
     expect(warpStyleOf(undefined)).toBe('streaks');
     expect(warpStyleOf('vortex')).toBe('streaks');
@@ -261,7 +305,7 @@ describe('hull and warp styles', () => {
     const placements = SLOTS.map((slot) => slotPlacement('full', slot.id));
     const shellOf = () => hull.group.children[hull.group.children.length - 1];
     const seen = new Set<number>();
-    for (const style of [...HULL_STYLE_IDS, 'fighter' as const]) {
+    for (const style of [...HULL_STYLE_IDS, 'dart' as const]) {
       const old = shellOf();
       hull.setStyle(style);
       expect(fixed()).toBe(before);
@@ -401,10 +445,67 @@ describe('the instruments the editor adds', () => {
     expect(drawSlot('centre', { instruments: ['text'], text: 'Field day' }).join(' ')).toContain(
       'Field day'
     );
-    expect(drawSlot('centre', { instruments: ['text'] })).toEqual(['cockpit_i_text_empty']);
-    expect(drawSlot('centre', { instruments: ['text'], text: '   ' })).toEqual([
-      'cockpit_i_text_empty',
+    expect(drawSlot('centre', { instruments: ['text'] })).toContain('cockpit_i_text_empty');
+    expect(drawSlot('centre', { instruments: ['text'], text: '   ' })).toContain(
+      'cockpit_i_text_empty'
+    );
+  });
+
+  it('the text instrument always carries its mark, so a typed line cannot pass for a reading', () => {
+    // What somebody could type to look like the clock, or like an alarm.
+    for (const line of ['12:34', 'RADIO LOST', '']) {
+      for (const slot of ['overhead', 'centre', 'left', 'side-left'] as const) {
+        const texts = drawSlot(slot, { instruments: ['text'], text: line });
+        expect(texts[0], `${slot}: ${line}`).toBe('COCKPIT_I_TEXT');
+      }
+    }
+    // The clock on the strip is the bare time; the same text typed is not.
+    expect(drawSlot('overhead', { instruments: ['clock'] })).toEqual(['14:05']);
+    expect(drawSlot('overhead', { instruments: ['text'], text: '14:05' })).toEqual([
+      'COCKPIT_I_TEXT',
+      '14:05',
     ]);
+  });
+
+  it('the typed line is drawn in the dimmer colour, never in the colour of a reading or an alert', () => {
+    const colours: string[] = [];
+    const texts: string[] = [];
+    let fill = '';
+    const ctx = new Proxy(
+      {
+        fillText: (text: string) => {
+          texts.push(String(text));
+          colours.push(fill);
+        },
+        measureText: (text: string) => ({ width: String(text).length * 6 }),
+        createRadialGradient: () => ({ addColorStop: () => {} }),
+      } as Record<string, unknown>,
+      {
+        get: (target, key: string) => (key in target ? target[key] : () => {}),
+        set: (_target, key: string, value) => {
+          if (key === 'fillStyle') fill = String(value);
+          return true;
+        },
+      }
+    ) as unknown as CanvasRenderingContext2D;
+    new SlotScreen('centre', { instruments: ['text'], text: 'RADIO LOST' }).draw(
+      {
+        ctx,
+        width: 768,
+        height: 768,
+        size: 'large',
+        style,
+        state: state(),
+        label,
+        compact: false,
+      },
+      0
+    );
+    expect(texts).toContain('RADIO LOST');
+    expect(colours[texts.indexOf('RADIO LOST')]).toBe('dim');
+    expect(colours).not.toContain('danger');
+    expect(colours).not.toContain('caution');
+    expect(colours).not.toContain('glow');
   });
 
   it('packet kinds shows the count of each kind, and none without a radio', () => {

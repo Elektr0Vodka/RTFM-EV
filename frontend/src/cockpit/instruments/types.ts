@@ -63,6 +63,7 @@ export type CockpitLabel =
   | 'cockpit_i_clock'
   | 'cockpit_i_clock_radio_up'
   | 'cockpit_i_clock_radio_down'
+  | 'cockpit_i_text'
   | 'cockpit_i_text_empty'
   | 'cockpit_i_kinds'
   | 'cockpit_i_protection'

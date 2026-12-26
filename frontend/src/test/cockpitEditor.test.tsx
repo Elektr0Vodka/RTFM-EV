@@ -69,7 +69,7 @@ describe('the cockpit editor', () => {
       target: { value: 'preset:watch' },
     });
     expect(getActiveCockpit()?.id).toBeNull();
-    expect(cockpit()).toMatchObject({ name: 'Night watch', hull: 'hauler' });
+    expect(cockpit()).toMatchObject({ name: 'Night watch', hull: 'barge' });
     // The list says what is on screen now: this cockpit, which is not saved.
     const pick = screen.getByTestId('cockpit-editor-pick') as HTMLSelectElement;
     expect(pick.selectedOptions[0].textContent).toBe('This cockpit (not saved)');
@@ -178,8 +178,14 @@ describe('the cockpit editor', () => {
     fireEvent.click(screen.getByTestId('cockpit-editor-colours-ice'));
     expect(cockpit().colors).toMatchObject({ glow: '#9be7ff', screen: '#03121c' });
     expect(screen.queryByTestId('cockpit-editor-contrast')).toBeNull();
+    // A screen in the colour of an alarm hides the alarm: the editor says so too.
+    fireEvent.change(screen.getByTestId('cockpit-editor-colour-screen'), {
+      target: { value: '#d9423c' },
+    });
+    expect(screen.getByTestId('cockpit-editor-contrast')).toBeTruthy();
     fireEvent.click(own());
     expect(cockpit().colors).toBeUndefined();
+    expect(screen.queryByTestId('cockpit-editor-contrast')).toBeNull();
   });
 
   it('an empty name is not taken: the cockpit keeps its last one', async () => {
@@ -204,7 +210,7 @@ describe('the cockpit editor', () => {
     expect(getActiveCockpit()?.id).toBe('c0ffee0');
     expect(screen.getByRole('status').textContent).toContain('Mine');
 
-    fireEvent.click(within(screen.getByTestId('cockpit-editor-hull')).getByText('Hauler'));
+    fireEvent.click(within(screen.getByTestId('cockpit-editor-hull')).getByText('Barge'));
     // A change keeps the cockpit tied to its saved copy.
     expect(getActiveCockpit()?.id).toBe('c0ffee0');
     await act(async () => {
@@ -212,7 +218,7 @@ describe('the cockpit editor', () => {
     });
     expect(store.api.saveMadeCockpit).toHaveBeenCalledWith(
       'c0ffee0',
-      expect.objectContaining({ hull: 'hauler' })
+      expect.objectContaining({ hull: 'barge' })
     );
     await act(async () => {
       fireEvent.click(screen.getByTestId('cockpit-editor-save-new'));
@@ -255,6 +261,39 @@ describe('the cockpit editor', () => {
       id: 'ab01',
       cockpit: { format: 'rtfm-ev-cockpit', version: 1, name: 'Shack', hull: 'pod' },
     });
+  });
+
+  it('saved cockpits this version cannot read are shown, and deleted one by one in two steps', async () => {
+    store.saved.push(
+      { id: 'bad1', cockpit: null, updated_at: 1 },
+      {
+        id: 'new2',
+        cockpit: { format: 'rtfm-ev-cockpit', version: 9, name: 'From a newer app' },
+        updated_at: 1,
+      },
+      {
+        id: 'ok03',
+        cockpit: { format: 'rtfm-ev-cockpit', version: 1, name: 'Fine' },
+        updated_at: 1,
+      }
+    );
+    await open();
+    const box = screen.getByTestId('cockpit-editor-unreadable');
+    expect(box.textContent).toContain('this version cannot read: 2.');
+    // They are not offered to pick.
+    const pick = screen.getByTestId('cockpit-editor-pick') as HTMLSelectElement;
+    expect([...pick.options].map((option) => option.textContent)).toContain('Fine');
+    expect(pick.options).toHaveLength(5);
+    fireEvent.click(screen.getByTestId('cockpit-editor-unreadable-delete-0'));
+    expect(store.api.deleteMadeCockpit).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('cockpit-editor-unreadable-delete-0'));
+    });
+    expect(store.api.deleteMadeCockpit).toHaveBeenCalledWith('bad1');
+    expect(screen.getByTestId('cockpit-editor-unreadable').textContent).toContain(
+      'cannot read: 1.'
+    );
+    expect(store.saved.map((each) => each.id)).toEqual(['new2', 'ok03']);
   });
 
   it('says so when the list is full or the server cannot be reached, and keeps the cockpit', async () => {

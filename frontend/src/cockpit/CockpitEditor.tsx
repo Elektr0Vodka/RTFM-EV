@@ -15,13 +15,7 @@ import { SLOTS, type SlotId } from './instruments/slots';
 import { HULL_STYLE_IDS, hullStyleOf } from './scene/hullStyles';
 import { WARP_STYLES, warpStyleOf } from './scene/warp';
 import { setActiveCockpit, useActiveCockpit } from './setup/activeCockpit';
-import {
-  coloursOf,
-  hexToRgb,
-  screenReadable,
-  setupFromCockpit,
-  withOwnColours,
-} from './setup/applyCockpit';
+import { coloursOf, hexToRgb, ownColoursReadable, setupFromCockpit } from './setup/applyCockpit';
 import {
   deleteSavedCockpit,
   listSavedCockpits,
@@ -89,6 +83,8 @@ export default function CockpitEditor() {
   const nameId = useId();
   const pickId = useId();
   const [saved, setSaved] = useState<SavedCockpit[] | null>(null);
+  const [unreadable, setUnreadable] = useState<string[]>([]);
+  const [confirmUnreadable, setConfirmUnreadable] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [themeTick, setThemeTick] = useState(0);
@@ -96,7 +92,11 @@ export default function CockpitEditor() {
   useEffect(() => {
     let cancelled = false;
     listSavedCockpits()
-      .then((list) => !cancelled && setSaved(list))
+      .then((list) => {
+        if (cancelled) return;
+        setSaved(list.saved);
+        setUnreadable(list.unreadable);
+      })
       .catch(() => !cancelled && setSaved([]));
     return () => {
       cancelled = true;
@@ -163,7 +163,7 @@ export default function CockpitEditor() {
   );
   const themeColours = useMemo(() => coloursOf(themePalette), [themePalette]);
   const ownColours = cockpit.colors !== undefined;
-  const readable = screenReadable(withOwnColours(themePalette, cockpit.colors));
+  const readable = ownColoursReadable(themePalette, cockpit.colors);
 
   const pick = (value: string) => {
     if (value === CURRENT) return;
@@ -312,6 +312,45 @@ export default function CockpitEditor() {
         <p className="min-h-4 text-xs text-muted-foreground" role="status" aria-live="polite">
           {status}
         </p>
+        {unreadable.length > 0 && (
+          <div
+            className="space-y-1 rounded-md border border-border p-2"
+            data-testid="cockpit-editor-unreadable"
+          >
+            <p className="text-xs text-muted-foreground">
+              {t('cockpit_editor_unreadable', { count: unreadable.length })}
+            </p>
+            <ul className="space-y-1">
+              {unreadable.map((each, index) => (
+                <li key={each} className="flex items-center justify-between gap-2 text-xs">
+                  <span>{t('cockpit_editor_unreadable_one', { number: index + 1 })}</span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={confirmUnreadable === each ? 'destructive' : 'outline'}
+                    onClick={() => {
+                      if (confirmUnreadable !== each) {
+                        setConfirmUnreadable(each);
+                        return;
+                      }
+                      setConfirmUnreadable(null);
+                      deleteSavedCockpit(each)
+                        .then(() => setUnreadable((list) => list.filter((id) => id !== each)))
+                        .catch(() => setStatus(t('cockpit_editor_save_failed')));
+                    }}
+                    data-testid={`cockpit-editor-unreadable-delete-${index}`}
+                  >
+                    {t(
+                      confirmUnreadable === each
+                        ? 'cockpit_editor_delete_confirm'
+                        : 'cockpit_editor_unreadable_delete'
+                    )}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       <div className="space-y-2">
@@ -405,7 +444,11 @@ export default function CockpitEditor() {
                     value={setup[slot.id]?.turnSeconds ?? 12}
                     onChange={(event) => {
                       const seconds = Math.round(Number(event.target.value));
-                      if (Number.isFinite(seconds)) patchSlot(slot.id, { turnSeconds: seconds });
+                      const [least, most] = COCKPIT_SCHEMA.turnSeconds;
+                      // A number outside the range is not taken (a file would leave it out).
+                      if (seconds >= least && seconds <= most) {
+                        patchSlot(slot.id, { turnSeconds: seconds });
+                      }
                     }}
                     data-testid={`cockpit-editor-turn-${slot.id}`}
                   />

@@ -7,9 +7,9 @@ import type { V3 } from './geometry';
  * survives a change of hull. The list is here, without three.js, so the
  * editor can name the styles without loading the scene.
  */
-export const HULL_STYLE_IDS = ['fighter', 'hauler', 'pod'] as const;
+export const HULL_STYLE_IDS = ['dart', 'barge', 'pod'] as const;
 export type HullStyleId = (typeof HULL_STYLE_IDS)[number];
-export const DEFAULT_HULL: HullStyleId = 'fighter';
+export const DEFAULT_HULL: HullStyleId = 'dart';
 
 export function hullStyleOf(id: string | undefined): HullStyleId {
   return (HULL_STYLE_IDS as readonly string[]).includes(id ?? '')
@@ -49,7 +49,7 @@ export interface HullStyle {
 
 export const HULL_STYLES: Record<HullStyleId, HullStyle> = {
   // Narrow and long: the cockpit the app starts with.
-  fighter: {
+  dart: {
     nose: {
       length: 6.6,
       halfNear: 3.5,
@@ -68,7 +68,7 @@ export const HULL_STYLES: Record<HullStyleId, HullStyle> = {
     whip: [-2.5, 1.14, -5.4],
   },
   // Wide and blunt, with a flat deck, heavy pillars and a post down the middle.
-  hauler: {
+  barge: {
     nose: {
       length: 4.4,
       halfNear: 3.8,
