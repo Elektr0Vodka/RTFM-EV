@@ -106,6 +106,12 @@ class ChannelRepository:
                 (key.upper(),),
             ):
                 pass
+            # A deleted channel does not go back on any radio (channel_put_back).
+            async with conn.execute(
+                "DELETE FROM radio_saved_channels WHERE channel_key = ?",
+                (key.upper(),),
+            ):
+                pass
 
     @staticmethod
     async def update_last_read_at(

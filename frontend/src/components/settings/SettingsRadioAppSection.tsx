@@ -674,7 +674,12 @@ export function SettingsRadioAppSection({
 
       <SettingsBlock id="channel-sets">
         {/* ── Channel sets (plan 08) ── */}
-        <ChannelSetsSettings channels={channels} contacts={contacts} />
+        <ChannelSetsSettings
+          channels={channels}
+          contacts={contacts}
+          appSettings={appSettings}
+          onSaveAppSettings={(update) => void onSaveAppSettings(update)}
+        />
       </SettingsBlock>
     </div>
   );

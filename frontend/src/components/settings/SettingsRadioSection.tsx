@@ -16,6 +16,7 @@ import { CompanionCliConsole } from '../CompanionCliConsole';
 import { GpsSettings } from './GpsSettings';
 import { OpenHopSettings } from './OpenHopSettings';
 import { LoadoutDisconnectDialog } from './LoadoutDisconnectDialog';
+import { toastChannelsPutBack } from './channelsPutBackToast';
 import { RadioIdentitiesSettings } from './RadioIdentitiesSettings';
 import { ContactLinkShare } from '../ContactLinkShare';
 import { useT } from '../../i18n';
@@ -39,6 +40,7 @@ import { allDutchScopes } from '../../lib/dutchGeo';
 import type {
   AppSettings,
   AppSettingsUpdate,
+  ChannelPutBackResult,
   ChannelSet,
   HealthStatus,
   RadioContactOccupancy,
@@ -95,7 +97,7 @@ export function SettingsRadioSection({
   onSaveAppSettings: (update: AppSettingsUpdate) => Promise<void>;
   onSetPrivateKey: (key: string) => Promise<void>;
   onReboot: () => Promise<void>;
-  onDisconnect: () => Promise<void>;
+  onDisconnect: () => Promise<ChannelPutBackResult | null | void>;
   onReconnect: () => Promise<void>;
   onAdvertise: (mode: RadioAdvertMode) => Promise<void>;
   onClose: () => void;
@@ -824,8 +826,9 @@ export function SettingsRadioSection({
         await onReconnect();
         toast.success(t('settings_radio_toast_reconnect_requested'));
       } else {
-        await onDisconnect();
+        const putBack = await onDisconnect();
         toast.success(t('settings_radio_toast_connection_paused'));
+        toastChannelsPutBack(putBack ?? null, t);
       }
     } catch (err) {
       toast.error(t('settings_radio_toast_connection_change_failed'), {
@@ -931,6 +934,8 @@ export function SettingsRadioSection({
           </Button>
           <LoadoutDisconnectDialog
             sets={disconnectLoadouts}
+            defaultSetId={appSettings.channels_put_back_set}
+            putsBack={appSettings.channels_put_back}
             onCancel={() => setDisconnectLoadouts(null)}
             onDisconnect={() => {
               setDisconnectLoadouts(null);

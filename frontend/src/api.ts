@@ -57,6 +57,7 @@ import type {
   CatalogRegionCountriesResponse,
   CatalogRegionsResponse,
   ChannelImportResult,
+  ChannelPutBackResult,
   ChannelSet,
   ChannelSetApplyResult,
   Community,
@@ -141,6 +142,8 @@ import type {
   DashboardDoc,
   DashboardSummary,
   MadeBuddy,
+  MadeCockpit,
+  MadeThemeRow,
   BookmarkEntry,
   DmOutboxItem,
   MessageTranslation,
@@ -152,6 +155,9 @@ import type {
   EventMark,
   EventMarkInput,
   EventMarkPage,
+  EventSource,
+  EventSourceId,
+  EventSourcePreview,
   NodeWatch,
   NodeWatchEvent,
   NodeWatchRules,
@@ -305,6 +311,7 @@ import type {
   WordlistSyncResult,
   MentionSoundMeta,
 } from './types';
+import type { MadeTheme } from './lib/themes/parseTheme';
 import { reportHttpFailure } from './utils/authRedirect';
 import { fleetVaultHeaders } from './utils/fleetVault';
 import type { ListOrderParam, ListSort } from './utils/listOrderPreference';
@@ -823,12 +830,16 @@ export const api = {
       method: 'POST',
     }),
   disconnectRadio: () =>
-    fetchJson<{ status: string; message: string; connected: boolean; paused: boolean }>(
-      '/radio/disconnect',
-      {
-        method: 'POST',
-      }
-    ),
+    fetchJson<{
+      status: string;
+      message: string;
+      connected: boolean;
+      paused: boolean;
+      /** Null when the option is off; older servers lack it. */
+      channels_put_back?: ChannelPutBackResult | null;
+    }>('/radio/disconnect', {
+      method: 'POST',
+    }),
   reconnectRadio: () =>
     fetchJson<{ status: string; message: string; connected: boolean }>('/radio/reconnect', {
       method: 'POST',
@@ -1250,6 +1261,20 @@ export const api = {
   /** Replace the stored MeshDeck column set, in display order (local only). */
   saveMeshDeck: (state: MeshDeckState) =>
     fetchJson<MeshDeckState>('/meshdeck', { method: 'PUT', body: JSON.stringify(state) }),
+  /** Themes made in the theme editor, oldest first (local only). */
+  listMadeThemes: () => fetchJson<MadeThemeRow[]>('/themes/made'),
+  createMadeTheme: (theme: MadeTheme) =>
+    fetchJson<MadeThemeRow>('/themes/made', { method: 'POST', body: JSON.stringify(theme) }),
+  /** Replace `revision` of a theme; 409 when somebody saved another one meanwhile. */
+  saveMadeTheme: (id: string, theme: MadeTheme, revision: number) =>
+    fetchJson<MadeThemeRow>(`/themes/made/${encodeURIComponent(id)}?revision=${revision}`, {
+      method: 'PUT',
+      body: JSON.stringify(theme),
+    }),
+  deleteMadeTheme: (id: string) =>
+    fetchJson<{ deleted: boolean }>(`/themes/made/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
   /** Buddies made in the character editor, oldest first (local only). */
   listMadeBuddies: () => fetchJson<MadeBuddy[]>('/buddies/made'),
   createMadeBuddy: (name: string, code: string) =>
@@ -1264,6 +1289,20 @@ export const api = {
     }),
   deleteMadeBuddy: (id: string) =>
     fetchJson<{ deleted: boolean }>(`/buddies/made/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  /** Saved cockpits (local only: a layout and a look, nothing from the mesh). */
+  listMadeCockpits: () => fetchJson<MadeCockpit[]>('/cockpits/made'),
+  createMadeCockpit: (cockpit: object) =>
+    fetchJson<MadeCockpit>('/cockpits/made', { method: 'POST', body: JSON.stringify(cockpit) }),
+  /** Save over `revision` of a cockpit; rejects (409) when another browser saved it since. */
+  saveMadeCockpit: (id: string, cockpit: object, revision: number) =>
+    fetchJson<MadeCockpit>(
+      `/cockpits/made/${encodeURIComponent(id)}?revision=${encodeURIComponent(revision)}`,
+      { method: 'PUT', body: JSON.stringify(cockpit) }
+    ),
+  deleteMadeCockpit: (id: string) =>
+    fetchJson<{ deleted: boolean }>(`/cockpits/made/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     }),
   /** All dashboards, in sidebar order (local only). */
@@ -1429,6 +1468,29 @@ export const api = {
     return fetchJson<EventMarkPage>(`/event-marks?${query}`, { signal });
   },
   getEventMark: (id: number) => fetchJson<EventMark>(`/event-marks/${id}`),
+  getEventSources: () => fetchJson<EventSource[]>('/event-marks/sources'),
+  updateEventSource: (
+    id: EventSourceId,
+    patch: {
+      enabled?: boolean;
+      look_back?: boolean;
+      lang?: string;
+      multiple?: number;
+      minimum?: number;
+    }
+  ) =>
+    fetchJson<EventSource>(`/event-marks/sources/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(patch),
+    }),
+  previewEventSource: (
+    id: EventSourceId,
+    body: { look_back: boolean; multiple?: number; minimum?: number }
+  ) =>
+    fetchJson<EventSourcePreview>(`/event-marks/sources/${id}/preview`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   createEventMark: (event: EventMarkInput) =>
     fetchJson<EventMark>('/event-marks', { method: 'POST', body: JSON.stringify(event) }),
   updateEventMark: (id: number, patch: Partial<EventMarkInput>) =>

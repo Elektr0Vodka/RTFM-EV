@@ -138,6 +138,7 @@ def _no_send_spacing():
 @pytest.fixture
 async def test_db():
     """Create an in-memory test database with schema + migrations."""
+    from app.event_sources import sources as event_source_reads
     from app.lan_observer import chat as lan_chat
     from app.lan_observer import counts as lan_counts
     from app.lan_observer import mesh as lan_mesh
@@ -172,6 +173,7 @@ async def test_db():
         display,
         distress,
         event_marks,
+        event_sources,
         external_map,
         filter_profiles,
         filter_stats,
@@ -184,6 +186,8 @@ async def test_db():
         link_signal,
         link_walk,
         made_buddies,
+        made_cockpits,
+        made_themes,
         mention_sound,
         meshdeck,
         message_translations,
@@ -194,6 +198,7 @@ async def test_db():
         packet_receptions,
         packet_type_minutes,
         partial_resolution,
+        radio_channels,
         radio_identities,
         radio_scan_lists,
         raw_packets,
@@ -240,6 +245,8 @@ async def test_db():
         meshdeck,
         dashboards,
         made_buddies,
+        made_cockpits,
+        made_themes,
         message_translations,
         distress,
         display,
@@ -263,6 +270,8 @@ async def test_db():
         link_edges,
         link_signal,
         event_marks,
+        event_sources,
+        event_source_reads,
         external_map,
         filter_stats,
         fleet,
@@ -283,6 +292,7 @@ async def test_db():
         partial_resolution,
         radio_identities,
         radio_scan_lists,
+        radio_channels,
         link_walk,
         reach_calibration,
         relay_history,

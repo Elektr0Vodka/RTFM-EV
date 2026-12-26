@@ -18,6 +18,7 @@ from app.meshcomod_contact import MESHCOMOD_COMMAND_CONTACT_KEY
 from app.models import (
     CONTACT_TYPE_CLIENT,
     CONTACT_TYPE_REPEATER,
+    ChannelPutBackResult,
     Contact,
     ContactUpsert,
     ContactUriResponse,
@@ -1327,13 +1328,17 @@ async def _attempt_reconnect() -> dict:
 async def disconnect_radio() -> dict:
     """Disconnect from the radio and pause automatic reconnect attempts."""
     logger.info("Manual radio disconnect requested")
-    await radio_manager.pause_connection()
+    put_back = await radio_manager.pause_connection()
     broadcast_health(False, radio_manager.connection_info)
     return {
         "status": "ok",
         "message": "Disconnected. Automatic reconnect is paused.",
         "connected": False,
         "paused": True,
+        # Null with "put channels back" off, or when the link was already gone.
+        "channels_put_back": (
+            put_back.model_dump() if isinstance(put_back, ChannelPutBackResult) else None
+        ),
     }
 
 

@@ -547,6 +547,16 @@ class AppSettingsUpdate(BaseModel):
         default=None,
         description="Use a contact's hand-set location instead of the advertised one",
     )
+    channels_put_back: bool | None = Field(
+        default=None,
+        description="Put channels back on the radio before a planned disconnect",
+    )
+    channels_put_back_what: Literal["original", "loadout", "both"] | None = Field(
+        default=None, description="What goes on the radio at a planned disconnect"
+    )
+    channels_put_back_set: str | None = Field(
+        default=None, max_length=64, description="Id of the default loadout ('' = none)"
+    )
     keyless_tracker_reports: bool | None = Field(
         default=None,
         description="Store MeshCoreNG Location packets (sent without a key) as tracker positions",
@@ -1022,7 +1032,7 @@ def _build_schedule(
     )
 
 
-def _broadcast_shared_settings(settings: AppSettings) -> None:
+def broadcast_shared_settings(settings: AppSettings) -> None:
     """Tell every open browser the settings they share, so they follow at once."""
     from app.websocket import broadcast_event
 
@@ -1317,6 +1327,12 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
     # three tile placeholders, so the browser can build tile addresses from it.
     if update.manual_location_first is not None:
         kwargs["manual_location_first"] = update.manual_location_first
+    if update.channels_put_back is not None:
+        kwargs["channels_put_back"] = update.channels_put_back
+    if update.channels_put_back_what is not None:
+        kwargs["channels_put_back_what"] = update.channels_put_back_what
+    if update.channels_put_back_set is not None:
+        kwargs["channels_put_back_set"] = update.channels_put_back_set
     if update.keyless_tracker_reports is not None:
         kwargs["keyless_tracker_reports"] = update.keyless_tracker_reports
 
@@ -1522,7 +1538,7 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
             await rescan_clock_ahead()
 
         if SHARED_BROWSER_SETTINGS & kwargs.keys():
-            _broadcast_shared_settings(result)
+            broadcast_shared_settings(result)
 
         return result
 
@@ -1832,7 +1848,7 @@ async def upload_mention_sound(file: Annotated[UploadFile, File()]) -> dict:
     # The events the one sound covered before take the upload at once.
     events = (await AppSettingsRepository.get()).sound_events
     events.dm.choice = events.mention.choice = events.room.choice = "custom"
-    _broadcast_shared_settings(await AppSettingsRepository.update(sound_events=events))
+    broadcast_shared_settings(await AppSettingsRepository.update(sound_events=events))
     return meta
 
 
@@ -1865,5 +1881,5 @@ async def delete_mention_sound() -> Response:
             event.choice = getattr(defaults, name).choice
             changed = True
     if changed:
-        _broadcast_shared_settings(await AppSettingsRepository.update(sound_events=events))
+        broadcast_shared_settings(await AppSettingsRepository.update(sound_events=events))
     return Response(status_code=204)

@@ -18,6 +18,10 @@ import { Select } from '../ui/select';
 interface LoadoutDisconnectDialogProps {
   /** Loadouts to choose from; the dialog is open while this is non-null. */
   sets: ChannelSet[] | null;
+  /** Chosen when the dialog opens, if it still exists. */
+  defaultSetId?: string;
+  /** Channels go back on the radio at the disconnect whatever is chosen here. */
+  putsBack?: boolean;
   onCancel: () => void;
   /** Go ahead with the disconnect (with or without a loadout loaded). */
   onDisconnect: () => void;
@@ -31,6 +35,8 @@ interface LoadoutDisconnectDialogProps {
  */
 export function LoadoutDisconnectDialog({
   sets,
+  defaultSetId,
+  putsBack = false,
   onCancel,
   onDisconnect,
 }: LoadoutDisconnectDialogProps) {
@@ -42,11 +48,11 @@ export function LoadoutDisconnectDialog({
 
   useEffect(() => {
     if (!sets) return;
-    setSelectedId(sets[0]?.id ?? '');
+    setSelectedId((sets.find((set) => set.id === defaultSetId) ?? sets[0])?.id ?? '');
     setBusy(false);
     setResult(null);
     setError(null);
-  }, [sets]);
+  }, [sets, defaultSetId]);
 
   const loadAndDisconnect = async () => {
     if (!selectedId) return;
@@ -117,6 +123,11 @@ export function LoadoutDisconnectDialog({
                 </option>
               ))}
             </Select>
+            {putsBack && (
+              <p className="text-compact text-muted-foreground">
+                {t('loadout_disconnect_puts_back')}
+              </p>
+            )}
           </div>
         )}
 

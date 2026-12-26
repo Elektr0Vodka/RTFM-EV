@@ -27,21 +27,26 @@ export interface MarkLayout {
   bands: MarkBand[];
 }
 
-/** Place `events` (ascending by start) on a plot of `width` pixels. */
+/**
+ * Place `events` (ascending by start) on a plot of `width` pixels. A period still
+ * going on runs up to `now` (unix seconds).
+ */
 export function layoutMarks(
   events: readonly EventMark[],
   scale: MarkScale,
-  width: number
+  width: number,
+  now: number = Date.now() / 1000
 ): MarkLayout {
   const placed: { event: EventMark; x: number }[] = [];
   const bands: MarkBand[] = [];
   for (const event of events) {
-    if (event.ends_at === null) {
+    const end = event.ongoing ? Math.max(now, event.starts_at) : event.ends_at;
+    if (end === null) {
       const x = scale.at(event.starts_at);
       if (x !== null) placed.push({ event, x: x * width });
       continue;
     }
-    const span = scale.span(event.starts_at, event.ends_at);
+    const span = scale.span(event.starts_at, end);
     if (!span) continue;
     const x = span[0] * width;
     placed.push({ event, x });

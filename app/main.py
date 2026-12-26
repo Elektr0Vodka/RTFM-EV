@@ -1,5 +1,6 @@
 import logging
 import sys
+import time
 
 # ---------------------------------------------------------------------------
 # Windows event-loop advisory for MQTT fanout
@@ -112,6 +113,8 @@ from app.routers import (
     lan_observers,
     links,
     made_buddies,
+    made_cockpits,
+    made_themes,
     meshdeck,
     message_translations,
     messages,
@@ -154,12 +157,14 @@ from app.security import (
     add_optional_worker_token_middleware,
 )
 from app.security_headers import NoSniffMiddleware
+from app.services import channel_put_back
 from app.services.antenna_register import stop_antenna_register_sync
 from app.services.backup_scheduler import start_backup_schedule, stop_backup_schedule
 from app.services.bot_list_refresh import start_bot_list_refresh, stop_bot_list_refresh
 from app.services.chat_words import chat_word_learner
 from app.services.db_restore import apply_pending_restore
 from app.services.dm_outbox import dm_outbox_service
+from app.services.event_collector import event_collector
 from app.services.external_map import start_external_map_sync, stop_external_map_sync
 from app.services.link_edge_backfill import start_link_edge_backfill, stop_link_edge_backfill
 from app.services.node_watch import node_watch_service
@@ -424,6 +429,9 @@ async def _services(app: FastAPI):
     # Learn from chat: #channel mentions and new words for the channel finder (read only).
     chat_word_learner.start()
 
+    # Event log: the automatic sources the user switched on (reads stored data only).
+    event_collector.start()
+
     # RTFM-EV's own SNMP agent (off unless enabled in its settings).
     await start_snmp_agent()
 
@@ -477,6 +485,9 @@ async def _services(app: FastAPI):
 
     yield
 
+    # First, while there is time left: a container is killed 10 s after the stop signal.
+    stopping_at = time.monotonic()
+    await channel_put_back.put_back_at_shutdown(radio_manager)
     await bridge_server.stop()
     await tak_stream_server.stop()
     await lan_observer_service.stop()
@@ -503,6 +514,7 @@ async def _services(app: FastAPI):
     await route_watch_service.stop()
     await dm_outbox_service.stop()
     await chat_word_learner.stop()
+    await event_collector.stop()
     await stop_snmp_agent()
     await stop_retention_prune()
     from app.services.host_repeater_tx import host_repeater_tx
@@ -518,7 +530,7 @@ async def _services(app: FastAPI):
     await stop_telemetry_collect()
     if radio_manager.meshcore:
         await radio_manager.meshcore.stop_auto_message_fetching()
-    await radio_manager.disconnect()
+    await radio_manager.disconnect(put_back_seconds=channel_put_back.seconds_left(stopping_at))
     await perf_sampler.stop()
     await loop_watch.stop()
     logging.getLogger().removeHandler(log_tail)
@@ -636,6 +648,8 @@ app.include_router(bookmarks.router, prefix="/api")
 app.include_router(meshdeck.router, prefix="/api")
 app.include_router(dashboards.router, prefix="/api")
 app.include_router(made_buddies.router, prefix="/api")
+app.include_router(made_cockpits.router, prefix="/api")
+app.include_router(made_themes.router, prefix="/api")
 app.include_router(event_marks.router, prefix="/api")
 app.include_router(message_translations.router, prefix="/api")
 app.include_router(distress.router, prefix="/api")

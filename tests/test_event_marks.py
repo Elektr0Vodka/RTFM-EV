@@ -279,6 +279,7 @@ class TestList:
         assert not any(step.startswith("SCAN") for step in plan), plan
         assert any("idx_event_marks_starts_at" in step for step in plan), plan
         assert any("idx_event_marks_ends_at" in step for step in plan), plan
+        assert any("idx_event_marks_ongoing" in step for step in plan), plan
 
 
 class TestAutomaticEvents:
@@ -494,7 +495,7 @@ class TestExportImport:
         content = response.text
         assert content.splitlines()[0] == (
             '\ufeff"category","title","starts_at","ends_at","time_zone","about","note",'
-            '"shown_on_graphs","subject_type","subject_key"'
+            '"shown_on_graphs","subject_type","subject_key","ongoing"'
         )
         assert "'=HYPERLINK" in content
         assert "2025-10-09T08:53:20+00:00" in content

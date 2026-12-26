@@ -77,6 +77,8 @@ TRANSMIT_ON_A_HELD_RADIO = {
     "app/routers/repeaters.py::request_anon_region_names": {"req_regions_sync"},
     "app/routers/server_control.py::_attempt_server_login": {"send_login"},
     "app/routers/server_control.py::send_cli_on_held_radio": {"send_cmd"},
+    # Only command 32 (set channel), which the radio does not transmit.
+    "app/services/channel_put_back.py::write_slot": {"send"},
     "app/services/companion_cli.py::run_local_cli": {"run_cli_command"},
     "app/services/flood_scope.py::force_radio_unscoped": {"send"},
     "app/services/full_capture.py::enable_full_capture": {"send"},
@@ -93,6 +95,7 @@ SETUP = "app/services/radio_lifecycle.py::run_post_connect_setup"
 # that is safe. The search for callers stops here.
 TAKES_THE_LOCK_ITSELF = {
     SETUP: "calls the lock entry directly for the whole setup",
+    "app/radio.py::RadioManager.disconnect": "calls the lock entry directly until it has closed",
     "app/radio_sync.py::ensure_contact_on_radio": "own lock block, or `mc` from a caller",
     "app/radio_sync.py::sync_recent_contacts_to_radio": "own lock block, or `mc` from a caller",
     # These pass a function to `_run`, which calls it inside its own lock block.

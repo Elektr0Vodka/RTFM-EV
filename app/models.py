@@ -1426,6 +1426,72 @@ class EventMarkUpdate(BaseModel):
     hidden: bool | None = None
 
 
+EventSourceId = Literal[
+    "firmware",
+    "radio_settings",
+    "app_update",
+    "radio_identity",
+    "spam_new_nodes",
+    "spam_packet_flood",
+    "spam_direct_flood",
+    "spam_copies",
+    "spam_chatter",
+    "spam_forged_path",
+    "spam_lockdown",
+    "host_repeater",
+]
+
+
+class EventSourceLevel(BaseModel):
+    """When an hour counts for a spam wave source."""
+
+    multiple: float = Field(ge=1, le=1000, description="Times the median hour")
+    minimum: int = Field(ge=1, le=1_000_000, description="And at least this many")
+
+
+class EventSource(BaseModel):
+    """An automatic source of the Event log."""
+
+    id: str
+    enabled: bool
+    history: bool = Field(description="It can look back through stored data")
+    level: EventSourceLevel | None = Field(default=None, description="Spam wave sources only")
+    events: int = Field(description="Events of this source in the log")
+    last_run_at: int | None = None
+    last_error: str | None = None
+    last_error_at: int | None = None
+    capped: bool = Field(default=False, description="The daily limit left events out today")
+
+
+class EventSourceUpdate(BaseModel):
+    """A change to a source; only the fields given."""
+
+    enabled: bool | None = None
+    look_back: bool = Field(default=False, description="When switching on: read stored data too")
+    lang: Literal["en", "nl", "de"] | None = Field(default=None, description="Language of titles")
+    multiple: float | None = Field(default=None, ge=1, le=1000)
+    minimum: int | None = Field(default=None, ge=1, le=1_000_000)
+
+
+class EventSourcePreviewRequest(BaseModel):
+    look_back: bool = True
+    multiple: float | None = Field(default=None, ge=1, le=1000)
+    minimum: int | None = Field(default=None, ge=1, le=1_000_000)
+
+
+class EventSourceFound(BaseModel):
+    title: str
+    starts_at: int
+    ends_at: int | None = None
+
+
+class EventSourcePreview(BaseModel):
+    """What switching a source on would add."""
+
+    count: int
+    items: list[EventSourceFound] = Field(description="The latest of them")
+
+
 class EventMark(BaseModel):
     """A stored event."""
 
@@ -1435,6 +1501,7 @@ class EventMark(BaseModel):
     note: str | None = None
     starts_at: int
     ends_at: int | None = None
+    ongoing: bool = Field(default=False, description="A period that is still going on")
     subject_type: EventSubjectType
     subject_key: str | None = None
     subject_name: str | None = Field(
@@ -3253,6 +3320,21 @@ class ChannelSetApplyResult(BaseModel):
     failed: int = Field(description="Channels plus contacts that failed")
 
 
+class ChannelPutBackFailure(BaseModel):
+    """A channel that did not get back on the radio at a disconnect; it stays saved."""
+
+    name: str
+    reason: Literal["no_free_slot", "radio_error", "no_answer", "no_time"]
+
+
+class ChannelPutBackResult(BaseModel):
+    """What putting the channels back on the radio before a disconnect did."""
+
+    restored: int = Field(description="Channels that are on the radio again")
+    failed: list[ChannelPutBackFailure] = Field(default_factory=list)
+    timed_out: bool = Field(default=False, description="The step ran out of time")
+
+
 class MarkUnreadRequest(BaseModel):
     """Request to mark a conversation unread from a specific message onward."""
 
@@ -3997,6 +4079,21 @@ class AppSettings(BaseModel):
             "Use a contact's hand-set location (manual_lat/manual_lon) instead of the "
             "advertised one. Off: the hand-set one only fills in when none is advertised"
         ),
+    )
+    channels_put_back: bool = Field(
+        default=False,
+        description=(
+            "Remember the channels found on the radio before its slots are cleared, and put "
+            "channels back on it before a planned disconnect"
+        ),
+    )
+    channels_put_back_what: Literal["original", "loadout", "both"] = Field(
+        default="original",
+        description="What goes on the radio at a planned disconnect",
+    )
+    channels_put_back_set: str = Field(
+        default="",
+        description="Id of the default loadout for 'loadout' and 'both' ('' = none)",
     )
     keyless_tracker_reports: bool = Field(
         default=False,
@@ -4780,6 +4877,19 @@ class MadeBuddy(BaseModel):
     updated_at: int
 
 
+class MadeCockpit(BaseModel):
+    """A cockpit saved from the cockpit editor: the cockpit file, rebuilt from checked values.
+
+    ``cockpit`` is None for a stored row that no longer reads as a cockpit
+    file: it is listed so it can be deleted.
+    """
+
+    id: str
+    cockpit: dict[str, Any] | None
+    updated_at: int
+    revision: int = Field(description="Goes up with every save; a save names the one it changes")
+
+
 class MadeBuddyWrite(BaseModel):
     """Create or replace a made buddy.
 
@@ -4806,3 +4916,20 @@ class MadeBuddyWrite(BaseModel):
         code = value.strip()
         check_made_buddy_code(code)
         return code
+
+
+# ---- Themes made in the theme editor ---------------------------------------
+
+# How a theme choice names a made theme, next to the ids of the built-in ones.
+MADE_THEME_PREFIX = "made:"
+
+
+class MadeTheme(BaseModel):
+    """A theme made in the theme editor or imported (checked by ``theme_documents``)."""
+
+    id: str
+    theme: dict[str, Any] | None = Field(
+        description="The theme file; null when the stored one does not read as a theme"
+    )
+    updated_at: int
+    revision: int = Field(description="Goes up with every save; a save names the one it changes")

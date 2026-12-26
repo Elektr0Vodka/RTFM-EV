@@ -71,8 +71,8 @@ class RadioRuntime:
     async def stop_connection_monitor(self) -> None:
         await self.manager.stop_connection_monitor()
 
-    async def disconnect(self) -> None:
-        await self.manager.disconnect()
+    async def disconnect(self, **kwargs) -> None:
+        await self.manager.disconnect(**kwargs)
 
     async def prepare_connected(self, *, broadcast_on_success: bool = True) -> bool:
         from app.services.radio_lifecycle import prepare_connected_radio

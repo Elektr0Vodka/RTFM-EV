@@ -960,6 +960,18 @@ export interface ChannelSetApplyResult {
   failed: number;
 }
 
+/** What putting channels back on the radio before a disconnect did. */
+export interface ChannelPutBackResult {
+  restored: number;
+  failed: {
+    name: string;
+    reason: 'no_free_slot' | 'radio_error' | 'no_answer' | 'no_time';
+  }[];
+  timed_out: boolean;
+}
+
+export type ChannelsPutBackWhat = 'original' | 'loadout' | 'both';
+
 export interface Community {
   id: string;
   short_id: string;
@@ -1778,6 +1790,44 @@ export interface GraphMarksChoice {
 export type EventSubjectType = 'install' | 'contact' | 'channel' | 'radio' | 'region';
 
 /** One entry of the Event log: a moment, or a period when `ends_at` is set. */
+export type EventSourceId =
+  | 'firmware'
+  | 'radio_settings'
+  | 'app_update'
+  | 'radio_identity'
+  | 'spam_new_nodes'
+  | 'spam_packet_flood'
+  | 'spam_direct_flood'
+  | 'spam_copies'
+  | 'spam_chatter'
+  | 'spam_forged_path'
+  | 'spam_lockdown'
+  | 'host_repeater';
+
+export interface EventSourceLevel {
+  multiple: number;
+  minimum: number;
+}
+
+/** An automatic source of the Event log. */
+export interface EventSource {
+  id: EventSourceId;
+  enabled: boolean;
+  history: boolean;
+  level: EventSourceLevel | null;
+  events: number;
+  last_run_at: number | null;
+  last_error: string | null;
+  last_error_at: number | null;
+  /** The daily limit left events out today. */
+  capped?: boolean;
+}
+
+export interface EventSourcePreview {
+  count: number;
+  items: { title: string; starts_at: number; ends_at: number | null }[];
+}
+
 export interface EventMark {
   id: number;
   category_id: number;
@@ -1785,6 +1835,8 @@ export interface EventMark {
   note: string | null;
   starts_at: number;
   ends_at: number | null;
+  /** A period that is still going on: it has no end yet. */
+  ongoing?: boolean;
   subject_type: EventSubjectType;
   subject_key: string | null;
   /** Name of the contact, channel or radio as known now. */
@@ -1953,6 +2005,12 @@ export interface AppSettings {
   /** Use a contact's hand-set location instead of the advertised one (migration _193).
    *  Optional: older servers lack it. */
   manual_location_first?: boolean;
+  /** Put channels back on the radio at a planned disconnect (migration _208).
+   *  Optional: older servers lack these three. */
+  channels_put_back?: boolean;
+  channels_put_back_what?: ChannelsPutBackWhat;
+  /** Id of the default loadout ('' = none). */
+  channels_put_back_set?: string;
   /** Show MeshCoreNG Location packets (sent without a key) as trackers (migration _206).
    *  Optional: older servers lack it. */
   keyless_tracker_reports?: boolean;
@@ -2469,6 +2527,9 @@ export interface AppSettingsUpdate {
   map_home_lon?: number | null;
   map_home_zoom?: number | null;
   manual_location_first?: boolean;
+  channels_put_back?: boolean;
+  channels_put_back_what?: ChannelsPutBackWhat;
+  channels_put_back_set?: string;
   keyless_tracker_reports?: boolean;
   los_elevation_source?: LosElevationSource;
   los_custom_tiles_url?: string;
@@ -5407,6 +5468,32 @@ export interface MadeBuddy {
   code: string;
   /** Unix seconds. */
   updated_at: number;
+}
+
+/**
+ * A cockpit saved on the server; `cockpit` is read with `checkCockpit`, and is
+ * null for a stored one the server could not read.
+ */
+export interface MadeCockpit {
+  id: string;
+  cockpit: unknown;
+  /** Unix seconds. */
+  updated_at: number;
+  /** Goes up with every save; a save names the one it changes. */
+  revision: number;
+}
+
+/**
+ * A theme made in the theme editor; `theme` is read with `checkTheme`, and is null
+ * when the stored one does not read as a theme.
+ */
+export interface MadeThemeRow {
+  id: string;
+  theme: unknown;
+  /** Unix seconds. */
+  updated_at: number;
+  /** Goes up with every save. */
+  revision: number;
 }
 
 export interface DashboardSummary {
