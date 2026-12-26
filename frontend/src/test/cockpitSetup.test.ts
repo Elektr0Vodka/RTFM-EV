@@ -1,0 +1,451 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { COCKPIT_INSTRUMENT_IDS } from '../cockpit/cockpitSettings';
+import { EMPTY_RADIO, type CockpitState } from '../cockpit/data/cockpitState';
+import {
+  CATALOGUE_IDS,
+  COMPACT_SETUP,
+  DEFAULT_SETUP,
+  INSTRUMENTS,
+  SlotScreen,
+} from '../cockpit/instruments/catalogue';
+import { upTime } from '../cockpit/instruments/clock';
+import { SLOT_PIXELS, SLOTS, slotOf, slotPlacement } from '../cockpit/instruments/slots';
+import type { InstrumentFrame, InstrumentStyle } from '../cockpit/instruments/types';
+import { buildCockpitPalette, FALLBACK_TOKENS } from '../cockpit/scene/cockpitPalette';
+import { buildHull, createCockpitMaterials } from '../cockpit/scene/hull';
+import { HULL_STYLE_IDS, HULL_STYLES, hullStyleOf } from '../cockpit/scene/hullStyles';
+import { WARP_STYLES, warpStyleOf } from '../cockpit/scene/warp';
+import {
+  ACTIVE_COCKPIT_KEY,
+  getActiveCockpit,
+  instrumentsOfCockpit,
+  setActiveCockpit,
+} from '../cockpit/setup/activeCockpit';
+import {
+  coloursOf,
+  contrastRatio,
+  hexToRgb,
+  rgbToHex,
+  screenReadable,
+  setupFromCockpit,
+  withOwnColours,
+} from '../cockpit/setup/applyCockpit';
+import { checkCockpit, COCKPIT_SCHEMA, type CockpitDocument } from '../cockpit/setup/parseCockpit';
+import { COCKPIT_PRESETS, COLOUR_PRESETS } from '../cockpit/setup/presets';
+
+const doc = (over: Partial<CockpitDocument> = {}): CockpitDocument => ({
+  format: 'rtfm-ev-cockpit',
+  version: 1,
+  name: 'Test',
+  ...over,
+});
+const palette = buildCockpitPalette(FALLBACK_TOKENS);
+
+describe('from a cockpit file to a setup', () => {
+  it('without a file, or without slots in it, the cockpit is the one the app starts with', () => {
+    expect(setupFromCockpit(null, 'full')).toEqual(DEFAULT_SETUP);
+    expect(setupFromCockpit(doc(), 'full')).toEqual(DEFAULT_SETUP);
+    expect(setupFromCockpit(doc({ slots: {} }), 'compact')).toEqual(COMPACT_SETUP);
+    // A copy: changing it does not change the starting cockpit.
+    expect(setupFromCockpit(null, 'full')).not.toBe(DEFAULT_SETUP);
+  });
+
+  it('a slot the file names replaces that slot, the others keep what they had', () => {
+    const setup = setupFromCockpit(
+      doc({ slots: { left: { instruments: ['clock', 'watches'], turnSeconds: 20 } } }),
+      'full'
+    );
+    expect(setup.left).toEqual({ instruments: ['clock', 'watches'], turnSeconds: 20 });
+    expect(setup.centre).toEqual(DEFAULT_SETUP.centre);
+    expect(setup.right).toEqual(DEFAULT_SETUP.right);
+  });
+
+  it('a slot named with no instruments stays empty', () => {
+    const setup = setupFromCockpit(doc({ slots: { centre: { instruments: [] } } }), 'full');
+    expect('centre' in setup).toBe(false);
+    expect(setup.left).toEqual(DEFAULT_SETUP.left);
+  });
+
+  it('the line of the text instrument goes with its slot, to the screen that draws it', () => {
+    const setup = setupFromCockpit(
+      doc({ slots: { overhead: { instruments: ['text'], text: 'PA0XYZ' } } }),
+      'full'
+    );
+    expect(setup.overhead).toEqual({ instruments: ['text'], text: 'PA0XYZ' });
+    const drawn = drawSlot('overhead', setup.overhead);
+    expect(drawn).toContain('PA0XYZ');
+  });
+
+  it('in a narrow window the file changes the slots that window shows', () => {
+    const setup = setupFromCockpit(
+      doc({ slots: { right: { instruments: ['clock'] } } }),
+      'compact'
+    );
+    expect(setup.right).toEqual({ instruments: ['clock'] });
+    expect(setup.centre).toEqual(COMPACT_SETUP.centre);
+  });
+});
+
+describe('own colours over the theme', () => {
+  it('without own colours the palette is the theme one, the same object', () => {
+    expect(withOwnColours(palette, undefined)).toBe(palette);
+  });
+
+  it('an empty set of own colours changes nothing', () => {
+    expect(withOwnColours(palette, {})).toEqual(palette);
+  });
+
+  it('a colour that goes with another follows the one that was set', () => {
+    const own = withOwnColours(palette, { hull: '#804020', glow: '#ffcc00', screen: '#000000' });
+    expect(rgbToHex(own.hull)).toBe('#804020');
+    expect(rgbToHex(own.hullShade)).toBe('#402010');
+    expect(rgbToHex(own.glow)).toBe('#ffcc00');
+    expect(own.glowDim).not.toBe(palette.glowDim);
+    expect(own.screenLine).not.toBe(palette.screenLine);
+    // The padding goes with the hull.
+    expect(own.seat).not.toBe(palette.seat);
+    expect(withOwnColours(palette, { glow: '#ffcc00' }).seat).toBe(palette.seat);
+    // What was not set stays the theme's.
+    expect(own.trim).toBe(palette.trim);
+    expect(own.streaks).toEqual(palette.streaks);
+    expect(palette.hull).not.toBe(own.hull);
+  });
+
+  it('each streak colour is its own', () => {
+    const own = withOwnColours(palette, { 'streak-direct': '#ff00ff' });
+    expect(rgbToHex(own.streaks.direct)).toBe('#ff00ff');
+    expect(own.streaks.advert).toBe(palette.streaks.advert);
+    expect(palette.streaks.direct).not.toBe(own.streaks.direct);
+  });
+
+  it('a name it does not know, or a value that is not a colour, changes nothing', () => {
+    const own = withOwnColours(palette, {
+      canopy: '#ffffff',
+      hull: 'url(https://example.invalid)',
+      glow: '#12345',
+    });
+    expect(own).toEqual(palette);
+  });
+
+  it('reads back as the colours it was given, for every name of the schema', () => {
+    const values = coloursOf(palette);
+    expect(Object.keys(values).sort()).toEqual([...COCKPIT_SCHEMA.colors].sort());
+    for (const value of Object.values(values)) expect(value).toMatch(/^#[0-9a-f]{6}$/);
+    const again = withOwnColours(palette, values);
+    expect(coloursOf(again)).toEqual(values);
+  });
+
+  it('hex and number', () => {
+    expect(hexToRgb('#0a0B0c')).toBe(0x0a0b0c);
+    expect(hexToRgb('0a0b0c')).toBeNull();
+    expect(hexToRgb('#0a0b0cff')).toBeNull();
+    expect(rgbToHex(0x00000f)).toBe('#00000f');
+  });
+
+  it('warns when the instruments cannot be read on their screens', () => {
+    expect(contrastRatio(0xffffff, 0x000000)).toBeCloseTo(21, 5);
+    expect(contrastRatio(0x777777, 0x777777)).toBeCloseTo(1, 5);
+    expect(screenReadable(palette)).toBe(true);
+    expect(screenReadable(withOwnColours(palette, { glow: '#202020', screen: '#101010' }))).toBe(
+      false
+    );
+    expect(screenReadable(withOwnColours(palette, { glow: '#ffffff', screen: '#101010' }))).toBe(
+      true
+    );
+  });
+});
+
+describe('the cockpit this browser shows', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('is the starting one until something is set, and again after it is taken away', () => {
+    expect(getActiveCockpit()).toBeNull();
+    setActiveCockpit({ id: 'ab12', cockpit: doc({ hull: 'pod' }) });
+    expect(getActiveCockpit()).toEqual({ id: 'ab12', cockpit: doc({ hull: 'pod' }) });
+    // The same object until it changes.
+    expect(getActiveCockpit()).toBe(getActiveCockpit());
+    setActiveCockpit(null);
+    expect(getActiveCockpit()).toBeNull();
+    expect(localStorage.getItem(ACTIVE_COCKPIT_KEY)).toBeNull();
+  });
+
+  it('reads what is stored as a cockpit file: what it does not know is left out', () => {
+    localStorage.setItem(
+      ACTIVE_COCKPIT_KEY,
+      JSON.stringify({
+        id: '../../etc',
+        cockpit: { ...doc(), onload: 'alert(1)', hull: 'hauler' },
+        extra: true,
+      })
+    );
+    expect(getActiveCockpit()).toEqual({ id: null, cockpit: doc({ hull: 'hauler' }) });
+  });
+
+  it('stored text that is not a cockpit gives the starting cockpit', () => {
+    for (const stored of [
+      '{not json',
+      'null',
+      '[]',
+      JSON.stringify({ id: 'a', cockpit: { format: 'rtfm-ev-theme' } }),
+      JSON.stringify({ id: 'a', cockpit: { ...doc(), hull: 'saucer' } }),
+    ]) {
+      localStorage.setItem(ACTIVE_COCKPIT_KEY, stored);
+      expect(getActiveCockpit(), stored).toBeNull();
+    }
+  });
+
+  it('the settings show a switch for the instruments this cockpit can have on screen', () => {
+    expect(instrumentsOfCockpit(null)).toEqual(['scope', 'radio', 'chat', 'speed', 'node-facts']);
+    expect(
+      instrumentsOfCockpit(doc({ slots: { left: { instruments: ['clock', 'text'] } } }))
+    ).toEqual(['scope', 'radio', 'chat', 'speed', 'node-facts', 'clock', 'text']);
+  });
+});
+
+describe('ready-made cockpits and colour sets', () => {
+  it('every ready-made cockpit is a cockpit file that passes the check as it is', () => {
+    expect(COCKPIT_PRESETS.length).toBeGreaterThanOrEqual(3);
+    for (const preset of COCKPIT_PRESETS) {
+      const result = checkCockpit({ ...preset.cockpit, name: 'A name' });
+      expect(result, preset.id).toMatchObject({ ok: true, ignored: [] });
+      if (!result.ok) continue;
+      expect(result.cockpit).toEqual({ ...preset.cockpit, name: 'A name' });
+      for (const [slot, entry] of Object.entries(result.cockpit.slots ?? {})) {
+        for (const id of entry?.instruments ?? []) {
+          expect(INSTRUMENTS[id].fits, `${preset.id}: ${id} in ${slot}`).toContain(
+            slotOf(slot as (typeof SLOTS)[number]['id']).size
+          );
+        }
+      }
+      expect(screenReadable(withOwnColours(palette, result.cockpit.colors)), preset.id).toBe(true);
+    }
+  });
+
+  it('every colour set holds colours of the schema only, and can be read', () => {
+    for (const preset of COLOUR_PRESETS) {
+      for (const [name, value] of Object.entries(preset.colours)) {
+        expect(COCKPIT_SCHEMA.colors, preset.id).toContain(name);
+        expect(value).toMatch(/^#[0-9a-f]{6}$/);
+      }
+      expect(screenReadable(withOwnColours(palette, preset.colours)), preset.id).toBe(true);
+    }
+  });
+});
+
+describe('hull and warp styles', () => {
+  it('are the ones the cockpit file knows', () => {
+    expect([...HULL_STYLE_IDS]).toEqual(COCKPIT_SCHEMA.hulls);
+    expect([...WARP_STYLES]).toEqual(COCKPIT_SCHEMA.warp.styles);
+    expect(Object.keys(HULL_STYLES).sort()).toEqual([...HULL_STYLE_IDS].sort());
+  });
+
+  it('a name they do not know gives the starting one', () => {
+    expect(hullStyleOf(undefined)).toBe('fighter');
+    expect(hullStyleOf('saucer')).toBe('fighter');
+    expect(hullStyleOf('pod')).toBe('pod');
+    expect(warpStyleOf(undefined)).toBe('streaks');
+    expect(warpStyleOf('vortex')).toBe('streaks');
+    expect(warpStyleOf('field')).toBe('field');
+  });
+
+  it('a change of hull swaps the canopy and the nose and leaves the seat and the slots', () => {
+    const hull = buildHull(createCockpitMaterials());
+    const fixed = () => hull.group.children.length;
+    const before = fixed();
+    const placements = SLOTS.map((slot) => slotPlacement('full', slot.id));
+    const shellOf = () => hull.group.children[hull.group.children.length - 1];
+    const seen = new Set<number>();
+    for (const style of [...HULL_STYLE_IDS, 'fighter' as const]) {
+      const old = shellOf();
+      hull.setStyle(style);
+      expect(fixed()).toBe(before);
+      expect(shellOf()).not.toBe(old);
+      expect(hull.group.children).toContain(hull.seatSwivel);
+      seen.add(shellOf().children.length);
+      expect(hull.whip.visible).toBe(HULL_STYLES[style].whip !== null);
+    }
+    // The three do not have the same parts.
+    expect(seen.size).toBeGreaterThan(1);
+    expect(SLOTS.map((slot) => slotPlacement('full', slot.id))).toEqual(placements);
+    hull.dispose();
+  });
+});
+
+// ---- the instruments the editor adds ------------------------------------------
+
+const style: InstrumentStyle = {
+  glow: 'glow',
+  glowDim: 'dim',
+  glowAt: (alpha) => `glow@${alpha}`,
+  screen: 'screen',
+  screenLine: 'line',
+  caution: 'caution',
+  danger: 'danger',
+  good: 'good',
+  kinds: { advert: 'a', channel: 'c', direct: 'd', request: 'r', other: 'o' },
+  font: 'monospace',
+};
+
+/** A drawing surface that notes every text it is asked to draw. */
+function glass(): { ctx: CanvasRenderingContext2D; texts: string[] } {
+  const texts: string[] = [];
+  const ctx = new Proxy(
+    {
+      fillText: (text: string) => void texts.push(String(text)),
+      measureText: (text: string) => ({ width: String(text).length * 6 }),
+      createRadialGradient: () => ({ addColorStop: () => {} }),
+    } as Record<string, unknown>,
+    {
+      get: (target, key: string) => (key in target ? target[key] : () => {}),
+      set: () => true,
+    }
+  );
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, texts };
+}
+
+const state = (over: Partial<CockpitState> = {}): CockpitState =>
+  ({
+    nowS: new Date(2026, 11, 26, 14, 5, 0).getTime() / 1000,
+    radio: { ...EMPTY_RADIO, upForS: 3 * 3600 + 12 * 60 },
+    rate: { total: 20, byKind: { advert: 7, channel: 6, direct: 4, request: 2, other: 1 } },
+    intensity: 0.3,
+    scope: { dots: [], placed: 0, unknown: 0, hidden: 0, ownKnown: false },
+    chat: { level: 'counts', rows: [], counts: { channels: 0, direct: 0, mention: false } },
+    jump: { phase: 'cruise', facts: null, current: false },
+    alerts: { lockdown: false, watch: null, distress: null },
+    guard: 'unknown',
+    cabin: null,
+    calm: false,
+    ...over,
+  }) as CockpitState;
+
+const label: InstrumentFrame['label'] = (key, vars) =>
+  vars ? `${key}:${Object.values(vars).join(',')}` : key;
+
+function drawSlot(
+  slot: (typeof SLOTS)[number]['id'],
+  setup: { instruments: readonly string[]; text?: string } | undefined,
+  with_: Partial<CockpitState> = {}
+): string[] {
+  const { ctx, texts } = glass();
+  const size = slotOf(slot).size;
+  const screen = new SlotScreen(slot, setup);
+  screen.draw(
+    {
+      ctx,
+      width: SLOT_PIXELS[size].width,
+      height: SLOT_PIXELS[size].height,
+      size,
+      style,
+      state: state(with_),
+      label,
+      compact: false,
+    },
+    0
+  );
+  return texts;
+}
+
+describe('the instruments the editor adds', () => {
+  it('are in the catalogue and in the list the settings name them by', () => {
+    expect([...CATALOGUE_IDS].sort()).toEqual([...COCKPIT_INSTRUMENT_IDS].sort());
+    for (const id of CATALOGUE_IDS) expect(COCKPIT_SCHEMA.instruments).toContain(id);
+  });
+
+  it('every instrument draws at every size it fits, and only what the file may name', () => {
+    for (const def of Object.values(INSTRUMENTS)) {
+      for (const slot of SLOTS) {
+        if (!def.fits.includes(slot.size)) continue;
+        expect(
+          () => drawSlot(slot.id, { instruments: [def.id] }),
+          `${def.id} on ${slot.id}`
+        ).not.toThrow();
+      }
+    }
+  });
+
+  it('the clock shows the time of this browser, the date and how long the radio is up', () => {
+    const texts = drawSlot('side-left', { instruments: ['clock'] });
+    expect(texts).toContain('14:05');
+    expect(texts).toContain('2026-12-26');
+    expect(texts).toContain('COCKPIT_I_CLOCK_RADIO_UP:3 H 12 M');
+    // On the strip: the time alone.
+    expect(drawSlot('overhead', { instruments: ['clock'] })).toEqual(['14:05']);
+    // Without a radio it says so, and gives no time it does not have.
+    const lost = drawSlot(
+      'side-left',
+      { instruments: ['clock'] },
+      {
+        radio: { ...EMPTY_RADIO, connected: false },
+      }
+    );
+    expect(lost).toContain('COCKPIT_I_CLOCK_RADIO_DOWN');
+    expect(lost.join(' ')).not.toContain('RADIO_UP');
+  });
+
+  it('writes an up time in two parts at most', () => {
+    expect(upTime(59)).toBe('0 m');
+    expect(upTime(12 * 60 + 5)).toBe('12 m');
+    expect(upTime(4 * 3600 + 12 * 60)).toBe('4 h 12 m');
+    expect(upTime(3 * 86400 + 4 * 3600 + 59 * 60)).toBe('3 d 4 h');
+    expect(upTime(-5)).toBe('0 m');
+  });
+
+  it('the text instrument draws the line it was given, and says so when there is none', () => {
+    expect(drawSlot('centre', { instruments: ['text'], text: 'Field day' }).join(' ')).toContain(
+      'Field day'
+    );
+    expect(drawSlot('centre', { instruments: ['text'] })).toEqual(['cockpit_i_text_empty']);
+    expect(drawSlot('centre', { instruments: ['text'], text: '   ' })).toEqual([
+      'cockpit_i_text_empty',
+    ]);
+  });
+
+  it('packet kinds shows the count of each kind, and none without a radio', () => {
+    const texts = drawSlot('left', { instruments: ['packet-kinds'] });
+    for (const count of ['7', '6', '4', '2', '1']) expect(texts).toContain(count);
+    const lost = drawSlot(
+      'left',
+      { instruments: ['packet-kinds'] },
+      {
+        radio: { ...EMPTY_RADIO, connected: false },
+      }
+    );
+    expect(lost.filter((text) => text === '--')).toHaveLength(5);
+    expect(lost).not.toContain('7');
+  });
+
+  it('protection says whether Spam Guard is on, and a lockdown goes over it', () => {
+    const word = (over: Partial<CockpitState>) =>
+      drawSlot('left', { instruments: ['protection'] }, over).pop();
+    expect(word({ guard: 'unknown' })).toBe('COCKPIT_I_PROTECTION_UNKNOWN');
+    expect(word({ guard: 'on' })).toBe('COCKPIT_I_PROTECTION_ON');
+    expect(word({ guard: 'off' })).toBe('COCKPIT_I_PROTECTION_OFF');
+    const lockdown = {
+      guard: 'on' as const,
+      alerts: { lockdown: true, watch: null, distress: null },
+    };
+    expect(word(lockdown)).toBe('COCKPIT_I_PROTECTION_LOCKDOWN');
+    const screen = new SlotScreen('left', { instruments: ['protection'] });
+    expect(screen.alert(state(lockdown))).toBe('caution');
+    expect(screen.alert(state({ guard: 'off' }))).toBe('none');
+  });
+
+  it('watches shows an open node watch and a distress call, and is quiet without', () => {
+    expect(drawSlot('right', { instruments: ['watches'] })).toContain('COCKPIT_I_WATCHES_QUIET');
+    const alerts = {
+      lockdown: false,
+      watch: { name: 'Hilltop', kind: 'battery' as const },
+      distress: { sender: 'Ann' },
+    };
+    const texts = drawSlot('right', { instruments: ['watches'] }, { alerts });
+    expect(texts).toContain('Hilltop');
+    expect(texts).toContain('Ann');
+    expect(texts.join(' ')).not.toContain('QUIET');
+    const screen = new SlotScreen('right', { instruments: ['watches'] });
+    expect(screen.alert(state({ alerts }))).toBe('danger');
+    expect(screen.alert(state({ alerts: { ...alerts, distress: null } }))).toBe('caution');
+    expect(screen.alert(state())).toBe('none');
+  });
+});

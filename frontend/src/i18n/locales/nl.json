@@ -10568,6 +10568,7 @@
   "cockpit_editor_cockpit": "Cockpit",
   "cockpit_editor_pick": "Begin met",
   "cockpit_editor_pick_starting": "De begincockpit",
+  "cockpit_editor_pick_current": "Deze cockpit (niet opgeslagen)",
   "cockpit_editor_pick_presets": "Kant-en-klaar",
   "cockpit_editor_pick_saved": "Opgeslagen",
   "cockpit_editor_name": "Naam",

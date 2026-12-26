@@ -67,7 +67,7 @@ export const HULL_STYLES: Record<HullStyleId, HullStyle> = {
     rails: 'long',
     whip: [-2.5, 1.14, -5.4],
   },
-  // Wide and blunt, with a flat deck, upright pillars and a post down the middle.
+  // Wide and blunt, with a flat deck, heavy pillars and a post down the middle.
   hauler: {
     nose: {
       length: 4.4,
@@ -79,7 +79,7 @@ export const HULL_STYLES: Record<HullStyleId, HullStyle> = {
       roll: 5,
       seams: [0.25, 0.5, 0.75],
     },
-    pillar: { low: [3.08, 2.6, -1.75], high: [2.78, 3.8, -1.15], radius: 0.13 },
+    pillar: { low: [3.42, 2.6, -1.45], high: [3.08, 3.75, -0.98], radius: 0.135 },
     brow: false,
     centrePost: true,
     hoop: false,

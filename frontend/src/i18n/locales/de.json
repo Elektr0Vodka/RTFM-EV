@@ -10568,6 +10568,7 @@
   "cockpit_editor_cockpit": "Cockpit",
   "cockpit_editor_pick": "Beginnen mit",
   "cockpit_editor_pick_starting": "Das Start-Cockpit",
+  "cockpit_editor_pick_current": "Dieses Cockpit (nicht gespeichert)",
   "cockpit_editor_pick_presets": "Vorgefertigt",
   "cockpit_editor_pick_saved": "Gespeichert",
   "cockpit_editor_name": "Name",

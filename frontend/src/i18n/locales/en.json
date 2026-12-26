@@ -10563,6 +10563,7 @@
   "cockpit_editor_cockpit": "Cockpit",
   "cockpit_editor_pick": "Start from",
   "cockpit_editor_pick_starting": "The starting cockpit",
+  "cockpit_editor_pick_current": "This cockpit (not saved)",
   "cockpit_editor_pick_presets": "Ready-made",
   "cockpit_editor_pick_saved": "Saved",
   "cockpit_editor_name": "Name",

@@ -28,13 +28,49 @@ import {
   saveCockpit,
   type SavedCockpit,
 } from './setup/madeCockpits';
-import { checkCockpit, COCKPIT_SCHEMA, type CockpitDocument } from './setup/parseCockpit';
+import {
+  checkCockpit,
+  cleanCockpitText,
+  COCKPIT_SCHEMA,
+  type CockpitDocument,
+} from './setup/parseCockpit';
 import { COCKPIT_PRESETS, COLOUR_PRESETS } from './setup/presets';
 import { readThemePalette } from './setup/themePalette';
 
 const LIMITS = COCKPIT_SCHEMA.limits;
 const SAVED_PREFIX = 'saved:';
 const PRESET_PREFIX = 'preset:';
+const CURRENT = 'current';
+
+/**
+ * A text field of the cockpit file. The file keeps a text cleaned and trimmed;
+ * the field keeps what is being typed (a space at the end, on the way to the
+ * next word) and follows the file when the text changes from somewhere else.
+ */
+function TextField({
+  value,
+  onText,
+  ...props
+}: Omit<React.ComponentProps<typeof Input>, 'value' | 'onChange'> & {
+  value: string;
+  onText: (text: string) => void;
+}) {
+  const [typed, setTyped] = useState(value);
+  useEffect(() => {
+    setTyped((now) => (cleanCockpitText(now) === value ? now : value));
+  }, [value]);
+  return (
+    <Input
+      {...props}
+      value={typed}
+      onChange={(event) => {
+        setTyped(event.target.value);
+        onText(event.target.value);
+      }}
+      onBlur={() => setTyped(value)}
+    />
+  );
+}
 
 /**
  * The cockpit editor: which instrument stands where, the hull, own colours
@@ -130,6 +166,7 @@ export default function CockpitEditor() {
   const readable = screenReadable(withOwnColours(themePalette, cockpit.colors));
 
   const pick = (value: string) => {
+    if (value === CURRENT) return;
     if (value.startsWith(SAVED_PREFIX)) {
       const found = saved?.find((each) => each.id === value.slice(SAVED_PREFIX.length));
       if (found) setActiveCockpit({ id: found.id, cockpit: found.cockpit });
@@ -174,7 +211,9 @@ export default function CockpitEditor() {
   const heading = (text: string) => (
     <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{text}</h3>
   );
-  const picked = id !== null && saved?.some((each) => each.id === id) ? `${SAVED_PREFIX}${id}` : '';
+  const isSaved = id !== null && saved?.some((each) => each.id === id) === true;
+  // A cockpit that is on screen but not saved has an entry of its own in the list.
+  const picked = isSaved ? `${SAVED_PREFIX}${id}` : active ? CURRENT : '';
 
   return (
     <section className="space-y-5" data-testid="cockpit-editor">
@@ -193,6 +232,9 @@ export default function CockpitEditor() {
           data-testid="cockpit-editor-pick"
         >
           <option value="">{t('cockpit_editor_pick_starting')}</option>
+          {picked === CURRENT && (
+            <option value={CURRENT}>{t('cockpit_editor_pick_current')}</option>
+          )}
           <optgroup label={t('cockpit_editor_pick_presets')}>
             {COCKPIT_PRESETS.map((preset) => (
               <option key={preset.id} value={`${PRESET_PREFIX}${preset.id}`}>
@@ -213,13 +255,12 @@ export default function CockpitEditor() {
         <label htmlFor={nameId} className="block text-xs text-muted-foreground">
           {t('cockpit_editor_name')}
         </label>
-        <Input
+        <TextField
           id={nameId}
           fieldSize="sm"
           maxLength={LIMITS.name}
           value={cockpit.name}
-          onChange={(event) => {
-            const name = event.target.value;
+          onText={(name) => {
             // An empty name is not a cockpit; the last good one stays until there is one.
             if (name.trim()) change((draft) => void (draft.name = name));
           }}
@@ -373,11 +414,11 @@ export default function CockpitEditor() {
               {here.includes('text') && (
                 <label className="block space-y-1 text-xs text-muted-foreground">
                   {t('cockpit_editor_text')}
-                  <Input
+                  <TextField
                     fieldSize="xs"
                     maxLength={LIMITS.text}
                     value={setup[slot.id]?.text ?? ''}
-                    onChange={(event) => patchSlot(slot.id, { text: event.target.value })}
+                    onText={(text) => patchSlot(slot.id, { text })}
                     data-testid={`cockpit-editor-text-${slot.id}`}
                   />
                 </label>

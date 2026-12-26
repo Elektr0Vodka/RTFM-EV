@@ -13,6 +13,8 @@ import type { LabelFn } from '../../src/cockpit/instruments/types';
 import { SpriteCabin } from '../../src/cockpit/pilot/spriteCabin';
 import { buildCockpitPalette, readThemeTokens } from '../../src/cockpit/scene/cockpitPalette';
 import type { PilotKind } from '../../src/cockpit/scene/cockpitScene';
+import { checkCockpit, type CockpitDocument } from '../../src/cockpit/setup/parseCockpit';
+import { COCKPIT_PRESETS } from '../../src/cockpit/setup/presets';
 import en from '../../src/i18n/locales/en.json';
 import { FakeMesh } from './fakeMesh';
 
@@ -21,6 +23,7 @@ import { FakeMesh } from './fakeMesh';
  *
  *   ?theme=crt-green&buddy=clippy&motion=calm&quality=low&chat=text&dm=1
  *   &layout=compact&hide=chat,radio&scene=lost|alert|distress|flood|quiet|noposition
+ *   &cockpit=watch|traffic|amber (a ready-made cockpit) or a cockpit file as JSON
  *
  * `window.lab` drives it from the console or from a script: `lab.jump()`,
  * `lab.mention()`, `lab.flood(true)`, `await lab.shot('name')`,
@@ -55,6 +58,23 @@ function fontFamily(): string {
   return mono || "ui-monospace, 'Cascadia Mono', Consolas, monospace";
 }
 
+/** `?cockpit=watch` (a ready-made one) or `?cockpit=<a cockpit file as JSON>`. */
+function startingCockpit(): CockpitDocument | null {
+  const wanted = params.get('cockpit');
+  if (!wanted) return null;
+  const preset = COCKPIT_PRESETS.find((each) => each.id === wanted);
+  let value: unknown = preset ? { ...preset.cockpit, name: preset.id } : null;
+  if (!preset) {
+    try {
+      value = JSON.parse(wanted);
+    } catch {
+      value = null;
+    }
+  }
+  const result = checkCockpit(value);
+  return result.ok ? result.cockpit : null;
+}
+
 async function main(): Promise<void> {
   const canvas = document.getElementById('view') as HTMLCanvasElement;
   const mesh = new FakeMesh({ noPosition: sceneName === 'noposition' });
@@ -76,6 +96,7 @@ async function main(): Promise<void> {
     prefs,
     reducedMotion: false,
     palette: buildCockpitPalette(readThemeTokens()),
+    cockpit: startingCockpit(),
     font: fontFamily(),
     label,
     pilot,
@@ -99,6 +120,8 @@ async function main(): Promise<void> {
   for (let i = 0; i < 5; i++) mesh.message(i === 3 ? 'direct' : 'channel');
   mesh.start();
   runtime.start();
+  // Spam Guard is on in the made-up mesh, so the protection instrument has a state.
+  mesh.emit({ type: 'lockdown', on: false, enabled: true });
   if (sceneName === 'alert') {
     window.setTimeout(() => mesh.emit({ type: 'lockdown', on: true }), 1500);
     window.setTimeout(
@@ -137,7 +160,15 @@ async function main(): Promise<void> {
       mesh.setConnected(!on);
       push();
     },
-    lockdown: (on: boolean) => mesh.emit({ type: 'lockdown', on }),
+    lockdown: (on: boolean) => mesh.emit({ type: 'lockdown', on, enabled: true }),
+    /** Another cockpit: a cockpit file as an object, checked like any other; null for the starting one. */
+    cockpit: (value: unknown) => {
+      const result = value === null ? null : checkCockpit(value);
+      if (result === null || result.ok) runtime.setCockpit(result ? result.cockpit : null);
+      return result === null || result.ok;
+    },
+    /** As with the editor open: empty places show their screen. */
+    editing: (on: boolean) => runtime.setEditing(on),
     stats: (reset = false) => runtime.readStats(reset),
     /** The picture as it is on screen, written to the review folder. */
     shot: async (name: string) => {

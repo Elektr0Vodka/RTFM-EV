@@ -9,7 +9,8 @@ import type { Instrument, InstrumentDef, InstrumentFrame } from './types';
 function draw(frame: InstrumentFrame): void {
   clearGlass(frame);
   const { ctx, width: w, height: h, style, label } = frame;
-  const text = frame.text?.trim() ?? '';
+  // One space between words, however it was typed.
+  const text = (frame.text ?? '').split(/\s+/).filter(Boolean).join(' ');
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   if (!text) {

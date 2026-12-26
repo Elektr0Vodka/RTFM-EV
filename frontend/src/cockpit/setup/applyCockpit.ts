@@ -77,6 +77,10 @@ export function withOwnColours(
   if (trim !== null) next.trim = trim;
   const cabinLight = own('cabin-light');
   if (cabinLight !== null) next.cabinLight = cabinLight;
+  // The padding of the seat and the dashboard goes with the hull and its light.
+  if (hull !== null || cabinLight !== null) {
+    next.seat = mix(mix(next.hull, next.cabinLight, 0.3), 0x000000, 0.5);
+  }
   const glow = own('glow');
   if (glow !== null) {
     next.glow = glow;

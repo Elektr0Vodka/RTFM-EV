@@ -228,7 +228,8 @@ function buildShell(
     addBar(
       [
         [0, header.y - 0.02, header.z],
-        [0, 3.15, -2.3],
+        // Well behind the instruments: the post stands in the glass, not in front of a screen.
+        [0, 3.4, foot.z + 0.55],
         [foot.x, foot.y, foot.z],
       ],
       0.06,

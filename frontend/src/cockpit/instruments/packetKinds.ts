@@ -20,7 +20,7 @@ function draw(frame: InstrumentFrame): void {
   const u = w / 100;
   title(frame, label('cockpit_i_kinds'));
   const { rate, radio } = state;
-  const top = 15 * u;
+  const top = 21 * u;
   const bottom = h - 12 * u;
   const room = bottom - top;
   const cell = (w - 10 * u) / PACKET_KINDS.length;
@@ -29,7 +29,8 @@ function draw(frame: InstrumentFrame): void {
     const x = 5 * u + i * cell;
     const count = radio.connected ? rate.byKind[kind] : 0;
     const bar = room * (count / most);
-    ctx.fillStyle = style.screenLine;
+    // The room a bar has: a faint track, so an empty one still has its place.
+    ctx.fillStyle = style.glowAt(0.08);
     ctx.fillRect(x + cell * 0.2, top, cell * 0.6, room);
     ctx.globalAlpha = radio.connected ? 1 : 0.3;
     ctx.fillStyle = style.kinds[kind];
