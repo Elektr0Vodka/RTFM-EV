@@ -444,7 +444,7 @@ class TestFirmwareFormats:
         await _enable("firmware", lang="en", look_back=True)
         assert await _events() == []
         await DeviceConfigHistoryRepository.record(
-            NODE, "radio_settings", NOW - 100, {"firmware_version": "v1.16.0 (Build: 1 May 2026)"}
+            NODE, "radio_settings", NOW + 60, {"firmware_version": "v1.16.0 (Build: 1 May 2026)"}
         )
         await event_collector.run_once(now=NOW + 120)
         assert [e.title for e in await _events()] == ["Firmware v1.15.0 to v1.16.0"]
