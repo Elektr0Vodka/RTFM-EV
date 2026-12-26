@@ -29,9 +29,10 @@ from app.decoder import (
     DecryptedGroupData,
     parse_group_data_image_chunk,
 )
-from app.message_codec import decode_message_text
+from app.message_codec import decode_message_text, parse_mco_datagram
 from app.radio import radio_manager
 from app.repository import ChannelRepository, MessageRepository
+from app.services import channel_keep
 from app.services.messages import create_fallback_channel_message, create_group_data_message
 from app.websocket import broadcast_event
 
@@ -42,6 +43,10 @@ logger = logging.getLogger(__name__)
 
 QUEUED_FRAME_GRACE_SECONDS = 3.0
 OTHER_CHANNEL_COPY_WINDOW_SECONDS = 60
+# The hourly check can still find a copy on the radio that late.
+SAME_CHANNEL_COPY_WINDOW_SECONDS = 2 * 3600
+# A frame of 176 bytes leaves 165 for the text; a cut character makes it a little less.
+CUT_TEXT_BYTES = 160
 _pending: set[asyncio.Task] = set()
 
 
@@ -60,6 +65,8 @@ def _channel_key_for_slot(slot: object) -> str | None:
         index = int(slot)  # type: ignore[call-overload]
     except (TypeError, ValueError):
         return None
+    if radio_manager.kept_slots is not None:
+        return radio_manager.kept_slots.held.get(index) or None
     key = radio_manager._channel_key_by_slot.get(index)
     if key is None:
         key = radio_manager.get_pending_message_channel_key(index)
@@ -96,8 +103,41 @@ async def on_channel_data(event: "Event") -> None:
     _store_later(store_channel_data(channel_key, payload))
 
 
+async def is_stored_copy(channel_key: str, payload: dict) -> bool:
+    """True when this queued message is already there from its raw packet.
+
+    The radio cuts a queued text to its frame size, so a long one is recognised by its
+    sender and time.
+    """
+    ts = payload.get("sender_timestamp")
+    if ts is None:
+        return False
+    wire_text = payload.get("text", "")
+    sender_name, message_text = _split_sender(wire_text)
+    decoded = await decode_message_text(message_text)
+    text = f"{sender_name}: {decoded}" if sender_name else decoded
+    cut = len(wire_text.encode()) >= CUT_TEXT_BYTES
+    return await MessageRepository.has_channel_copy(
+        channel_key,
+        text,
+        ts,
+        sender_name if cut else None,
+        int(time.time()) - SAME_CHANNEL_COPY_WINDOW_SECONDS,
+    )
+
+
+async def _kept_channel(channel_key: str, slot: object) -> str | None:
+    """Where a message from a kept slot belongs; None for a channel deleted in RTFM-EV."""
+    key = await channel_keep.channel_in_slot_now(slot, channel_key)
+    return key if await ChannelRepository.get_by_key(key) is not None else None
+
+
 async def store_channel_message(channel_key: str, payload: dict) -> None:
     """Store a queued channel message unless it is already stored."""
+    kept = radio_manager.kept_slots is not None
+    # Kept channels queue every message, so nearly all of these are copies.
+    if kept and await is_stored_copy(channel_key, payload):
+        return
     channel = await ChannelRepository.get_by_key(channel_key)
     received_at = int(time.time())
     ts = payload.get("sender_timestamp")
@@ -111,6 +151,11 @@ async def store_channel_message(channel_key: str, payload: dict) -> None:
     ):
         logger.debug("Queued channel message already stored in another channel; skipped")
         return
+    if kept:
+        actual_key = await _kept_channel(channel_key, payload.get("channel_idx"))
+        if actual_key is None:
+            return
+        channel_key, channel = actual_key, await ChannelRepository.get_by_key(actual_key)
     try:
         await create_fallback_channel_message(
             conversation_key=channel_key,
@@ -128,6 +173,16 @@ async def store_channel_message(channel_key: str, payload: dict) -> None:
         logger.warning("Failed to store a queued channel message", exc_info=True)
 
 
+async def _is_stored_text_without_time(channel_key: str, data_type: int, blob: bytes) -> bool:
+    """MCMP v2 carries no time, so its queued copy is recognised by its text."""
+    mco = await parse_mco_datagram(data_type, blob)
+    if mco is None or not mco.text or mco.timestamp is not None:
+        return False
+    text = f"{mco.sender_name}: {mco.text}" if mco.sender_name else mco.text
+    since = int(time.time()) - OTHER_CHANNEL_COPY_WINDOW_SECONDS
+    return await MessageRepository.has_recent_channel_text(channel_key, text, since)
+
+
 async def store_channel_data(channel_key: str, payload: dict) -> None:
     """Store a queued channel datagram like a received GRP_DATA."""
     try:
@@ -136,6 +191,14 @@ async def store_channel_data(channel_key: str, payload: dict) -> None:
     except (TypeError, ValueError):
         logger.debug("Queued channel data with an unreadable payload; skipped")
         return
+
+    if radio_manager.kept_slots is not None:
+        if await _is_stored_text_without_time(channel_key, data_type, blob):
+            return
+        actual_key = await _kept_channel(channel_key, payload.get("channel_idx"))
+        if actual_key is None:
+            return
+        channel_key = actual_key
 
     channel = await ChannelRepository.get_by_key(channel_key)
     decrypted = DecryptedGroupData(

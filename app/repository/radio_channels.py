@@ -1,8 +1,10 @@
 """What was on each radio's channel slots, and which slots RTFM-EV filled itself.
 
 ``radio_saved_channels`` and ``radio_filled_slots`` (migration ``_207``), both per radio
-by its public key. Used by ``app/services/channel_put_back.py``. ``ChannelRepository.delete``
-also removes a channel from the saved lists, in its own transaction.
+by its public key. Used by ``app/services/channel_put_back.py`` and ``channel_keep.py``.
+``ChannelRepository.delete`` also removes a channel from the saved lists, in its own
+transaction, and adds it to ``radio_hidden_channels`` (``_208``) while the option to keep
+the channels on the radio is on; ``upsert`` takes it off that list.
 """
 
 from dataclasses import dataclass
@@ -91,12 +93,45 @@ class RadioChannelRepository:
                     pass
 
     @staticmethod
-    async def set_filled(radio_key: str, slot: int, channel_key: str) -> None:
+    async def filled_for_sends(radio_key: str) -> dict[int, str]:
+        """As ``filled``, without what a loadout put there."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT slot, channel_key FROM radio_filled_slots "
+                "WHERE radio_key = ? AND by_hand = 0",
+                (radio_key,),
+            ) as cursor:
+                return {row["slot"]: row["channel_key"] for row in await cursor.fetchall()}
+
+    @staticmethod
+    async def loadouts_are_the_users(radio_key: str) -> None:
+        """The channels are kept from now on: forget that RTFM-EV wrote the loadouts."""
         async with db.tx() as conn:
             async with conn.execute(
-                "INSERT INTO radio_filled_slots (radio_key, slot, channel_key) VALUES (?, ?, ?) "
-                "ON CONFLICT(radio_key, slot) DO UPDATE SET channel_key = excluded.channel_key",
-                (radio_key, slot, channel_key.upper()),
+                "DELETE FROM radio_filled_slots WHERE radio_key = ? AND by_hand = 1",
+                (radio_key,),
+            ):
+                pass
+
+    @staticmethod
+    async def is_hidden(channel_key: str) -> bool:
+        """True when the channel was deleted in RTFM-EV while the radio keeps its channels."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT 1 FROM radio_hidden_channels WHERE channel_key = ?",
+                (channel_key.upper(),),
+            ) as cursor:
+                return await cursor.fetchone() is not None
+
+    @staticmethod
+    async def set_filled(
+        radio_key: str, slot: int, channel_key: str, *, by_hand: bool = False
+    ) -> None:
+        async with db.tx() as conn:
+            async with conn.execute(
+                "INSERT OR REPLACE INTO radio_filled_slots (radio_key, slot, channel_key, by_hand) "
+                "VALUES (?, ?, ?, ?)",
+                (radio_key, slot, channel_key.upper(), 1 if by_hand else 0),
             ):
                 pass
 
@@ -125,8 +160,8 @@ class RadioChannelRepository:
                 pass
             if ours:
                 sql = (
-                    "INSERT OR REPLACE INTO radio_filled_slots (radio_key, slot, channel_key) "
-                    "VALUES (?, ?, ?)"
+                    "INSERT OR REPLACE INTO radio_filled_slots "
+                    "(radio_key, slot, channel_key, by_hand) VALUES (?, ?, ?, 1)"
                 )
                 params: tuple = (radio_key, slot, channel_key)
             else:

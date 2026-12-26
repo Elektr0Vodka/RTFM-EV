@@ -57,7 +57,7 @@ def radio_key_of(mc: Any) -> str | None:
     return key.strip().lower() if isinstance(key, str) and key.strip() else None
 
 
-def _unanswered(event: Any) -> bool:
+def unanswered(event: Any) -> bool:
     """True when the library gave up waiting, as opposed to an answer from the radio."""
     if event is None:
         return True
@@ -65,7 +65,7 @@ def _unanswered(event: Any) -> bool:
     return event.type == EventType.ERROR and "reason" in payload
 
 
-def _content(event: Any) -> tuple[str, str] | None:
+def content_of(event: Any) -> tuple[str, str] | None:
     """``(name, key)`` of a slot; an empty slot has no name and an all-zero key."""
     if event is None or event.type != EventType.CHANNEL_INFO:
         return None
@@ -87,6 +87,44 @@ def _set_channel_frame(slot: int, name: str, key: str) -> bytes:
     return bytes([CMD_SET_CHANNEL, slot]) + raw.ljust(NAME_BYTES, b"\0") + bytes.fromhex(key)
 
 
+async def read_all(mc: Any, channel_limit: int) -> dict[int, Any]:
+    """The radio's answer for every slot; one that stays unanswered is asked twice."""
+    results: dict[int, Any] = {}
+    for idx in range(channel_limit):
+        result = await mc.commands.get_channel(idx)
+        if unanswered(result):
+            result = await mc.commands.get_channel(idx)
+        results[idx] = result
+    return results
+
+
+async def read_slot(mc: Any, slot: int) -> Any:
+    """The radio's answer for one slot, None when it takes too long."""
+    try:
+        async with asyncio.timeout(COMMAND_SECONDS):
+            return await mc.commands.get_channel(slot)
+    except TimeoutError:
+        return None
+
+
+async def is_empty_slot(mc: Any, slot: int) -> bool:
+    return content_of(await read_slot(mc, slot)) == ("", "")
+
+
+async def write_slot(mc: Any, slot: int, name: str, key: str) -> Any:
+    """The radio's answer to writing one slot, None when it takes too long."""
+    try:
+        # The library has its own time limit; this one also covers a stuck link.
+        async with asyncio.timeout(COMMAND_SECONDS + 1):
+            return await mc.commands.send(
+                _set_channel_frame(slot, name, key),
+                [EventType.OK, EventType.ERROR],
+                timeout=COMMAND_SECONDS,
+            )
+    except TimeoutError:
+        return None
+
+
 # -- while connected --
 
 
@@ -103,14 +141,10 @@ async def read_and_save(mc: Any, channel_limit: int) -> dict[int, Any]:
         wanted = True
     if not wanted:
         return {}
-    results: dict[int, Any] = {}
+    results = await read_all(mc, channel_limit)
     found: list[tuple[int, str, str]] = []
-    for idx in range(channel_limit):
-        result = await mc.commands.get_channel(idx)
-        if _unanswered(result):
-            result = await mc.commands.get_channel(idx)
-        results[idx] = result
-        content = _content(result)
+    for idx, result in results.items():
+        content = content_of(result)
         if content and content[0]:
             found.append((idx, content[0], content[1] or "00" * 16))
     if found:
@@ -121,13 +155,16 @@ async def read_and_save(mc: Any, channel_limit: int) -> dict[int, Any]:
     return results
 
 
-async def note_filled(mc: Any, channel_key: str, slot: int) -> None:
-    """Record that RTFM-EV wrote a channel into a slot. Never raises: a send goes on."""
+async def note_filled(mc: Any, channel_key: str, slot: int, *, by_hand: bool = False) -> None:
+    """Record that RTFM-EV wrote a channel into a slot. Never raises: a send goes on.
+
+    ``by_hand``: from a loadout, so it is the user's once the channels are kept.
+    """
     radio = radio_key_of(mc)
     if radio is None:
         return
     try:
-        await RadioChannelRepository.set_filled(radio, slot, channel_key)
+        await RadioChannelRepository.set_filled(radio, slot, channel_key, by_hand=by_hand)
     except Exception as exc:
         logger.warning("Could not record the channel in radio slot %d: %s", slot, exc)
 
@@ -163,11 +200,15 @@ class _Wanted:
     """From the default loadout only: still RTFM-EV's after going back."""
 
 
-async def _wanted_channels(radio: str) -> list[_Wanted]:
-    """What should be on the radio, in the order in which it gets a slot."""
+async def _wanted_channels(radio: str, kept: bool) -> list[_Wanted]:
+    """What should be on the radio, in the order in which it gets a slot.
+
+    With the channels ``kept`` the radio already has what the user wants on it. Only
+    channels cleared before that option was on, and never put back, are left to do.
+    """
     settings = await AppSettingsRepository.get()
     default = None
-    if settings.channels_put_back_what != "original":
+    if settings.channels_put_back_what != "original" and not kept:
         for channel_set in await AppSettingsRepository.get_channel_sets():
             if channel_set.id == settings.channels_put_back_set:
                 default = channel_set
@@ -208,30 +249,17 @@ class _PutBack:
         self.unanswered = 0
 
     def _count(self, event: Any) -> None:
-        self.unanswered = self.unanswered + 1 if _unanswered(event) else 0
+        self.unanswered = self.unanswered + 1 if unanswered(event) else 0
         if self.unanswered >= MAX_UNANSWERED:
             raise _RadioSilent
 
     async def _read(self, slot: int) -> tuple[str, str] | None:
-        try:
-            async with asyncio.timeout(COMMAND_SECONDS):
-                event = await self.mc.commands.get_channel(slot)
-        except TimeoutError:
-            event = None
+        event = await read_slot(self.mc, slot)
         self._count(event)
-        return _content(event)
+        return content_of(event)
 
     async def _write(self, slot: int, name: str, key: str) -> bool:
-        try:
-            # The library has its own time limit; this one also covers a stuck link.
-            async with asyncio.timeout(COMMAND_SECONDS + 1):
-                event = await self.mc.commands.send(
-                    _set_channel_frame(slot, name, key),
-                    [EventType.OK, EventType.ERROR],
-                    timeout=COMMAND_SECONDS,
-                )
-        except TimeoutError:
-            event = None
+        event = await write_slot(self.mc, slot, name, key)
         self._count(event)
         return event is not None and event.type == EventType.OK
 
@@ -318,7 +346,9 @@ async def _fetch_waiting_messages(mc: Any) -> None:
         logger.warning("The radio's waiting messages were not all fetched before disconnecting")
 
 
-async def put_back(mc: Any, channel_limit: int, seconds: float) -> ChannelPutBackResult | None:
+async def put_back(
+    mc: Any, channel_limit: int, seconds: float, *, kept: bool = False
+) -> ChannelPutBackResult | None:
     """Put the channels back; None when the option is off or the radio is gone.
 
     Never raises. The caller holds the radio operation lock and closes the connection next.
@@ -332,7 +362,7 @@ async def put_back(mc: Any, channel_limit: int, seconds: float) -> ChannelPutBac
             return None
         if not (await AppSettingsRepository.get()).channels_put_back:
             return None
-        wanted = await _wanted_channels(radio)
+        wanted = await _wanted_channels(radio, kept)
         filled = await RadioChannelRepository.filled(radio)
         work = _PutBack(mc, radio, channel_limit, wanted, filled)
         async with asyncio.timeout(seconds):

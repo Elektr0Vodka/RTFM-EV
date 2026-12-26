@@ -41,6 +41,7 @@ async def run_post_connect_setup(radio_manager) -> None:
         sync_radio_time,
         warn_if_offline_queue_overflowed,
     )
+    from app.services import channel_keep
     from app.services.radio_identity import register_connected_radio
     from app.services.team_beacon_sender import start_team_beacon
 
@@ -303,6 +304,7 @@ async def run_post_connect_setup(radio_manager) -> None:
                     logger.info(
                         "Skipping sync/offload/advert/drain (MESHCORE_SKIP_POST_CONNECT_SYNC)"
                     )
+                    await channel_keep.begin_without_sync(radio_manager)
                 else:
                     # Sync contacts/channels from radio to DB and clear radio
                     logger.info("Syncing and offloading radio data...")

@@ -85,6 +85,29 @@ describe('ChannelPutBackSettings', () => {
   });
 });
 
+describe('Keep channels on the radio', () => {
+  it('is off by default and explains what it changes', () => {
+    const onSave = renderSettings({});
+    const box = screen.getByRole('checkbox', { name: 'Keep channels on the radio' });
+    expect(box).not.toBeChecked();
+    expect(screen.getByText(/needs a free channel slot/)).toBeVisible();
+    fireEvent.click(box);
+    expect(onSave).toHaveBeenCalledWith({ channels_kept: true });
+  });
+
+  it('says what putting back still does and hides its choices', () => {
+    renderSettings({
+      channels_kept: true,
+      channels_put_back: true,
+      channels_put_back_what: 'both',
+      channels_put_back_set: 'set1',
+    });
+    expect(screen.getByText(/only removes the channels that RTFM-EV loaded itself/)).toBeVisible();
+    expect(screen.queryByLabelText('What goes on the radio')).toBeNull();
+    expect(screen.queryByLabelText('Default loadout')).toBeNull();
+  });
+});
+
 describe('Disconnect dialog', () => {
   it('starts on the default loadout and says channels go back anyway', async () => {
     vi.mocked(api.applyChannelSet).mockResolvedValue({ failed: 0 } as never);

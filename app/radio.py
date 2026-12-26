@@ -6,6 +6,7 @@ import re
 import time
 from collections import OrderedDict
 from contextlib import asynccontextmanager, nullcontext
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -204,6 +205,17 @@ async def find_radio_port(baudrate: int) -> str | None:
     return None
 
 
+@dataclass
+class KeptSlots:
+    """What the radio's channel slots hold while its channels are kept (channel_keep)."""
+
+    # Slot to channel key, '' for a free slot. A slot that could not be read is missing.
+    held: dict[int, str] = field(default_factory=dict)
+    # Channel key to when RTFM-EV last sent on it (monotonic seconds).
+    used: dict[str, float] = field(default_factory=dict)
+    read_at: float = 0.0
+
+
 class RadioManager:
     """Manages the MeshCore radio connection."""
 
@@ -247,6 +259,8 @@ class RadioManager:
         self._channel_slot_by_key: OrderedDict[str, int] = OrderedDict()
         self._channel_key_by_slot: dict[int, str] = {}
         self._pending_message_channel_key_by_slot: dict[int, str] = {}
+        # Set at connect when the channels stay on the radio; then nothing uses the two above.
+        self.kept_slots: KeptSlots | None = None
         # Live view of the radio lock (Performance > Radio queue): who holds it
         # since when, and who waits for it since when (monotonic seconds).
         self._op_holder: tuple[str, float] | None = None
@@ -326,6 +340,7 @@ class RadioManager:
         self.full_capture_supported_flags = 0
         self.rx_ring_drops = 0
         self.reset_channel_send_cache()
+        self.kept_slots = None
         self.clear_pending_message_channel_slots()
 
     @asynccontextmanager
@@ -756,7 +771,10 @@ class RadioManager:
                 from app.services import channel_put_back
 
                 put_back = await channel_put_back.put_back(
-                    mc, get_radio_channel_limit(), put_back_seconds
+                    mc,
+                    get_radio_channel_limit(),
+                    put_back_seconds,
+                    kept=self.kept_slots is not None,
                 )
 
             logger.debug("Disconnecting from radio")

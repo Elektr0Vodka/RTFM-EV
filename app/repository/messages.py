@@ -1615,6 +1615,37 @@ class MessageRepository:
                 return await cursor.fetchone() is not None
 
     @staticmethod
+    async def has_channel_copy(
+        conversation_key: str,
+        text: str,
+        sender_timestamp: int,
+        cut_sender: str | None,
+        since: int,
+    ) -> bool:
+        """True if the channel holds this message; ``cut_sender``: compare who, not the text."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                """
+                SELECT 1 FROM messages
+                WHERE type = 'CHAN' AND conversation_key = ? AND received_at >= ?
+                  AND sender_timestamp = ? AND (text = ? OR sender_name = ?)
+                LIMIT 1
+                """,
+                (conversation_key.upper(), since, sender_timestamp, text, cut_sender),
+            ) as cursor:
+                return await cursor.fetchone() is not None
+
+    @staticmethod
+    async def has_recent_channel_text(conversation_key: str, text: str, since: int) -> bool:
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT 1 FROM messages WHERE type = 'CHAN' AND conversation_key = ? "
+                "AND received_at >= ? AND text = ? LIMIT 1",
+                (conversation_key.upper(), since, text),
+            ) as cursor:
+                return await cursor.fetchone() is not None
+
+    @staticmethod
     async def has_recent_copy_in_other_channel(
         text: str, sender_timestamp: int, conversation_key: str, since: int
     ) -> bool:

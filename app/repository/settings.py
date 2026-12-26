@@ -184,6 +184,7 @@ class AppSettingsRepository:
                    wardrive_retention_days,
                    map_home_mode, map_home_lat, map_home_lon, map_home_zoom,
                    manual_location_first,
+                   channels_kept,
                    channels_put_back, channels_put_back_what, channels_put_back_set,
                    los_elevation_source, los_custom_tiles_url,
                    los_custom_tiles_encoding, los_custom_tiles_max_zoom
@@ -364,6 +365,7 @@ class AppSettingsRepository:
             return default if value is None else value
 
         manual_location_first = bool(_col("manual_location_first", 0))
+        channels_kept = bool(_col("channels_kept", 0))
         channels_put_back = bool(_col("channels_put_back", 0))
         channels_put_back_what = _col("channels_put_back_what", "original")
         if channels_put_back_what not in ("original", "loadout", "both"):
@@ -874,6 +876,7 @@ class AppSettingsRepository:
             map_home_lon=map_home_lon,
             map_home_zoom=map_home_zoom,
             manual_location_first=manual_location_first,
+            channels_kept=channels_kept,
             channels_put_back=channels_put_back,
             channels_put_back_what=channels_put_back_what,
             channels_put_back_set=channels_put_back_set,
@@ -989,6 +992,7 @@ class AppSettingsRepository:
         map_home_lon: float | None = None,
         map_home_zoom: float | None = None,
         manual_location_first: bool | None = None,
+        channels_kept: bool | None = None,
         channels_put_back: bool | None = None,
         channels_put_back_what: str | None = None,
         channels_put_back_set: str | None = None,
@@ -1125,6 +1129,9 @@ class AppSettingsRepository:
         if manual_location_first is not None:
             updates.append("manual_location_first = ?")
             params.append(1 if manual_location_first else 0)
+        if channels_kept is not None:
+            updates.append("channels_kept = ?")
+            params.append(1 if channels_kept else 0)
         if channels_put_back is not None:
             updates.append("channels_put_back = ?")
             params.append(1 if channels_put_back else 0)
@@ -1530,6 +1537,7 @@ class AppSettingsRepository:
         map_home_lon: float | None = None,
         map_home_zoom: float | None = None,
         manual_location_first: bool | None = None,
+        channels_kept: bool | None = None,
         channels_put_back: bool | None = None,
         channels_put_back_what: str | None = None,
         channels_put_back_set: str | None = None,
@@ -1644,6 +1652,7 @@ class AppSettingsRepository:
                 map_home_lon=map_home_lon,
                 map_home_zoom=map_home_zoom,
                 manual_location_first=manual_location_first,
+                channels_kept=channels_kept,
                 channels_put_back=channels_put_back,
                 channels_put_back_what=channels_put_back_what,
                 channels_put_back_set=channels_put_back_set,
