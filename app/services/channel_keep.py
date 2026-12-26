@@ -176,7 +176,7 @@ class _SlotFinder:
         # The last thing before the send, so another client's change is seen.
         return self._is_ours(await self._read(slot))
 
-    async def find(self, limit: int, shared: bool, radio: str | None) -> int:
+    async def _find_slot(self, limit: int, shared: bool, radio: str | None) -> int:
         held = self.kept.held
         known = next((slot for slot, key in held.items() if key == self.key), None)
         if known is not None and self._is_ours(await self._read(known)):
@@ -213,7 +213,7 @@ async def slot_for_send(
     kept = radio_manager.kept_slots
     assert kept is not None
     finder = _SlotFinder(mc, kept, name, key.upper(), action)
-    slot = await finder.find(
+    slot = await finder._find_slot(
         limit, not radio_manager.channel_slot_reuse_enabled(), slots.radio_key_of(mc)
     )
     kept.used[key.upper()] = time.monotonic()
