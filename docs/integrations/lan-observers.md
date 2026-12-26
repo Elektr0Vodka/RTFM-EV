@@ -90,7 +90,7 @@ With [Viewpoints](#viewpoints) off, pick **LAN observers** or **Both** under **S
 The details of a packet of your own radio list the observers under **Also reported by**, with hops, RSSI and SNR.
 
 - RTFM-EV works out the hash that ties copies together itself. A message whose own hash differs is refused.
-- The text of a channel message only an observer heard is not decrypted.
+- The packet lists do not open the text of a channel message only an observer heard. The [chat of a viewpoint](#chat-as-an-observer-heard-it) does, for your own channels.
 - The time shown is when the report came in. The observer's own clock is in the details.
 
 ## Viewpoints
@@ -109,14 +109,16 @@ While you look through an observer or Merged, a bar on every page says whose dat
 | Mesh Health, Packet types | Packets heard per hour, by type, route or path hash size |
 | Mesh Health, Trends | Packets heard and path hash size, and battery, noise floor and airtime from the status messages of each observer |
 | Node Map | The nodes the chosen sources heard and the links in what they reported, see [The mesh as seen](#the-mesh-as-seen) |
-| Contact manager | A list of those nodes, to read only |
+| Contact manager | A list of those nodes |
+| Channels | The messages the chosen sources heard, see [Chat as an observer heard it](#chat-as-an-observer-heard-it) |
+| Message Search | The same messages, by words in the text or the name |
 | Mesh Health, Link walk | One node with the links around it |
 | Mesh Health, Adverts, Clocks, Prefix collisions, Relay reception | See [the lists of Mesh Health](#the-lists-of-mesh-health) |
 | The page of one link | See [one link](#one-link) |
 | LAN Observers, User Guide, Knowledge base | The same as always |
 | Everything else | A notice that this part shows your own radio only |
 
-The top bar, the chat list, alerts and the panels you open from them always belong to your own radio. A chat behind the notice is not marked as read.
+The top bar, the chat list, alerts and the panels you open from them always belong to your own radio. A chat you open in a viewpoint is not marked as read.
 
 - Selecting, exporting, copying, sharing and the large panel behind the **+** of a graph are not there in a viewpoint, for packets of your own radio in Merged either. The optional report button in the top bar can take a screenshot, so it is away in a viewpoint, on the LAN Observers page, and wherever else something of an observer is on the screen.
 - What an observer sent itself shows on the Packets page and does not count as heard.
@@ -136,13 +138,13 @@ RTFM-EV reads nodes and links out of the packets that observers report. It asks 
 - **Links** come from the path of flood packets: each relay to the next, and the last one to the observer, with its signal. A direct packet and a trace are not used, because their path does not say who was heard.
 - **Neighbour reports** (topic `neighbors`) add the repeaters an observer has in its own neighbour table. An observer sends them only with `set mqtt.neighbors on`, by default once a day, and not every build can. A newer report takes the place of the last.
 - A path names a relay by the first one to three bytes of its key. RTFM-EV draws a link only when exactly one repeater or room server in the view starts with them. The page says how many reports are left out for that. In a large mesh with one-byte paths that can be most of them.
-- In **Merged** each node and link shows once. Your own name and position of a node go first, and what your own radio does not have gets a purple ring or line and the words **Not in my own data**. That is not the same as "my radio never heard it": a contact you added by hand counts as yours. A link counts as yours when your own radio has it, also when one of its ends has no position in your own data and the Node Map of **My radio** therefore does not draw it.
+- In **Merged** each node and link shows once. Your own name and position of a node go first, and a node that is not in your own data gets a purple ring and the words **Not in my own data**. That is not the same as "my radio never heard it": a contact you added by hand counts as yours. A link gets a purple line when it is not in your own packets of the period chosen above the map. Link walk knows more of your own: it looks at 7 days and also at traces, neighbour tables and routes, so a link that is purple on the map can say **My radio** there. A link counts as yours also when one of its ends has no position in your own data and the Node Map of **My radio** therefore does not draw it.
 - Of an older advert that arrives later (a late copy or a replay) nothing is taken over, as with your own radio. A node whose clock ran far ahead and is right again is taken.
 - Where you are in Link walk is not in the page address, unlike with your own radio, and is gone when you go back to it.
 - **The map does not move by itself.** It opens at your own start view (Settings > Map and location) or your own position. Map pictures and letters come from outside servers, and those see which area is asked for. If you drag the map to a node, they see that area, as on the Node Map. For the same reason a name on the map shows Latin letters only; the panel has the whole name.
 - Kept as long as **Keep history**, also after the packets are gone, with at most 50,000 nodes and 200,000 links; the ones heard longest ago go first. A page shows at most 5,000 of each and says so when there are more.
 - Packets that were stored before are read when you turn Viewpoints on, and once after the update that brought this, in the background.
-- You cannot message a node, add it to your contacts, or copy, share or export it. There is no GPX export, line of sight or map link.
+- You cannot message a node, or copy, share or export it. There is no GPX export, line of sight or map link. Adding one to your contacts is [your own choice](#what-you-may-do-with-it), off by default.
 
 ### One link
 
@@ -154,12 +156,42 @@ Press **Open link** at a link on the map or in Link walk. The page shows what th
 
 ### The lists of Mesh Health
 
-- **Adverts**: how many adverts of each node were heard, each counted once. More than 2 flood adverts in the window is medium, more than 8 is high, as with your own radio. **Merged** adds only adverts your own radio does not have, and says how many are left out because that cannot be told.
+- **Adverts**: how many adverts of each node were heard, each counted once, and who heard them. More than 2 flood adverts in the window is medium, more than 8 is high, as with your own radio. **Merged** adds only adverts your own radio does not have, and says how many are left out because that cannot be told.
 - **Clocks**: how far the clock of a node was off in its newest advert, over the last 7 days. In **Merged** a reading of your own radio goes first. You cannot set a clock here.
 - **Prefix collisions**: nodes the chosen sources know whose keys start with the same 1, 2 or 3 bytes. Two nodes up to 50 km apart are **Local**.
 - **Relay reception**: which relay delivered the flood packets, with a row per relay and per radio that heard it, because a signal only says something about one place. Below it the newest packets that observers heard more than once.
 
-Adverts and Relay reception are worked out from the stored packets when you open them, over at most the newest 100,000 reports. When those start later than the window, the page says from when.
+Adverts, Relay reception and the page of one link are worked out from the stored packets when you open them. They use at most 100,000 reports, and go through at most the newest 500,000 that are stored to find them, in small pieces. When that does not reach back to the start of the window, the page says from when it is complete.
+
+### Chat as an observer heard it
+
+Open a channel while you look through an observer or Merged and you see its messages as the chosen sources heard them, in order of time. **Merged** puts them between those of your own chat. With each is who heard it, over how many relays and with what signal. One your own radio does not have is marked **not heard by your radio**.
+
+- RTFM-EV opens the messages itself, on your own server, with the keys of the channels you have. A channel you add later is read back from the packets that are still stored; one you remove takes its messages along: they no longer show from that moment. Compressed (SMAZ) text is readable; other formats show as they were sent.
+- **Channels only.** Direct messages that only an observer heard are not opened, also not those to you. A direct chat shows the notice that it has your own radio only.
+- **Plain text.** Someone you do not know wrote it, and your radio may not even have heard it. So there are no links, link previews, pictures, maps, mentions, translation or reactions, and nothing is looked up for it.
+- These messages never notify, make no sound, do not count as unread, and do not reach phone apps, push, integrations or the MCP server. Spam Guard, the bot lists, the channel finder and event marks do not see them.
+- Who you blocked is left out, by name and by key. A channel message has a name and no key, so a blocked key works through your contacts: a message is left out when its name is that of a blocked contact and no other contact has that name. **Hide spam** and the other chat filters work on your own messages only, because Spam Guard does not judge what observers heard.
+- You can write in the channel as always. That is your own message: it goes out over your own radio, and shows in the chat of one observer only once that observer hears it.
+- A message you deleted from your own chat can still show in a viewpoint, because the observer heard it too. It goes with **Keep history**, or when you remove the observer.
+- Kept as long as **Keep history**, also after the packets are gone, with at most 50,000 messages (one per observer that heard it); the oldest go first.
+- **Message Search** looks through the same messages, for words in the text or the name. While results are open it looks for new ones every 10 seconds at most. The filters of the regular search (`user:`, `channel:`) are for your own messages.
+
+### What you may do with it
+
+RTFM-EV never acts by itself on something only an observer heard. What you do with it on purpose is up to you. Under **Viewpoints** in the broker settings there is a switch per kind, all off, and each asks once more before it does anything. The switches are settings of RTFM-EV, not of one browser:
+
+| Switch | What it does |
+|---|---|
+| **Add a node as contact** | **Add as contact** at a node in the node list and on the map, not at a contact you have or at your own radio. Saves its key, name and type, not its position. From then on it is a regular contact, for everything that uses contacts: integrations that pass contacts on get it, connected phone apps and AI clients can read it, it goes onto your radio (for example when you message, pin or favourite it), and the host repeater counts it as a contact if you set it to always pass traffic of contacts |
+| **Reply to a message** | **Reply** at a message in the chat. Puts the name of the sender in the message box, exactly as the question shows it, and not what they wrote. The sender chose that name, so read it: it can be up to 49 characters of any text. Nothing is sent until you press Send. Then it goes out over your own radio as a message of your own, also to integrations that take your own messages. The sender may not hear you: your radio did not hear them |
+
+- **Adding** is refused by the server while its switch is off, also from a page that was open before. It never changes a contact you have. If you have only the start of the key of a node, for example from a direct message, that contact gets the whole key and the type, and a name it has stays.
+- **Reply** is different: once sent, the message is like any other of yours, so the server cannot tell and refuse it. The switch decides whether the button works, and the page asks for it again at every press.
+- Names are saved and filled in without line breaks and characters you cannot see. A name with line breaks or control characters gets no **Reply**.
+- In both questions **Cancel** is selected first, and a key you still hold down answers nothing.
+
+Other things, such as a trace to such a node, work once it is a contact. Sharing and exporting stay off, without a switch.
 
 ### With Viewpoints off
 
@@ -168,6 +200,7 @@ There is no switch in the top bar, nothing is counted, and every page shows your
 - The history of an observer shows the battery in volts, no longer in millivolts.
 - It has two more graphs: send and receive airtime.
 - Its graphs have no **+** with a large panel. The Share button there could save an image of data that may not leave the app.
+- Its graphs draw the events of your [event log](../features/event-log.md), as do the graphs of a viewpoint, but have no **Mark this moment**: that would fill in something from an observer in your own data.
 - The page is [a list with a page per observer](#the-list-and-the-page-of-an-observer), where each observer had a card. The signal graph on that page needs only **Read packets**. The bars per hour and the packets by type do need Viewpoints.
 
 The optional report button in the top bar is also away wherever something of an observer is on the screen, with Viewpoints off too.
@@ -201,12 +234,14 @@ Counting packets that were already stored when you turn Viewpoints on, measured 
 
 Reading [nodes and links](#the-mesh-as-seen) out of the packets was measured on the same kind of PC with about 20,000 real packets from one observer, stored in batches of 200: about 25 ms per batch, 42 ms at most. Reading those packets again after the update took 18 seconds in the background. The pages of a viewpoint get at most 5,000 links at a time, about 1.2 MB before compression.
 
+Opening [messages](#chat-as-an-observer-heard-it) was measured on the same kind of PC with 60,000 stored reports, half of them messages in 12 channels, while RTFM-EV wrote something else 30 times a second. It took 23 seconds in the background, resting in between; a write waited 0.6 ms (median) and 74 ms at most. With the most messages that are kept, a page of a channel takes 0.06 seconds and a search 0.2.
+
 So with several very busy observers about 1 packet in 100 waits longer. While other programs kept the disk busy, the slowest took about a second. It was not measured on a Raspberry Pi or an SD card, where the waits can be longer. On a small host, read fewer observers or lower **Keep at most**, or leave **Read packets** off.
 
 ## What is stored
 
 - The broker settings. The password is stored unencrypted in the database, like the other integration credentials, so a [backup](../backup-and-upgrade.md#backup) contains it. The page and the API only say whether one is set. It is only used for the address and port it was entered for; change those, or lower the protection, and you type it again.
-- Per observer the newest status and settings, and the history above. With packets on, also the packets it reported; with viewpoints on, also how many packets it heard per hour, and the nodes and links in them (tables `lan_nodes` and `lan_links`). Removing an observer deletes all of it.
+- Per observer the newest status and settings, and the history above. With packets on, also the packets it reported; with viewpoints on, also how many packets it heard per hour, the nodes and links in them (tables `lan_nodes` and `lan_links`), and the text of the messages in your own channels (table `lan_messages`). A backup contains that text, as it does your own chat. Removing an observer deletes all of it.
 - Not stored: the owner text, the owner key and the position that an observer puts in its settings message.
 
 ## When something is missing

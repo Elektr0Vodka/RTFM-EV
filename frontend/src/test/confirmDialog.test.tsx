@@ -65,6 +65,23 @@ describe('useConfirm', () => {
     expect(names).toEqual(['Keep', 'Remove']);
   });
 
+  it('a careful one starts on Cancel, and a held key presses nothing', async () => {
+    const { open, onResult } = setup({ description: 'Really?', careful: true });
+    open();
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    const confirm = screen.getByRole('button', { name: 'Confirm' });
+    await waitFor(() => expect(cancel).toHaveFocus());
+    for (const key of ['Enter', ' ']) {
+      expect(fireEvent.keyDown(confirm, { key, repeat: true })).toBe(false);
+      expect(fireEvent.keyDown(cancel, { key, repeat: true })).toBe(false);
+      expect(fireEvent.keyDown(confirm, { key })).toBe(true); // pressed anew
+    }
+    expect(fireEvent.keyDown(confirm, { key: 'Tab', repeat: true })).toBe(true);
+    fireEvent.click(confirm);
+    await closed();
+    expect(onResult.mock.calls).toEqual([[true]]);
+  });
+
   it('resolves true on confirm', async () => {
     const { open, onResult } = setup();
     open();

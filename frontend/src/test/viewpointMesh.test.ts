@@ -80,12 +80,12 @@ describe('mergeLinks', () => {
       [
         lanLink('b1', 'c4', { last_seen: 10 }),
         lanLink('c4c4', 'b1c2', { observer: SHED, last_seen: 30 }),
-        lanLink('b1', '77'),
+        lanLink('b1', '77', { reports: 6 }),
       ],
       [{ a: TOWN, b: HILL, heardAt: 20 }],
       resolve
     );
-    expect(unknown).toBe(1);
+    expect(unknown).toBe(6); // reports, not lines
     expect(links).toHaveLength(1);
     expect(links[0]).toMatchObject({ a: HILL, b: TOWN, own: true, heard_at: 30, snr: null });
     expect(links[0].observers.sort()).toEqual([ATTIC, SHED]);
@@ -115,11 +115,11 @@ describe('neighboursOf', () => {
         lanLink('c4c4', 'b1c2', { observer: SHED, last_seen: 20 }),
         lanLink('b1c2', SHED, { kind: 'heard', snr: 4 }),
         lanLink('b1c2', '99'),
-        lanLink('b1', 'c4'), // Hill or Lake
+        lanLink('b1', 'c4', { reports: 5 }), // Hill or Lake
       ],
       resolve
     );
-    expect(unsure).toBe(1);
+    expect(unsure).toBe(5);
     const sorted = neighbours.sort(byStrength);
     expect(sorted[0]).toMatchObject({ id: SHED, snr: 4, measured: true, known: true });
     expect(neighbours.find(({ id }) => id === TOWN)?.observers.sort()).toEqual([ATTIC, SHED]);

@@ -54,8 +54,10 @@ export function ViewpointLinkWalk({
   const centre = walkNode ?? node ?? self ?? shown[0]?.public_key ?? null;
   const [trail, setTrail] = useState<string[]>([]);
   const [text, setText] = useState('');
-  /** The other end of the link that is looked at; only here, never in the address. */
-  const [opened, setOpened] = useState<string | null>(null);
+  /** The link that is looked at; only here, never in the address. */
+  const [opened, setOpened] = useState<{ from: string; to: string } | null>(null);
+  // Another viewpoint can start at another node: that is another link, so back to the walk.
+  if (opened && opened.from !== centre) setOpened(null);
   useEffect(() => {
     if (centre) setTrail((before) => nextTrail(before, centre));
   }, [centre]);
@@ -69,7 +71,7 @@ export function ViewpointLinkWalk({
       if (!centre) return null;
       const since = Math.floor(Date.now() / 1000) - days * 86400;
       const [own, lan] = await Promise.all([
-        askOwn ? api.getNodeLinks(centre, signal) : null,
+        askOwn ? api.getNodeLinks(centre, signal, days) : null,
         shown.length === 0
           ? null
           : api.lanLinks(
@@ -134,11 +136,11 @@ export function ViewpointLinkWalk({
     : [];
   const failed = error ?? linksError;
 
-  if (centre && opened) {
+  if (opened) {
     return (
       <ViewpointLinkDetail
-        a={centre}
-        b={opened}
+        a={opened.from}
+        b={opened.to}
         contacts={contacts}
         config={config}
         refreshKey={refreshKey}
@@ -280,7 +282,7 @@ export function ViewpointLinkWalk({
                       variant="link"
                       size="inline"
                       className="ml-4 text-tiny pointer-coarse:min-h-10"
-                      onClick={() => setOpened(link.id)}
+                      onClick={() => setOpened({ from: centre, to: link.id })}
                     >
                       {t('viewpoint_link_open')}
                     </Button>

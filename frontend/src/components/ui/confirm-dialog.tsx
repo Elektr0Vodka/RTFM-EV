@@ -20,6 +20,11 @@ export interface ConfirmOptions {
   cancelLabel?: string;
   /** Red confirm button, and focus starts on Cancel. */
   destructive?: boolean;
+  /**
+   * For a question that must be answered on purpose: focus starts on Cancel, and a key that
+   * is still held from opening it presses nothing.
+   */
+  careful?: boolean;
 }
 
 interface ConfirmDialogProps extends ConfirmOptions {
@@ -42,6 +47,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   destructive = false,
+  careful = false,
   onConfirm,
   onCancel,
   container,
@@ -59,10 +65,15 @@ export function ConfirmDialog({
         size="sm"
         container={container}
         hideCloseButton
+        onKeyDownCapture={(event) => {
+          if (careful && event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+          }
+        }}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           returnFocusRef.current = document.activeElement;
-          (destructive ? cancelRef : confirmRef).current?.focus();
+          (destructive || careful ? cancelRef : confirmRef).current?.focus();
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();

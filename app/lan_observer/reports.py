@@ -4,8 +4,8 @@ went over one link.
 
 Nothing of it is stored, so it goes back as far as the packets do (``packet_days``), not
 as far as the counts (``counts.py``) and the nodes and links (``mesh.py``). The newest
-reports are read first, ``MAX_REPORTS`` at most, in pieces, so a big store does not hold
-up the rest of the app. Each answer says from when on it covers everything.
+reports are read first, in pieces and up to a limit, so a big store does not hold up the
+rest of the app. Each answer says from when on it covers everything.
 
 Only what an observer heard counts, never what it sent. How a path is read, and which
 packets have one, is in ``mesh.py``.
@@ -28,8 +28,9 @@ from app.lan_observer.models import (
     LanRelayPacket,
 )
 
-# Reports read for one answer, and in one piece.
+# Reports used for one answer, stored reports gone through for it, and those in one piece.
 MAX_REPORTS = 100_000
+MAX_LOOKED_AT = 500_000
 CHUNK = 5_000
 # Packets of the list "heard over more than one relay", and copies of each.
 MAX_PACKETS = 50
@@ -70,27 +71,37 @@ async def _heard(
     """What these observers heard in that time, the newest first, a piece at a time."""
     await covered.begin()
     marks = ",".join("?" * len(observers))
-    # Along the index on received_at, which has the id too: nothing to sort for a piece.
-    before, read = (end, 0), 0
+    # A piece is so many stored reports, whether they are wanted or not: with a filter that
+    # few of them pass, one statement would otherwise go through the whole store.
+    # Along the index on received_at, which has the id too: nothing to sort.
+    before, read, looked_at = (end, 0), 0, 0
     while True:
         async with db.heavy_readonly() as conn:
+            async with conn.execute(
+                "SELECT received_at, id FROM lan_receptions "
+                "WHERE received_at >= ? AND (received_at, id) < (?, ?) "
+                "ORDER BY received_at DESC, id DESC LIMIT 1 OFFSET ?",
+                [start, *before, CHUNK - 1],
+            ) as cursor:
+                last = await cursor.fetchone()
+            down_to = (last["received_at"], last["id"]) if last else (start, 0)
             async with conn.execute(
                 "SELECT r.id, r.hash, r.public_key, r.direction, r.head, r.snr, r.rssi, "
                 f"r.received_at, p.own_radio, CASE WHEN {_IS_ADVERT} THEN p.payload END AS advert "
                 "FROM lan_receptions r JOIN lan_packets p ON p.hash = r.hash "
-                f"WHERE r.public_key IN ({marks}) AND r.direction = 'rx' "
-                "AND r.received_at >= ? AND (r.received_at, r.id) < (?, ?) "
-                f"{where} ORDER BY r.received_at DESC, r.id DESC LIMIT ?",
-                [*observers, start, *before, *params, CHUNK],
+                f"WHERE r.public_key IN ({marks}) AND r.direction = 'rx' AND r.received_at >= ? "
+                "AND (r.received_at, r.id) >= (?, ?) AND (r.received_at, r.id) < (?, ?) "
+                f"{where} ORDER BY r.received_at DESC, r.id DESC",
+                [*observers, down_to[0], *down_to, *before, *params],
             ) as cursor:
                 rows = list(await cursor.fetchall())
         if rows:
             yield rows
-        if len(rows) < CHUNK:
+        if last is None:
             return
-        before, read = (rows[-1]["received_at"], rows[-1]["id"]), read + len(rows)
-        if read >= MAX_REPORTS:
-            covered.since = max(covered.since, rows[-1]["received_at"])
+        before, read, looked_at = down_to, read + len(rows), looked_at + CHUNK
+        if read >= MAX_REPORTS or looked_at >= MAX_LOOKED_AT:
+            covered.since = max(covered.since, down_to[0])
             return
 
 
@@ -119,49 +130,49 @@ class _Advert:
     hops: int
     hash_size: int | None
     first: int
-    observers: set[str] = field(default_factory=set)
 
 
 async def adverts(
     observers: list[str], *, start: int, end: int, extra: bool
-) -> tuple[list[LanAdvertCount], int, int]:
-    """Adverts per node, each counted once: ``(nodes, covered since, left out)``.
+) -> tuple[list[LanAdvertCount], int, int, dict[str, set[str]]]:
+    """Adverts per node, each counted once: ``(nodes, covered since, left out, heard by)``.
 
     ``extra``: only those our own radio does not have. Left out then are those for which
-    that is not known, as in the counts.
+    that is not known, as in the counts. The last part says for every node which observers
+    heard an advert of it, counted or not.
     """
     found: dict[bytes, _Advert] = {}
     unknown: set[bytes] = set()
+    heard_by: dict[str, set[str]] = {}
     covered = Covered(start)
-    where = f"AND {_IS_ADVERT}" + (
-        f" AND r.counted != {counts.WAITING} AND p.own_radio != {counts.OWN}" if extra else ""
-    )
+    where = f"AND {_IS_ADVERT}" + (f" AND r.counted != {counts.WAITING}" if extra else "")
     async for rows in _heard(observers, start=start, end=end, covered=covered, where=where):
         right = await _signed(rows)
         for row in rows:
             packet_hash = bytes(row["hash"])
             if packet_hash not in right:
                 continue
-            if extra and row["own_radio"] == counts.UNKNOWN:
-                unknown.add(packet_hash)
-                continue
+            node = bytes(row["advert"])[:32].hex()
             path = mesh.path_of(bytes(row["head"]))
             size = len(path[0]) // 2 if path else None
+            heard_by.setdefault(node, set()).add(row["public_key"])
+            if extra and row["own_radio"] != counts.NOT_OWN:
+                if row["own_radio"] == counts.UNKNOWN:
+                    unknown.add(packet_hash)
+                continue
             advert = found.get(packet_hash)
             if advert is None:
-                node = bytes(row["advert"])[:32].hex()
                 advert = found[packet_hash] = _Advert(node, len(path), size, row["received_at"])
             advert.hops = min(advert.hops, len(path))
             advert.hash_size = advert.hash_size or size
             advert.first = min(advert.first, row["received_at"])
-            advert.observers.add(row["public_key"])
     nodes: dict[str, list[_Advert]] = {}
     for advert in found.values():
         nodes.setdefault(advert.node, []).append(advert)
     answer = [
         LanAdvertCount(
             node_key=node,
-            observers=sorted(set().union(*(advert.observers for advert in sent))),
+            observers=sorted(heard_by[node]),
             adverts=len(sent),
             direct=sum(advert.hops == 0 for advert in sent),
             first_seen=min(advert.first for advert in sent),
@@ -172,7 +183,7 @@ async def adverts(
         for node, sent in nodes.items()
     ]
     answer.sort(key=lambda node: (-node.adverts, node.node_key))
-    return answer, covered.since, len(unknown)
+    return answer, covered.since, len(unknown), heard_by
 
 
 # ── relays ──────────────────────────────────────────────────────────────
@@ -318,8 +329,13 @@ async def link(
         for observer, other in ((a, y), (b, x)):
             wanted.append(f"(r.public_key = ? AND substr(r.head, -{len(other)}) = ?)")
             params += [observer, other]
-    wanted.append(f"({_IS_ADVERT} AND substr(p.payload, 1, 32) IN (?, ?))")
-    params += [bytes.fromhex(a), bytes.fromhex(b)]
+    from_path = " OR ".join(wanted)
+    # First what the report alone can tell: that saves looking up nearly every packet.
+    where = (
+        f"AND ({from_path} OR {_IS_ADVERT}) "
+        f"AND ({from_path} OR ({_IS_ADVERT} AND substr(p.payload, 1, 32) IN (?, ?)))"
+    )
+    params = [*params, *params, bytes.fromhex(a), bytes.fromhex(b)]
 
     def between(x: str, y: str) -> bool:
         return (a.startswith(x) and b.startswith(y)) or (b.startswith(x) and a.startswith(y))
@@ -331,7 +347,7 @@ async def link(
         start=since,
         end=end,
         covered=covered,
-        where=f"AND ({' OR '.join(wanted)})",
+        where=where,
         params=params,
     ):
         right = await _signed(rows)

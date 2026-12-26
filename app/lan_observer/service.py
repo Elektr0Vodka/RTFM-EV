@@ -11,6 +11,7 @@ that were stored before viewpoints were turned on (``counts.py``).
 
 import asyncio
 import logging
+import re
 import time
 from collections import Counter, OrderedDict
 from collections.abc import Awaitable, Callable
@@ -18,13 +19,15 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.background_tasks import run_in_background
-from app.lan_observer import counts, mesh, messages, reports
+from app.lan_observer import chat, counts, mesh, messages, reports
 from app.lan_observer.broker import CountingQueue, SubscribeOnlyClient
 from app.lan_observer.messages import Rejected
 from app.lan_observer.models import (
+    LanAdvertHeard,
     LanAdverts,
     LanLinkHistory,
     LanLinks,
+    LanMessages,
     LanNodes,
     LanObserver,
     LanObserverLink,
@@ -83,6 +86,8 @@ IDLE_PRUNE_SECONDS = 3600.0
 # How long the key of our own radio is remembered; a packet needs it every time.
 OWN_KEYS_SECONDS = 10
 
+_CHANNEL_KEY = re.compile(r"[0-9A-F]{32}")
+
 BACKOFF_MIN = 5
 BACKOFF_MAX = 300
 
@@ -98,6 +103,8 @@ OwnKeys = Callable[[], Awaitable[set[str]]]
 OwnPackets = Callable[[list[bytes]], Awaitable[set[bytes]]]
 # In which of these hours our own radio received more packets than are still stored.
 OwnGaps = Callable[[list[int]], Awaitable[set[int]]]
+# The keys of the user's channels, as uppercase hex.
+OwnChannels = Callable[[], Awaitable[set[str]]]
 
 
 class ObserverRefused(ValueError):
@@ -157,12 +164,22 @@ async def _no_own_gaps(hours: list[int]) -> set[int]:
     return set()
 
 
+async def _no_own_channels() -> set[str]:
+    return set()
+
+
+async def _no_own_texts(texts: list[chat.ChatText]) -> set[chat.ChatText]:
+    return set()
+
+
 class LanObserverService:
     def __init__(self, clock: Callable[[], float] = time.time) -> None:
         self._clock = clock
         self._own_keys: OwnKeys = _no_own_keys
         self._own_packets: OwnPackets = _no_own_packets
         self._own_gaps: OwnGaps = _no_own_gaps
+        self._own_channels: OwnChannels = _no_own_channels
+        self._own_texts: chat.OwnTexts = _no_own_texts
         self._known_own: tuple[float, set[str]] | None = None
         self._settings = StoredSettings()
         self._listed: dict[str, bool] = {}  # public key -> enabled
@@ -190,6 +207,8 @@ class LanObserverService:
         own_keys: OwnKeys,
         own_packets: OwnPackets = _no_own_packets,
         own_gaps: OwnGaps = _no_own_gaps,
+        own_channels: OwnChannels = _no_own_channels,
+        own_texts: chat.OwnTexts = _no_own_texts,
     ) -> None:
         """Load the settings and connect when turned on.
 
@@ -197,9 +216,12 @@ class LanObserverService:
         ``own_packets`` says yes or no per packet hash: does our own radio have it.
         ``own_gaps`` says yes or no per hour: are some of its packets deleted, so that a
         "no" of ``own_packets`` proves nothing.
+        ``own_channels`` gives the keys of the user's channels, to open their messages.
+        ``own_texts`` says yes or no per channel message: does our own chat have it.
         They only read, and they are all this package learns about our own data.
         """
         self._own_keys, self._own_packets, self._own_gaps = own_keys, own_packets, own_gaps
+        self._own_channels, self._own_texts = own_channels, own_texts
         async with self._changing:
             # Not after now, for a clock that was ahead.
             self._rechecked_at = min(await counts.rechecked_at(), self._now())
@@ -429,6 +451,14 @@ class LanObserverService:
                         )
                         for packet in part:
                             self._count(packet.public_key, "error")
+                if self.viewpoints_on and not self.filling:
+                    try:
+                        behind = await self._read_chat()
+                    except Exception as e:
+                        logger.error("LAN observers: could not read chat (%s)", type(e).__name__)
+                        behind = False
+                    if behind:  # a channel that is new to the user, for one
+                        self._start_filling()
                 if new:
                     shown = [p.model_dump(mode="json") for p in new[-MAX_EVENT_ROWS:]]
                     more = len(new) - len(shown)
@@ -443,6 +473,8 @@ class LanObserverService:
             pass
         await counts.prune(now - settings.history_days * 86400)
         await mesh.prune(now - settings.history_days * 86400)
+        await chat.prune(now - settings.history_days * 86400)
+        await chat.forget_other_channels(await self._channels())
         if self.viewpoints_on and not self.filling:
             await self.recheck()
 
@@ -490,10 +522,22 @@ class LanObserverService:
                         )
                         if own or unknown:
                             await counts.mark(own, unknown)
+                            await chat.mark_own(own)
                 if rest:
                     await _rest_after(began)
+            async with self._storing:
+                with handling_lan_data():
+                    await chat.recheck(self._rechecked_at - counts.LATE_SECONDS, self._own_texts)
             await counts.set_rechecked_at(now)
             self._rechecked_at = now
+
+    async def _read_chat(self) -> bool:
+        """Read a piece of the stored packets for messages in the user's channels; the
+        caller holds ``_storing``. Returns whether there is more."""
+        return await chat.read_some(await self._channels(), self._own_texts)
+
+    async def _channels(self) -> set[str]:
+        return {key for key in await self._own_channels() if _CHANNEL_KEY.fullmatch(key)}
 
     def _start_filling(self) -> None:
         if self.viewpoints_on and not self.filling:
@@ -515,6 +559,9 @@ class LanObserverService:
                 await self.recheck(rest=True)
                 while (done := await self._fill_some(after)) is not None:
                     after, backoff = done, BACKOFF_MIN
+                # After the counts: those asked what our own radio has.
+                while await self._fill_chat():
+                    backoff = BACKOFF_MIN
                 return
             except Exception as e:
                 logger.error(
@@ -540,6 +587,16 @@ class LanObserverService:
                 await counts.count_stored([number for number, *_ in waiting], own, unknown)
         await _rest_after(began)
         return waiting[-1][0]
+
+    async def _fill_chat(self) -> bool:
+        began = time.monotonic()
+        async with self._storing:
+            with handling_lan_data():
+                more = await self._read_chat()
+        # No rest at the end: a packet stored during it would wait for the next one.
+        if more:
+            await _rest_after(began)
+        return more
 
     async def traffic(
         self,
@@ -584,6 +641,28 @@ class LanObserverService:
         found = await mesh.links(observers, since=since, limit=MAX_LINKS + 1, node=node)
         return LanLinks(links=found[:MAX_LINKS], more=len(found) > MAX_LINKS, filling=self.filling)
 
+    async def messages(
+        self,
+        observers: list[str],
+        *,
+        extra: bool,
+        channel: str | None = None,
+        query: str | None = None,
+        before: tuple[int, bytes] | None = None,
+        limit: int = 100,
+    ) -> LanMessages:
+        """Channel messages these observers heard; ``extra``: those our own radio lacks."""
+        found = await chat.messages(
+            observers,
+            channels=await self._channels(),
+            extra=extra,
+            channel=channel.upper() if channel else None,
+            query=query,
+            before=before,
+            limit=limit + 1,
+        )
+        return LanMessages(messages=found[:limit], more=len(found) > limit, filling=self.filling)
+
     async def adverts(
         self, observers: list[str], *, start_ts: int, end_ts: int, extra: bool
     ) -> LanAdverts:
@@ -591,14 +670,20 @@ class LanObserverService:
         only those our own radio does not have."""
         if extra and self.viewpoints_on and not self.filling:
             await self.recheck()
-        found, since, unknown = await reports.adverts(
+        found, since, unknown, heard_by = await reports.adverts(
             observers, start=start_ts, end=end_ts, extra=extra
         )
+        counted = {node.node_key for node in found}
         return LanAdverts(
             since=since,
             nodes=found[:MAX_NODES],
             more=len(found) > MAX_NODES,
             unknown=unknown,
+            also_heard=[
+                LanAdvertHeard(node_key=node, observers=sorted(by))
+                for node, by in sorted(heard_by.items())
+                if node not in counted
+            ][:MAX_NODES],
             filling=self.filling,
         )
 
@@ -653,6 +738,7 @@ class LanObserverService:
                 for key, seen in reversed(self._unlisted.items())
                 if key not in own
             ],
+            own_keys=sorted(own),
             ignored=dict(self._ignored),
             refusals=refusals(),
         )
@@ -717,6 +803,8 @@ class LanObserverService:
                 history_days=after.history_days,
                 packet_days=after.packet_days,
                 packet_max_rows=after.packet_max_rows,
+                add_contacts=after.add_contacts,
+                reply=after.reply,
             )
             # With viewpoints another topic is read too.
             if same_reader != after:
@@ -727,6 +815,15 @@ class LanObserverService:
                 await self._stop_filling()
             await self.prune()
         return await self.overview()
+
+    async def check_add_contact(self, public_key: str) -> None:
+        """Raises ``ObserverRefused`` unless the user allows making a contact of a node that
+        an observer heard, and it is not the radio RTFM-EV itself uses."""
+        settings = self._settings
+        if not (settings.enabled and self.viewpoints_on and settings.add_contacts):
+            raise ObserverRefused("switched_off", "Adding a node as contact is turned off")
+        if public_key in await self._own_keys():
+            raise ObserverRefused("own_radio", "This is the radio RTFM-EV itself uses")
 
     async def add_observer(
         self, public_key: str, *, name: str, color: str | None, enabled: bool

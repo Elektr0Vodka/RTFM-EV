@@ -39,6 +39,9 @@ export interface ChartMarksInfo {
   graph: string;
   /** What the graph shows data of. */
   subject: MarkSubject;
+  /** True: only draws events, without "Mark this moment". For LAN observer data: nothing of
+   * it may be filled in in an event of our own. */
+  drawOnly?: boolean;
 }
 
 export interface ChartMarks {
@@ -192,16 +195,18 @@ function ChartMarksButton({
               </div>
             </fieldset>
           )}
-          <button
-            type="button"
-            className="mt-1 block w-full border-t border-border pt-1.5 text-left underline hover:text-foreground"
-            onClick={() => {
-              setOpen(false);
-              marks.setPicking(true);
-            }}
-          >
-            {t('event_marks_pick')}
-          </button>
+          {!info.drawOnly && (
+            <button
+              type="button"
+              className="mt-1 block w-full border-t border-border pt-1.5 text-left underline hover:text-foreground"
+              onClick={() => {
+                setOpen(false);
+                marks.setPicking(true);
+              }}
+            >
+              {t('event_marks_pick')}
+            </button>
+          )}
           <a
             href="#event-log"
             className="mt-1 block border-t border-border pt-1.5 text-muted-foreground underline hover:text-foreground"
