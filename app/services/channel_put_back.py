@@ -111,6 +111,11 @@ async def is_on(mc: Any) -> bool:
     return connection.is_on
 
 
+def choose_again(mc: Any) -> None:
+    """At a connect: the next ``is_on`` reads the option anew."""
+    _connection_of(mc).is_on = None
+
+
 def stored_from_queue(mc: Any) -> set[int]:
     return _connection_of(mc).from_queue
 
@@ -249,8 +254,7 @@ async def read_and_save(mc: Any, channel_limit: int) -> dict[int, Any]:
 
     Raises when the list cannot be stored: the caller must then clear nothing.
     """
-    connection = _connection_of(mc)
-    connection.is_on = None
+    choose_again(mc)
     try:
         wanted = await is_on(mc)
     except Exception as exc:

@@ -870,3 +870,14 @@ async def test_a_channel_without_a_key_is_loaded_once(kept):
     for _ in range(3):
         await _apply(radio, ("Open", "0" * 32))
     assert radio.names == {0: "Open"}
+
+
+async def test_the_choice_to_put_back_is_made_again_at_every_connect(kept):
+    radio = FakeChannelRadio(KEPT)
+    await _connect(radio)
+    await _send(radio, chan("#a"))
+    await radio_manager.pause_connection()
+    await AppSettingsRepository.update(channels_put_back=True)
+    await _connect(radio)
+    await radio_manager.pause_connection()
+    assert radio.held == KEPT
