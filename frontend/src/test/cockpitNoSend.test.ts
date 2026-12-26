@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -61,18 +62,41 @@ const ALLOWED_IMPORTS = new Set([
   '../components/ui/input',
   '../components/ui/page',
   '../components/ui/segmented',
+  '../components/ui/select',
   '../components/ui/setting-row',
   '../components/ui/slider',
 ]);
 
 /**
- * The app's server client can send. One cockpit file may import it, under its
- * own name, and may use it for these two calls only: both read stored state.
+ * The app's server client can send. Two cockpit files may import it, each
+ * under its own name and each for the calls named here and no others:
+ *
+ * - `appSource.ts` reads stored state (is Spam Guard in lockdown, is a node
+ *   watch condition open);
+ * - `setup/madeCockpits.ts` keeps the saved cockpits: the cockpit's own store
+ *   on this server (`/api/cockpits/made`), which holds a layout and a look.
+ *   Those four calls write to that store and reach nothing else; the server
+ *   side of it has no way to the radio (`app/routers/made_cockpits.py` imports
+ *   the repository and the file check only, which a test below reads).
  */
 const API_MODULE = '../api';
 const API_FILE = '../cockpit/appSource.ts';
+const STORE_FILE = '../cockpit/setup/madeCockpits.ts';
 const API_IMPORT = "import { api } from '../api';";
+const STORE_IMPORT = "import { api } from '../../api';";
 const ALLOWED_API = new Set(['getSpamGuard', 'getNodeWatchEvents']);
+const API_FILES: Record<string, { line: string; calls: Set<string> }> = {
+  [API_FILE]: { line: API_IMPORT, calls: ALLOWED_API },
+  [STORE_FILE]: {
+    line: STORE_IMPORT,
+    calls: new Set([
+      'listMadeCockpits',
+      'createMadeCockpit',
+      'saveMadeCockpit',
+      'deleteMadeCockpit',
+    ]),
+  },
+};
 
 /**
  * Modules on the list above that talk to this server themselves. The cockpit
@@ -136,20 +160,21 @@ function apiProblems(file: string, source: string): string[] {
   const importsApi = specifiersOf(code).some(
     (specifier) => fromCockpit(file, specifier) === API_MODULE
   );
-  if (file !== API_FILE) {
+  const allowed = API_FILES[file];
+  if (!allowed) {
     if (importsApi) problems.push('imports the server client');
     return problems;
   }
   if (!importsApi) return problems;
   // Under its own name only: an alias would hide every use below.
-  if (!code.includes(API_IMPORT)) problems.push('imports the server client in another form');
-  const rest = code.replace(API_IMPORT, '');
+  if (!code.includes(allowed.line)) problems.push('imports the server client in another form');
+  const rest = code.replace(allowed.line, '');
   const uses = rest.match(/\bapi\b/g)?.length ?? 0;
   const calls = [...rest.matchAll(/\bapi\.(\w+)\s*\(/g)].map((match) => match[1]);
   // Every mention of it is a direct call: not handed on, not taken apart, not indexed.
   if (uses !== calls.length) problems.push('uses the server client other than by a direct call');
   for (const call of calls) {
-    if (!ALLOWED_API.has(call)) problems.push(`calls api.${call}`);
+    if (!allowed.calls.has(call)) problems.push(`calls api.${call}`);
   }
   return problems;
 }
@@ -192,11 +217,32 @@ describe('the cockpit never sends', () => {
     expect([...ALLOWED_IMPORTS].filter((module) => !reached.has(module))).toEqual([]);
   });
 
-  it('reaches the server client in one file, for two calls that read stored state', () => {
+  it('reaches the server client in two files: to read stored state, and for its own store of cockpits', () => {
     for (const [file, source] of files) expect(apiProblems(file, source), file).toEqual([]);
-    // The one file does make both calls, so the rule above is not empty.
-    const calls = [...codeOf(SOURCES[API_FILE]).matchAll(/\bapi\.(\w+)\s*\(/g)].map((m) => m[1]);
-    expect([...new Set(calls)].sort()).toEqual([...ALLOWED_API].sort());
+    // Each of the two files does make its calls, so the rule above is not empty.
+    for (const [file, allowed] of Object.entries(API_FILES)) {
+      const calls = [...codeOf(SOURCES[file]).matchAll(/\bapi\.(\w+)\s*\(/g)].map((m) => m[1]);
+      expect([...new Set(calls)].sort(), file).toEqual([...allowed.calls].sort());
+    }
+  });
+
+  it('the store of saved cockpits has no way to the radio on the server either', () => {
+    const router = readFileSync('../app/routers/made_cockpits.py', 'utf-8');
+    const repository = readFileSync('../app/repository/made_cockpits.py', 'utf-8');
+    const imports = (source: string) =>
+      [...source.matchAll(/^(?:from\s+(\S+)\s+import|import\s+(\S+))/gm)]
+        .map((match) => match[1] ?? match[2])
+        .filter((module) => module.startsWith('app'))
+        .sort();
+    expect(imports(router)).toEqual([
+      'app.cockpit_documents',
+      'app.models',
+      'app.repository.made_cockpits',
+    ]);
+    expect(imports(repository)).toEqual(['app.cockpit_documents', 'app.database', 'app.models']);
+    for (const source of [router, repository]) {
+      expect(source).not.toMatch(/radio|meshcore|send_|broadcast|fanout|httpx|requests|urllib/i);
+    }
   });
 
   it('knows every module it imports that talks to the server, and takes only readers from them', async () => {

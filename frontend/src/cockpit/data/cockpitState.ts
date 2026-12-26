@@ -20,7 +20,11 @@ export interface RadioState {
   txShare: number | null;
   rxShare: number | null;
   batteryV: number | null;
+  /** How long the radio itself has been running, in seconds; null when it does not say. */
+  upForS: number | null;
 }
+
+export type GuardState = 'on' | 'off' | 'unknown';
 
 export interface AlertState {
   /** Spam Guard is in lockdown. */
@@ -65,6 +69,8 @@ export interface CockpitState {
     current: boolean;
   };
   alerts: AlertState;
+  /** Whether Spam Guard is switched on; unknown until the app has said. */
+  guard: GuardState;
   cabin: CabinPicture | null;
   /** Reduced motion: nothing on a screen moves by itself. */
   calm: boolean;
@@ -79,4 +85,5 @@ export const EMPTY_RADIO: Readonly<RadioState> = Object.freeze({
   txShare: null,
   rxShare: null,
   batteryV: null,
+  upForS: null,
 });

@@ -1,0 +1,148 @@
+{
+  "cockpits": [
+    {
+      "id": "watch",
+      "nameKey": "cockpit_preset_watch",
+      "cockpit": {
+        "format": "rtfm-ev-cockpit",
+        "version": 1,
+        "hull": "hauler",
+        "slots": {
+          "left": {
+            "instruments": ["protection"]
+          },
+          "centre": {
+            "instruments": ["scope"]
+          },
+          "right": {
+            "instruments": ["watches"]
+          },
+          "overhead": {
+            "instruments": ["speed"]
+          },
+          "side-left": {
+            "instruments": ["clock"]
+          },
+          "side-right": {
+            "instruments": ["node-facts"]
+          }
+        },
+        "warp": {
+          "style": "stars"
+        }
+      }
+    },
+    {
+      "id": "traffic",
+      "nameKey": "cockpit_preset_traffic",
+      "cockpit": {
+        "format": "rtfm-ev-cockpit",
+        "version": 1,
+        "hull": "fighter",
+        "slots": {
+          "left": {
+            "instruments": ["packet-kinds"]
+          },
+          "centre": {
+            "instruments": ["scope"]
+          },
+          "right": {
+            "instruments": ["radio", "chat"],
+            "turnSeconds": 15
+          },
+          "overhead": {
+            "instruments": ["speed"]
+          },
+          "side-left": {
+            "instruments": []
+          },
+          "side-right": {
+            "instruments": ["node-facts"]
+          }
+        },
+        "warp": {
+          "style": "streaks",
+          "intensity": 80
+        }
+      }
+    },
+    {
+      "id": "amber",
+      "nameKey": "cockpit_preset_amber",
+      "cockpit": {
+        "format": "rtfm-ev-cockpit",
+        "version": 1,
+        "hull": "pod",
+        "slots": {
+          "left": {
+            "instruments": ["radio"]
+          },
+          "centre": {
+            "instruments": ["scope"]
+          },
+          "right": {
+            "instruments": ["chat"]
+          },
+          "overhead": {
+            "instruments": ["clock"]
+          },
+          "side-left": {
+            "instruments": []
+          },
+          "side-right": {
+            "instruments": []
+          }
+        },
+        "colors": {
+          "hull": "#2b2622",
+          "trim": "#5b4a3a",
+          "cabin-light": "#ffb347",
+          "glow": "#ffb000",
+          "screen": "#140d02",
+          "space": "#070503"
+        },
+        "warp": {
+          "style": "field"
+        }
+      }
+    }
+  ],
+  "colours": [
+    {
+      "id": "amber",
+      "nameKey": "cockpit_colours_amber",
+      "colours": {
+        "hull": "#2b2622",
+        "trim": "#5b4a3a",
+        "cabin-light": "#ffb347",
+        "glow": "#ffb000",
+        "screen": "#140d02",
+        "space": "#070503"
+      }
+    },
+    {
+      "id": "ice",
+      "nameKey": "cockpit_colours_ice",
+      "colours": {
+        "hull": "#27323d",
+        "trim": "#5d7386",
+        "cabin-light": "#8fd3ff",
+        "glow": "#9be7ff",
+        "screen": "#03121c",
+        "space": "#020812"
+      }
+    },
+    {
+      "id": "moss",
+      "nameKey": "cockpit_colours_moss",
+      "colours": {
+        "hull": "#262d24",
+        "trim": "#52624b",
+        "cabin-light": "#a6e27a",
+        "glow": "#b7f58a",
+        "screen": "#071206",
+        "space": "#030803"
+      }
+    }
+  ]
+}

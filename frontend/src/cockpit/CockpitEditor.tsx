@@ -1,0 +1,491 @@
+import { useEffect, useId, useMemo, useState } from 'react';
+import { X } from 'lucide-react';
+
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { SegmentedControl } from '../components/ui/segmented';
+import { Select } from '../components/ui/select';
+import { SettingRow } from '../components/ui/setting-row';
+import { Slider } from '../components/ui/slider';
+import { useT } from '../i18n';
+import { THEME_CHANGE_EVENT } from '../utils/theme';
+import { WARP_MAX, WARP_MIN, useCockpitPrefs } from './cockpitSettings';
+import { INSTRUMENTS } from './instruments/catalogue';
+import { SLOTS, type SlotId } from './instruments/slots';
+import { HULL_STYLE_IDS, hullStyleOf } from './scene/hullStyles';
+import { WARP_STYLES, warpStyleOf } from './scene/warp';
+import { setActiveCockpit, useActiveCockpit } from './setup/activeCockpit';
+import {
+  coloursOf,
+  hexToRgb,
+  screenReadable,
+  setupFromCockpit,
+  withOwnColours,
+} from './setup/applyCockpit';
+import {
+  deleteSavedCockpit,
+  listSavedCockpits,
+  saveCockpit,
+  type SavedCockpit,
+} from './setup/madeCockpits';
+import { checkCockpit, COCKPIT_SCHEMA, type CockpitDocument } from './setup/parseCockpit';
+import { COCKPIT_PRESETS, COLOUR_PRESETS } from './setup/presets';
+import { readThemePalette } from './setup/themePalette';
+
+const LIMITS = COCKPIT_SCHEMA.limits;
+const SAVED_PREFIX = 'saved:';
+const PRESET_PREFIX = 'preset:';
+
+/**
+ * The cockpit editor: which instrument stands where, the hull, own colours
+ * and the warp. Every change is shown in the scene at once: the editor writes
+ * the cockpit this browser shows (`activeCockpit.ts`), and the scene follows
+ * it. Saving puts a copy on the server, so it can be picked on another
+ * device. Nothing here sends over the radio; the only requests are to the
+ * cockpit's own store.
+ *
+ * Every control is a native one, so the keyboard does all the pointer does.
+ */
+export default function CockpitEditor() {
+  const t = useT();
+  const active = useActiveCockpit();
+  const prefs = useCockpitPrefs();
+  const nameId = useId();
+  const pickId = useId();
+  const [saved, setSaved] = useState<SavedCockpit[] | null>(null);
+  const [status, setStatus] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [themeTick, setThemeTick] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    listSavedCockpits()
+      .then((list) => !cancelled && setSaved(list))
+      .catch(() => !cancelled && setSaved([]));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  useEffect(() => {
+    const repaint = () => setThemeTick((n) => n + 1);
+    window.addEventListener(THEME_CHANGE_EVENT, repaint);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, repaint);
+  }, []);
+
+  const id = active?.id ?? null;
+  const cockpit = useMemo<CockpitDocument>(
+    () =>
+      active?.cockpit ?? {
+        format: COCKPIT_SCHEMA.format,
+        version: COCKPIT_SCHEMA.version,
+        name: t('cockpit_editor_new_name'),
+      },
+    [active, t]
+  );
+
+  /** Change the cockpit on screen. What does not pass the file check is not taken. */
+  const change = (edit: (draft: CockpitDocument) => void, keepId = true) => {
+    const draft = JSON.parse(JSON.stringify(cockpit)) as CockpitDocument;
+    edit(draft);
+    const result = checkCockpit(draft);
+    if (!result.ok) return;
+    setConfirmDelete(false);
+    setStatus('');
+    setActiveCockpit({ id: keepId ? id : null, cockpit: result.cockpit });
+  };
+
+  const setup = useMemo(() => setupFromCockpit(cockpit, 'full'), [cockpit]);
+  const instrumentsIn = (slot: SlotId): string[] => [...(setup[slot]?.instruments ?? [])];
+  const writeSlot = (slot: SlotId, instruments: string[]) =>
+    change((draft) => {
+      const before = draft.slots?.[slot] ?? setup[slot];
+      draft.slots = { ...draft.slots };
+      draft.slots[slot] = {
+        instruments,
+        ...(before?.turnSeconds !== undefined ? { turnSeconds: before.turnSeconds } : {}),
+        ...(before?.text !== undefined ? { text: before.text } : {}),
+      };
+    });
+  const patchSlot = (slot: SlotId, patch: { turnSeconds?: number; text?: string }) =>
+    change((draft) => {
+      const before = setup[slot];
+      const next = {
+        instruments: instrumentsIn(slot),
+        turnSeconds: patch.turnSeconds ?? before?.turnSeconds,
+        text: patch.text ?? before?.text,
+      };
+      if (next.turnSeconds === undefined) delete next.turnSeconds;
+      if (!next.text) delete next.text;
+      draft.slots = { ...draft.slots, [slot]: next };
+    });
+
+  // The colours as the theme gives them, for a field that is not set.
+  const themePalette = useMemo(
+    () => readThemePalette(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read again when the theme changes
+    [themeTick]
+  );
+  const themeColours = useMemo(() => coloursOf(themePalette), [themePalette]);
+  const ownColours = cockpit.colors !== undefined;
+  const readable = screenReadable(withOwnColours(themePalette, cockpit.colors));
+
+  const pick = (value: string) => {
+    if (value.startsWith(SAVED_PREFIX)) {
+      const found = saved?.find((each) => each.id === value.slice(SAVED_PREFIX.length));
+      if (found) setActiveCockpit({ id: found.id, cockpit: found.cockpit });
+    } else if (value.startsWith(PRESET_PREFIX)) {
+      const preset = COCKPIT_PRESETS.find((each) => each.id === value.slice(PRESET_PREFIX.length));
+      const result = preset && checkCockpit({ ...preset.cockpit, name: t(preset.nameKey) });
+      if (result?.ok) setActiveCockpit({ id: null, cockpit: result.cockpit });
+    } else {
+      setActiveCockpit(null);
+    }
+    setConfirmDelete(false);
+    setStatus('');
+  };
+
+  const save = async (asNew: boolean) => {
+    try {
+      const stored = await saveCockpit(cockpit, asNew ? null : id);
+      if (!stored) throw new Error('unreadable');
+      setSaved((list) => [...(list ?? []).filter((each) => each.id !== stored.id), stored]);
+      setActiveCockpit(stored);
+      setStatus(t('cockpit_editor_saved', { name: stored.cockpit.name }));
+    } catch (error) {
+      const full = error instanceof Error && /at most/i.test(error.message);
+      setStatus(t(full ? 'cockpit_editor_save_full' : 'cockpit_editor_save_failed'));
+    }
+  };
+
+  const remove = async () => {
+    if (id === null) return;
+    try {
+      await deleteSavedCockpit(id);
+      setSaved((list) => (list ?? []).filter((each) => each.id !== id));
+      // What is on screen stays, as a cockpit that is not saved.
+      setActiveCockpit({ id: null, cockpit });
+      setStatus(t('cockpit_editor_deleted'));
+    } catch {
+      setStatus(t('cockpit_editor_save_failed'));
+    }
+    setConfirmDelete(false);
+  };
+
+  const heading = (text: string) => (
+    <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{text}</h3>
+  );
+  const picked = id !== null && saved?.some((each) => each.id === id) ? `${SAVED_PREFIX}${id}` : '';
+
+  return (
+    <section className="space-y-5" data-testid="cockpit-editor">
+      <p className="text-xs text-muted-foreground">{t('cockpit_editor_intro')}</p>
+
+      <div className="space-y-2">
+        {heading(t('cockpit_editor_cockpit'))}
+        <label htmlFor={pickId} className="block text-xs text-muted-foreground">
+          {t('cockpit_editor_pick')}
+        </label>
+        <Select
+          id={pickId}
+          fieldSize="sm"
+          value={picked}
+          onChange={(event) => pick(event.target.value)}
+          data-testid="cockpit-editor-pick"
+        >
+          <option value="">{t('cockpit_editor_pick_starting')}</option>
+          <optgroup label={t('cockpit_editor_pick_presets')}>
+            {COCKPIT_PRESETS.map((preset) => (
+              <option key={preset.id} value={`${PRESET_PREFIX}${preset.id}`}>
+                {t(preset.nameKey)}
+              </option>
+            ))}
+          </optgroup>
+          {saved && saved.length > 0 && (
+            <optgroup label={t('cockpit_editor_pick_saved')}>
+              {saved.map((each) => (
+                <option key={each.id} value={`${SAVED_PREFIX}${each.id}`}>
+                  {each.cockpit.name}
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </Select>
+        <label htmlFor={nameId} className="block text-xs text-muted-foreground">
+          {t('cockpit_editor_name')}
+        </label>
+        <Input
+          id={nameId}
+          fieldSize="sm"
+          maxLength={LIMITS.name}
+          value={cockpit.name}
+          onChange={(event) => {
+            const name = event.target.value;
+            // An empty name is not a cockpit; the last good one stays until there is one.
+            if (name.trim()) change((draft) => void (draft.name = name));
+          }}
+          data-testid="cockpit-editor-name"
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => void save(false)}
+            data-testid="cockpit-editor-save"
+          >
+            {t('cockpit_editor_save')}
+          </Button>
+          {id !== null && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => void save(true)}
+              data-testid="cockpit-editor-save-new"
+            >
+              {t('cockpit_editor_save_new')}
+            </Button>
+          )}
+          {id !== null && !confirmDelete && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setConfirmDelete(true)}
+              data-testid="cockpit-editor-delete"
+            >
+              {t('cockpit_editor_delete')}
+            </Button>
+          )}
+          {id !== null && confirmDelete && (
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              onClick={() => void remove()}
+              data-testid="cockpit-editor-delete-confirm"
+            >
+              {t('cockpit_editor_delete_confirm')}
+            </Button>
+          )}
+        </div>
+        <p className="min-h-4 text-xs text-muted-foreground" role="status" aria-live="polite">
+          {status}
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        {heading(t('cockpit_editor_hull'))}
+        <SegmentedControl
+          aria-label={t('cockpit_editor_hull')}
+          size="sm"
+          value={hullStyleOf(cockpit.hull)}
+          onValueChange={(hull) => change((draft) => void (draft.hull = hull))}
+          data-testid="cockpit-editor-hull"
+          options={HULL_STYLE_IDS.map((value) => ({ value, label: t(`cockpit_hull_${value}`) }))}
+        />
+      </div>
+
+      <div className="space-y-3">
+        {heading(t('cockpit_editor_instruments'))}
+        <p className="text-xs text-muted-foreground">{t('cockpit_editor_instruments_hint')}</p>
+        {SLOTS.map((slot) => {
+          const here = instrumentsIn(slot.id);
+          const slotName = t(`cockpit_slot_${slot.id.replace('-', '_')}`);
+          const free = Object.values(INSTRUMENTS).filter(
+            (def) => def.fits.includes(slot.size) && !here.includes(def.id)
+          );
+          return (
+            <fieldset
+              key={slot.id}
+              className="space-y-1 rounded-md border border-border p-2"
+              data-testid={`cockpit-editor-slot-${slot.id}`}
+            >
+              <legend className="px-1 text-xs font-medium text-foreground">{slotName}</legend>
+              {here.length === 0 && (
+                <p className="text-xs text-muted-foreground">{t('cockpit_editor_slot_empty')}</p>
+              )}
+              <ul className="space-y-1">
+                {here.map((instrument) => {
+                  const name = t(INSTRUMENTS[instrument]?.nameKey ?? 'cockpit_i_standby');
+                  return (
+                    <li
+                      key={instrument}
+                      className="flex items-center justify-between gap-2 text-sm"
+                    >
+                      <span>{name}</span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        aria-label={t('cockpit_editor_remove', { name, slot: slotName })}
+                        onClick={() =>
+                          writeSlot(
+                            slot.id,
+                            here.filter((each) => each !== instrument)
+                          )
+                        }
+                        data-testid={`cockpit-editor-remove-${slot.id}-${instrument}`}
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {here.length < LIMITS.perSlot && free.length > 0 && (
+                <Select
+                  fieldSize="xs"
+                  aria-label={t('cockpit_editor_add_to', { slot: slotName })}
+                  value=""
+                  onChange={(event) => {
+                    if (event.target.value) writeSlot(slot.id, [...here, event.target.value]);
+                  }}
+                  data-testid={`cockpit-editor-add-${slot.id}`}
+                >
+                  <option value="">
+                    {t(here.length === 0 ? 'cockpit_editor_add' : 'cockpit_editor_add_turn')}
+                  </option>
+                  {free.map((def) => (
+                    <option key={def.id} value={def.id}>
+                      {t(def.nameKey)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+              {here.length > 1 && (
+                <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  {t('cockpit_editor_turn')}
+                  <Input
+                    type="number"
+                    fieldSize="xs"
+                    className="w-16"
+                    min={COCKPIT_SCHEMA.turnSeconds[0]}
+                    max={COCKPIT_SCHEMA.turnSeconds[1]}
+                    value={setup[slot.id]?.turnSeconds ?? 12}
+                    onChange={(event) => {
+                      const seconds = Math.round(Number(event.target.value));
+                      if (Number.isFinite(seconds)) patchSlot(slot.id, { turnSeconds: seconds });
+                    }}
+                    data-testid={`cockpit-editor-turn-${slot.id}`}
+                  />
+                </label>
+              )}
+              {here.includes('text') && (
+                <label className="block space-y-1 text-xs text-muted-foreground">
+                  {t('cockpit_editor_text')}
+                  <Input
+                    fieldSize="xs"
+                    maxLength={LIMITS.text}
+                    value={setup[slot.id]?.text ?? ''}
+                    onChange={(event) => patchSlot(slot.id, { text: event.target.value })}
+                    data-testid={`cockpit-editor-text-${slot.id}`}
+                  />
+                </label>
+              )}
+            </fieldset>
+          );
+        })}
+      </div>
+
+      <div className="space-y-2">
+        {heading(t('cockpit_editor_colours'))}
+        <SettingRow
+          label={t('cockpit_editor_own_colours')}
+          hint={t('cockpit_editor_own_colours_hint')}
+          checked={ownColours}
+          onCheckedChange={(own) =>
+            change((draft) => {
+              if (own) draft.colors = {};
+              else delete draft.colors;
+            })
+          }
+          data-testid="cockpit-editor-own-colours"
+        />
+        {ownColours && (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {COLOUR_PRESETS.map((preset) => (
+                <Button
+                  key={preset.id}
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => change((draft) => void (draft.colors = { ...preset.colours }))}
+                  data-testid={`cockpit-editor-colours-${preset.id}`}
+                >
+                  {t(preset.nameKey)}
+                </Button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+              {COCKPIT_SCHEMA.colors.map((name) => (
+                <label
+                  key={name}
+                  className="flex items-center justify-between gap-2 text-xs text-muted-foreground"
+                >
+                  {t(`cockpit_colour_${name.replace(/-/g, '_')}`)}
+                  <input
+                    type="color"
+                    className="h-7 w-10 cursor-pointer rounded border border-input bg-background p-0.5"
+                    value={cockpit.colors?.[name] ?? themeColours[name]}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      if (hexToRgb(value) === null) return;
+                      change((draft) => void (draft.colors = { ...draft.colors, [name]: value }));
+                    }}
+                    data-testid={`cockpit-editor-colour-${name}`}
+                  />
+                </label>
+              ))}
+            </div>
+          </>
+        )}
+        {!readable && (
+          <p className="text-xs text-warning" role="status" data-testid="cockpit-editor-contrast">
+            {t('cockpit_editor_contrast')}
+          </p>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        {heading(t('cockpit_editor_warp'))}
+        <SegmentedControl
+          aria-label={t('cockpit_editor_warp')}
+          size="sm"
+          value={warpStyleOf(cockpit.warp?.style)}
+          onValueChange={(style) => change((draft) => void (draft.warp = { ...draft.warp, style }))}
+          data-testid="cockpit-editor-warp-style"
+          options={WARP_STYLES.map((value) => ({ value, label: t(`cockpit_warp_${value}`) }))}
+        />
+        <SettingRow
+          label={t('cockpit_editor_own_warp')}
+          hint={t('cockpit_editor_own_warp_hint')}
+          checked={cockpit.warp?.intensity !== undefined}
+          onCheckedChange={(own) =>
+            change((draft) => {
+              const warp = { ...draft.warp };
+              if (own) warp.intensity = prefs.warp;
+              else delete warp.intensity;
+              draft.warp = warp;
+            })
+          }
+          data-testid="cockpit-editor-own-warp"
+        />
+        {cockpit.warp?.intensity !== undefined && (
+          <Slider
+            label={t('cockpit_set_warp')}
+            min={WARP_MIN}
+            max={WARP_MAX}
+            step={5}
+            value={cockpit.warp.intensity}
+            valueText={`${cockpit.warp.intensity}%`}
+            onValueChange={(intensity) =>
+              change((draft) => void (draft.warp = { ...draft.warp, intensity }))
+            }
+            data-testid="cockpit-editor-warp"
+          />
+        )}
+      </div>
+    </section>
+  );
+}

@@ -66,7 +66,11 @@ export class AppCockpitSource implements CockpitSource {
         }
       }),
       subscribeSpamGuardEvents((summary) => {
-        this.emit({ type: 'lockdown', on: summary.enabled && summary.lockdown });
+        this.emit({
+          type: 'lockdown',
+          on: summary.enabled && summary.lockdown,
+          enabled: summary.enabled,
+        });
       })
     );
     void this.loadStanding();
@@ -76,8 +80,13 @@ export class AppCockpitSource implements CockpitSource {
   private async loadStanding(): Promise<void> {
     try {
       const guard = await api.getSpamGuard();
-      if (!this.closed && guard.enabled && guard.lockdown)
-        this.emit({ type: 'lockdown', on: true });
+      if (!this.closed) {
+        this.emit({
+          type: 'lockdown',
+          on: guard.enabled && guard.lockdown,
+          enabled: guard.enabled,
+        });
+      }
     } catch {
       /* no Spam Guard state: no lockdown to show */
     }

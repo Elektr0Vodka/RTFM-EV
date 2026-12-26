@@ -46,6 +46,8 @@ vi.mock('../cockpit/scene/cockpitScene', () => {
       }
     }
     setPalette() {}
+    setHull() {}
+    setWarpStyle() {}
     setPilot() {}
     setSlotUsed() {}
     setArrangement() {}

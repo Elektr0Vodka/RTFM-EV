@@ -12,6 +12,7 @@ import {
 import {
   EMPTY_RADIO,
   type AlertState,
+  type GuardState,
   type CabinPicture,
   type CockpitState,
   type RadioState,
@@ -21,12 +22,16 @@ import { buildNodeFacts, type NodeFacts, type NodeSignal } from './data/nodeFact
 import { PACKET_KINDS, PacketRate, type PacketKind } from './data/packetKinds';
 import { buildScope, type LatLon, type ScopeNode, type ScopeView } from './data/scopeModel';
 import { WarpSampler } from './data/warpSampler';
-import { CABIN_SLOT, SlotScreen, setupFor, withoutHidden } from './instruments/catalogue';
+import { CABIN_SLOT, SlotScreen, withoutHidden } from './instruments/catalogue';
 import { SLOTS, slotOf, type CockpitArrangement, type SlotId } from './instruments/slots';
 import type { InstrumentStyle, LabelFn } from './instruments/types';
 import { CockpitPilot } from './pilot/cockpitPilot';
 import { css, type CockpitPalette } from './scene/cockpitPalette';
 import { CockpitScene, type PilotKind } from './scene/cockpitScene';
+import { hullStyleOf } from './scene/hullStyles';
+import { warpStyleOf } from './scene/warp';
+import { setupFromCockpit, withOwnColours } from './setup/applyCockpit';
+import type { CockpitDocument } from './setup/parseCockpit';
 
 /**
  * The cockpit while it runs: it listens to what the app hears, keeps the small
@@ -54,7 +59,8 @@ export type CockpitEvent =
   /** A channel message mentions the user, or a direct message came in. */
   | { type: 'mention' }
   | { type: 'direct' }
-  | { type: 'lockdown'; on: boolean }
+  /** `enabled`: whether Spam Guard is switched on at all, when the sender knows. */
+  | { type: 'lockdown'; on: boolean; enabled?: boolean }
   | { type: 'watch'; watch: AlertState['watch'] }
   | { type: 'distress'; distress: AlertState['distress'] };
 
@@ -83,6 +89,8 @@ export interface CockpitRuntimeOptions {
   prefs: CockpitPrefs;
   reducedMotion: boolean;
   palette: CockpitPalette;
+  /** The cockpit the user set up; null for the one the app starts with. */
+  cockpit?: CockpitDocument | null;
   /** Font family for the glass. */
   font: string;
   label: LabelFn;
@@ -178,6 +186,11 @@ export class CockpitRuntime {
   /** New messages in the chat that is open under the screensaver: the app does not count those. */
   private openChatUnread = { channels: 0, direct: 0, mention: false };
   private alerts: AlertState = { lockdown: false, watch: null, distress: null };
+  private guard: GuardState = 'unknown';
+  private editing = false;
+  private cockpit: CockpitDocument | null;
+  private basePalette: CockpitPalette;
+  private font: string;
   private readonly signals = new Map<string, NodeSignal>();
   private lastPacketAt: number;
   private lastGlanceAt = -Infinity;
@@ -213,9 +226,15 @@ export class CockpitRuntime {
     this.onLost = options.onLost;
     this.onNews = options.onNews;
     this.pilotKind = options.pilot;
-    this.style = instrumentStyle(options.palette, options.font);
+    this.cockpit = options.cockpit ?? null;
+    this.basePalette = options.palette;
+    this.font = options.font;
+    const palette = withOwnColours(options.palette, this.cockpit?.colors);
+    this.style = instrumentStyle(palette, options.font);
     this.scene = new CockpitScene(options.canvas, options.prefs.quality);
-    this.scene.setPalette(options.palette);
+    this.scene.setPalette(palette);
+    this.scene.setHull(hullStyleOf(this.cockpit?.hull));
+    this.scene.setWarpStyle(warpStyleOf(this.cockpit?.warp?.style));
     this.sampler = this.makeSampler();
     this.lastPacketAt = Date.now() / 1000;
     this.setPilot(options.pilot);
@@ -258,10 +277,30 @@ export class CockpitRuntime {
     if (instrumentsChanged) this.rebuildScreens();
   }
 
+  /** The theme's palette; the cockpit's own colours go over it. */
   setPalette(palette: CockpitPalette, font: string): void {
-    this.style = instrumentStyle(palette, font);
+    this.basePalette = palette;
+    this.font = font;
+    this.applyPalette();
+  }
+  private applyPalette(): void {
+    const palette = withOwnColours(this.basePalette, this.cockpit?.colors);
+    this.style = instrumentStyle(palette, this.font);
     this.scene.setPalette(palette);
     this.redrawAll();
+  }
+  /** While the editor is open an empty slot shows its screen too, on standby. */
+  setEditing(editing: boolean): void {
+    if (editing === this.editing) return;
+    this.editing = editing;
+    this.rebuildScreens();
+  }
+  /** Another cockpit, or a change to this one in the editor: shown at once. */
+  setCockpit(cockpit: CockpitDocument | null): void {
+    this.cockpit = cockpit;
+    this.scene.setHull(hullStyleOf(cockpit?.hull));
+    this.scene.setWarpStyle(warpStyleOf(cockpit?.warp?.style));
+    this.applyPalette();
   }
 
   setLabel(label: LabelFn): void {
@@ -301,13 +340,17 @@ export class CockpitRuntime {
   private rebuildScreens(): void {
     for (const screen of this.screens.values()) screen.dispose();
     this.screens = new Map();
-    const setup = withoutHidden(setupFor(this.arrangement), this.prefs.hidden);
+    const setup = withoutHidden(
+      setupFromCockpit(this.cockpit, this.arrangement),
+      this.prefs.hidden
+    );
     const cabinSlot = this.pilotKind.type === 'screen' ? CABIN_SLOT[this.arrangement] : null;
     for (const slot of SLOTS) {
       const slotSetup = slot.id === cabinSlot ? { instruments: ['cabin'] } : setup[slot.id];
-      // A slot with nothing in it folds its screen away.
-      this.scene.setSlotUsed(slot.id, slotSetup !== undefined);
-      if (slotSetup) this.screens.set(slot.id, new SlotScreen(slot.id, slotSetup));
+      // A slot with nothing in it folds its screen away, except in the editor.
+      const shown = slotSetup !== undefined || this.editing;
+      this.scene.setSlotUsed(slot.id, shown);
+      if (shown) this.screens.set(slot.id, new SlotScreen(slot.id, slotSetup));
     }
   }
 
@@ -365,6 +408,7 @@ export class CockpitRuntime {
       case 'lockdown':
         if (event.on && !this.alerts.lockdown) this.pilot?.brace();
         this.alerts = { ...this.alerts, lockdown: event.on };
+        if (event.enabled !== undefined) this.guard = event.enabled ? 'on' : 'off';
         break;
       case 'watch':
         if (event.watch && !this.alerts.watch) this.pilot?.brace();
@@ -507,7 +551,7 @@ export class CockpitRuntime {
       warp: {
         speed: this.shownSpeed,
         intensity: warp.intensity,
-        gain: this.prefs.warp / 100,
+        gain: (this.cockpit?.warp?.intensity ?? this.prefs.warp) / 100,
         calm,
         arrival: this.jump.arrival,
       },
@@ -575,6 +619,7 @@ export class CockpitRuntime {
       }),
       jump: { phase: this.jump.phase, facts, current },
       alerts: this.alerts,
+      guard: this.guard,
       cabin: this.cabin?.() ?? null,
       calm,
     };
