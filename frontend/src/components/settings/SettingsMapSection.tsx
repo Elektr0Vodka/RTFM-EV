@@ -10,6 +10,7 @@ import { Label } from '../ui/label';
 import { SettingsTileCacheSection } from './SettingsTileCacheSection';
 import { AntennaRegisterSyncCard } from './AntennaRegisterSyncCard';
 import { LosElevationSettings } from './LosElevationSettings';
+import { KeylessTrackerSettings } from './KeylessTrackerSettings';
 import { ManualLocationSettings } from './ManualLocationSettings';
 import { ExternalMapSyncSettings } from './ExternalMapSyncSettings';
 import { Select } from '../ui/select';
@@ -248,6 +249,10 @@ export function SettingsMapSection({
 
       <SettingsBlock id="manual-location">
         <ManualLocationSettings appSettings={appSettings} onSaveAppSettings={onSaveAppSettings} />
+      </SettingsBlock>
+
+      <SettingsBlock id="keyless-trackers">
+        <KeylessTrackerSettings appSettings={appSettings} onSaveAppSettings={onSaveAppSettings} />
       </SettingsBlock>
 
       <SettingsBlock id="los-elevation">

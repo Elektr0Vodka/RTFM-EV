@@ -8,7 +8,7 @@ acks and encrypted frames are only counted. Nothing here transmits.
 
 import logging
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.atak_payloads import (
     ATAK_DEST_CALLSIGN,
@@ -38,7 +38,7 @@ from app.atak_payloads import (
 from app.decoder import DecryptedGroupData
 from app.meshcoreng import DATA_TYPE_MESHCORENG_TRACKER, Mcl1Report, decode_mcl1
 from app.models import TrackerObject, TrackerPosition
-from app.repository import ContactRepository
+from app.repository import AppSettingsRepository, ContactRepository
 from app.repository.trackers import TrackerRepository
 from app.services.atak_reassembly import atak_reassembler
 from app.tak_stream.server import tak_stream
@@ -55,6 +55,42 @@ _COUNTED_KINDS = {
 
 # (channel key, kind) -> frames seen that are not stored (pings, acks, encrypted, ...).
 tracker_counters: Counter[tuple[str, str]] = Counter()
+
+# Reports without a key (MeshCoreNG Location packets): how many different
+# trackers are taken per hour, and the least time between two fixes of one.
+KEYLESS_TRACKERS_PER_HOUR = 60
+KEYLESS_MIN_INTERVAL_SECONDS = 30
+_KEYLESS_WINDOW_SECONDS = 3600
+
+
+@dataclass
+class KeylessLimiter:
+    """Which keyless reports are stored. Kept in memory: a restart starts anew.
+
+    A tracker keeps its place for an hour after its last stored fix, so
+    ``KEYLESS_TRACKERS_PER_HOUR`` ids that keep reporting hold every place and
+    a further id waits until one of them has been quiet for an hour.
+    """
+
+    last_fix: dict[str, int] = field(default_factory=dict)
+
+    def reset(self) -> None:
+        self.last_fix.clear()
+
+    def allow(self, identity: str, now: int) -> bool:
+        for known in [k for k, ts in self.last_fix.items() if now - ts >= _KEYLESS_WINDOW_SECONDS]:
+            del self.last_fix[known]
+        last = self.last_fix.get(identity)
+        if last is None:
+            if len(self.last_fix) >= KEYLESS_TRACKERS_PER_HOUR:
+                return False
+        elif now - last < KEYLESS_MIN_INTERVAL_SECONDS:
+            return False
+        self.last_fix[identity] = now
+        return True
+
+
+keyless_limiter = KeylessLimiter()
 
 
 @dataclass
@@ -156,12 +192,17 @@ async def _store_chat(ctx: DatagramContext, sender: str, text: str) -> None:
     )
 
 
-async def _mcl1_fields(report: Mcl1Report) -> dict:
-    """TrackerPosition fields of a MeshCoreNG report; a nameless one uses the contact's name."""
+async def _mcl1_fields(report: Mcl1Report, *, keyless: bool = False) -> dict:
+    """TrackerPosition fields of a MeshCoreNG report.
+
+    A nameless one sent on a channel uses the contact's name. A keyless one
+    never does: its four id bytes are whatever the sender wrote.
+    """
     name = report.name
-    if not name:
+    if not name and not keyless:
         contact = await ContactRepository.get_by_key_prefix(report.node_id)
-        name = contact.name if contact and contact.name else report.node_id
+        name = contact.name if contact and contact.name else None
+    name = name or report.node_id
     return {
         "source": "meshcoreng",
         "identity": report.node_id,
@@ -177,16 +218,27 @@ async def _mcl1_fields(report: Mcl1Report) -> dict:
 async def handle_meshcoreng_location(
     payload: bytes, *, packet_id: int, path_len: int, received_at: int
 ) -> bool:
-    """Store a plaintext MeshCoreNG 0x0D report; repeats share the raw packet id."""
+    """Store a plaintext MeshCoreNG 0x0D report; repeats share the raw packet id.
+
+    Only with the ``keyless_tracker_reports`` setting on: the packet has no key
+    and no signature. False when nothing was stored.
+    """
     report = decode_mcl1(payload)
     if report is None:
+        return False
+    if not (await AppSettingsRepository.get()).keyless_tracker_reports:
+        return False
+    if await TrackerRepository.has_position_for_packet(packet_id):
+        return True  # a further copy of a stored report
+    if not keyless_limiter.allow(report.node_id, received_at):
+        logger.debug("Keyless tracker report from %s left out (limit)", report.node_id)
         return False
     position = TrackerPosition(
         channel_key=None,
         packet_id=packet_id,
         path_len=path_len,
         received_at=received_at,
-        **await _mcl1_fields(report),
+        **await _mcl1_fields(report, keyless=True),
     )
     await _save_position(position, realtime=True)
     return True

@@ -7,6 +7,7 @@ import { handleKeyboardActivate } from '../../utils/a11y';
 import { ContactAvatar } from '../ContactAvatar';
 import { ContactSfPills } from '../RadioSfPill';
 import { cn } from '@/lib/utils';
+import { MentionAt } from '../MentionAt';
 import type { ConversationRow } from './sidebarTypes';
 
 interface SidebarConversationRowProps {
@@ -101,6 +102,7 @@ export function SidebarConversationRow({
                 )}
                 aria-label={t('a11y_unread_messages', { count: row.unreadCount })}
               >
+                {highlightUnread && <MentionAt />}
                 {row.unreadCount}
               </span>
             )}

@@ -13,6 +13,7 @@ import { CARD_W, wrapLines } from '../cardChrome';
 import type { PxRect } from '../geo';
 import type { ChartSnapshot, PxBox } from './chartCapture';
 import { drawChartPlot, type ChartCardText, type ChartImages } from './chartCardRender';
+import { drawMarksLine } from './chartMarksDraw';
 
 /** The graph card under the MCEU themes: no map, so the chart gets a panel of
  *  the page's own colour, as wide as the card, on the plain ground. */
@@ -82,6 +83,16 @@ function drawFooter(
   if (text.speed) {
     right -= measure(text.speed) + 16;
     ctx.fillText(text.speed, right, y);
+  }
+  if (snap.marks?.flags.length) {
+    drawMarksLine(ctx, snap.marks, {
+      x: PANEL.x + 20,
+      y: y - 24,
+      right: PANEL.x + PANEL.w - 20,
+      colour: look.palette.muted,
+      heading: text.marks ?? '',
+      more: text.marksMore ?? ((count) => `+${count}`),
+    });
   }
   let x = PANEL.x + 20;
   for (const item of snap.legend) {

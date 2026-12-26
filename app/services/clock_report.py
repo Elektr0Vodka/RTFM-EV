@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from app.malformed import has_default_clock
 from app.repository import AdvertEventRepository, AppSettingsRepository, ContactRepository
 from app.services.clock_drift import (
+    CONSENSUS_KNOWN_SECONDS,
     CONSENSUS_MAX_MEDIAN_SECONDS,
     CONSENSUS_WINDOW_SECONDS,
     IN_SYNC_SECONDS,
@@ -40,14 +41,16 @@ class ClockReportNode(BaseModel):
 class ClockReportResponse(BaseModel):
     start_ts: int
     in_sync_seconds: int
-    # Whether most nodes heard in the last day agree with the server's clock.
+    # Whether most nodes heard in the last day, and known for longer than that,
+    # agree with the server's clock.
     host_clock: HostClock
     nodes: list[ClockReportNode]
 
 
 async def _host_clock() -> HostClock:
+    now = int(time.time())
     readings = await AdvertEventRepository.latest_clock_readings_since(
-        int(time.time()) - CONSENSUS_WINDOW_SECONDS
+        now - CONSENSUS_WINDOW_SECONDS, known_before=now - CONSENSUS_KNOWN_SECONDS
     )
     median_offset = mesh_median_offset(readings, exclude="")
     if median_offset is None:

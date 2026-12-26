@@ -5,6 +5,7 @@ import { CARD_H, CARD_W, cardPalette, wrapLines } from '../cardChrome';
 import { renderCard, type RenderedCard } from '../renderCard';
 import { drawAtlasChartFrame } from './chartCardAtlas';
 import type { ChartSnapshot, PxBox } from './chartCapture';
+import { drawMarksLine, drawPlotMarks } from './chartMarksDraw';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const PAD = 36;
@@ -22,6 +23,9 @@ export interface ChartCardText {
   clock: ((progress: number) => string) | null;
   /** The end of what the chart shows (Unix ms), for the MCEU look. */
   at?: number;
+  /** Heading of the line that names the event marks, and how it says "+3 more". */
+  marks?: string;
+  marksMore?: (count: number) => string;
 }
 
 export interface ChartImages {
@@ -118,6 +122,18 @@ function drawFooter(
     ctx.fillText(text.speed, clockLeft, y);
   }
 
+  if (snap.marks?.flags.length) {
+    ctx.font = `400 16px ${FONT}`;
+    drawMarksLine(ctx, snap.marks, {
+      x: PAD,
+      y: CARD_H - 56,
+      right,
+      colour: pal.muted,
+      heading: text.marks ?? '',
+      more: text.marksMore ?? ((count) => `+${count}`),
+    });
+  }
+
   // Legend on the left, as far as it fits.
   ctx.font = `400 16px ${FONT}`;
   let x = PAD;
@@ -188,6 +204,7 @@ export function drawChartPlot(
       ctx.globalAlpha = 1;
     }
   }
+  if (snap.marks) drawPlotMarks(ctx, snap.marks, plot, p);
 }
 
 /**

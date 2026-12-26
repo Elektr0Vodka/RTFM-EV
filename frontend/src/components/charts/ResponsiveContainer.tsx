@@ -14,18 +14,19 @@ type Props = React.ComponentProps<typeof RechartsResponsiveContainer>;
 export function ResponsiveContainer(props: Props) {
   const expanded = useChartExpanded();
   const store = useContext(PlotStoreContext);
+  const chart = props.children;
+  const probed =
+    store && isValidElement<{ children?: React.ReactNode }>(chart)
+      ? cloneElement(chart, undefined, chart.props.children, <PlotProbe store={store} />)
+      : chart;
   if (!expanded) {
-    const chart = props.children;
-    if (!store || !isValidElement<{ children?: React.ReactNode }>(chart)) {
-      return <RechartsResponsiveContainer {...props} />;
-    }
-    return (
-      <RechartsResponsiveContainer {...props}>
-        {cloneElement(chart, undefined, chart.props.children, <PlotProbe store={store} />)}
-      </RechartsResponsiveContainer>
-    );
+    return <RechartsResponsiveContainer {...props}>{probed}</RechartsResponsiveContainer>;
   }
   const min = expandedChartHeight();
   const height = typeof props.height === 'number' ? Math.max(props.height, min) : min;
-  return <RechartsResponsiveContainer {...props} height={height} />;
+  return (
+    <RechartsResponsiveContainer {...props} height={height}>
+      {probed}
+    </RechartsResponsiveContainer>
+  );
 }
