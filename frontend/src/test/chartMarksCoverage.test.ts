@@ -23,10 +23,7 @@ const WITHOUT_MARKS: Record<string, [count: number, reason: string]> = {
     'Path hash width and busiest channels: totals, no time axis',
   ],
   'components/PacketFeedStatsPanel.tsx': [1, 'Ranked bar lists, no time axis'],
-  'components/MeshAdvertsPanel.tsx': [1, 'Mesh Health scatter: marks come in a later phase'],
-  'components/NewNodesSection.tsx': [1, 'Mesh Health bars: marks come in a later phase'],
-  'components/charts/ZoomableChart.tsx': [1, 'The large panel: marks come in a later phase'],
-  'components/charts/ZoomableBinChart.tsx': [1, 'The large panel: marks come in a later phase'],
+  'components/MeshAdvertsPanel.tsx': [1, 'Scatter of RSSI against SNR, no time axis'],
 };
 
 /** Charts outside a wrapper: file, why. */

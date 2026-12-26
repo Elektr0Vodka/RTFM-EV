@@ -256,6 +256,11 @@ function LayerRows({ layers, title }: { layers: MapLegendLayers; title?: string 
       <Row key="atak" color={TRACKER_DEFAULT_FILL} label={t('map_legend_tracker_atak')} />,
       <Row key="sar" color={TRACKER_SAR_FILL} label={t('map_legend_tracker_sar')} />,
       <Row key="ng" color={TRACKER_MESHCORENG_FILL} label={t('map_legend_tracker_ng')} />,
+      <RingRow
+        key="ng-keyless"
+        color={TRACKER_MESHCORENG_FILL}
+        label={t('map_legend_tracker_ng_keyless')}
+      />,
       <Row key="object" color={TRACKER_OBJECT_FILL} label={t('map_legend_tracker_object')} />
     );
   }

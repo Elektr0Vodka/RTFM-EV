@@ -13,6 +13,8 @@ const DAY = 86400;
 const PAGE = 1000;
 /** Most events kept for the graphs, the latest first. */
 const MAX_EVENTS = 5000;
+/** A graph shows only the start of a note. */
+const NOTE_MAX = 240;
 /** Several changes in a row become one request. */
 const RELOAD_DELAY_MS = 200;
 
@@ -44,6 +46,7 @@ async function readEvents(from: number): Promise<EventMark[]> {
     const page = await api.getEventMarks({
       startTs: from,
       includeHidden: false,
+      noteMax: NOTE_MAX,
       limit: PAGE,
       offset: found.length,
     });

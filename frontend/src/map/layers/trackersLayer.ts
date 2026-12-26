@@ -29,6 +29,10 @@ export const TRACKER_SAR_FILL = '#e11d48';
 export const TRACKER_MESHCORENG_FILL = '#f59e0b';
 export const TRACKER_OBJECT_FILL = '#a855f7';
 
+// A tracker without a key is an open ring: dark inside, its colour as the edge.
+const KEYLESS_FILL = ['case', ['get', 'keyless'], '#0f172a', ['get', 'color']];
+const KEYLESS_STROKE = ['case', ['get', 'keyless'], ['get', 'color'], '#0f172a'];
+
 const POINT_SOURCE_ID = 'rt-trackers';
 const TRAIL_SOURCE_ID = 'rt-trackers-trails';
 const OBJECT_SOURCE_ID = 'rt-tracker-objects';
@@ -48,9 +52,24 @@ const LAYER_IDS = [
   POINT_LABEL_LAYER_ID,
 ];
 
-/** One tracker: its source plus callsign (ATAK) or key prefix (SAR, MeshCoreNG). */
+/** A report that came without a channel key: nothing says who sent it. */
+export function isKeylessTracker(p: TrackerPosition): boolean {
+  return p.source === 'meshcoreng' && p.channel_key == null;
+}
+
+/**
+ * One tracker: its source plus callsign (ATAK) or key prefix (SAR, MeshCoreNG).
+ * A report without a key is a tracker of its own, also under an id that a
+ * keyed tracker uses.
+ */
 export function trackerId(p: TrackerPosition): string {
-  return `${p.source}:${p.identity}`;
+  return `${p.source}:${p.identity}${isKeylessTracker(p) ? ':keyless' : ''}`;
+}
+
+/** Map label: a tracker without a key ends in a question mark. */
+export function trackerTitle(p: TrackerPosition): string {
+  const name = p.display_name || p.identity;
+  return isKeylessTracker(p) ? `${name} ?` : name;
 }
 
 export function trackerColor(p: TrackerPosition): string {
@@ -78,9 +97,10 @@ export function buildTrackerFeatures(positions: TrackerPosition[]) {
         properties: {
           key,
           fix_id: p.id ?? p.received_at,
-          title: p.display_name || p.identity,
+          title: trackerTitle(p),
           color: trackerColor(p),
           latest,
+          keyless: isKeylessTracker(p),
         },
       };
     }),
@@ -178,8 +198,8 @@ export function createTrackersLayer(map: MlMap, opts: TrackersLayerOptions = {})
       layout: { visibility },
       paint: {
         'circle-radius': 3,
-        'circle-color': ['get', 'color'],
-        'circle-stroke-color': '#0f172a',
+        'circle-color': KEYLESS_FILL,
+        'circle-stroke-color': KEYLESS_STROKE,
         'circle-stroke-width': 1,
       },
     });
@@ -204,9 +224,9 @@ export function createTrackersLayer(map: MlMap, opts: TrackersLayerOptions = {})
       layout: { visibility },
       paint: {
         'circle-radius': 7,
-        'circle-color': ['get', 'color'],
-        'circle-stroke-color': '#0f172a',
-        'circle-stroke-width': 2,
+        'circle-color': KEYLESS_FILL,
+        'circle-stroke-color': KEYLESS_STROKE,
+        'circle-stroke-width': ['case', ['get', 'keyless'], 3, 2],
       },
     });
     labelLayer(POINT_LABEL_LAYER_ID, POINT_SOURCE_ID, ['get', 'latest']);

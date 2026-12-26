@@ -111,7 +111,7 @@ export function ZoomableChart({
 
   const marks = useChartMarks(marksInfo);
   const markScale = () => {
-    if (!marksInfo || !marks.on) return null;
+    if (!marksInfo || !(marks.on || marks.picking)) return null;
     const bins = marksInfo.bins?.();
     if (marksInfo.index) return bins ? indexScale(domain, bins) : null;
     const range = timeRangeOfDomain(domain);
@@ -119,7 +119,7 @@ export function ZoomableChart({
   };
 
   const chart = (
-    <PlotStoreContext.Provider value={marks.offered ? marks.plot : null}>
+    <PlotStoreContext.Provider value={marks.offered || marks.picking ? marks.plot : null}>
       {children({ domain, isPanning, isZoomed, reset })}
     </PlotStoreContext.Provider>
   );
@@ -146,7 +146,7 @@ export function ZoomableChart({
         {panel && !expanded && (
           <ChartExpandButton onOpen={() => setOpen(true)} offsetTop={marks.strip} />
         )}
-        {marksInfo && marks.offered && (
+        {marksInfo && (marks.offered || marks.picking) && (
           <ChartMarksOverlay info={marksInfo} marks={marks} scale={markScale()} />
         )}
       </div>
@@ -163,7 +163,7 @@ export function ZoomableChart({
             inset={inset}
             disabled={disabled}
             ariaLabel={ariaLabel}
-            marks={null}
+            marks={marksInfo}
             timeRange={timeRange}
             initialView={domain}
           >
