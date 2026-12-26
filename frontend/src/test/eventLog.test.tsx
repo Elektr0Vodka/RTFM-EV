@@ -117,11 +117,31 @@ describe('Event log page', () => {
     fireEvent.click(within(dialog).getByRole('checkbox', { name: /lasted a while/ }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
-    // The time was not touched, so it keeps its seconds.
-    expect(update.mock.calls[0]).toEqual([
-      1,
-      expect.objectContaining({ starts_at: T0, ends_at: null, subject_type: 'install' }),
-    ]);
+    // Only the end changed; what was not touched is not sent.
+    expect(update.mock.calls[0]).toEqual([1, { ends_at: null }]);
+  });
+
+  it('saves only what was changed, so an end filled in meanwhile stays', async () => {
+    const update = vi.spyOn(api, 'updateEventMark').mockResolvedValue(mark(1));
+    events = [mark(1, { note: 'Seen', ongoing: true })];
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Event 1' }));
+    const dialog = await screen.findByTestId('event-dialog');
+    fireEvent.change(within(dialog).getByLabelText('Note'), { target: { value: 'Mine' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    expect(update.mock.calls[0]).toEqual([1, { note: 'Mine' }]);
+  });
+
+  it('asks the server for nothing when nothing changed', async () => {
+    const update = vi.spyOn(api, 'updateEventMark').mockResolvedValue(mark(1));
+    events = [mark(1, { note: 'Seen', ends_at: T0 + 3600 })];
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Event 1' }));
+    const dialog = await screen.findByTestId('event-dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByTestId('event-dialog')).toBeNull());
+    expect(update).not.toHaveBeenCalled();
   });
 
   it('filters, and offers only events about one subject', async () => {
