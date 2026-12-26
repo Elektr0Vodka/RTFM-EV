@@ -703,6 +703,88 @@ describe('wake guard: waking without a key or a press', () => {
     expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
   });
 
+  for (const at of [700, 1500, 3000]) {
+    it(`woken by the host, Enter at ${at} ms and again right behind it: both are the wake`, () => {
+      guard();
+      forceWake();
+      pass(at);
+      expect(key('keydown', 'Enter')).toBe(false);
+      pass(60);
+      expect(key('keyup', 'Enter')).toBe(false);
+      pass(60);
+      // The second tap of a double tap, as after any wake.
+      expect(typed('Enter')).toBe(false);
+      pass(380);
+      expect(typed('Enter')).toBe(false);
+      expect(seen).toEqual([]);
+      expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
+      expect(typed('Enter')).toBe(true);
+    });
+  }
+
+  it('woken by the host, then typing on without a pause: the keyboard is back about a second after the first key', () => {
+    guard();
+    forceWake();
+    pass(2000);
+    let through = 0;
+    for (let t = 0; t < 2400; t += 120) {
+      const down = key('keydown', 'KeyA');
+      pass(60);
+      key('keyup', 'KeyA');
+      pass(60);
+      if (t < 800) expect(down).toBe(false);
+      if (down) through += 1;
+    }
+    expect(cleared).toBe(1);
+    expect(through).toBeGreaterThanOrEqual(8);
+  });
+
+  it('woken by the host, the mouse moves and typing follows at once: the second counts from the move', () => {
+    guard();
+    forceWake();
+    const move = (x: number, y: number) =>
+      window.dispatchEvent(new MouseEvent('pointermove', { clientX: x, clientY: y }));
+    move(400, 300);
+    pass(2000);
+    move(440, 300);
+    const taken: boolean[] = [];
+    for (let t = 0; t < 1560; t += 120) {
+      pass(60);
+      taken.push(key('keydown', 'KeyA'));
+      pass(60);
+      key('keyup', 'KeyA');
+    }
+    // Swallowed for the first second after the move, typed after it.
+    expect(taken.slice(0, 7)).toEqual(Array(7).fill(false));
+    expect(taken.slice(-3)).toEqual([true, true, true]);
+  });
+
+  it('an alarm while a key wake is still settling: the next key is the waking key too', () => {
+    guard();
+    typed('KeyX');
+    pass(200);
+    forceWake();
+    expect(woke).toBe(1);
+    // The settle time of the key has long gone by; the alarm's wait stands.
+    pass(700);
+    expect(cleared).toBe(0);
+    expect(typed('Enter')).toBe(false);
+    expect(seen).toEqual([]);
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
+    expect(typed('Enter')).toBe(true);
+  });
+
+  it('an alarm while a wake is settling, and nobody touches anything: four seconds from the alarm', () => {
+    guard();
+    typed('KeyX');
+    pass(300);
+    forceWake();
+    pass(3900);
+    expect(cleared).toBe(0);
+    pass(200);
+    expect(cleared).toBe(1);
+  });
+
   it('woken by an input, not by the host: no four seconds', () => {
     guard();
     typed('KeyX');
