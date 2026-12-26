@@ -23,6 +23,7 @@ import {
   BUDDY_AGENT_NAMES,
   isBuddyAgentId,
   loadBuddyAgent,
+  loadSpriteBuddyAssets,
   type BuddyAgentId,
 } from '../buddy/agents';
 import { stubSheets } from './helpers/stubSheets';
@@ -110,5 +111,23 @@ describe('custom buddy agents', () => {
     const loaders = initAgentMock.mock.calls[0][0];
     expect(loaders.agent).toBe(clippyLoaders.agent);
     expect(loaders.map).toBe(clippyLoaders.map);
+  });
+});
+
+describe('the pictures of a sprite buddy, without putting it on the page', () => {
+  it('come from a converted buddy and from the library', async () => {
+    const converted = await loadSpriteBuddyAssets(TESTER);
+    expect(converted?.data).toEqual({ framesize: [6, 4] });
+    const library = await loadSpriteBuddyAssets('clippy');
+    expect(library?.data).toEqual({ framesize: [124, 93] });
+    expect(initAgentMock).not.toHaveBeenCalled();
+  });
+
+  it('are null for an own 3D buddy and for an id that names no buddy', async () => {
+    await expect(loadSpriteBuddyAssets('elektrovodka')).resolves.toBeNull();
+    // Stored settings can hold anything: names every object has must not be called.
+    for (const id of ['nobody', 'constructor', 'toString', 'hasOwnProperty', '__proto__']) {
+      await expect(loadSpriteBuddyAssets(id as BuddyAgentId)).resolves.toBeNull();
+    }
   });
 });

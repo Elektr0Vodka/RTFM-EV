@@ -1418,6 +1418,7 @@ type ConversationType =
   | 'wardrive'
   | 'performance'
   | 'soundscape'
+  | 'cockpit'
   | 'manual'
   | 'knowledge-base'
   | 'link';

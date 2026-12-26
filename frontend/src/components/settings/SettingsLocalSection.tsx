@@ -37,6 +37,7 @@ import { SharedSettingsPanel } from './SharedSettingsPanel';
 import { ThisDeviceOnly } from './ThisDeviceOnly';
 import { CrtEffects } from './CrtEffects';
 import { WinterSettings } from './WinterSettings';
+import { CockpitSettingsPanel } from '../../cockpit/CockpitSettingsPanel';
 import { EventMarksSettings } from '../eventLog/EventMarksSettings';
 import { BuddySettings, WhatsNewSetting } from './BuddySettings';
 import { BrandingSettings } from './BrandingSettings';
@@ -304,6 +305,13 @@ export function SettingsLocalSection({
         <div className="space-y-2">
           <h3 className="text-base font-semibold tracking-tight">{t('winter_heading')}</h3>
           <WinterSettings />
+        </div>
+      </SettingsBlock>
+
+      <SettingsBlock id="cockpit">
+        <div className="space-y-2">
+          <h3 className="text-base font-semibold tracking-tight">{t('cockpit_set_heading')}</h3>
+          <CockpitSettingsPanel />
         </div>
       </SettingsBlock>
 
