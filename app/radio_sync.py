@@ -417,10 +417,18 @@ def _split_channel_sender_and_text(text: str) -> tuple[str | None, str]:
 async def _resolve_channel_for_pending_message(
     mc: MeshCore,
     channel_idx: int,
+    check_slot: bool = False,
 ) -> tuple[str | None, str | None]:
-    """Resolve a pending channel message's slot to a channel key and name."""
+    """Resolve a pending channel message's slot to a channel key and name.
+
+    ``check_slot``: the slots hold more than RTFM-EV's own channels, so a late answer about
+    another slot must not name the channel.
+    """
     try:
-        result = await mc.commands.get_channel(channel_idx)
+        if check_slot:
+            result = await channel_put_back.read_slot(mc, channel_idx)
+        else:
+            result = await mc.commands.get_channel(channel_idx)
     except Exception as exc:
         logger.debug("Failed to fetch channel slot %s for pending message: %s", channel_idx, exc)
     else:
@@ -464,8 +472,9 @@ async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
         logger.warning("Pending channel message had invalid channel_idx=%r", channel_idx)
         return
 
+    put_back = (await AppSettingsRepository.get()).channels_put_back
     channel_key, channel_name = await _resolve_channel_for_pending_message(
-        mc, normalized_channel_idx
+        mc, normalized_channel_idx, check_slot=put_back
     )
     if channel_key is None:
         logger.warning(
@@ -474,9 +483,7 @@ async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
         )
         return
 
-    if (await AppSettingsRepository.get()).channels_put_back and await is_stored_elsewhere(
-        channel_key, payload
-    ):
+    if put_back and await is_stored_elsewhere(channel_key, payload):
         # Left on the radio when the slots changed, so its slot now names another channel.
         return
 

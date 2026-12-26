@@ -805,7 +805,7 @@ async def test_waiting_for_the_radio_counts_in_the_shutdown_time(on, monkeypatch
     await _connect(radio)
     given = []
 
-    async def put_back(mc, limit, seconds):
+    async def put_back(mc, limit, seconds, **_):
         given.append(seconds)
 
     async def busy():
@@ -826,6 +826,22 @@ def test_the_end_of_a_shutdown_only_gets_the_time_that_is_left():
         channel_put_back.SHUTDOWN_SECONDS, abs=0.1
     )
     assert channel_put_back.seconds_left(now - 20) is None
+
+
+async def test_a_waiting_message_is_not_put_in_a_channel_after_a_late_answer(on):
+    now = int(time.time())
+    for name, key in (FAMILY, WORK):
+        await ChannelRepository.upsert(key=key, name=name)
+    async with LateRadio({0: FAMILY, 1: WORK}) as radio:
+        radio.commands.default_timeout = 0.2
+        radio.stalls = [("get", 0, 0.3)]
+        await radio.commands.get_channel(0)
+        await _store_pending_channel_message(
+            radio, {"channel_idx": 1, "text": "Bob: hi", "sender_timestamp": now}
+        )
+    assert [m.conversation_key for m in await MessageRepository.get_all(msg_type="CHAN")] == [
+        WORK[1]
+    ]
 
 
 # -- loading a loadout by hand --
