@@ -69,6 +69,8 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   const [lost, setLost] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
+  /** On a narrow window: the editor's sheet has stepped aside to show the scene. */
+  const [editorFolded, setEditorFolded] = useState(false);
   const [barShown, setBarShown] = useState(true);
   const layerRef = useRef<HTMLDivElement>(null);
   const saverLayerRef = useRef<HTMLDivElement>(null);
@@ -387,7 +389,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       </Suspense>
       <div
         className={cn(
-          'absolute right-3 top-3 flex gap-2 transition-opacity duration-300 focus-within:opacity-100',
+          'absolute left-3 right-3 top-3 flex flex-wrap justify-end gap-2 transition-opacity duration-300 focus-within:opacity-100',
           barVisible ? 'opacity-100' : 'opacity-0'
         )}
       >
@@ -398,6 +400,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
           aria-expanded={editorOpen}
           onClick={() => {
             setSettingsOpen(false);
+            setEditorFolded(false);
             setEditorOpen((open) => !open);
           }}
           data-testid="cockpit-editor-button"
@@ -442,12 +445,35 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       {editorOpen && (
         <aside
           aria-label={t('cockpit_customise')}
-          className="absolute bottom-3 right-3 top-14 w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto rounded-md border border-border bg-card p-4 text-card-foreground shadow-lg"
+          data-folded={editorFolded ? '1' : undefined}
+          className={cn(
+            'absolute overflow-y-auto border border-border bg-card text-card-foreground shadow-lg',
+            // A wide window: a drawer on the right. A narrow one: a sheet over
+            // the lower half, so the scene stays in view above it while it changes.
+            'max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-t-md',
+            'sm:bottom-3 sm:right-3 sm:top-14 sm:w-[min(24rem,calc(100vw-1.5rem))] sm:rounded-md',
+            editorFolded ? 'max-sm:h-12 max-sm:overflow-hidden' : 'max-sm:h-[52dvh]'
+          )}
           data-testid="cockpit-editor-drawer"
         >
-          <Suspense fallback={null}>
-            <CockpitEditor />
-          </Suspense>
+          {/* On a narrow window the sheet can step aside, to see the whole cockpit. */}
+          <div className="sticky top-0 z-10 flex justify-end border-b border-border bg-card p-2 sm:hidden">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              aria-expanded={!editorFolded}
+              onClick={() => setEditorFolded((folded) => !folded)}
+              data-testid="cockpit-editor-fold"
+            >
+              {t(editorFolded ? 'cockpit_editor_show_editor' : 'cockpit_editor_show_scene')}
+            </Button>
+          </div>
+          <div className={cn('p-4', editorFolded && 'max-sm:hidden')}>
+            <Suspense fallback={null}>
+              <CockpitEditor />
+            </Suspense>
+          </div>
         </aside>
       )}
     </div>

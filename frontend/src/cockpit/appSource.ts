@@ -31,6 +31,8 @@ export class AppCockpitSource implements CockpitSource {
   private closed = false;
   /** The watched node whose condition is shown. */
   private watchKey: string | null = null;
+  /** A live Spam Guard event has come: the standing state is not read over it. */
+  private guardTold = false;
 
   constructor() {
     // Take a place at the newest packet: the backlog in the store is not replayed.
@@ -66,6 +68,7 @@ export class AppCockpitSource implements CockpitSource {
         }
       }),
       subscribeSpamGuardEvents((summary) => {
+        this.guardTold = true;
         this.emit({
           type: 'lockdown',
           on: summary.enabled && summary.lockdown,
@@ -80,7 +83,8 @@ export class AppCockpitSource implements CockpitSource {
   private async loadStanding(): Promise<void> {
     try {
       const guard = await api.getSpamGuard();
-      if (!this.closed) {
+      // An event that came while this read was under way is newer than its answer.
+      if (!this.closed && !this.guardTold) {
         this.emit({
           type: 'lockdown',
           on: guard.enabled && guard.lockdown,
@@ -102,9 +106,12 @@ export class AppCockpitSource implements CockpitSource {
             kind: open.kind,
           },
         });
+      } else if (!this.closed && this.watchKey === null) {
+        // Read, and nothing is open: that is what "all quiet" stands on.
+        this.emit({ type: 'watch', watch: null, known: true });
       }
     } catch {
-      /* no node watch state */
+      /* no node watch state: the instrument says it does not know, not that all is quiet */
     }
   }
 

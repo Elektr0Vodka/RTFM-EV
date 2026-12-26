@@ -4,6 +4,12 @@ import type { CockpitLabel, Instrument, InstrumentDef, InstrumentFrame } from '.
 /**
  * Watches: the node watch condition that is open, if any, and a distress call
  * nobody acknowledged. Names come from the mesh and are drawn as plain text.
+ *
+ * Who calls in distress is a name from a message, so it follows the chat
+ * level like the chat instrument does: it shows only at "names and text". At
+ * the other levels the call shows without its caller. The name of a watched
+ * node is a node name, which the chat level does not cover (Node facts and
+ * the scope show node names too).
  */
 const KIND_LABELS: Record<'silent' | 'battery' | 'snr', CockpitLabel> = {
   silent: 'cockpit_i_watch_silent',
@@ -27,7 +33,8 @@ function draw(frame: InstrumentFrame): void {
   if (distress) {
     rows.push({
       head: label('cockpit_i_chat_distress'),
-      name: distress.sender,
+      // Only at the level that shows names from messages.
+      name: state.chat.mode === 'text' ? distress.sender : '',
       colour: style.danger,
     });
   }
@@ -42,9 +49,15 @@ function draw(frame: InstrumentFrame): void {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = font(frame, 6 * u, 700);
-    ctx.fillStyle = style.good;
+    // "All quiet" only when the app could say so; a state that could not be read is not good news.
+    const known = state.watchKnown;
+    ctx.fillStyle = known ? style.good : style.glowDim;
     ctx.fillText(
-      fitText(ctx, label('cockpit_i_watches_quiet').toUpperCase(), w - 10 * u),
+      fitText(
+        ctx,
+        label(known ? 'cockpit_i_watches_quiet' : 'cockpit_i_watches_unknown').toUpperCase(),
+        w - 10 * u
+      ),
       w / 2,
       h * 0.55
     );
@@ -59,6 +72,7 @@ function draw(frame: InstrumentFrame): void {
     ctx.font = font(frame, 4.2 * u, 700);
     ctx.fillStyle = row.colour;
     ctx.fillText(fitText(ctx, row.head.toUpperCase(), w - 16 * u), 9 * u, y + 5.5 * u);
+    if (!row.name) return;
     ctx.font = font(frame, 7 * u, 700);
     ctx.fillStyle = style.glow;
     ctx.fillText(fitText(ctx, row.name, w - 16 * u), 9 * u, y + 14.5 * u);
@@ -68,7 +82,7 @@ function draw(frame: InstrumentFrame): void {
 class Watches implements Instrument {
   draw = draw;
   news(state: InstrumentFrame['state']): string {
-    return `${state.alerts.watch?.name ?? ''}|${state.alerts.distress?.sender ?? ''}`;
+    return `${state.alerts.watch?.name ?? ''}|${state.alerts.distress ? 'D' : ''}|${state.watchKnown}`;
   }
   alert(state: InstrumentFrame['state']) {
     if (state.alerts.distress) return 'danger' as const;

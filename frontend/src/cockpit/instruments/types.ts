@@ -74,6 +74,7 @@ export type CockpitLabel =
   | 'cockpit_i_protection_unknown'
   | 'cockpit_i_watches'
   | 'cockpit_i_watches_quiet'
+  | 'cockpit_i_watches_unknown'
   | 'cockpit_i_cabin'
   | 'cockpit_i_standby';
 

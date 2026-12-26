@@ -1,6 +1,6 @@
 import { PACKET_KINDS } from '../data/packetKinds';
-import { setupFor, type CockpitSetup, type SlotSetup } from '../instruments/catalogue';
-import { SLOT_IDS, type CockpitArrangement, type SlotId } from '../instruments/slots';
+import { INSTRUMENTS, setupFor, type CockpitSetup, type SlotSetup } from '../instruments/catalogue';
+import { SLOT_IDS, slotOf, type CockpitArrangement, type SlotId } from '../instruments/slots';
 import { luma, mix, type CockpitPalette, type Rgb } from '../scene/cockpitPalette';
 import type { CockpitDocument } from './parseCockpit';
 
@@ -19,8 +19,9 @@ export function setupFromCockpit(
   cockpit: CockpitDocument | null,
   arrangement: CockpitArrangement
 ): CockpitSetup {
-  const setup: CockpitSetup = { ...setupFor(arrangement) };
   const slots = cockpit?.slots;
+  if (slots && arrangement === 'compact') return compactSetup(setupFromCockpit(cockpit, 'full'));
+  const setup: CockpitSetup = { ...setupFor(arrangement) };
   if (!slots) return setup;
   for (const id of SLOT_IDS) {
     const slot = slots[id];
@@ -33,6 +34,45 @@ export function setupFromCockpit(
     if (slot.turnSeconds !== undefined) entry.turnSeconds = slot.turnSeconds;
     if (slot.text !== undefined) entry.text = slot.text;
     setup[id] = entry;
+  }
+  return setup;
+}
+
+/** The screen of the compact layout that takes turns. */
+export const COMPACT_TURNS: SlotId = 'right';
+/**
+ * The places whose instruments share that screen, in the order they take
+ * their turn: left to right across the cockpit. All but the right one have no
+ * screen of their own in the compact layout.
+ */
+const COMPACT_ORDER: readonly SlotId[] = ['left', 'right', 'side-left', 'side-right'];
+
+/**
+ * A cockpit as a narrow upright window shows it. That window has three
+ * screens (centre, right and the overhead strip), so nothing the user placed
+ * is dropped: the instruments of the places it has no screen for take turns
+ * on the right screen with that screen's own. For the cockpit the app starts
+ * with this gives the compact cockpit of before: radio, chat, node facts.
+ */
+function compactSetup(full: Readonly<CockpitSetup>): CockpitSetup {
+  const size = slotOf(COMPACT_TURNS).size;
+  const turns: string[] = [];
+  let text: string | undefined;
+  for (const slot of COMPACT_ORDER) {
+    for (const id of full[slot]?.instruments ?? []) {
+      if (!turns.includes(id) && INSTRUMENTS[id]?.fits.includes(size)) turns.push(id);
+    }
+    if (text === undefined && full[slot]?.instruments.includes('text')) text = full[slot]?.text;
+  }
+  const setup: CockpitSetup = {};
+  if (full.centre) setup.centre = full.centre;
+  if (full.overhead) setup.overhead = full.overhead;
+  if (turns.length > 0) {
+    setup[COMPACT_TURNS] = {
+      instruments: turns,
+      turnSeconds: full[COMPACT_TURNS]?.turnSeconds ?? 12,
+      ...(text !== undefined ? { text } : {}),
+    };
   }
   return setup;
 }
@@ -149,6 +189,8 @@ export const SCREEN_CONTRAST_MIN = 4.5;
  */
 export const SCREEN_SAFE_MIN = 3;
 const SAFE_ON_SCREEN = ['glow', 'caution', 'danger', 'good'] as const;
+/** What the editor warns about: those, and the dimmer instrument colour. */
+const WARNED_ON_SCREEN = [...SAFE_ON_SCREEN, 'glowDim'] as const;
 
 /** `colour`, or the nearest lighter or darker shade of it that can be told from `ground`. */
 export function readableOn(colour: Rgb, ground: Rgb, ratio = SCREEN_SAFE_MIN): Rgb {
@@ -168,10 +210,12 @@ export function readableOn(colour: Rgb, ground: Rgb, ratio = SCREEN_SAFE_MIN): R
 function keptReadable(palette: CockpitPalette): CockpitPalette {
   const next = { ...palette };
   for (const name of SAFE_ON_SCREEN) next[name] = readableOn(palette[name], palette.screen);
-  if (next.glow !== palette.glow) {
-    next.glowDim = readableOn(mix(next.glow, 0x000000, 0.38), palette.screen, 2);
-    next.screenLine = mix(palette.screen, next.glow, 0.16);
-  }
+  // The dim colour draws titles, dates and the user's own text: the same floor.
+  next.glowDim = readableOn(
+    next.glow === palette.glow ? palette.glowDim : mix(next.glow, 0x000000, 0.38),
+    palette.screen
+  );
+  if (next.glow !== palette.glow) next.screenLine = mix(palette.screen, next.glow, 0.16);
   return next;
 }
 
@@ -192,6 +236,6 @@ export function ownColoursReadable(
   const picked = colours ? ownColours(palette, colours) : palette;
   return (
     screenReadable(picked) &&
-    SAFE_ON_SCREEN.every((name) => contrastRatio(picked[name], picked.screen) >= SCREEN_SAFE_MIN)
+    WARNED_ON_SCREEN.every((name) => contrastRatio(picked[name], picked.screen) >= SCREEN_SAFE_MIN)
   );
 }

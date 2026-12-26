@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CockpitEditor from '../cockpit/CockpitEditor';
+import { getCockpitPrefs } from '../cockpit/cockpitSettings';
 import { getActiveCockpit, setActiveCockpit } from '../cockpit/setup/activeCockpit';
 import { MADE_COCKPITS_STALE_EVENT } from '../cockpit/setup/madeCockpitEvents';
 import type { CockpitDocument } from '../cockpit/setup/parseCockpit';
@@ -106,11 +107,29 @@ describe('the cockpit editor', () => {
     // What is already there is not offered twice.
     const left = screen.getByTestId('cockpit-editor-add-left') as HTMLSelectElement;
     expect([...left.options].map((option) => option.value)).not.toContain('watches');
-    fireEvent.change(screen.getByTestId('cockpit-editor-turn-left'), { target: { value: '30' } });
+    // The seconds can be typed freely and are taken when the field is left.
+    const turn = () => screen.getByTestId('cockpit-editor-turn-left') as HTMLInputElement;
+    fireEvent.change(turn(), { target: { value: '' } });
+    expect(turn().value).toBe('');
+    fireEvent.change(turn(), { target: { value: '3' } });
+    expect(turn().value).toBe('3');
+    expect(cockpit().slots?.left?.turnSeconds).toBeUndefined();
+    fireEvent.change(turn(), { target: { value: '30' } });
+    fireEvent.blur(turn());
     expect(cockpit().slots?.left).toEqual({ instruments: ['radio', 'watches'], turnSeconds: 30 });
-    // A number outside the range is not taken.
-    fireEvent.change(screen.getByTestId('cockpit-editor-turn-left'), { target: { value: '900' } });
-    expect(cockpit().slots?.left?.turnSeconds).toBe(30);
+    // A number outside the range, or none, goes back to the last good one.
+    for (const typed of ['900', '2', '', '12.5']) {
+      fireEvent.change(turn(), { target: { value: typed } });
+      fireEvent.blur(turn());
+      expect(turn().value).toBe('30');
+      expect(cockpit().slots?.left?.turnSeconds).toBe(30);
+    }
+    // Enter takes it too.
+    fireEvent.change(turn(), { target: { value: '45' } });
+    fireEvent.keyDown(turn(), { key: 'Enter' });
+    expect(cockpit().slots?.left?.turnSeconds).toBe(45);
+    fireEvent.change(turn(), { target: { value: '30' } });
+    fireEvent.blur(turn());
 
     fireEvent.click(screen.getByTestId('cockpit-editor-remove-left-radio'));
     expect(cockpit().slots?.left?.instruments).toEqual(['watches']);
@@ -149,8 +168,12 @@ describe('the cockpit editor', () => {
     fireEvent.change(line, { target: { value: 'Field day' } });
     expect(line.value).toBe('Field day');
     expect(cockpit().slots?.overhead?.text).toBe('Field day');
-    fireEvent.change(line, { target: { value: '' } });
-    expect(cockpit().slots?.overhead?.text).toBeUndefined();
+    // The line goes with its instrument: taken away, it is not left in the file.
+    fireEvent.change(line, { target: { value: 'secret note' } });
+    expect(cockpit().slots?.overhead?.text).toBe('secret note');
+    fireEvent.click(screen.getByTestId('cockpit-editor-remove-overhead-text'));
+    expect(cockpit().slots?.overhead).toEqual({ instruments: ['speed'] });
+    expect(JSON.stringify(cockpit())).not.toContain('secret');
   });
 
   it('hull and warp style are choices of the file', async () => {
@@ -433,6 +456,140 @@ describe('the cockpit editor', () => {
     expect(store.api.listMadeCockpits).toHaveBeenCalledTimes(2);
     const pick = screen.getByTestId('cockpit-editor-pick') as HTMLSelectElement;
     expect([...pick.options].map((option) => option.textContent)).toContain('From the other room');
+  });
+
+  it('a change made while a save is under way is kept when the answer comes', async () => {
+    await open();
+    fireEvent.click(within(screen.getByTestId('cockpit-editor-hull')).getByText('Pod'));
+    // The server takes its time.
+    let answer: (made: unknown) => void = () => {};
+    store.api.createMadeCockpit.mockImplementationOnce(
+      (sent: object) =>
+        new Promise((resolve) => {
+          answer = () => {
+            const made = { id: 'c0ffee9', cockpit: sent, updated_at: 1, revision: 1 };
+            store.saved.push(made);
+            resolve(made);
+          };
+        })
+    );
+    fireEvent.click(screen.getByTestId('cockpit-editor-save'));
+    fireEvent.click(within(screen.getByTestId('cockpit-editor-hull')).getByText('Barge'));
+    expect(cockpit().hull).toBe('barge');
+    await act(async () => {
+      answer(null);
+    });
+    // What was saved is the pod; what is on screen is still the barge, tied to the saved copy.
+    expect(store.saved[0].cockpit).toMatchObject({ hull: 'pod' });
+    expect(getActiveCockpit()).toMatchObject({
+      id: 'c0ffee9',
+      revision: 1,
+      cockpit: { hull: 'barge' },
+    });
+  });
+
+  it('deleted in another browser: it says so, keeps the cockpit and saves it as a new one', async () => {
+    await open();
+    fireEvent.change(screen.getByTestId('cockpit-editor-name'), { target: { value: 'Shack' } });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('cockpit-editor-save'));
+    });
+    // Another browser deletes it.
+    store.saved.length = 0;
+    fireEvent.click(within(screen.getByTestId('cockpit-editor-hull')).getByText('Pod'));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('cockpit-editor-save'));
+    });
+    expect(screen.getByRole('status').textContent).toMatch(/deleted in another browser/i);
+    expect(getActiveCockpit()).toMatchObject({ id: null, cockpit: { name: 'Shack', hull: 'pod' } });
+    expect(screen.queryByTestId('cockpit-editor-delete')).toBeNull();
+    // The next Save makes a new one of it, and no longer asks for the dead one.
+    store.api.saveMadeCockpit.mockClear();
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('cockpit-editor-save'));
+    });
+    expect(store.api.saveMadeCockpit).not.toHaveBeenCalled();
+    expect(store.saved).toHaveLength(1);
+    expect(getActiveCockpit()?.id).toBe(store.saved[0].id);
+  });
+
+  it('a theme whose own instrument colours are faint gives no warning while own colours are off', async () => {
+    await open();
+    // Whatever the theme's palette is: with own colours off there is nothing of the user's to warn about.
+    expect(screen.queryByTestId('cockpit-editor-contrast')).toBeNull();
+    fireEvent.click(within(screen.getByTestId('cockpit-editor-own-colours')).getByRole('switch'));
+    fireEvent.change(screen.getByTestId('cockpit-editor-colour-glow'), {
+      target: { value: '#101010' },
+    });
+    fireEvent.change(screen.getByTestId('cockpit-editor-colour-screen'), {
+      target: { value: '#000000' },
+    });
+    expect(screen.getByTestId('cockpit-editor-contrast')).toBeTruthy();
+    fireEvent.click(within(screen.getByTestId('cockpit-editor-own-colours')).getByRole('switch'));
+    expect(screen.queryByTestId('cockpit-editor-contrast')).toBeNull();
+  });
+
+  it('says which places this window shows, and lets the layout be chosen here', async () => {
+    await open();
+    // A wide window: all six places, none marked.
+    expect(screen.getByTestId('cockpit-editor-layout-now').textContent).toMatch(/all six/i);
+    expect(screen.queryByTestId('cockpit-editor-folded-left')).toBeNull();
+    fireEvent.click(within(screen.getByTestId('cockpit-editor-layout')).getByText('Compact'));
+    expect(getCockpitPrefs().layout).toBe('compact');
+    expect(screen.getByTestId('cockpit-editor-layout-now').textContent).toMatch(/three screens/i);
+    // The places without a screen of their own say where their instruments go.
+    for (const folded of ['left', 'side-left', 'side-right']) {
+      expect(screen.getByTestId(`cockpit-editor-folded-${folded}`).textContent).toMatch(
+        /takes turns on the right screen/i
+      );
+    }
+    for (const shown of ['centre', 'right', 'overhead']) {
+      expect(screen.queryByTestId(`cockpit-editor-folded-${shown}`)).toBeNull();
+    }
+    // They can still be filled: the choice is kept for a wider window and for the turns.
+    fireEvent.change(screen.getByTestId('cockpit-editor-add-left'), { target: { value: 'clock' } });
+    expect(cockpit().slots?.left?.instruments).toEqual(['radio', 'clock']);
+    // The layout belongs to this browser, not to the cockpit file.
+    expect(JSON.stringify(cockpit())).not.toContain('compact');
+    fireEvent.click(within(screen.getByTestId('cockpit-editor-layout')).getByText('Full'));
+    expect(screen.queryByTestId('cockpit-editor-folded-left')).toBeNull();
+  });
+
+  it('a narrow upright window gets the compact layout by itself, and the editor says so', async () => {
+    const before = { width: window.innerWidth, height: window.innerHeight };
+    Object.assign(window, { innerWidth: 390, innerHeight: 844 });
+    try {
+      await open();
+      expect(screen.getByTestId('cockpit-editor-layout-now').textContent).toMatch(/three screens/i);
+      expect(screen.getByTestId('cockpit-editor-folded-side-right')).toBeTruthy();
+      // Full is a choice here too: every size of window has the same choices.
+      fireEvent.click(within(screen.getByTestId('cockpit-editor-layout')).getByText('Full'));
+      expect(screen.queryByTestId('cockpit-editor-folded-side-right')).toBeNull();
+    } finally {
+      Object.assign(window, { innerWidth: before.width, innerHeight: before.height });
+    }
+  });
+
+  it('a second click on Save while the first is under way does nothing', async () => {
+    await open();
+    fireEvent.change(screen.getByTestId('cockpit-editor-name'), { target: { value: 'Once' } });
+    // A new cockpit: one entry, not two.
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('cockpit-editor-save'));
+      fireEvent.click(screen.getByTestId('cockpit-editor-save'));
+    });
+    expect(store.api.createMadeCockpit).toHaveBeenCalledTimes(1);
+    expect(store.saved).toHaveLength(1);
+    // A saved one: one save, no copy, and no word of another browser.
+    fireEvent.click(within(screen.getByTestId('cockpit-editor-hull')).getByText('Pod'));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('cockpit-editor-save'));
+      fireEvent.click(screen.getByTestId('cockpit-editor-save'));
+    });
+    expect(store.api.saveMadeCockpit).toHaveBeenCalledTimes(1);
+    expect(store.saved).toHaveLength(1);
+    expect(screen.getByRole('status').textContent).not.toMatch(/another browser/i);
+    expect(screen.getByRole('status').textContent).toContain('Once');
   });
 
   it('says so when the list is full or the server cannot be reached, and keeps the cockpit', async () => {

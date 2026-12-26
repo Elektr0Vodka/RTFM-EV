@@ -71,6 +71,8 @@ export interface CockpitState {
   alerts: AlertState;
   /** Whether Spam Guard is switched on; unknown until the app has said. */
   guard: GuardState;
+  /** Whether the app could read the node watch state; "all quiet" is only said when it could. */
+  watchKnown: boolean;
   cabin: CabinPicture | null;
   /** Reduced motion: nothing on a screen moves by itself. */
   calm: boolean;

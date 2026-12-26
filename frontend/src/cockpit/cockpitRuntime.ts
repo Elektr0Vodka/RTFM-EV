@@ -61,7 +61,8 @@ export type CockpitEvent =
   | { type: 'direct' }
   /** `enabled`: whether Spam Guard is switched on at all, when the sender knows. */
   | { type: 'lockdown'; on: boolean; enabled?: boolean }
-  | { type: 'watch'; watch: AlertState['watch'] }
+  /** `known`: whether the node watch state could be read at all, when the sender knows. */
+  | { type: 'watch'; watch: AlertState['watch']; known?: boolean }
   | { type: 'distress'; distress: AlertState['distress'] };
 
 /** Where the cockpit's live data comes from: the app, or made-up data on the preview page. */
@@ -187,6 +188,7 @@ export class CockpitRuntime {
   private openChatUnread = { channels: 0, direct: 0, mention: false };
   private alerts: AlertState = { lockdown: false, watch: null, distress: null };
   private guard: GuardState = 'unknown';
+  private watchKnown = false;
   private editing = false;
   private cockpit: CockpitDocument | null;
   private basePalette: CockpitPalette;
@@ -297,10 +299,15 @@ export class CockpitRuntime {
   }
   /** Another cockpit, or a change to this one in the editor: shown at once. */
   setCockpit(cockpit: CockpitDocument | null): void {
+    const colours = (of: CockpitDocument | null) => JSON.stringify(of?.colors ?? null);
+    const repaint = colours(cockpit) !== colours(this.cockpit);
     this.cockpit = cockpit;
     this.scene.setHull(hullStyleOf(cockpit?.hull));
     this.scene.setWarpStyle(warpStyleOf(cockpit?.warp?.style));
-    this.applyPalette();
+    // New colours repaint the scene, the backdrop included; a typed letter or
+    // another instrument only needs the screens made again.
+    if (repaint) this.applyPalette();
+    else this.rebuildScreens();
   }
 
   setLabel(label: LabelFn): void {
@@ -413,6 +420,8 @@ export class CockpitRuntime {
       case 'watch':
         if (event.watch && !this.alerts.watch) this.pilot?.brace();
         this.alerts = { ...this.alerts, watch: event.watch };
+        // A condition that is reported is a state that is known.
+        this.watchKnown = event.known ?? true;
         break;
       case 'distress':
         if (event.distress && !this.alerts.distress) this.pilot?.brace();
@@ -620,6 +629,7 @@ export class CockpitRuntime {
       jump: { phase: this.jump.phase, facts, current },
       alerts: this.alerts,
       guard: this.guard,
+      watchKnown: this.watchKnown,
       cabin: this.cabin?.() ?? null,
       calm,
     };

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { COCKPIT_INSTRUMENT_IDS } from '../cockpit/cockpitSettings';
 import { EMPTY_RADIO, type CockpitState } from '../cockpit/data/cockpitState';
@@ -84,8 +84,49 @@ describe('from a cockpit file to a setup', () => {
       doc({ slots: { right: { instruments: ['clock'] } } }),
       'compact'
     );
-    expect(setup.right).toEqual({ instruments: ['clock'] });
+    // The right screen takes turns: its own instrument, and those of the places that have no screen here.
+    expect(setup.right).toEqual({ instruments: ['radio', 'clock', 'node-facts'], turnSeconds: 12 });
     expect(setup.centre).toEqual(COMPACT_SETUP.centre);
+    expect(setup.overhead).toEqual(COMPACT_SETUP.overhead);
+  });
+
+  it('the compact layout drops nothing the user placed: every instrument has a screen or a turn', () => {
+    // The cockpit the app starts with, named slot by slot, is the compact cockpit of before.
+    const starting = doc({
+      slots: Object.fromEntries(
+        Object.entries(DEFAULT_SETUP).map(([slot, entry]) => [
+          slot,
+          { instruments: [...entry.instruments] },
+        ])
+      ),
+    });
+    expect(setupFromCockpit(starting, 'compact')).toEqual(COMPACT_SETUP);
+    // A ready-made cockpit with six places filled: three screens, and the rest in turns.
+    const watch = COCKPIT_PRESETS.find((preset) => preset.id === 'watch');
+    const result = checkCockpit({ ...watch?.cockpit, name: 'n' });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const full = setupFromCockpit(result.cockpit, 'full');
+    const compact = setupFromCockpit(result.cockpit, 'compact');
+    expect(Object.keys(compact).sort()).toEqual(['centre', 'overhead', 'right']);
+    const placed = (setup: typeof full) =>
+      Object.values(setup).flatMap((entry) => [...(entry?.instruments ?? [])]);
+    expect(placed(compact).sort()).toEqual(placed(full).sort());
+    expect(compact.right?.instruments).toEqual(['protection', 'watches', 'clock', 'node-facts']);
+    // The line of a text instrument that sits in a folded place goes with it.
+    const noted = setupFromCockpit(
+      doc({ slots: { left: { instruments: ['text'], text: 'CALL' }, right: { instruments: [] } } }),
+      'compact'
+    );
+    expect(noted.right).toEqual({
+      instruments: ['text', 'node-facts'],
+      turnSeconds: 12,
+      text: 'CALL',
+    });
+    // An instrument that does not fit the turning screen is not forced onto it.
+    for (const id of compact.right?.instruments ?? []) {
+      expect(INSTRUMENTS[id].fits).toContain(slotOf('right').size);
+    }
   });
 });
 
@@ -183,6 +224,25 @@ describe('own colours over the theme', () => {
         expect(contrastRatio(shown[name], shown.screen)).toBeGreaterThanOrEqual(3);
       }
     }
+  });
+
+  it('the dimmer colour has the same floor, also when only the screen was changed', () => {
+    // A purple screen under the theme's instrument colour: titles, dates and typed text are dim.
+    const cases: Record<string, string>[] = [
+      { screen: '#660066', glow: '#ff7733' },
+      { screen: '#660066' },
+      { screen: '#808080' },
+    ];
+    for (const colours of cases) {
+      const shown = withOwnColours(palette, colours);
+      expect(
+        contrastRatio(shown.glowDim, shown.screen),
+        JSON.stringify(colours)
+      ).toBeGreaterThanOrEqual(3);
+    }
+    expect(ownColoursReadable(palette, { screen: '#660066', glow: '#ff7733' })).toBe(false);
+    // Without own colours nothing is touched.
+    expect(withOwnColours(palette, undefined).glowDim).toBe(palette.glowDim);
   });
 
   it('a colour that can be read is left exactly as it was picked', () => {
@@ -334,6 +394,18 @@ describe('hull and warp styles', () => {
     }
     // The three do not have the same parts.
     expect(seen.size).toBeGreaterThan(1);
+    // What a change of hull takes away is given back: every geometry of the old canopy and nose.
+    const old = shellOf();
+    const geometries: { dispose: ReturnType<typeof vi.fn> }[] = [];
+    old.traverse((part) => {
+      const geometry = (part as { geometry?: { dispose: () => void } }).geometry;
+      if (!geometry) return;
+      const spy = vi.spyOn(geometry, 'dispose');
+      geometries.push({ dispose: spy as unknown as ReturnType<typeof vi.fn> });
+    });
+    expect(geometries.length).toBeGreaterThan(5);
+    hull.setStyle('pod');
+    for (const geometry of geometries) expect(geometry.dispose).toHaveBeenCalledTimes(1);
     expect(SLOTS.map((slot) => slotPlacement('full', slot.id))).toEqual(placements);
     hull.dispose();
   });
@@ -378,10 +450,11 @@ const state = (over: Partial<CockpitState> = {}): CockpitState =>
     rate: { total: 20, byKind: { advert: 7, channel: 6, direct: 4, request: 2, other: 1 } },
     intensity: 0.3,
     scope: { dots: [], placed: 0, unknown: 0, hidden: 0, ownKnown: false },
-    chat: { level: 'counts', rows: [], counts: { channels: 0, direct: 0, mention: false } },
+    chat: { mode: 'counts', counts: { channels: 0, direct: 0, mention: false }, lastAt: null },
     jump: { phase: 'cruise', facts: null, current: false },
     alerts: { lockdown: false, watch: null, distress: null },
     guard: 'unknown',
+    watchKnown: true,
     cabin: null,
     calm: false,
     ...over,
@@ -556,8 +629,36 @@ describe('the instruments the editor adds', () => {
     expect(screen.alert(state({ guard: 'off' }))).toBe('none');
   });
 
+  it('who calls in distress is a name from a message: Watches shows it only at the chat level that shows names', () => {
+    const alerts = { lockdown: false, watch: null, distress: { sender: 'Alice PA1ABC' } };
+    const counts = { channels: 0, direct: 0, mention: false };
+    const at = (chat: CockpitState['chat']) =>
+      drawSlot('right', { instruments: ['watches'] }, { alerts, chat }).join(' | ');
+    // The default level, and off: the call shows, the caller does not.
+    for (const chat of [
+      { mode: 'counts', counts, lastAt: null },
+      { mode: 'off' },
+    ] as CockpitState['chat'][]) {
+      expect(at(chat)).toContain('COCKPIT_I_CHAT_DISTRESS');
+      expect(at(chat)).not.toContain('Alice');
+      expect(at(chat)).not.toContain('PA1ABC');
+    }
+    // Names and text: the caller is named, as on the chat instrument.
+    const named = at({ mode: 'text', rows: [], counts, lastAt: null } as CockpitState['chat']);
+    expect(named).toContain('Alice PA1ABC');
+    // On every size it fits.
+    for (const slot of ['left', 'centre', 'side-left'] as const) {
+      const texts = drawSlot(slot, { instruments: ['watches'] }, { alerts });
+      expect(texts.join(' '), slot).not.toContain('Alice');
+    }
+  });
+
   it('watches shows an open node watch and a distress call, and is quiet without', () => {
     expect(drawSlot('right', { instruments: ['watches'] })).toContain('COCKPIT_I_WATCHES_QUIET');
+    // A state that could not be read is not "all quiet".
+    const unknown = drawSlot('right', { instruments: ['watches'] }, { watchKnown: false });
+    expect(unknown).toContain('COCKPIT_I_WATCHES_UNKNOWN');
+    expect(unknown).not.toContain('COCKPIT_I_WATCHES_QUIET');
     const alerts = {
       lockdown: false,
       watch: { name: 'Hilltop', kind: 'battery' as const },
@@ -565,7 +666,7 @@ describe('the instruments the editor adds', () => {
     };
     const texts = drawSlot('right', { instruments: ['watches'] }, { alerts });
     expect(texts).toContain('Hilltop');
-    expect(texts).toContain('Ann');
+    expect(texts.join(' ')).toContain('COCKPIT_I_CHAT_DISTRESS');
     expect(texts.join(' ')).not.toContain('QUIET');
     const screen = new SlotScreen('right', { instruments: ['watches'] });
     expect(screen.alert(state({ alerts }))).toBe('danger');

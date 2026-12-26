@@ -122,6 +122,8 @@ async function main(): Promise<void> {
   runtime.start();
   // Spam Guard is on in the made-up mesh, so the protection instrument has a state.
   mesh.emit({ type: 'lockdown', on: false, enabled: true });
+  // And the node watch state could be read: nothing is open.
+  mesh.emit({ type: 'watch', watch: null, known: true });
   if (sceneName === 'alert') {
     window.setTimeout(() => mesh.emit({ type: 'lockdown', on: true }), 1500);
     window.setTimeout(

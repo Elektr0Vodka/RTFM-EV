@@ -12,6 +12,7 @@ import { FALLBACK_TOKENS, buildCockpitPalette } from '../cockpit/scene/cockpitPa
 const drawn = vi.hoisted(() => ({
   texts: [] as string[],
   hulls: [] as string[],
+  paints: 0,
   warps: [] as string[],
 }));
 
@@ -50,7 +51,9 @@ vi.mock('../cockpit/scene/cockpitScene', () => {
         };
       }
     }
-    setPalette() {}
+    setPalette() {
+      drawn.paints += 1;
+    }
     setHull(style: string) {
       drawn.hulls.push(style);
     }
@@ -349,6 +352,50 @@ describe('the cockpit the user set up', () => {
     // And a name that reaches the scene without the check does no more.
     runtime.setCockpit({ ...later.cockpit, hull: 'catamaran' });
     expect(last(drawn.hulls)).toBe('dart');
+  });
+
+  it('repaints the scene only when the colours change, not for every letter typed in the editor', () => {
+    const runtime = started();
+    drawn.paints = 0;
+    const base = { slots: { overhead: { instruments: ['text'], text: 'A' } } };
+    runtime.setCockpit(file(base) as never);
+    runtime.setCockpit(
+      file({ slots: { overhead: { instruments: ['text'], text: 'AB' } } }) as never
+    );
+    runtime.setCockpit(file({ ...base, hull: 'pod', warp: { style: 'field' } }) as never);
+    expect(drawn.paints).toBe(0);
+    // The screens still follow: the new line is drawn.
+    expect(shows(draw(runtime), 'cockpit_i_text')).toBe(true);
+    runtime.setCockpit(file({ ...base, colors: { glow: '#ffcc00' } }) as never);
+    expect(drawn.paints).toBe(1);
+    runtime.setCockpit(file({ ...base, colors: { glow: '#ffcc00' }, hull: 'barge' }) as never);
+    expect(drawn.paints).toBe(1);
+    runtime.setCockpit(file({ ...base, colors: { glow: '#ffcc01' } }) as never);
+    expect(drawn.paints).toBe(2);
+    runtime.setCockpit(null);
+    expect(drawn.paints).toBe(3);
+  });
+
+  it('says "all quiet" on Watches only once the node watch state could be read', () => {
+    let tell: (event: CockpitEvent) => void = () => {};
+    const source: CockpitSource = {
+      onPacket: () => () => {},
+      onEvent: (handler) => {
+        tell = handler;
+        return () => {};
+      },
+    };
+    const runtime = runtimeOf(source);
+    runtime.setContext(context());
+    runtime.setCockpit(file({ slots: { left: { instruments: ['watches'] } } }) as never);
+    expect(shows(draw(runtime), 'cockpit_i_watches_unknown')).toBe(true);
+    tell({ type: 'watch', watch: null, known: true });
+    const quiet = draw(runtime);
+    expect(shows(quiet, 'cockpit_i_watches_quiet')).toBe(true);
+    expect(shows(quiet, 'cockpit_i_watches_unknown')).toBe(false);
+    // A condition that is reported is a state that is known.
+    tell({ type: 'watch', watch: { name: 'Hilltop', kind: 'silent' } });
+    expect(shows(draw(runtime), 'hilltop')).toBe(true);
   });
 
   it('an instrument switched off in the settings stays off in a cockpit that names it', () => {

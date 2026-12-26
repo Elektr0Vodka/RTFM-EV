@@ -205,11 +205,13 @@ function buildShell(
     joint.position.set(top[0], top[1], top[2]);
     if (style.brow) {
       // A thin strut that splits the windscreen into a centre pane and a corner pane.
-      const brow = cowlSpot(side * 31 * deg, CABIN.cowl.farEdge, 1.43);
+      // It comes down in the gap between the centre screen and the side one,
+      // so it does not cross the top edge of either.
+      const brow = cowlSpot(side * 22 * deg, CABIN.cowl.farEdge, 1.43);
       addBar(
         [
-          [side * 1.28, header.y - 0.03, header.z + 0.04],
-          [side * 1.74, 3.05, -2.05],
+          [side * 1.02, header.y - 0.02, header.z + 0.03],
+          [side * 1.3, 3.05, -2.35],
           [brow.x, brow.y, brow.z],
         ],
         0.04,

@@ -46,13 +46,14 @@ export async function listSavedCockpits(): Promise<SavedCockpits> {
 
 /**
  * How a save went. `stale`: another browser saved this cockpit since this one
- * read it, and nothing was written. `full`: the list holds as many as it takes.
+ * read it, and nothing was written. `gone`: another browser deleted it.
+ * `full`: the list holds as many as it takes.
  */
 export type SaveOutcome =
-  { kind: 'saved'; saved: SavedCockpit } | { kind: 'stale' } | { kind: 'full' };
+  { kind: 'saved'; saved: SavedCockpit } | { kind: 'stale' } | { kind: 'gone' } | { kind: 'full' };
 
-/** The server says 409 for both "full" (a new one) and "changed elsewhere" (a save over one). */
-const refused = (error: unknown) => (error as { status?: unknown } | null)?.status === 409;
+/** The HTTP status of a refused call. 409 is "full" for a new one and "changed elsewhere" for a save over one. */
+const statusOf = (error: unknown) => (error as { status?: unknown } | null)?.status;
 
 /** Store a cockpit: a new one, or over `over.revision` of the saved one `over.id`. */
 export async function saveCockpit(
@@ -68,7 +69,9 @@ export async function saveCockpit(
     if (!saved) throw new Error('The server returned a cockpit that cannot be read');
     return { kind: 'saved', saved };
   } catch (error) {
-    if (refused(error)) return { kind: over === null ? 'full' : 'stale' };
+    const status = statusOf(error);
+    if (status === 409) return { kind: over === null ? 'full' : 'stale' };
+    if (status === 404 && over !== null) return { kind: 'gone' };
     throw error;
   }
 }

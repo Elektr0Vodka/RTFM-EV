@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 
 import { Button } from '../components/ui/button';
@@ -9,12 +9,19 @@ import { SettingRow } from '../components/ui/setting-row';
 import { Slider } from '../components/ui/slider';
 import { useT } from '../i18n';
 import { THEME_CHANGE_EVENT } from '../utils/theme';
-import { WARP_MAX, WARP_MIN, useCockpitPrefs } from './cockpitSettings';
+import {
+  COCKPIT_LAYOUTS,
+  WARP_MAX,
+  WARP_MIN,
+  effectiveLayout,
+  setCockpitPrefs,
+  useCockpitPrefs,
+} from './cockpitSettings';
 import { INSTRUMENTS } from './instruments/catalogue';
-import { SLOTS, type SlotId } from './instruments/slots';
+import { SLOTS, slotPlacement, type SlotId } from './instruments/slots';
 import { HULL_STYLE_IDS, hullStyleOf } from './scene/hullStyles';
 import { WARP_STYLES, warpStyleOf } from './scene/warp';
-import { setActiveCockpit, useActiveCockpit } from './setup/activeCockpit';
+import { getActiveCockpit, setActiveCockpit, useActiveCockpit } from './setup/activeCockpit';
 import { coloursOf, hexToRgb, ownColoursReadable, setupFromCockpit } from './setup/applyCockpit';
 import {
   deleteSavedCockpit,
@@ -77,6 +84,46 @@ function TextField({
 }
 
 /**
+ * A whole number in a range. It can be typed freely (cleared, "2" on the way
+ * to "20"); it is taken when the field is left or Enter is pressed, and a
+ * number outside the range goes back to the last good one then.
+ */
+function NumberField({
+  value,
+  range,
+  onNumber,
+  ...props
+}: Omit<React.ComponentProps<typeof Input>, 'value' | 'onChange' | 'type'> & {
+  value: number;
+  range: readonly number[];
+  onNumber: (value: number) => void;
+}) {
+  const [typed, setTyped] = useState(String(value));
+  useEffect(() => setTyped(String(value)), [value]);
+  const take = () => {
+    const number = Number(typed);
+    if (typed.trim() && Number.isInteger(number) && number >= range[0] && number <= range[1]) {
+      if (number !== value) onNumber(number);
+    }
+    setTyped(String(value));
+  };
+  return (
+    <Input
+      {...props}
+      type="number"
+      min={range[0]}
+      max={range[1]}
+      value={typed}
+      onChange={(event) => setTyped(event.target.value)}
+      onBlur={take}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') take();
+      }}
+    />
+  );
+}
+
+/**
  * The cockpit editor: which instrument stands where, the hull, own colours
  * and the warp. Every change is shown in the scene at once: the editor writes
  * the cockpit this browser shows (`activeCockpit.ts`), and the scene follows
@@ -100,6 +147,17 @@ export default function CockpitEditor() {
   const [status, setStatus] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [themeTick, setThemeTick] = useState(0);
+  // The layout this window gets: a narrow upright one has three screens, not six.
+  const [windowSize, setWindowSize] = useState(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }));
+  useEffect(() => {
+    const measure = () => setWindowSize({ width: window.innerWidth, height: window.innerHeight });
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  const arrangement = effectiveLayout(prefs.layout, windowSize);
 
   // The saved cockpits, read at the start and again whenever the server says
   // they changed (this browser or another one saved or deleted one).
@@ -161,7 +219,10 @@ export default function CockpitEditor() {
       draft.slots[slot] = {
         instruments,
         ...(before?.turnSeconds !== undefined ? { turnSeconds: before.turnSeconds } : {}),
-        ...(before?.text !== undefined ? { text: before.text } : {}),
+        // The line belongs to the text instrument: without it there is no line.
+        ...(before?.text !== undefined && instruments.includes('text')
+          ? { text: before.text }
+          : {}),
       };
     });
   const patchSlot = (slot: SlotId, patch: { turnSeconds?: number; text?: string }) =>
@@ -207,20 +268,56 @@ export default function CockpitEditor() {
     setStatus('');
   };
 
-  const keep = (stored: SavedCockpit) => {
-    setSaved((list) => [...(list ?? []).filter((each) => each.id !== stored.id), stored]);
-    setActiveCockpit({ id: stored.id, revision: stored.revision, cockpit: stored.cockpit });
+  /** A save or a delete is under way: a second one does not start. */
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const once = async (work: () => Promise<void>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      await work();
+    } catch {
+      setStatus(t('cockpit_editor_save_failed'));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   };
 
-  const save = async (asNew: boolean) => {
-    try {
+  /**
+   * Tie the cockpit on screen to a saved copy. What is on screen is taken as
+   * it is now, not as it was when the save started: a change made while the
+   * server answered stays, as a change that is not saved yet.
+   */
+  const tie = (stored: SavedCockpit, from: string | null, name?: string) => {
+    setSaved((list) => [...(list ?? []).filter((each) => each.id !== stored.id), stored]);
+    const now = getActiveCockpit();
+    // Something else was picked meanwhile: that choice stands.
+    if (now !== null && now.id !== from) return;
+    const shown = now?.cockpit ?? cockpit;
+    setActiveCockpit({
+      id: stored.id,
+      revision: stored.revision,
+      cockpit: name === undefined ? shown : { ...shown, name },
+    });
+  };
+  /** The cockpit on screen, tied to no saved copy any more. */
+  const untie = (from: string | null) => {
+    const now = getActiveCockpit();
+    if (now !== null && now.id !== from) return;
+    setActiveCockpit({ id: null, cockpit: now?.cockpit ?? cockpit });
+  };
+
+  const save = (asNew: boolean) =>
+    once(async () => {
       // The revision this copy started from; one from before revisions were kept
       // takes the one the list has.
       const revision = active?.revision ?? saved?.find((each) => each.id === id)?.revision;
       const over = asNew || id === null || revision === undefined ? null : { id, revision };
       const outcome = await saveCockpit(cockpit, over);
       if (outcome.kind === 'saved') {
-        keep(outcome.saved);
+        tie(outcome.saved, id);
         setStatus(t('cockpit_editor_saved', { name: outcome.saved.cockpit.name }));
         return;
       }
@@ -228,35 +325,36 @@ export default function CockpitEditor() {
         setStatus(t('cockpit_editor_save_full'));
         return;
       }
+      if (outcome.kind === 'gone') {
+        // Deleted in another browser: it stays on screen, and Save makes a new one of it.
+        setSaved((list) => (list ?? []).filter((each) => each.id !== id));
+        untie(id);
+        setStatus(t('cockpit_editor_gone'));
+        return;
+      }
       // Another browser saved this cockpit first. Its version stays; what was
       // made here is kept beside it, under a name of its own.
       const copy = await saveCockpit({ ...cockpit, name: copyName(cockpit.name) }, null);
       if (copy.kind === 'saved') {
-        keep(copy.saved);
+        tie(copy.saved, id, copy.saved.cockpit.name);
         setStatus(t('cockpit_editor_saved_copy', { name: copy.saved.cockpit.name }));
       } else {
         // No room for a copy: it stays on screen, tied to nothing, so nothing is lost.
-        setActiveCockpit({ id: null, cockpit });
+        untie(id);
         setStatus(t('cockpit_editor_stale_full'));
       }
-    } catch {
-      setStatus(t('cockpit_editor_save_failed'));
-    }
-  };
+    });
 
-  const remove = async () => {
-    if (id === null) return;
-    try {
+  const remove = () =>
+    once(async () => {
+      if (id === null) return;
+      setConfirmDelete(false);
       await deleteSavedCockpit(id);
       setSaved((list) => (list ?? []).filter((each) => each.id !== id));
       // What is on screen stays, as a cockpit that is not saved.
-      setActiveCockpit({ id: null, cockpit });
+      untie(id);
       setStatus(t('cockpit_editor_deleted'));
-    } catch {
-      setStatus(t('cockpit_editor_save_failed'));
-    }
-    setConfirmDelete(false);
-  };
+    });
 
   const heading = (text: string) => (
     <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{text}</h3>
@@ -331,6 +429,7 @@ export default function CockpitEditor() {
             type="button"
             size="sm"
             onClick={() => void save(false)}
+            disabled={busy}
             data-testid="cockpit-editor-save"
           >
             {t('cockpit_editor_save')}
@@ -341,6 +440,7 @@ export default function CockpitEditor() {
               size="sm"
               variant="secondary"
               onClick={() => void save(true)}
+              disabled={busy}
               data-testid="cockpit-editor-save-new"
             >
               {t('cockpit_editor_save_new')}
@@ -363,6 +463,7 @@ export default function CockpitEditor() {
               size="sm"
               variant="destructive"
               onClick={() => void remove()}
+              disabled={busy}
               data-testid="cockpit-editor-delete-confirm"
             >
               {t('cockpit_editor_delete_confirm')}
@@ -425,6 +526,28 @@ export default function CockpitEditor() {
         />
       </div>
 
+      <div className="space-y-2">
+        {heading(t('cockpit_set_layout'))}
+        <SegmentedControl
+          aria-label={t('cockpit_set_layout')}
+          size="sm"
+          value={prefs.layout}
+          onValueChange={(layout) => setCockpitPrefs({ layout })}
+          data-testid="cockpit-editor-layout"
+          options={COCKPIT_LAYOUTS.map((value) => ({
+            value,
+            label: t(`cockpit_set_layout_${value}`),
+          }))}
+        />
+        <p className="text-xs text-muted-foreground" data-testid="cockpit-editor-layout-now">
+          {t(
+            arrangement === 'compact'
+              ? 'cockpit_editor_layout_compact'
+              : 'cockpit_editor_layout_full'
+          )}
+        </p>
+      </div>
+
       <div className="space-y-3">
         {heading(t('cockpit_editor_instruments'))}
         <p className="text-xs text-muted-foreground">{t('cockpit_editor_instruments_hint')}</p>
@@ -441,6 +564,14 @@ export default function CockpitEditor() {
               data-testid={`cockpit-editor-slot-${slot.id}`}
             >
               <legend className="px-1 text-xs font-medium text-foreground">{slotName}</legend>
+              {!slotPlacement(arrangement, slot.id).visible && (
+                <p
+                  className="text-xs text-muted-foreground"
+                  data-testid={`cockpit-editor-folded-${slot.id}`}
+                >
+                  {t('cockpit_editor_slot_folded')}
+                </p>
+              )}
               {here.length === 0 && (
                 <p className="text-xs text-muted-foreground">{t('cockpit_editor_slot_empty')}</p>
               )}
@@ -495,21 +626,12 @@ export default function CockpitEditor() {
               {here.length > 1 && (
                 <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                   {t('cockpit_editor_turn')}
-                  <Input
-                    type="number"
+                  <NumberField
                     fieldSize="xs"
                     className="w-16"
-                    min={COCKPIT_SCHEMA.turnSeconds[0]}
-                    max={COCKPIT_SCHEMA.turnSeconds[1]}
+                    range={COCKPIT_SCHEMA.turnSeconds}
                     value={setup[slot.id]?.turnSeconds ?? 12}
-                    onChange={(event) => {
-                      const seconds = Math.round(Number(event.target.value));
-                      const [least, most] = COCKPIT_SCHEMA.turnSeconds;
-                      // A number outside the range is not taken (a file would leave it out).
-                      if (seconds >= least && seconds <= most) {
-                        patchSlot(slot.id, { turnSeconds: seconds });
-                      }
-                    }}
+                    onNumber={(seconds) => patchSlot(slot.id, { turnSeconds: seconds })}
                     data-testid={`cockpit-editor-turn-${slot.id}`}
                   />
                 </label>
@@ -584,7 +706,7 @@ export default function CockpitEditor() {
             </div>
           </>
         )}
-        {!readable && (
+        {ownColours && !readable && (
           <p className="text-xs text-warning" role="status" data-testid="cockpit-editor-contrast">
             {t('cockpit_editor_contrast')}
           </p>
