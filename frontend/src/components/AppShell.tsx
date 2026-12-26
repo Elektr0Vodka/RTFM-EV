@@ -14,6 +14,7 @@ import { TempRadioBanner } from './TempRadioBanner';
 import { DatabaseUpdateBanner } from './DatabaseUpdateBanner';
 import { HaImportBanner } from './HaImportBanner';
 import { OwnRadioOnly } from './viewpoint/OwnRadioOnly';
+import { useViewpoint } from '../stores/viewpointStore';
 import { ViewpointBanner } from './viewpoint/ViewpointBanner';
 
 import { StatusBar } from './StatusBar';
@@ -88,6 +89,9 @@ const CrackerPanel = lazy(() =>
   import('./CrackerPanel').then((m) => ({ default: m.CrackerPanel }))
 );
 const SearchView = lazy(() => import('./SearchView').then((m) => ({ default: m.SearchView })));
+const ViewpointSearch = lazy(() =>
+  import('./viewpoint/ViewpointSearch').then((m) => ({ default: m.ViewpointSearch }))
+);
 
 type SidebarProps = ComponentProps<typeof Sidebar>;
 type ConversationPaneProps = ComponentProps<typeof ConversationPane>;
@@ -361,6 +365,7 @@ function AppShellInner({
   const [toastTopOffset, setToastTopOffset] = useState<number | undefined>(undefined);
   const hasLocalLabel = !!localLabel.text;
   const activeType = conversationPaneProps.activeConversation?.type;
+  const { isOwn: isOwnViewpoint } = useViewpoint();
   const activeId = conversationPaneProps.activeConversation?.id;
   useEffect(() => {
     const measure = () => {
@@ -795,9 +800,23 @@ function AppShellInner({
             >
               <PageErrorBoundary resetKey="search">
                 <Suspense fallback={<PaneSkeleton label={t('common_loading_search')} />}>
-                  <OwnRadioOnly>
+                  {isOwnViewpoint ? (
                     <SearchView {...searchProps} />
-                  </OwnRadioOnly>
+                  ) : (
+                    <ViewpointSearch
+                      channels={conversationPaneProps.channels}
+                      contacts={conversationPaneProps.contacts}
+                      blockedNames={conversationPaneProps.blockedNames}
+                      blockedKeys={conversationPaneProps.blockedKeys}
+                      onOpenChannel={({ key, name }) =>
+                        conversationPaneProps.onSelectConversation({
+                          type: 'channel',
+                          id: key,
+                          name,
+                        })
+                      }
+                    />
+                  )}
                 </Suspense>
               </PageErrorBoundary>
             </div>
