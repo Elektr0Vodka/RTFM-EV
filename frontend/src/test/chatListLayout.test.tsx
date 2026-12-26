@@ -4,7 +4,7 @@
  * on a narrower screen, in the classic and the Atlas layout. Switching never
  * remounts <main> or loses the open conversation.
  */
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ wide: true, phone: false }));
@@ -276,6 +276,34 @@ describe('chat list layout', () => {
     expect(within(column).getByText('Bravo')).toBeInTheDocument();
     expect(within(sidebar()).queryByText('Bravo')).not.toBeInTheDocument();
   }, 60_000);
+
+  it.each(['column', 'column-chats'] as const)(
+    'keeps one sidebar width on chat pages, tool pages and Settings with %s',
+    async (mode) => {
+      state.wide = true;
+      window.innerWidth = 1100; // 572px for the two columns
+      localStorage.setItem('remoteterm-sidebar-width', '480');
+      setSavedChatListMode(mode);
+      await renderApp();
+      await screen.findByTestId('chat-list-column');
+      expect(sidebar().style.width).toBe('332px');
+      await goTo('#map');
+      expect(columnShown()).toBe(mode === 'column');
+      expect(sidebar().style.width).toBe('332px');
+      // Settings only opens from a fresh load here: start the app on it.
+      cleanup();
+      window.location.hash = '#settings/appearance';
+      render(<App />);
+      const [settings] = await screen.findAllByRole(
+        'navigation',
+        { name: 'Settings' },
+        { timeout: 20_000 }
+      );
+      expect(columnShown()).toBe(false);
+      expect(settings.style.width).toBe('332px');
+    },
+    60_000
+  );
 
   it.each(['column', 'column-chats', 'sidebar'] as const)(
     'keeps the chats in the sidebar below 1100 px with %s',

@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS messages (
     outgoing INTEGER DEFAULT 0,
     acked INTEGER DEFAULT 0,
     send_status TEXT NOT NULL DEFAULT 'confirmed',
+    sent_here INTEGER NOT NULL DEFAULT 0,
     sender_name TEXT,
     sender_key TEXT
     -- Deduplication: channel echoes/repeats use a content/time unique index so

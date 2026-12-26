@@ -31,6 +31,8 @@ async def acknowledge_all() -> dict:
     """Acknowledge every open alert."""
     ids = await DistressRepository.acknowledge(None)
     if ids:
+        # The user looked: alarms that were being held sound again from here.
+        distress_service.throttle.acknowledged()
         broadcast_event("distress_ack", {"ids": ids}, realtime=False)
     return {"acknowledged": ids}
 
@@ -42,6 +44,7 @@ async def acknowledge(event_id: int) -> dict:
         raise HTTPException(status_code=404, detail="Distress alert not found")
     ids = await DistressRepository.acknowledge(event_id)
     if ids:
+        distress_service.throttle.acknowledged()
         broadcast_event("distress_ack", {"ids": ids}, realtime=False)
     return {"acknowledged": ids}
 

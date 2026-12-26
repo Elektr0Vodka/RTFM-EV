@@ -66,7 +66,7 @@ On a desktop screen 1100 px or wider the chats have their own column next to the
 ## Notifications
 
 - A mention ticker, [sounds per event](#sounds-per-event), browser notifications and Web Push (Web Push needs HTTPS), and optional notifications for newly heard nodes. Settings > Notifications and sound.
-- **Distress alerts:** received MECP MAYDAY and URGENT messages, FieldMesh `!SOS` in a channel named with "sos", and optionally a keyword such as `SOS` at the start of a message raise an alarm: a red banner with acknowledge, a siren, Web Push and a desktop buddy line, also for muted chats and in quiet hours. Your own block list still applies. Receive only; nothing is sent.
+- **Distress alerts:** received MECP MAYDAY and URGENT messages, FieldMesh `!SOS` in a channel named with "sos", and optionally a keyword such as `SOS` at the start of a message raise an alarm: a red banner with acknowledge, a siren, Web Push and a desktop buddy line, also for muted chats and in quiet hours. Your own block list still applies. Alarms over a limit (three per sender in 10 minutes, five in a minute, 20 in an hour) are kept in the banner without siren or push, and the banner lists them; acknowledging lifts the hourly limit, and a direct message from a favorite or from somebody you wrote to from this app (not a post in a room) is not held by it. Receive only; nothing is sent.
 - **Node watch** and **Route watch** alerts: see [Monitor](monitor.md#watches).
 
 ### Sounds per event

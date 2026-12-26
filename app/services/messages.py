@@ -1125,6 +1125,8 @@ async def create_outgoing_direct_message(
         outgoing=True,
         send_status=send_status,
         smaz=smaz,
+        # Every direct message the app sends is stored here, and only those.
+        sent_here=True,
     )
     if msg_id is None:
         return None

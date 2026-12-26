@@ -12,7 +12,7 @@ On Windows, start the server with `--loop none` when you use any MQTT integratio
 | **Webhook** | Decrypted messages to a URL, optionally signed. |
 | **Apprise** | Messages to Discord, Telegram, email and many other services. |
 | **Amazon SQS** | Raw or decrypted packets to a queue. |
-| **Map upload** | Uploads heard repeaters and room servers to map.meshcore.io or a compatible endpoint, with a dry-run mode and an optional geofence. |
+| **Map upload** | Uploads heard repeaters and room servers to map.meshcore.io or a compatible endpoint, with a dry-run mode and an optional geofence. Only adverts whose signature fits are sent, each node at most once an hour and at most 600 uploads an hour in all. |
 | **Observer poll readings** | Receive only: signed repeater telemetry published by DMC observer poll firmware. See below. |
 
 The Meshcomod contact's chat is never sent to any integration. Mesh text is untrusted: if a receiving system shows names or messages as HTML, it must escape them.

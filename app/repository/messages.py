@@ -133,8 +133,12 @@ class MessageRepository:
         reply_to_id: int | None = None,
         signature_status: str | None = None,
         signer_key: str | None = None,
+        sent_here: bool = False,
     ) -> int | None:
         """Create a message, returning the ID or None if duplicate.
+
+        ``sent_here`` (migration _207): True only from the app's own send path.
+        ``outgoing`` is also set for one of our messages heard on air.
 
         ``app_payload`` keeps an MCOimg v3 picture (``0x13 | body``) with the row
         (migration _172).
@@ -181,9 +185,9 @@ class MessageRepository:
                                                 cli_permitted,
                                                 radio_freq, radio_bw, radio_sf, radio_cr, smaz,
                                                 app_payload, reply_to_id, signature_status,
-                                                signer_key)
+                                                signer_key, sent_here)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                        ?, ?)
+                        ?, ?, ?)
                 """,
                 (
                     msg_type,
@@ -214,6 +218,7 @@ class MessageRepository:
                     reply_to_id,
                     signature_status,
                     signer_key,
+                    1 if sent_here else 0,
                 ),
             ) as cursor:
                 rowcount = cursor.rowcount

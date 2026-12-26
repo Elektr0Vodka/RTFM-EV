@@ -4,6 +4,8 @@ import asyncio
 import csv
 import io
 import json
+import threading
+from random import Random
 
 import pytest
 
@@ -677,3 +679,61 @@ class TestExportImportReview:
         assert by_title["long"]["note_truncated"] is True
         assert by_title["short"]["note"] == "tiny"
         assert by_title["short"]["note_truncated"] is False
+
+
+class TestExportImportFollowUps:
+    @pytest.mark.parametrize(("sep", "other"), [("comma", ";"), ("semicolon", ",")])
+    async def test_no_formula_behind_a_quote_on_the_other_separator(self, client, ids, sep, other):
+        title = f'x{other}"=1+1{other}y'
+        note = 'first\n"=2+2\n\t"@x'
+        await _create(client, ids, title=title, note=note)
+        text = (await client.get(f"{URL}/export", params={"format": "csv", "sep": sep})).text
+        for row in csv.reader(io.StringIO(text.removeprefix("\ufeff")), delimiter=other):
+            for cell in row:
+                assert not cell.startswith(("=", "+", "-", "@", "\t")), cell
+        await TestExportImportReview()._wipe(client)
+        assert (await _import(client, text, "csv"))["added"] == 1
+        (item,) = (await client.get(URL)).json()["items"]
+        assert (item["title"], item["note"]) == (title, note)
+
+    def test_the_guard_is_undone_exactly(self):
+        random = Random(1)
+        for _ in range(20_000):
+            text = "".join(random.choices(";,\t\n\"'=+-@a", k=random.randint(0, 9)))
+            assert event_transfer._UNGUARD.sub(r"\1", event_transfer._guard(text)) == text, text
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {"content": "SECRET" * 100},
+            {"format": "xml", "content": "SECRET" * 100},
+            {"format": "csv", "content": ["SECRET"] * 100},
+            "SECRET" * 100,
+        ],
+    )
+    async def test_a_refused_import_request_does_not_send_the_file_back(self, client, ids, body):
+        response = await client.post(f"{URL}/import", json=body)
+        assert response.status_code == 422
+        assert "SECRET" not in response.text
+        assert response.json()["detail"][0]["msg"]
+
+    async def test_a_file_at_the_size_limit_is_read(self, client, ids):
+        head = '{"format": "rtfm-ev-events", "version": 1, "events": [], "padding": "'
+        content = head + "x" * (event_transfer.MAX_CHARS - len(head) - 2) + '"}'
+        assert len(content) == event_transfer.MAX_CHARS
+        assert (await _import(client, content))["added"] == 0
+
+    @pytest.mark.parametrize("format", ["json", "csv", "md"])
+    async def test_an_export_is_written_off_the_event_loop(self, client, ids, monkeypatch, format):
+        name = {"json": "export_json", "csv": "export_csv", "md": "export_markdown"}[format]
+        real = getattr(event_transfer, name)
+        threads = []
+
+        def spy(*args):
+            threads.append(threading.current_thread())
+            return real(*args)
+
+        monkeypatch.setattr(event_transfer, name, spy)
+        response = await client.get(f"{URL}/export", params={"format": format})
+        assert response.status_code == 200
+        assert threads[0] is not threading.current_thread()
