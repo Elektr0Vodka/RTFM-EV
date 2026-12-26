@@ -8,6 +8,7 @@ import type { PacketTypeTrafficReport } from './utils/packetTypeTraffic';
 import type { ClockReport } from './components/MeshClocksPanel';
 import type { MeshHealthResponse } from './components/MeshAdvertsPanel';
 import type { PerfHistory, PerfRange, PerfSnapshot } from './components/performance/perfTypes';
+import { ChannelNameClashError } from './utils/channelNameClash';
 import type {
   AdvertLinkEdge,
   AntennaRegisterSite,
@@ -1100,24 +1101,41 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ keys }),
     }),
-  importChannels: async (file: File, tryHistorical: boolean): Promise<ChannelImportResult> => {
+  /**
+   * `confirmed`: the names the server reported for this file (a
+   * `ChannelNameClashError`), sent back only after the user was shown them
+   * and agreed. The server imports when they are exactly the names it finds.
+   */
+  importChannels: async (
+    file: File,
+    tryHistorical: boolean,
+    confirmed: readonly string[] = []
+  ): Promise<ChannelImportResult> => {
     const form = new FormData();
     form.append('file', file);
     // Use fetch directly so the browser sets the multipart/form-data
     // Content-Type (with boundary) rather than fetchJson's application/json.
-    const res = await apiFetch(`/channels/import?try_historical=${tryHistorical}`, {
+    const params = new URLSearchParams({ try_historical: String(tryHistorical) });
+    for (const name of confirmed) params.append('confirmed', name);
+    const query = params.toString();
+    const res = await apiFetch(`/channels/import?${query}`, {
       method: 'POST',
       body: form,
     });
     if (!res.ok) {
       const text = await res.text();
       let msg = text || res.statusText;
+      let clash: string[] | null = null;
       try {
         const j = JSON.parse(text);
-        if (j.detail) msg = j.detail;
+        if (j.detail?.code === 'name_clash' && Array.isArray(j.detail.names)) {
+          clash = j.detail.names.map(String);
+          msg = String(j.detail.message ?? msg);
+        } else if (j.detail) msg = j.detail;
       } catch {
         /* raw text */
       }
+      if (clash) throw new ChannelNameClashError(clash, msg);
       throw new Error(msg);
     }
     return res.json() as Promise<ChannelImportResult>;
