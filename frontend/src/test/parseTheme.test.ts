@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   checkTheme,
   COLOR_TOKENS,
+  nameProblem,
   parseTheme,
   THEME_SCHEMA,
   writeTheme,
@@ -42,6 +43,15 @@ describe('reading a theme file', () => {
 
   it.each(examples.accepted)('writes a file that reads the same: $name', ({ theme }) => {
     expect(parseTheme(writeTheme(theme))).toEqual({ ok: true, theme, ignored: [] });
+  });
+
+  it('keeps a stored theme when a built-in theme gets its name later', () => {
+    const theme = { ...(examples.accepted[0].doc as MadeTheme), name: 'Original' };
+    expect(checkTheme(theme)).toMatchObject({ ok: true });
+    expect(parseTheme(writeTheme(theme))).toMatchObject({ ok: false, code: 'reserved-name' });
+    expect(nameProblem(' ori\u200bginal ')).toBe('reserved-name');
+    expect(nameProblem('\u3164 ')).toBe('bad-value');
+    expect(nameProblem('Original 2')).toBeNull();
   });
 
   it('writes the lowest version that covers what is in the theme', () => {

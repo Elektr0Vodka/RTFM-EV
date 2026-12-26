@@ -177,9 +177,13 @@ export function cleanText(text: string): string {
   return shownName(text.replace(NO_CHARACTER, '')).replace(STACKED, '$1');
 }
 
-/** Whether a made theme cannot have this name: a built-in theme has it. */
-export function isReservedName(name: string): boolean {
-  return reserved.has(nameKey(name).toLowerCase());
+/**
+ * Why a theme cannot be stored under this name, or null: there is nothing to see
+ * in it, or a built-in theme has it.
+ */
+export function nameProblem(name: string): 'bad-value' | 'reserved-name' | null {
+  if (!VISIBLE.test(cleanText(name))) return 'bad-value';
+  return reserved.has(nameKey(cleanText(name)).toLowerCase()) ? 'reserved-name' : null;
 }
 
 /** `read(name)` for every name, without the ones that are not there. */
@@ -243,8 +247,7 @@ function readTheme(value: unknown): { theme: MadeTheme; ignored: string[] } {
   const ignored: string[] = [];
   const top = new Reader(value, '', ignored, TOP_LEVEL);
   const name = top.text('name', schema.limits.name);
-  if (!name || !VISIBLE.test(name)) throw new Refused('bad-value', 'name');
-  if (isReservedName(name)) throw new Refused('reserved-name', 'name');
+  if (!name || nameProblem(name) === 'bad-value') throw new Refused('bad-value', 'name');
   const author = top.text('author', schema.limits.author);
   const description = top.text('description', schema.limits.description);
 
@@ -311,7 +314,13 @@ export function parseTheme(text: string): ThemeResult {
     // Also what JSON.parse throws on nesting it cannot handle.
     return { ok: false, code: 'not-json', path: '' };
   }
-  return checkTheme(value);
+  const result = checkTheme(value);
+  // Only at the door: a theme that is stored stays when a later version of the app
+  // has a built-in theme with its name.
+  if (result.ok && nameProblem(result.theme.name)) {
+    return { ok: false, code: 'reserved-name', path: 'name' };
+  }
+  return result;
 }
 
 /** The theme as a file. */
