@@ -94,19 +94,19 @@ describe('sidebar width', () => {
     expect(screen.queryByRole('separator', { name: 'Sidebar width' })).toBeNull();
   });
 
-  it('keeps to 45% of the window, for dragging and keys too', () => {
+  it('leaves the conversation 460px, for dragging and keys too', () => {
     localStorage.setItem(KEY, '480');
     window.innerWidth = 768;
     renderSidebar();
-    expect(nav().style.width).toBe('345px');
-    expect(handle()).toHaveAttribute('aria-valuenow', '345');
-    expect(handle()).toHaveAttribute('aria-valuemax', '345');
+    expect(nav().style.width).toBe('300px');
+    expect(handle()).toHaveAttribute('aria-valuenow', '300');
+    expect(handle()).toHaveAttribute('aria-valuemax', '300');
     // The first step already moves it: no dead travel from the saved 480.
     fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
-    expect(nav().style.width).toBe('329px');
-    pointer('pointerdown', 329);
+    expect(nav().style.width).toBe('284px');
+    pointer('pointerdown', 284);
     pointer('pointermove', 900);
-    expect(localStorage.getItem(KEY)).toBe('345');
+    expect(localStorage.getItem(KEY)).toBe('300');
     pointer('pointerup', 900);
   });
 
@@ -194,11 +194,11 @@ describe('chat list width', () => {
     expect(localStorage.getItem(CHAT_KEY)).toBeNull();
   });
 
-  it('stays between 240px and 520px, with a wider handle for a finger', () => {
+  it('stays between 240px and 640px, with a wider handle for a finger', () => {
     window.innerWidth = 1920;
     render(chatList());
     fireEvent.keyDown(chatHandle(), { key: 'End' });
-    expect(column().style.width).toBe('520px');
+    expect(column().style.width).toBe('640px');
     fireEvent.keyDown(chatHandle(), { key: 'Home' });
     expect(column().style.width).toBe('240px');
     expect(chatHandle()).toHaveClass('pointer-coarse:w-4');
@@ -211,9 +211,9 @@ describe('chat list width', () => {
     expect(screen.queryByRole('separator', { name: 'Chat list width' })).toBeNull();
   });
 
-  it('shares 45% of the window with the sidebar', () => {
-    window.innerWidth = 1100; // 495px for the two
-    localStorage.setItem(KEY, '480');
+  it('shrinks before the sidebar, and both come back on a wider window', () => {
+    window.innerWidth = 1100; // 632px for the two
+    localStorage.setItem(KEY, '320');
     localStorage.setItem(CHAT_KEY, '520');
     render(
       <>
@@ -235,12 +235,23 @@ describe('chat list width', () => {
         {chatList()}
       </>
     );
-    // The sidebar leaves the chat list its narrowest width.
-    expect(sidebarNav().style.width).toBe('255px');
-    expect(column().style.width).toBe('240px');
-    // A narrower sidebar hands its room to the chat list.
-    fireEvent.keyDown(screen.getByRole('separator', { name: 'Sidebar width' }), { key: 'Home' });
-    expect(column().style.width).toBe('295px');
+    const resize = (width: number) => {
+      window.innerWidth = width;
+      fireEvent(window, new Event('resize'));
+    };
+    const shown = () => [sidebarNav().style.width, column().style.width];
+    // The chat list gives way first; the limits it reports follow.
+    expect(shown()).toEqual(['320px', '312px']);
+    expect(chatHandle()).toHaveAttribute('aria-valuemax', '312');
+    // Then the sidebar, once the chat list is at its narrowest.
+    resize(1000);
+    expect(shown()).toEqual(['292px', '240px']);
+    expect(screen.getByRole('separator', { name: 'Sidebar width' })).toHaveAttribute(
+      'aria-valuemax',
+      '292'
+    );
+    resize(1600);
+    expect(shown()).toEqual(['320px', '520px']);
   });
 
   it('takes no room from the sidebar while parked', () => {

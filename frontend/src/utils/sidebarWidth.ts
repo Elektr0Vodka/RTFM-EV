@@ -12,9 +12,11 @@ export const SIDEBAR_WIDTH_MAX = 480;
 export const CHAT_LIST_WIDTH_KEY = 'remoteterm-chat-list-width';
 export const CHAT_LIST_WIDTH_DEFAULT = 300;
 export const CHAT_LIST_WIDTH_MIN = 240;
-export const CHAT_LIST_WIDTH_MAX = 520;
-/** The share of the window the two columns may take together at most. */
-const WINDOW_SHARE = 0.45;
+export const CHAT_LIST_WIDTH_MAX = 640;
+/** What the two columns leave the conversation beside them. */
+export const CHAT_PANE_MIN = 460;
+/** The drag handles of the two columns. */
+const HANDLES_WIDTH = 8;
 /** What a folded column takes: the sidebar rail and the folded chat list. */
 const FOLDED_WIDTH = 56;
 
@@ -71,7 +73,7 @@ export const setColumnWidth = setWidth;
 let sidebarFolded = false;
 let chatList: 'open' | 'folded' | 'none' = 'none';
 
-const windowRoom = () => Math.floor(window.innerWidth * WINDOW_SHARE);
+const windowRoom = () => window.innerWidth - CHAT_PANE_MIN - HANDLES_WIDTH;
 
 function getMaxWidth(column: SideColumn): number {
   if (column === 'sidebar') {
