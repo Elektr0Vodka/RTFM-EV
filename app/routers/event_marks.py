@@ -166,10 +166,13 @@ async def export_events(
         )
         media_type = "text/csv; charset=utf-8"
     elif format == "md":
-        body = transfer.export_markdown(categories, page.items, zone_name, zone)
+        body = await asyncio.to_thread(
+            transfer.export_markdown, categories, page.items, zone_name, zone
+        )
         media_type = "text/markdown; charset=utf-8"
     else:
-        body, media_type = transfer.export_json(categories, page.items), "application/json"
+        body = await asyncio.to_thread(transfer.export_json, categories, page.items)
+        media_type = "application/json"
     return Response(
         content=body,
         media_type=media_type,
