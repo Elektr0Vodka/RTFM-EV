@@ -41,7 +41,7 @@ export function useEventMarks(request: EventMarksRequest | null): EventMark[] {
     const found = events.filter(
       (e) =>
         e.starts_at <= to &&
-        (e.ends_at ?? e.starts_at) >= from &&
+        (e.ongoing || (e.ends_at ?? e.starts_at) >= from) &&
         (!categories || categories.has(e.category_id)) &&
         eventFitsSubject(e, subject)
     );

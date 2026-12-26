@@ -1790,6 +1790,44 @@ export interface GraphMarksChoice {
 export type EventSubjectType = 'install' | 'contact' | 'channel' | 'radio' | 'region';
 
 /** One entry of the Event log: a moment, or a period when `ends_at` is set. */
+export type EventSourceId =
+  | 'firmware'
+  | 'radio_settings'
+  | 'app_update'
+  | 'radio_identity'
+  | 'spam_new_nodes'
+  | 'spam_packet_flood'
+  | 'spam_direct_flood'
+  | 'spam_copies'
+  | 'spam_chatter'
+  | 'spam_forged_path'
+  | 'spam_lockdown'
+  | 'host_repeater';
+
+export interface EventSourceLevel {
+  multiple: number;
+  minimum: number;
+}
+
+/** An automatic source of the Event log. */
+export interface EventSource {
+  id: EventSourceId;
+  enabled: boolean;
+  history: boolean;
+  level: EventSourceLevel | null;
+  events: number;
+  last_run_at: number | null;
+  last_error: string | null;
+  last_error_at: number | null;
+  /** The daily limit left events out today. */
+  capped?: boolean;
+}
+
+export interface EventSourcePreview {
+  count: number;
+  items: { title: string; starts_at: number; ends_at: number | null }[];
+}
+
 export interface EventMark {
   id: number;
   category_id: number;
@@ -1797,6 +1835,8 @@ export interface EventMark {
   note: string | null;
   starts_at: number;
   ends_at: number | null;
+  /** A period that is still going on: it has no end yet. */
+  ongoing?: boolean;
   subject_type: EventSubjectType;
   subject_key: string | null;
   /** Name of the contact, channel or radio as known now. */

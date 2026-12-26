@@ -22,6 +22,7 @@ import { toast } from '../ui/sonner';
 import { PageTabs } from '../ui/tabs';
 import { EVENT_SUBJECT_TYPES, EventDialog } from './EventDialog';
 import { EventMarksSettings } from './EventMarksSettings';
+import { EventSources } from './EventSources';
 import { EventTransfer } from './EventTransfer';
 
 const PAGE_SIZE = 50;
@@ -87,7 +88,7 @@ function nextDayStart(date: string): number | null {
   return Math.floor(day.getTime() / 1000);
 }
 
-export type EventLogTab = 'event-log' | 'categories';
+export type EventLogTab = 'event-log' | 'categories' | 'sources';
 
 interface Filter {
   categoryId: number | null;
@@ -163,6 +164,9 @@ function EventRow({
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="min-w-0 break-words text-sm font-medium">{event.title}</span>
+          {event.source?.startsWith('auto:') && (
+            <Badge className="bg-muted text-muted-foreground">{t('event_auto_badge')}</Badge>
+          )}
           {event.hidden && (
             <Badge className="bg-muted text-muted-foreground">{t('event_hidden_badge')}</Badge>
           )}
@@ -472,7 +476,8 @@ function EventList({
 
 /**
  * Monitor > Event log: what the user wrote down (an update, a new antenna, an
- * outage), shown as marks on the graphs. Nothing is recorded by the app itself.
+ * outage), shown as marks on the graphs. The app records events itself only for
+ * the automatic sources the user switched on.
  */
 export function EventLogView({
   tab,
@@ -504,13 +509,16 @@ export function EventLogView({
             aria-label={t('nav_event_log')}
             items={[
               { value: 'event-log', label: t('event_log_tab_events') },
+              { value: 'sources', label: t('event_log_tab_sources') },
               { value: 'categories', label: t('event_log_tab_categories') },
             ]}
           />
         }
       />
       <PageBody>
-        {tab === 'categories' ? (
+        {tab === 'sources' ? (
+          <EventSources />
+        ) : tab === 'categories' ? (
           <div className="max-w-3xl">
             <EventMarksSettings />
           </div>
