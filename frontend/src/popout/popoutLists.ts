@@ -12,6 +12,7 @@ import {
   type PopoutSenderSort,
   type PopoutSortOrder,
 } from './popoutListPrefs';
+import { nameListed } from '../utils/meshNames';
 
 export interface PopoutListEntry {
   conversation: Conversation & { type: 'channel' | 'contact' };
@@ -167,7 +168,7 @@ export function buildPopoutSections({
     if (contact.type === CONTACT_TYPE_REPEATER) continue;
     if (
       blockedKeys.includes(contact.public_key.toLowerCase()) ||
-      (contact.name != null && blockedNames.includes(contact.name))
+      nameListed(blockedNames, contact.name)
     ) {
       continue;
     }

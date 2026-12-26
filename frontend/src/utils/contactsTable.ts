@@ -4,6 +4,7 @@ import type { Contact, ContactGroup, RadioPolicy } from '../types';
 import { csvNumber, escapeCsvValue } from './csv';
 import { getContactDisplayName } from './pubkey';
 import { toLocalIsoString } from './timeStamp';
+import { nameListed } from './meshNames';
 
 export type BlockReason = 'key' | 'name' | 'both';
 
@@ -79,7 +80,6 @@ export function buildContactRows(
   groups: ContactGroup[]
 ): ContactRow[] {
   const blockedKeySet = new Set(blockedKeys.map((k) => k.toLowerCase()));
-  const blockedNameSet = new Set(blockedNames);
   const groupsByKey = new Map<string, string[]>();
   for (const group of groups) {
     for (const member of group.contact_keys) {
@@ -92,7 +92,7 @@ export function buildContactRows(
   return contacts.map((contact) => {
     const key = contact.public_key.toLowerCase();
     const byKey = blockedKeySet.has(key);
-    const byName = !!contact.name && blockedNameSet.has(contact.name);
+    const byName = nameListed(blockedNames, contact.name);
     return {
       contact,
       key,
@@ -121,10 +121,11 @@ export function unmatchedBlocks(
   blockedNames: string[]
 ): { keys: string[]; names: string[] } {
   const keys = new Set(contacts.map((c) => c.public_key.toLowerCase()));
-  const names = new Set(contacts.map((c) => c.name));
+  // Exactly as saved first: a name with nothing visible in it has no key.
+  const contactNames = contacts.flatMap((c) => (c.name ? [c.name] : []));
   return {
     keys: blockedKeys.filter((k) => !keys.has(k.toLowerCase())),
-    names: blockedNames.filter((n) => !names.has(n)),
+    names: blockedNames.filter((n) => !nameListed(contactNames, n)),
   };
 }
 

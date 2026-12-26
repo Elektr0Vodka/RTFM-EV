@@ -23,6 +23,7 @@ import {
   resolveHidden,
   type FavoriteChatGroupKey,
 } from './sidebarLayout';
+import { nameListed } from './meshNames';
 
 export interface QuickConversation {
   type: 'channel' | 'contact';
@@ -83,8 +84,7 @@ export function buildQuickConversations(input: QuickConversationInput): QuickCon
   const hiddenFavoriteGroups = new Set<string>(hidden.favorites);
 
   const isBlocked = (c: Contact) =>
-    blockedKeys.includes(c.public_key.toLowerCase()) ||
-    (c.name != null && blockedNames.includes(c.name));
+    blockedKeys.includes(c.public_key.toLowerCase()) || nameListed(blockedNames, c.name);
 
   const channelEntry = (channel: Channel): QuickConversation => {
     const key = getStateKey('channel', channel.key);

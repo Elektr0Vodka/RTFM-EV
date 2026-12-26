@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from app.database import db
+from app.mesh_names import name_matcher
 from app.services.filter_stats import MessageRow, first_hop
 
 
@@ -74,13 +75,17 @@ class FilterStatsRepository:
             async with conn.execute(
                 "SELECT e.name, e.public_key, l.name AS list_name "
                 "FROM bot_list_entries e JOIN bot_lists l ON l.id = e.list_id "
-                "WHERE l.enabled = 1 AND e.name NOT IN (SELECT name FROM bot_exceptions) "
-                "ORDER BY l.name"
+                "WHERE l.enabled = 1 ORDER BY l.name"
             ) as cursor:
                 rows = await cursor.fetchall()
+            async with conn.execute("SELECT name FROM bot_exceptions") as cursor:
+                excepted = name_matcher(row["name"] for row in await cursor.fetchall())
         names: dict[str, list[str]] = {}
         keys: dict[str, list[str]] = {}
         for row in rows:
+            # "Never a bot" holds however a list writes the name.
+            if excepted(row["name"]):
+                continue
             for table, value in ((names, row["name"]), (keys, row["public_key"])):
                 if value and row["list_name"] not in table.setdefault(value, []):
                     table[value].append(row["list_name"])

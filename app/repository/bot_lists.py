@@ -15,7 +15,10 @@ _SELECT_LISTS = """
                AS entry_count,
            (SELECT COUNT(*) FROM bot_list_entries e
              WHERE e.list_id = bot_lists.id AND e.forward_reviewed = 0
-               AND e.name NOT IN (SELECT name FROM bot_exceptions))
+               AND e.name NOT IN (SELECT name FROM bot_exceptions)
+               AND (mesh_name_key(e.name) = '' OR mesh_name_key(e.name) NOT IN
+                   (SELECT mesh_name_key(name) FROM bot_exceptions
+                     WHERE mesh_name_key(name) != '')))
                AS review_count
     FROM bot_lists
 """

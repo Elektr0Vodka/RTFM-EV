@@ -4448,6 +4448,14 @@ class LinkEndpoint(BaseModel):
     lon: float | None = None
 
 
+class LinkPair(BaseModel):
+    """A link between two nodes, by their public keys (``a`` < ``b``)."""
+
+    a: str
+    b: str
+    last_seen: int
+
+
 class LinkSummary(BaseModel):
     a: LinkEndpoint
     b: LinkEndpoint

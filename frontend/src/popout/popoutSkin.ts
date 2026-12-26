@@ -1,7 +1,14 @@
 import type { MessageLayout } from '../contexts/MessageLayoutContext';
 import { refreshCvdTokens } from '../utils/accessibility';
 import { applyCrt, CRT_EFFECTS } from '../utils/crt';
-import { getEffectiveTheme, isDarkTheme, THEME_CHANGE_EVENT, THEME_KEY } from '../utils/theme';
+import {
+  getSavedTheme,
+  isDarkTheme,
+  paintTheme,
+  resolveTheme,
+  THEME_CHANGE_EVENT,
+  THEME_KEY,
+} from '../utils/theme';
 
 /**
  * Skin of the chat popup. `mirc` and `mirc-dark` are popup-only looks defined
@@ -58,12 +65,7 @@ export function savePopoutLayout(layout: MessageLayout): void {
  */
 export function applyPopoutSkin(skin: PopoutSkin): void {
   const root = document.documentElement;
-  const effective = skin === 'theme' ? getEffectiveTheme() : skin;
-  if (effective === 'original') {
-    delete root.dataset.theme;
-  } else {
-    root.dataset.theme = effective;
-  }
+  paintTheme(skin === 'theme' ? resolveTheme(getSavedTheme()) : { base: skin, made: null });
   refreshCvdTokens();
 
   applyCrt();

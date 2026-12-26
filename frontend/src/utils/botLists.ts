@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { api } from '../api';
 import type { BotListsState, Message } from '../types';
 import { parseSenderFromText } from './messageParser';
+import { nameKey, nameKeySet } from './meshNames';
 
 /**
  * Browser copy of the bot list state. The chat marks and filters messages
@@ -10,13 +11,17 @@ import { parseSenderFromText } from './messageParser';
  * and the settings section all read the same copy without props through App.
  */
 let state: BotListsState | null = null;
+// The listed names as they read (`nameKey`): a list matches however a name is written.
 let names: ReadonlySet<string> = new Set();
+// And exactly as listed: a name with nothing visible in it has no key.
+let rawNames: ReadonlySet<string> = new Set();
 let keys: ReadonlySet<string> = new Set();
 const listeners = new Set<() => void>();
 
 export function setBotListsState(next: BotListsState | null): void {
   state = next;
-  names = new Set(next?.effective.names ?? []);
+  names = nameKeySet(next?.effective.names);
+  rawNames = new Set(next?.effective.names ?? []);
   keys = new Set((next?.effective.keys ?? []).map((key) => key.toLowerCase()));
   listeners.forEach((listener) => listener());
 }
@@ -32,9 +37,12 @@ export function subscribeBotLists(listener: () => void): () => void {
   };
 }
 
-/** True when an enabled list names this exact sender name. */
+/** True when an enabled list names this sender, however the name is written. */
 export function isBotName(name: string | null | undefined): boolean {
-  return !!name && names.has(name);
+  if (!name) return false;
+  if (rawNames.has(name)) return true;
+  const key = nameKey(name);
+  return key !== '' && names.has(key);
 }
 
 type SenderFields = Pick<
@@ -53,7 +61,7 @@ export function botSenderName(msg: Pick<Message, 'type' | 'sender_name' | 'text'
 }
 
 /**
- * True for an incoming message from a listed sender: by the exact name chat
+ * True for an incoming message from a listed sender: by the name chat
  * shows, or by public key (the resolved sender, or the contact of a DM).
  */
 export function isBotMessage(msg: SenderFields): boolean {

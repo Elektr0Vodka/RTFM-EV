@@ -67,6 +67,9 @@ import type { ContactsViewProps } from './contacts/ContactsView';
 const ViewpointMap = lazy(() =>
   import('./viewpoint/ViewpointMap').then((m) => ({ default: m.ViewpointMap }))
 );
+const ViewpointLinkPage = lazy(() =>
+  import('./viewpoint/ViewpointLinkPage').then((m) => ({ default: m.ViewpointLinkPage }))
+);
 const ViewpointNodes = lazy(() =>
   import('./viewpoint/ViewpointNodes').then((m) => ({ default: m.ViewpointNodes }))
 );
@@ -92,6 +95,7 @@ const {
   WardrivePage,
   PerformanceView,
   SoundscapeView,
+  CockpitPage,
   MeshDiscoveryView,
   SnmpView,
   FleetView,
@@ -249,6 +253,8 @@ interface ConversationPaneProps {
   mapHomeLat?: number | null;
   mapHomeLon?: number | null;
   mapHomeZoom?: number | null;
+  /** Settings > Map: tracker reports without a key are shown. */
+  keylessTrackers?: boolean;
   meshDiscovery?: RadioDiscoveryResponse | null;
   meshDiscoveryLoadingTarget?: RadioDiscoveryTarget | null;
   onDiscoverMesh?: (target: RadioDiscoveryTarget) => Promise<void>;
@@ -404,6 +410,7 @@ export function ConversationPane({
   mapHomeLat,
   mapHomeLon,
   mapHomeZoom,
+  keylessTrackers,
   meshDiscovery = null,
   meshDiscoveryLoadingTarget = null,
   onDiscoverMesh,
@@ -567,6 +574,7 @@ export function ConversationPane({
               mapHomeLat={mapHomeLat}
               mapHomeLon={mapHomeLon}
               mapHomeZoom={mapHomeZoom}
+              keylessTrackers={keylessTrackers}
               config={config}
               blockedKeys={blockedKeys}
               blockedNames={blockedNames}
@@ -645,6 +653,14 @@ export function ConversationPane({
             })
           }
         />
+      </Suspense>
+    );
+  }
+
+  if (activeConversation.type === 'cockpit') {
+    return (
+      <Suspense fallback={<LoadingPane label={t('common_loading_cockpit')} />}>
+        <CockpitPage />
       </Suspense>
     );
   }
@@ -797,6 +813,19 @@ export function ConversationPane({
 
   if (activeConversation.type === 'link') {
     const [a, b] = activeConversation.id.split('~');
+    if (!isOwnViewpoint) {
+      return (
+        <Suspense fallback={<LoadingPane label={t('common_loading_link_detail')} />}>
+          <ViewpointLinkPage
+            a={a}
+            b={b}
+            contacts={contacts}
+            config={config}
+            onBack={() => window.history.back()}
+          />
+        </Suspense>
+      );
+    }
     return (
       <Suspense fallback={<LoadingPane label={t('common_loading_link_detail')} />}>
         <LinkDetailView

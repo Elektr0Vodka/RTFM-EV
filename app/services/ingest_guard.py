@@ -94,8 +94,17 @@ class IngestGuard:
     def note_new_contact(self, now: int) -> None:
         self._created.append(now)
 
-    def note_advert_clock(self, public_key: str, advert_timestamp: int, received_at: int) -> None:
-        """Remember how far a node's advert time was from this server's clock."""
+    def note_advert_clock(
+        self, public_key: str, advert_timestamp: int, received_at: int, *, known: bool = True
+    ) -> None:
+        """Remember how far a node's advert time was from this server's clock.
+
+        Only for a node that has been known for a while (``known``): the nodes
+        that decide whether this server's clock is right are not the ones that
+        turned up today.
+        """
+        if not known:
+            return
         self._clock_offsets[public_key] = advert_timestamp - received_at
         self._clock_offsets.move_to_end(public_key)
         while len(self._clock_offsets) > CLOCK_SAMPLE_NODES:
@@ -105,8 +114,9 @@ class IngestGuard:
         """True when the nodes heard lately carry about the time this server has.
 
         The middle value of the last nodes' differences has to be within the
-        margin. False while fewer than ``CLOCK_MIN_SAMPLES`` nodes were heard
-        (right after a start), and False when this server's own clock is off:
+        margin; only nodes known for more than a day are counted. False while
+        fewer than ``CLOCK_MIN_SAMPLES`` of them were heard (right after a
+        start, or on a new install), and False when this server's own clock is off:
         then most nodes look wrong by the same amount.
         """
         if len(self._clock_offsets) < CLOCK_MIN_SAMPLES:

@@ -1,5 +1,5 @@
 import { downloadBlob } from '../utils/download';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Upload,
   Download,
@@ -12,6 +12,9 @@ import {
 import type { Channel, ChannelImportResult } from '../types';
 import { api } from '../api';
 import { useT } from '../i18n';
+import { ChannelNameClashError, splitLinesLikeServer } from '../utils/channelNameClash';
+import { findNameClashes } from '../utils/channelShare';
+import { hiddenInName, shownName } from '../utils/meshNames';
 import { isPublicChannelKey, PUBLIC_CHANNEL_NAME } from '../utils/publicChannel';
 import { toast } from './ui/sonner';
 import { CommunitiesPanel } from './CommunitiesPanel';
@@ -70,6 +73,9 @@ function triggerDownload(content: string, filename: string): void {
   downloadBlob(new Blob([content], { type: 'text/plain; charset=utf-8' }), filename);
 }
 
+/** After the name warning comes up, a click sooner than this is not an answer. */
+const CLASH_ANSWER_PAUSE_MS = 600;
+
 interface ParsedImportLine {
   name: string;
   key: string;
@@ -99,11 +105,13 @@ function parseImportFile(
   valid: ParsedImportLine[];
   invalid: string[];
 } {
-  const prefixed = text.split('\n').some((line) => line.trim() === PREFIXED_EXPORT_FORMAT_LINE);
+  // Split as the server does, so the preview shows the lines it will read.
+  const lines = splitLinesLikeServer(text);
+  const prefixed = lines.some((line) => line.trim() === PREFIXED_EXPORT_FORMAT_LINE);
   const valid: ParsedImportLine[] = [];
   const invalid: string[] = [];
 
-  for (const raw of text.split('\n')) {
+  for (const raw of lines) {
     const line = raw.trim();
     if (!line) continue;
 
@@ -219,6 +227,23 @@ export function ChannelImportExportModal({
   const [importResult, setImportResult] = useState<ChannelImportResult | null>(null);
 
   const existingKeys = new Set(channels.map((c) => c.key.toUpperCase()));
+  // Lines that would add a second channel under a name the user already has.
+  const previewClashes = findNameClashes(
+    (parsedLines ?? []).filter((line) => line.isNew),
+    channels
+  );
+  // The names the server refused the file for. It reads the file itself, so
+  // these are the names the user is asked about, and the only ones sent back
+  // as agreed. Null until the server has answered.
+  const [confirmNames, setConfirmNames] = useState<string[] | null>(null);
+  // When the question came up: a click right after it is the same click (a
+  // double click, a held Enter), not an answer.
+  const warnedAtRef = useRef(0);
+
+  // A closed dialog forgets the answer.
+  useEffect(() => {
+    if (!open) setConfirmNames(null);
+  }, [open]);
 
   const handleFileChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -226,6 +251,10 @@ export function ChannelImportExportModal({
       if (!file) return;
       setImportFile(file);
       setImportResult(null);
+      // The lines on screen are the old file's until the new one is read.
+      setParsedLines(null);
+      setInvalidLines([]);
+      setConfirmNames(null);
 
       const reader = new FileReader();
       reader.onload = async (ev) => {
@@ -243,14 +272,27 @@ export function ChannelImportExportModal({
   );
 
   const handleImport = async () => {
-    if (!importFile) return;
+    if (!importFile || importing) return;
+    if (confirmNames !== null && Date.now() - warnedAtRef.current < CLASH_ANSWER_PAUSE_MS) {
+      // Too soon to be an answer; the pause starts again.
+      warnedAtRef.current = Date.now();
+      return;
+    }
     setImporting(true);
     try {
-      const result = await api.importChannels(importFile, tryHistorical);
+      // The first request never agrees to anything: the server says which
+      // names there are, and only those, once shown, are sent back.
+      const result = await api.importChannels(importFile, tryHistorical, confirmNames ?? []);
       setImportResult(result);
       onChannelsImported(result.imported_channels);
       toast.success(t('channel_io_toast_import_complete_title'), { description: result.message });
     } catch (err) {
+      if (err instanceof ChannelNameClashError) {
+        // Nothing was added. Ask about the names the server found.
+        setConfirmNames(err.names);
+        warnedAtRef.current = Date.now();
+        return;
+      }
       toast.error(t('channel_io_toast_import_failed_title'), {
         description: err instanceof Error ? err.message : t('channel_io_unknown_error'),
       });
@@ -258,6 +300,16 @@ export function ChannelImportExportModal({
       setImporting(false);
     }
   };
+
+  /** A name from a file for the warning: as it is shown, with what is not. */
+  const describeName = (name: string) => {
+    const hidden = hiddenInName(name);
+    const shown = shownName(name) || t('channel_import_name_blank');
+    return hidden.length > 0
+      ? t('channel_import_name_hidden', { name: shown, chars: hidden.slice(0, 8).join(' ') })
+      : shown;
+  };
+  const warnedNames = confirmNames ?? previewClashes;
 
   const resetImport = () => {
     setImportFile(null);
@@ -482,6 +534,18 @@ export function ChannelImportExportModal({
                     onChange={handleFileChange}
                   />
 
+                  {warnedNames.length > 0 && !importResult && (
+                    <p
+                      className="rounded-md border border-destructive/60 px-2 py-1.5 text-xs text-destructive"
+                      role="alert"
+                      data-testid="channel-import-clash"
+                    >
+                      {t('channel_import_name_clash', {
+                        names: warnedNames.map(describeName).join(', '),
+                      })}
+                      {confirmNames !== null && ` ${t('channel_import_name_clash_again')}`}
+                    </p>
+                  )}
                   {parsedLines !== null && (
                     <>
                       {/* Summary counts */}
@@ -572,10 +636,19 @@ export function ChannelImportExportModal({
               <Button variant="outline" onClick={onClose}>
                 {t('common_cancel')}
               </Button>
-              <Button onClick={handleImport} disabled={!importFile || newCount === 0 || importing}>
+              <Button
+                onClick={handleImport}
+                // A held key is one press.
+                onKeyDown={(e) => {
+                  if (e.repeat) e.preventDefault();
+                }}
+                disabled={!importFile || newCount === 0 || importing}
+              >
                 {importing
                   ? t('channel_io_importing')
-                  : t('channel_io_import_count', { count: newCount })}
+                  : confirmNames !== null
+                    ? t('channel_import_add_anyway')
+                    : t('channel_io_import_count', { count: newCount })}
               </Button>
             </>
           )}

@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api';
 import {
   addSharedChannel,
+  findNameClash,
+  findNameClashes,
   buildChannelShareLink,
   channelShareName,
   parseChannelShareLink,
@@ -81,6 +83,110 @@ describe('channel share links', () => {
   ])('rejects %s', (text) => {
     expect(parseChannelShareLink(text)).toBeNull();
   });
+
+  it.each([
+    ['a zero-width space', 'Te%E2%80%8Bam'],
+    ['a right-to-left override', '%E2%80%AETeam'],
+    ['a soft hyphen', 'Te%C2%ADam'],
+    ['a blank letter', 'Team%E3%85%A4'],
+    ['a byte order mark', 'Te%EF%BB%BFam'],
+    ['a variation selector', 'Team%EF%B8%8F'],
+    ['a combining grapheme joiner', 'Te%CD%8Fam'],
+  ])('reads a name with %s as the name that is seen', (_what, encoded) => {
+    expect(
+      parseChannelShareLink(`meshcore://channel/add?name=${encoded}&secret=${PRIVATE_KEY}`)?.name
+    ).toBe('Team');
+  });
+
+  it('is no link when nothing of the name can be seen', () => {
+    expect(
+      parseChannelShareLink(`meshcore://channel/add?name=%E2%80%8B&secret=${PRIVATE_KEY}`)
+    ).toBeNull();
+  });
+
+  it('keeps a joined emoji and a joiner between letters of a script that needs it apart', () => {
+    const family = '\u{1f468}\u200d\u{1f469}\u200d\u{1f467}';
+    const link = `meshcore://channel/add?name=${encodeURIComponent(family)}&secret=${PRIVATE_KEY}`;
+    expect(parseChannelShareLink(link)?.name).toBe(family);
+    // A link this app builds reads back.
+    const built = buildChannelShareLink({
+      name: `Team ${family}`,
+      key: PRIVATE_KEY,
+      is_hashtag: false,
+      flood_scope_override: null,
+    });
+    expect(parseChannelShareLink(built)?.name).toBe(`Team ${family}`);
+  });
+
+  it('still reads names with accents, other alphabets and plain emoji', () => {
+    for (const name of ['Zürich', 'Команда', '山田', 'Team 📡']) {
+      const link = `meshcore://channel/add?name=${encodeURIComponent(name)}&secret=${PRIVATE_KEY}`;
+      expect(parseChannelShareLink(link)?.name).toBe(name);
+    }
+  });
+});
+
+describe('findNameClash', () => {
+  const share = { name: 'Team', key: PRIVATE_KEY, regionScope: null };
+
+  it('finds a channel of that name with another key, whatever the case or a leading #', () => {
+    for (const name of ['Team', 'team', ' TEAM ', '#team']) {
+      expect(findNameClash(share, [{ name, key: 'AB'.repeat(16) }])?.name).toBe(name);
+    }
+  });
+
+  it('finds it however the name in the link is written', () => {
+    const have = [{ name: 'Public', key: 'AB'.repeat(16) }];
+    for (const name of [
+      'Public\ufe0f',
+      'Pub\u034flic',
+      'Pu\u180bblic',
+      '\uff30ublic',
+      'Public\u{e0100}',
+    ]) {
+      expect(findNameClash({ name, key: PRIVATE_KEY, regionScope: null }, have)?.name).toBe(
+        'Public'
+      );
+    }
+  });
+
+  it('is silent for another name and for the same key', () => {
+    expect(findNameClash(share, [{ name: 'Teams', key: 'AB'.repeat(16) }])).toBeNull();
+    expect(findNameClash(share, [{ name: 'Team', key: PRIVATE_KEY.toLowerCase() }])).toBeNull();
+    expect(findNameClash(share, [])).toBeNull();
+  });
+});
+
+describe('findNameClashes', () => {
+  const have = [
+    { name: 'Team', key: 'AB'.repeat(16) },
+    { name: '#ops', key: 'CD'.repeat(16) },
+  ];
+
+  it('names the channels the user has under the same name with another key', () => {
+    const picks = [
+      { name: 'team\u200b', key: PRIVATE_KEY },
+      { name: 'Ops', key: PRIVATE_KEY },
+      { name: 'New', key: PRIVATE_KEY },
+      { name: 'Team', key: 'ab'.repeat(16) }, // the same channel
+    ];
+    expect(findNameClashes(picks, have)).toEqual(['Team', '#ops']);
+  });
+
+  it('names what two entries of the list itself share', () => {
+    const picks = [
+      { name: 'Fresh', key: PRIVATE_KEY },
+      { name: 'fresh\u200b', key: 'EE'.repeat(16) },
+      { name: 'Fresh', key: PRIVATE_KEY.toLowerCase() }, // the same entry again
+      { name: 'Team', key: PRIVATE_KEY },
+    ];
+    expect(findNameClashes(picks, have)).toEqual(['Team', 'Fresh']);
+  });
+
+  it('is empty when nothing clashes', () => {
+    expect(findNameClashes([{ name: 'New', key: PRIVATE_KEY }], have)).toEqual([]);
+    expect(findNameClashes([], have)).toEqual([]);
+  });
 });
 
 describe('addSharedChannel', () => {
@@ -122,6 +228,45 @@ describe('addSharedChannel', () => {
       addSharedChannel({ name: '#test', key: PRIVATE_KEY, regionScope: null })
     ).rejects.toThrow('hashtag-key-mismatch');
     expect(api.createChannel).not.toHaveBeenCalled();
+  });
+
+  it('adds no second channel of a name the user has, unless that was confirmed', async () => {
+    vi.mocked(api.getChannels).mockResolvedValue([channel({ name: 'team', key: 'AB'.repeat(16) })]);
+    const share = { name: 'Team', key: PRIVATE_KEY, regionScope: null };
+
+    await expect(addSharedChannel(share)).rejects.toThrow('name-clash');
+    expect(api.createChannel).not.toHaveBeenCalled();
+
+    await addSharedChannel(share, { allowNameClash: true });
+    expect(api.createChannel).toHaveBeenCalledWith('Team', PRIVATE_KEY);
+  });
+
+  it('adds nothing when the channels cannot be read', async () => {
+    vi.mocked(api.getChannels).mockRejectedValue(new Error('offline'));
+
+    await expect(
+      addSharedChannel({ name: 'Team', key: PRIVATE_KEY, regionScope: null })
+    ).rejects.toThrow('offline');
+    expect(api.createChannel).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a zero-width non-joiner', '#\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645'],
+    ['a zero-width joiner', '#\u0dc1\u0dca\u200d\u0dbb\u0dd3'],
+    ['a decomposed letter', '#zu\u0308rich'],
+  ])('reads back the link it makes for a # channel with %s', async (_what, name) => {
+    const { deriveKeyFromRoomName } = await import('meshcore-hashtag-cracker');
+    const key = deriveKeyFromRoomName(name).toUpperCase();
+    const link = buildChannelShareLink(
+      channel({ name, key, is_hashtag: true, flood_scope_override: null })
+    );
+    const share = parseChannelShareLink(link);
+    expect(share).not.toBeNull();
+
+    await addSharedChannel(share!);
+
+    // Created under the exact name: the key of a # channel comes from it.
+    expect(api.createChannel).toHaveBeenCalledWith(name, key);
   });
 
   it('stores the Public channel under its own name', async () => {

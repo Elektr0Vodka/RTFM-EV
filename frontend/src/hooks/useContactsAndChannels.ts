@@ -14,7 +14,12 @@ import type {
 } from '../types';
 import { useT } from '../i18n';
 import { useConfirm } from '../components/ui/confirm-dialog';
-import { addSharedChannel, HASHTAG_KEY_MISMATCH, type ChannelShare } from '../utils/channelShare';
+import {
+  addSharedChannel,
+  HASHTAG_KEY_MISMATCH,
+  NAME_CLASH,
+  type ChannelShare,
+} from '../utils/channelShare';
 
 interface UseContactsAndChannelsArgs {
   setActiveConversation: (conv: Conversation | null) => void;
@@ -148,13 +153,18 @@ export function useContactsAndChannels({
   );
 
   const handleImportChannelLink = useCallback(
-    async (share: ChannelShare, tryHistorical: boolean) => {
-      const { channel, added } = await addSharedChannel(share).catch((err: unknown) => {
-        if (err instanceof Error && err.message === HASHTAG_KEY_MISMATCH) {
-          throw new Error(tRef.current('channel_link_key_mismatch'));
+    async (share: ChannelShare, tryHistorical: boolean, allowNameClash = false) => {
+      const { channel, added } = await addSharedChannel(share, { allowNameClash }).catch(
+        (err: unknown) => {
+          if (err instanceof Error && err.message === HASHTAG_KEY_MISMATCH) {
+            throw new Error(tRef.current('channel_link_key_mismatch'));
+          }
+          if (err instanceof Error && err.message === NAME_CLASH) {
+            throw new Error(tRef.current('channel_link_confirm_title_clash'));
+          }
+          throw err;
         }
-        throw err;
-      });
+      );
       const data = await api.getChannels();
       setChannels(data);
       setActiveConversation({ type: 'channel', id: channel.key, name: channel.name });

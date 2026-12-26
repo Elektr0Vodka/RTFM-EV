@@ -19,8 +19,9 @@ Two uses:
   backwards)`` otherwise), so pushing a wrong host time is not undoable short of
   a ``clkreboot``. Before anything is sent the host clock is therefore compared
   with the mesh: the median offset of the nodes heard in the last day, counting
-  only nodes first heard more than a day ago, must be small. A host that disagrees with most of the mesh is the likelier one to be
-  wrong, and nothing is sent.
+  only nodes first heard more than a day ago, must be small. A host that
+  disagrees with most of the mesh is the likelier one to be wrong, and nothing
+  is sent.
 
 The advert-timestamp idea and the opt-in sync come from the
 ``tristandostaler/Remote-Terminal-for-MeshCore`` fork (``0e9be199``,

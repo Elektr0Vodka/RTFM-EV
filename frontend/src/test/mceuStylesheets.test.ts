@@ -11,7 +11,13 @@ const read = (file: string) =>
   readFileSync(resolve(__dirname, '..', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
 const MCEU_FILES = ['themes-mceu.css', 'themes-mceu-shell.css', 'themes-mceu-map.css'];
-const LAYER_ORDER = ['themes.css', ...MCEU_FILES, 'styles.css', 'popout/popout.css'];
+const LAYER_ORDER = [
+  'themes.css',
+  ...MCEU_FILES,
+  'themes-made.css',
+  'styles.css',
+  'popout/popout.css',
+];
 
 type Rgb = [number, number, number];
 

@@ -160,6 +160,7 @@ async def test_db():
     """Create an in-memory test database with schema + migrations."""
     from app.lan_observer import counts as lan_counts
     from app.lan_observer import mesh as lan_mesh
+    from app.lan_observer import reports as lan_reports
     from app.lan_observer import repository as lan_observer
     from app.mcp_server import queries as mcp_queries
     from app.perf import sampler as perf_sampler
@@ -291,6 +292,7 @@ async def test_db():
         lan_counts,
         lan_observer,
         lan_mesh,
+        lan_reports,
         wordlists,
         request_traffic,
         fuota_traffic,
