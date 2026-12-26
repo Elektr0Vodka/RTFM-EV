@@ -186,6 +186,7 @@ import type { MapFilterSection } from '../map/controls/mapPanelTypes';
 import { useIsCompactMap } from '../map/controls/breakpoints';
 import { useMapArrangement } from '../map/controls/useMapArrangement';
 import { cn } from '../lib/utils';
+import { nameListed } from '../utils/meshNames';
 export { resolvePacketContacts } from '../map/resolvePacketContacts';
 
 const LinkWalkDialog = lazy(() =>
@@ -1162,7 +1163,7 @@ export function MapView({
       c.public_key === focusedKey || c.public_key === searchRevealKey;
     const isBlocked = (c: Contact) =>
       (blockedKeys?.length && blockedKeys.includes(c.public_key.toLowerCase())) ||
-      (blockedNames?.length && c.name != null && blockedNames.includes(c.name));
+      nameListed(blockedNames, c.name);
     // Hide nodes whose advertised location is implausible (nearest heard
     // neighbour > 300km). The focused node is always exempt, like the heard
     // filter, so a searched/selected node is never silently removed.
@@ -2131,7 +2132,7 @@ export function MapView({
       const shown = new Set(mappableContacts.map((c) => c.public_key));
       const blocked = (c: Contact) =>
         (blockedKeys?.length && blockedKeys.includes(c.public_key.toLowerCase())) ||
-        (blockedNames?.length && c.name != null && blockedNames.includes(c.name));
+        nameListed(blockedNames, c.name);
       const matches = contacts
         .filter((c) => contactMatchesQuery(c, q) && !blocked(c) && getEffectiveLocation(c))
         .map((c) => ({

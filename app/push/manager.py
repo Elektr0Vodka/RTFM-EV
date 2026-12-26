@@ -14,6 +14,7 @@ from pywebpush import WebPushException
 
 from app.chat_markup import plain_chat_text
 from app.decoder import TXT_TYPE_CLI_COMMAND
+from app.mesh_names import name_listed
 from app.meshcomod_contact import is_meshcomod_command_contact
 from app.outbound_guard import OutboundPath, check_outbound
 from app.path_utils import message_hidden_by_hop_width
@@ -94,7 +95,7 @@ def _is_blocked(data: dict, blocked_keys: list[str], blocked_names: list[str]) -
     if not sender_name and data.get("type") == "CHAN":
         # Stored without a sender (a name with brackets); chat shows the text's prefix.
         sender_name = channel_sender(str(data.get("text") or ""))
-    return bool(blocked_names and sender_name and sender_name in blocked_names)
+    return bool(blocked_names and sender_name and name_listed(sender_name, blocked_names))
 
 
 async def _with_contact_nickname(data: dict) -> dict:
