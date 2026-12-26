@@ -13,8 +13,8 @@ Rules:
   command that RTFM-EV cannot close.
 - A slot that cannot be read is not free, and neither is one with a key but no name.
 - A channel deleted in RTFM-EV stays on the radio and out of the app.
-- The choice is made once per connection (``decide``). When the setting cannot be read,
-  the channels are kept.
+- The choice is made once per connection (``decide``). As long as the setting cannot be
+  read, the channels are kept, and the next connect, send or loadout tries again.
 
 The caller holds the radio operation lock. Local radio commands only; nothing is
 transmitted here, and no channel key is logged.
@@ -49,11 +49,14 @@ async def decide(radio_manager: Any) -> bool:
     if not radio_manager.kept_slots_decided:
         try:
             keep = (await AppSettingsRepository.get()).channels_kept
+            radio_manager.kept_slots_decided = True
         except Exception as exc:
             logger.warning("Could not read the settings, so no channel is cleared: %s", exc)
             keep = True
-        radio_manager.kept_slots = KeptSlots() if keep else None
-        radio_manager.kept_slots_decided = True
+        if not keep:
+            radio_manager.kept_slots = None
+        elif radio_manager.kept_slots is None:
+            radio_manager.kept_slots = KeptSlots()
     return radio_manager.kept_slots is not None
 
 
@@ -193,7 +196,14 @@ class _SlotFinder:
         self.kept.wrote(slot, self.key)
         await _show_on_radio(self.kept)
         # The last thing before the send, so another client's change is seen.
-        return self._is_ours(await self._read(slot))
+        content = await self._read(slot)
+        if content is None:
+            # Not on to the next slot: the channel can be in this one.
+            raise HTTPException(
+                status_code=422,
+                detail=f"The radio did not confirm the channel before {self.action}",
+            )
+        return self._is_ours(content)
 
     async def _find_slot(self, limit: int, shared: bool, radio: str | None) -> int:
         held = self.kept.held

@@ -168,13 +168,13 @@ def unanswered(event: Any) -> bool:
 
 
 def content_of(event: Any) -> tuple[str, str] | None:
-    """``(name, key)`` of a slot; an empty slot has no name and an all-zero key."""
+    """``(name, key)`` of a slot; an empty one is ``("", "")``. A named one can have key 0."""
     if event is None or event.type != EventType.CHANNEL_INFO:
         return None
     payload = event.payload or {}
     name = (payload.get("channel_name") or "").strip("\x00")
     key = bytes(payload.get("channel_secret") or b"").hex().upper()
-    return name, "" if key == "0" * len(key) else key
+    return name, "" if not name and key == "0" * len(key) else key or "0" * 32
 
 
 def _set_channel_frame(slot: int, name: str, key: str) -> bytes:

@@ -64,6 +64,7 @@ The channels stay on the radio, so other apps see them also while RTFM-EV is con
 
 - To send, RTFM-EV uses the slot the channel is in. A channel that is not on the radio goes into a free slot first. Without a free slot, sending gives an error: remove a channel from the radio with another app, or turn the option off. Channels RTFM-EV loaded earlier for its own sends do make room.
 - Every slot is read again right before a send, because another app can change it at any time. Between that last look and the send there is a gap of one radio command that RTFM-EV cannot close. If another app changes that same slot in exactly that moment, the message goes out on the other channel.
+- The radio keeps received messages in a queue, by slot number. If a send puts another channel in a slot while a message for the old one still waits there, RTFM-EV recognises a text by the copy it already stored. Pictures and other channel data have no such check, so they can show up in the new channel as well. This only happens when all slots are in use, because otherwise a send takes a free slot.
 - A channel you delete in RTFM-EV stays on the radio and does not come back in RTFM-EV until you add it again. A name you gave a channel in RTFM-EV stays too.
 - Changes another app makes to the channels show up in RTFM-EV within an hour, or at the next connect.
 

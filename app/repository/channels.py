@@ -117,6 +117,10 @@ class ChannelRepository:
     @staticmethod
     async def delete(key: str) -> None:
         """Delete a channel by key."""
+        from app.radio import radio_manager
+
+        # Also with the option turned off since: this connection still keeps the channels.
+        keeps_now = radio_manager.kept_slots is not None
         async with db.tx() as conn:
             async with conn.execute(
                 "DELETE FROM channels WHERE key = ?",
@@ -133,8 +137,8 @@ class ChannelRepository:
             # not to add it again.
             async with conn.execute(
                 "INSERT OR IGNORE INTO radio_hidden_channels (channel_key) "
-                "SELECT ? FROM app_settings WHERE id = 1 AND channels_kept = 1",
-                (key.upper(),),
+                "SELECT ? FROM app_settings WHERE id = 1 AND (channels_kept = 1 OR ?)",
+                (key.upper(), keeps_now),
             ):
                 pass
 

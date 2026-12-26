@@ -438,6 +438,11 @@ async def _resolve_channel_for_pending_message(
         logger.debug("Failed to fetch channel slot %s for pending message: %s", channel_idx, exc)
     else:
         if radio_manager.kept_slots is not None:
+            if channel_put_back.content_of(result) is None:
+                logger.warning(
+                    "A waiting message is not stored: channel slot %d could not be read",
+                    channel_idx,
+                )
             key_hex = await channel_keep.copy_to_database(result)
             channel = await ChannelRepository.get_by_key(key_hex) if key_hex else None
             # Deleted in RTFM-EV: the message is not stored either.

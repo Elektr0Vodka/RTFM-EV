@@ -10,7 +10,8 @@ async def migrate(conn: aiosqlite.Connection) -> None:
     channel came from a loadout, so it is the user's and never makes room for another.
     Which rows did is not known for those from before this column, so they all count as such.
 
-    Idempotent: guards the table and every column. An older build ignores all of it.
+    Safe to run again: guards the table and every column, and marks the rows on every run,
+    so a run that stopped halfway is finished by the next. An older build ignores all of it.
     """
     await conn.execute(
         "CREATE TABLE IF NOT EXISTS radio_hidden_channels (channel_key TEXT PRIMARY KEY) "
@@ -27,7 +28,7 @@ async def migrate(conn: aiosqlite.Connection) -> None:
             await conn.execute(
                 f"ALTER TABLE {table} ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0"
             )
-            if column == "by_hand":
-                await conn.execute("UPDATE radio_filled_slots SET by_hand = 1")
+    if "radio_filled_slots" in tables:
+        await conn.execute("UPDATE radio_filled_slots SET by_hand = 1 WHERE by_hand = 0")
 
     await conn.commit()

@@ -730,3 +730,69 @@ async def test_channels_still_waiting_from_before_go_back_after_all(test_db):
     await _connect(radio)
     result = await radio_manager.pause_connection()
     assert (result.restored, radio.held) == (3, KEPT)
+
+
+# -- second review --
+
+
+async def test_a_named_channel_without_a_key_is_sent_from_its_own_slot(kept, link):
+    before = {0: FAMILY, 1: ("Open", "0" * 32)}
+    radio = FakeChannelRadio(before, size=6)
+    await _connect(radio)
+    await _send(radio, ("Open", "0" * 32))
+    assert radio.names == {0: "Family", 1: "Open"} and radio.sent_on == ["0" * 32]
+
+
+async def test_an_unconfirmed_write_is_not_repeated_in_every_free_slot(kept):
+    radio = FakeChannelRadio({0: FAMILY})
+    await _connect(radio)
+
+    def unreadable_once_written(what, idx):
+        if what == "set":
+            radio.unreadable = {idx}
+
+    radio.before = unreadable_once_written
+    with pytest.raises(HTTPException) as error:
+        await _send(radio, chan("#a"))
+    assert error.value.status_code == 422
+    assert [entry for entry in radio.log if entry[0] in ("set", "send")] == [("set", 1)]
+
+
+async def test_one_failed_settings_read_does_not_last_when_the_option_is_off(test_db):
+    full = {i: chan(f"u{i}") for i in range(8)}
+    radio = FakeChannelRadio(full)
+    with patch.object(AppSettingsRepository, "get", side_effect=OSError("locked")):
+        await _connect(radio)
+    assert radio.held == full  # nothing is cleared while the choice is unknown
+    await _send(radio, chan("#a"))
+    assert radio.sent_on == [key_of("#a")]
+
+
+async def test_a_failed_settings_read_does_not_stop_a_send_with_the_options_off(test_db):
+    radio = FakeChannelRadio()
+    await _connect(radio)
+    with patch.object(AppSettingsRepository, "get", side_effect=OSError("locked")):
+        await _send(radio, chan("#a"))
+    assert radio.sent_on == [key_of("#a")]
+
+
+async def test_deleting_after_switching_off_while_connected_still_hides_the_channel(kept):
+    radio = FakeChannelRadio(KEPT)
+    await _connect(radio)
+    await AppSettingsRepository.update(channels_kept=False)
+    await ChannelRepository.delete(WORK[1])
+    radio_manager.kept_slots.read_at = 0
+    await audit_channel_send_cache(radio)
+    assert await ChannelRepository.get_by_key(WORK[1]) is None
+
+
+async def test_a_waiting_message_of_an_unreadable_slot_is_logged(kept, caplog):
+    radio = FakeChannelRadio(KEPT)
+    radio.unreadable = {1}
+    await _connect(radio)
+    caplog.clear()
+    await _store_pending_channel_message(
+        radio, {"channel_idx": 1, "text": "Bob: secret text", "sender_timestamp": 1700000000}
+    )
+    logged = " ".join(r.getMessage() for r in caplog.records if r.levelname == "WARNING")
+    assert "slot 1" in logged and "secret text" not in logged
