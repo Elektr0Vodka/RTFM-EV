@@ -576,7 +576,7 @@ Each tab has its own address (for example `#mesh-health/loops`), so a tab can be
 
 The offset is the time a node put in its advert compared with when this server heard it. Within 2 minutes counts as **In sync**. The tab shows the counts, a histogram from far behind to far ahead, your tracked repeaters (always listed), and the other nodes that are out of sync, largest offset first. Click a column to sort, **Repeaters only** to filter, or a row to open the contact page. Reading the tab sends nothing.
 
-**Sync clocks...** is for tracked repeaters that are behind or have no reading. It asks for confirmation first, then logs in to each repeater over the mesh in turn, 5 seconds apart, sends the current time and shows the result per repeater. It uses the password this browser remembered for that repeater, otherwise a blank one; setting a clock needs admin permission. A repeater's clock can only be moved forward, so check that the time on your device is right. The offset in the list changes when the repeater advertises again.
+**Sync clocks...** is for tracked repeaters that are behind or have no reading. It asks for confirmation first, then logs in to each repeater over the mesh in turn, 5 seconds apart, sends the current time and shows the result per repeater. It uses the password this browser remembered for that repeater, otherwise a blank one; setting a clock needs admin permission. A repeater's clock can only be moved forward, so check that the time on your device is right. The offset in the list changes when the repeater advertises again. The note about this server's own clock counts only nodes it has known for more than a day.
 
 ### Route watch
 

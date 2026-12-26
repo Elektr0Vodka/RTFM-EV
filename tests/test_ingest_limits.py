@@ -335,12 +335,19 @@ class TestAdvertFreshness:
         assert contact.last_seen == T0 + 7200
 
     async def _mesh_with_clock(self, now: int, *, offset: int = 0, nodes: int = 6) -> None:
-        """Adverts of a few other nodes whose time is ``offset`` from this server's."""
+        """Adverts of a few other nodes whose time is ``offset`` from this server's.
+
+        Each was first heard two days ago: only nodes known for more than a
+        day have a say about this server's clock.
+        """
         for index in range(nodes):
-            packet = _advert_packet(
-                _advert_payload(_signer(700 + index), timestamp=now + offset, name=f"Peer{index}")
-            )
-            await process_raw_packet(packet, timestamp=now)
+            for at in (now - 2 * 86400, now):
+                packet = _advert_packet(
+                    _advert_payload(
+                        _signer(700 + index), timestamp=at + offset, name=f"Peer{index}"
+                    )
+                )
+                await process_raw_packet(packet, timestamp=at)
 
     async def _contact_with_stored_time(self, seed: int, stored: int, now: int) -> tuple:
         signer = _signer(seed)

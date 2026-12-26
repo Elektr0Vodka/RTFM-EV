@@ -3832,7 +3832,7 @@
   "repeater_notifications_on": "Meldingen aan",
   "repeater_opt_in_tracking_button": "Repeater aanmelden voor periodieke metrics-tracking",
   "repeater_clock_sync_label": "Zet de klok van deze repeater gelijk als die achterloopt",
-  "repeater_clock_sync_hint": "Wordt gecontroleerd bij elke telemetrieronde die de repeater bereikt. Er gaat alleen een tijdcommando over de radio als zijn adverts laten zien dat de klok meer dan 2 minuten achterloopt, en alleen als de meeste nodes die de afgelopen dag zijn gehoord het eens zijn met de klok van deze server. Vereist beheerrechten op de repeater. Een klok die voorloopt kan zo niet worden teruggezet.",
+  "repeater_clock_sync_hint": "Wordt gecontroleerd bij elke telemetrieronde die de repeater bereikt. Er gaat alleen een tijdcommando over de radio als zijn adverts laten zien dat de klok meer dan 2 minuten achterloopt, en alleen als de meeste nodes die de afgelopen dag zijn gehoord en die deze server al langer dan een dag kent het eens zijn met zijn klok. Vereist beheerrechten op de repeater. Een klok die voorloopt kan zo niet worden teruggezet.",
   "repeater_clock_sync_failed": "Kon kloksynchronisatie niet wijzigen",
   "repeater_owner_info_title": "Eigenaarsinfo",
   "repeater_packets_avg_rx_tx": "(gem. {rxPerMin} rx/min / {txPerMin} tx/min)",

@@ -3832,7 +3832,7 @@
   "repeater_notifications_on": "Benachrichtigungen an",
   "repeater_opt_in_tracking_button": "Repeater für periodisches Metrik-Tracking anmelden",
   "repeater_clock_sync_label": "Uhr dieses Repeaters stellen, wenn sie nachgeht",
-  "repeater_clock_sync_hint": "Wird bei jeder Telemetrieabfrage geprüft, die den Repeater erreicht. Ein Zeitbefehl geht nur dann über Funk, wenn seine Adverts zeigen, dass die Uhr mehr als 2 Minuten nachgeht, und nur, wenn die meisten am letzten Tag gehörten Nodes mit der Uhr dieses Servers übereinstimmen. Erfordert Admin-Rechte auf dem Repeater. Eine vorgehende Uhr lässt sich so nicht zurückstellen.",
+  "repeater_clock_sync_hint": "Wird bei jeder Telemetrieabfrage geprüft, die den Repeater erreicht. Ein Zeitbefehl geht nur dann über Funk, wenn seine Adverts zeigen, dass die Uhr mehr als 2 Minuten nachgeht, und nur, wenn die meisten am letzten Tag gehörten Nodes, die dieser Server seit mehr als einem Tag kennt, mit seiner Uhr übereinstimmen. Erfordert Admin-Rechte auf dem Repeater. Eine vorgehende Uhr lässt sich so nicht zurückstellen.",
   "repeater_clock_sync_failed": "Uhrensynchronisation konnte nicht geändert werden",
   "repeater_owner_info_title": "Besitzerinfo",
   "repeater_packets_avg_rx_tx": "(Ø {rxPerMin} rx/min / {txPerMin} tx/min)",

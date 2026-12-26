@@ -35,6 +35,12 @@ export interface UseTrackersOptions {
   /** Window upper bound (inclusive), Unix seconds; null = now. */
   until: number | null;
   coordinateFormat: CoordinateFormat;
+  /**
+   * The "show reports without a key" setting. The server decides what it
+   * returns; a change here reads the trackers again, so the map follows the
+   * switch without a reload.
+   */
+  keyless?: boolean;
 }
 
 const TRACKER_SOURCE_KEYS: Record<TrackerPosition['source'], string> = {
@@ -125,7 +131,7 @@ export function useTrackers(opts: UseTrackersOptions) {
   const tRef = useRef(t);
   tRef.current = t;
 
-  const { enabled, trails, since, until } = opts;
+  const { enabled, trails, since, until, keyless = false } = opts;
 
   useEffect(() => {
     if (!enabled) {
@@ -160,19 +166,20 @@ export function useTrackers(opts: UseTrackersOptions) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [enabled, trails, since, until]);
+  }, [enabled, trails, since, until, keyless]);
 
   // Live updates while the window is open-ended (ends "now").
   useEffect(() => {
     if (!enabled || until != null) return;
     return subscribeTrackerEvents((event) => {
       if (event.kind === 'position') {
+        if (!keyless && isKeylessTracker(event.data)) return;
         setPositions((current) => mergeTrackerPosition(current, event.data, trails, since));
       } else {
         setObjects((current) => [event.data, ...current.filter((o) => o.uid !== event.data.uid)]);
       }
     });
-  }, [enabled, trails, since, until]);
+  }, [enabled, trails, since, until, keyless]);
 
   const showPopup = useCallback((lat: number, lon: number, body: HTMLElement) => {
     const map = mapRef.current;
