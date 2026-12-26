@@ -102,3 +102,11 @@ export const CHART_GRID_PROPS = {
   stroke: CHART_COLORS.grid,
   vertical: false,
 } as const;
+
+/** A stretch of time marked behind the lines. Clipped when zoomed in. */
+export const CHART_SHADE_PROPS = {
+  ifOverflow: 'hidden',
+  fill: 'hsl(var(--muted-foreground))',
+  fillOpacity: 0.15,
+  stroke: 'none',
+} as const;

@@ -3,8 +3,14 @@ import { api, isAbortError } from '../../api';
 import { useT } from '../../i18n';
 import type { SnmpHistoryEntry } from '../../types';
 import { SnmpSeriesChart } from './SnmpSeriesChart';
-import { SNMP_FIELDS, formatSnmpValue, snmpValueServed, type SnmpField } from './snmpFields';
-import { toChartPoints } from './snmpSeries';
+import {
+  SNMP_FIELDS,
+  formatSnmpValue,
+  snmpLabelKey,
+  snmpValueServed,
+  type SnmpField,
+} from './snmpFields';
+import { dryRunStretches, toChartPoints } from './snmpSeries';
 import { Select } from '../ui/select';
 import { contactSubject } from '../../eventMarks/subject';
 
@@ -61,7 +67,9 @@ export function SnmpHistoryChart({ publicKey, version }: { publicKey: string; ve
     [history, metric]
   );
   const field = options.find((f) => f.key === metric) ?? CHART_FIELDS[0];
-  const label = t(field.labelKey);
+  // As in the newest poll: in a dry run the filter only counts.
+  const latest = history?.[history.length - 1]?.values ?? {};
+  const label = t(snmpLabelKey(field, latest));
   const series = useMemo(
     () => [
       {
@@ -74,6 +82,10 @@ export function SnmpHistoryChart({ publicKey, version }: { publicKey: string; ve
     [history, field.key, field.sentinel, label]
   );
   const pointCount = series[0].points.length;
+  const dryRun = useMemo(
+    () => (field.group === 'filter' ? dryRunStretches(history ?? []) : null),
+    [history, field.group]
+  );
 
   return (
     <div className="space-y-1" data-testid="snmp-history">
@@ -90,7 +102,7 @@ export function SnmpHistoryChart({ publicKey, version }: { publicKey: string; ve
         >
           {options.map((f) => (
             <option key={f.key} value={f.key}>
-              {t(f.labelKey)}
+              {t(snmpLabelKey(f, latest))}
             </option>
           ))}
         </Select>
@@ -125,7 +137,12 @@ export function SnmpHistoryChart({ publicKey, version }: { publicKey: string; ve
           marks={{ graph: 'snmp', subject: contactSubject(publicKey) }}
           format={(value) => formatSnmpValue(field, { [field.key]: value }, t)}
           ariaLabel={t('snmp_history_chart_label', { value: label })}
+          shaded={dryRun?.shaded}
+          breaks={dryRun?.breaks}
         />
+      )}
+      {pointCount >= 2 && !!dryRun?.shaded.length && (
+        <p className="text-tiny text-muted-foreground">{t('filter_dry_stretch')}</p>
       )}
     </div>
   );

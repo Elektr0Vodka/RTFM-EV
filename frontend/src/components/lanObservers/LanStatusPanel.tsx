@@ -28,7 +28,7 @@ export function airtimePoints(
   return points;
 }
 
-function reported(samples: LanStatusSample[], key: 'battery_mv' | 'noise_floor'): LanTimePoint[] {
+function reported(samples: LanStatusSample[], key: 'battery_mv' | 'noise_floor') {
   return samples.flatMap((sample) => {
     const value = sample[key];
     return value === null ? [] : [{ time: sample.received_at, value }];

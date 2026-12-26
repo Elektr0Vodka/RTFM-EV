@@ -1,6 +1,12 @@
 import { useCallback } from 'react';
 import { api } from '../../api';
-import { COMPANION_FILTER_KEYS, FILTER_DROP_KEYS } from '../../components/snmp/snmpFields';
+import {
+  COMPANION_FILTER_KEYS,
+  FILTER_DROP_KEYS,
+  SNMP_FIELDS,
+  isFilterDryRun,
+  snmpLabelKey,
+} from '../../components/snmp/snmpFields';
 import { useCvdMode } from '../../hooks/useCvdColors';
 import { useLocale, useT, type TFn } from '../../i18n';
 import type {
@@ -8,6 +14,7 @@ import type {
   CompanionFilterHistory,
   HostRepeaterStats,
   SnmpHistoryEntry,
+  SnmpValues,
 } from '../../types';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import type { FilterStatsReport } from '../../utils/filterStatsReport';
@@ -27,6 +34,11 @@ import { renderFilterCard } from './filterResultRender';
 type Build = (opts: ShareBuildOptions) => Promise<ShareCardResult>;
 
 const SNMP_BINS = 24;
+
+function labelKey(key: string, values: SnmpValues): string {
+  const field = SNMP_FIELDS.find((one) => one.key === key);
+  return field ? snmpLabelKey(field, values) : `snmp_field_${key}`;
+}
 
 /** "14 min", "38 s", "2.5 h": airtime saved, rounded for a card. */
 export function formatAirtime(ms: number, t: TFn): string {
@@ -93,16 +105,17 @@ export function useSnmpFilterBuild(args: {
   const { name, history, group, windowLabel } = args;
   const build = useCallback(async () => {
     const keys = group === 'filter' ? FILTER_DROP_KEYS : COMPANION_FILTER_KEYS;
+    const last = history[history.length - 1]?.values ?? {};
     const totals = snmpCounterTotals(history, keys);
     const model = buildFilterResult(
-      keys.map((k) => ({ key: k, label: t(`snmp_field_${k}`), value: totals[k] })),
+      keys.map((k) => ({ key: k, label: t(labelKey(k, last)), value: totals[k] })),
       { bins: snmpCounterBins(history, keys, SNMP_BINS) }
     );
     const repeater = group === 'filter';
     const airtime = repeater
       ? snmpCounterTotals(history, ['filter_air_saved_ms']).filter_air_saved_ms
       : null;
-    const dryRun = repeater && history[history.length - 1]?.values.filter_dry_run === 1;
+    const dryRun = repeater && isFilterDryRun(last);
     // Dry run: nothing was dropped, so every label says "would have".
     const heroLabel = !repeater
       ? t('share_filter_hero_hidden')
