@@ -1,6 +1,6 @@
 ## Update 2026-12-26 (cockpit, phase 2, part 2)
 
-Branch: `feat/cockpit-editor`. No migration of its own (it uses the table of part 1, migration `_213`).
+Branch: `feat/cockpit-editor`. No migration of its own (it uses the table of part 1, migration `_211`).
 
 ### Cockpit
 
