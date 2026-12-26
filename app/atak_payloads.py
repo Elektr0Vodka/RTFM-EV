@@ -16,7 +16,9 @@ Pure functions, no I/O. Two sources, formats read from their source code
 
 import base64
 import binascii
+import math
 import struct
+import time
 import xml.etree.ElementTree as ET
 import zlib
 from dataclasses import dataclass
@@ -297,18 +299,25 @@ def _float_attr(element: ET.Element | None, name: str) -> float | None:
     if element is None:
         return None
     try:
-        return float(element.get(name, ""))
+        value = float(element.get(name, ""))
     except ValueError:
         return None
+    return value if math.isfinite(value) else None
+
+
+# The furthest a map object's stale time may lie ahead.
+MAX_STALE_AHEAD_S = 366 * 86400
 
 
 def _epoch(stamp: str | None) -> int | None:
     if not stamp:
         return None
     try:
-        return int(datetime.fromisoformat(stamp).timestamp())
-    except ValueError:
+        epoch = int(datetime.fromisoformat(stamp).timestamp())
+    except (ValueError, OverflowError, OSError):
         return None
+    # Kept within a year from now; a time before 1970 is long past either way.
+    return min(max(epoch, 0), int(time.time()) + MAX_STALE_AHEAD_S)
 
 
 def decode_cot(gz: bytes) -> CotEvent | None:

@@ -19,6 +19,8 @@ _POSITION_COLUMNS = (
     "received_at",
 )
 _OBJECT_COLUMNS = tuple(TrackerObject.model_fields)
+# A report that came without a channel key (app.tak_stream.events.is_keyless).
+_KEYLESS_SQL = "(source = 'meshcoreng' AND channel_key IS NULL)"
 
 
 def _window(since: int | None, until: int | None, column: str) -> tuple[list[str], list]:
@@ -76,9 +78,17 @@ class TrackerRepository:
         source: str | None,
         limit: int,
         identity: str | None = None,
+        keyless: bool | None = None,
     ) -> list[TrackerPosition]:
-        """Positions received in (since, until], newest first; ``identity`` ignores case."""
+        """Positions received in (since, until], newest first; ``identity`` ignores case.
+
+        ``keyless`` False leaves out reports that came without a channel key,
+        True gives only those. A keyed and a keyless tracker with the same
+        identity are two trackers: each has its own newest fix.
+        """
         clauses, params = _window(since, until, "received_at")
+        if keyless is not None:
+            clauses.append(_KEYLESS_SQL if keyless else f"NOT {_KEYLESS_SQL}")
         if source is not None:
             clauses.append("source = ?")
             params.append(source)
@@ -89,7 +99,7 @@ class TrackerRepository:
         if latest_per_identity:
             sql = (
                 "SELECT * FROM (SELECT *, ROW_NUMBER() OVER ("
-                "PARTITION BY source, identity ORDER BY received_at DESC, id DESC) AS rn "
+                f"PARTITION BY source, identity, {_KEYLESS_SQL} ORDER BY received_at DESC, id DESC) AS rn "
                 f"FROM tracker_positions {where}) WHERE rn = 1 "
                 "ORDER BY received_at DESC, id DESC LIMIT ?"
             )

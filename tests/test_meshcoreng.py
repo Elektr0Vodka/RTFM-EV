@@ -2,20 +2,27 @@
 
 import pytest
 
-from app.meshcoreng import detect_meshcoreng
+from app.meshcoreng import decode_mcl1, detect_meshcoreng
 
 LOCATION_FLOOD = 0x35  # version 0, type 0x0D, route FLOOD
 ATLAS_DIRECT = 0x32  # version 0, type 0x0C, route DIRECT
 
 
-def mcl1(name: bytes = b"", version: int = 1, magic: bytes = b"MCL1") -> bytes:
+def mcl1(
+    name: bytes = b"",
+    version: int = 1,
+    magic: bytes = b"MCL1",
+    lat_e6: int = 52_370_000,
+    lon_e6: int = 4_890_000,
+    node_id: str = "1a2b3c4d",
+) -> bytes:
     """MeshCoreNG compact tracker report (docs/payloads.md), big-endian fields."""
     return (
         magic
         + bytes([version, 0])
-        + bytes.fromhex("1a2b3c4d")
-        + (52_370_000).to_bytes(4, "big", signed=True)
-        + (4_890_000).to_bytes(4, "big", signed=True)
+        + bytes.fromhex(node_id)
+        + lat_e6.to_bytes(4, "big", signed=True)
+        + lon_e6.to_bytes(4, "big", signed=True)
         + (12).to_bytes(2, "big", signed=True)
         + (150).to_bytes(2, "big")
         + (9000).to_bytes(2, "big")
@@ -111,3 +118,30 @@ def test_decode_mcl1_fields():
     assert r.timestamp == 1_790_000_000
     assert r.name == "Tracker"
     assert decode_mcl1(mcl1(magic=b"MCL2")) is None
+
+
+def test_decode_reads_a_position():
+    report = decode_mcl1(mcl1(b"Tracker"))
+    assert report is not None
+    assert (report.lat, report.lon, report.name) == (52.37, 4.89, "Tracker")
+
+
+@pytest.mark.parametrize(
+    ("lat_e6", "lon_e6"),
+    [
+        (90_000_001, 0),
+        (-90_000_001, 0),
+        (0, 180_000_001),
+        (0, -180_000_001),
+        (2_000_000_000, 5_000_000),
+    ],
+    ids=["north", "south", "east", "west", "far-out"],
+)
+def test_decode_rejects_a_position_off_the_globe(lat_e6, lon_e6):
+    assert decode_mcl1(mcl1(lat_e6=lat_e6, lon_e6=lon_e6)) is None
+
+
+def test_decode_drops_control_characters_from_the_name():
+    report = decode_mcl1(mcl1(b"Tr\x1b[2Jack\x00er"))
+    assert report is not None
+    assert report.name == "Tr[2Jacker"

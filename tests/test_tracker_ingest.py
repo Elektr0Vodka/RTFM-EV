@@ -3,7 +3,7 @@
 import pytest
 
 from app.decoder import DecryptedGroupData
-from app.repository import ChannelRepository, ContactRepository
+from app.repository import AppSettingsRepository, ChannelRepository, ContactRepository
 from app.repository.trackers import TrackerRepository
 from app.services import trackers
 from app.services.atak_reassembly import AtakReassembler
@@ -371,8 +371,10 @@ async def test_meshcoreng_tracker_datagram_stores_position(test_db, channel, bro
 
 
 @pytest.mark.asyncio
-async def test_meshcoreng_location_packet_stores_position(test_db, broadcasts, captured_broadcasts):
-    """Plaintext 0x0D Location packets need no channel key."""
+async def test_meshcoreng_location_packet_stores_position(
+    test_db, broadcasts, captured_broadcasts, keyless_on
+):
+    """Plaintext 0x0D Location packets need no channel key; stored once that is switched on."""
     from unittest.mock import patch
 
     from app.packet_processor import process_raw_packet
@@ -391,3 +393,105 @@ async def test_meshcoreng_location_packet_stores_position(test_db, broadcasts, c
     assert rows[0].channel_key is None
     assert rows[0].packet_id == result["packet_id"]
     assert rows[0].path_len == 1
+
+
+@pytest.fixture
+async def keyless_on(test_db):
+    await AppSettingsRepository.update(keyless_tracker_reports=True)
+    trackers.keyless_limiter.reset()
+
+
+async def _location_packet(payload: bytes, *, ts: int = 1_700_000_000) -> dict:
+    from app.packet_processor import process_raw_packet
+
+    return await process_raw_packet(bytes([0x35, 0x00]) + payload, timestamp=ts)
+
+
+@pytest.mark.asyncio
+async def test_keyless_location_packet_is_not_stored_by_default(test_db, broadcasts):
+    from tests.test_meshcoreng import mcl1
+
+    result = await _location_packet(mcl1(b"Tracker"))
+
+    assert result["payload_type"] == "MESHCORENG"  # still named in the packet feed
+    assert await _count(test_db, "tracker_positions") == 0
+    assert [t for t, _ in broadcasts] == []
+
+
+@pytest.mark.asyncio
+async def test_keyless_report_never_takes_a_contact_name(test_db, broadcasts, keyless_on):
+    from tests.test_meshcoreng import mcl1
+
+    await ContactRepository.upsert(
+        {"public_key": "1a2b3c4d" + "00" * 28, "name": "Alice", "type": 1}
+    )
+    await _location_packet(mcl1(b""))
+
+    rows = await TrackerRepository.positions(None, None, False, None, 10)
+    assert [r.display_name for r in rows] == ["1a2b3c4d"]
+
+
+@pytest.mark.asyncio
+async def test_channel_report_still_takes_the_contact_name(test_db, channel, broadcasts):
+    from tests.test_meshcoreng import mcl1
+
+    await ContactRepository.upsert(
+        {"public_key": "1a2b3c4d" + "00" * 28, "name": "Alice", "type": 1}
+    )
+    await trackers.handle_tracker_datagram(_datagram(mcl1(b""), data_type=0x0200), _ctx())
+
+    rows = await TrackerRepository.positions(None, None, False, None, 10)
+    assert [r.display_name for r in rows] == ["Alice"]
+
+
+@pytest.mark.asyncio
+async def test_keyless_position_off_the_globe_is_not_stored(test_db, broadcasts, keyless_on):
+    from tests.test_meshcoreng import mcl1
+
+    await _location_packet(mcl1(b"Tracker", lat_e6=2_000_000_000))
+
+    assert await _count(test_db, "tracker_positions") == 0
+
+
+@pytest.mark.asyncio
+async def test_keyless_new_trackers_are_limited_per_hour(test_db, broadcasts, keyless_on):
+    from tests.test_meshcoreng import mcl1
+
+    limit = trackers.KEYLESS_TRACKERS_PER_HOUR
+    for n in range(limit + 5):
+        await _location_packet(mcl1(b"T", node_id=f"{n:08x}"), ts=1_700_000_000 + n)
+
+    rows = await TrackerRepository.positions(None, None, True, None, 1000)
+    assert len(rows) == limit
+
+
+@pytest.mark.asyncio
+async def test_keyless_fixes_of_one_tracker_are_spaced(test_db, broadcasts, keyless_on):
+    from tests.test_meshcoreng import mcl1
+
+    gap = trackers.KEYLESS_MIN_INTERVAL_SECONDS
+    for n, ts in enumerate((0, 1, gap - 1, gap, gap + 1)):
+        # A new speed makes every report a new packet.
+        payload = bytearray(mcl1(b"T"))
+        payload[21] = n
+        await _location_packet(bytes(payload), ts=1_700_000_000 + ts)
+
+    assert await _count(test_db, "tracker_positions") == 2
+
+
+@pytest.mark.asyncio
+async def test_keyless_switch_is_off_until_saved_and_can_be_switched_back(test_db, broadcasts):
+    from app.routers.settings import AppSettingsUpdate, update_settings
+    from tests.test_meshcoreng import mcl1
+
+    trackers.keyless_limiter.reset()
+    assert (await AppSettingsRepository.get()).keyless_tracker_reports is False
+
+    result = await update_settings(AppSettingsUpdate(keyless_tracker_reports=True))
+    assert result.keyless_tracker_reports is True
+    await _location_packet(mcl1(b"On"))
+    assert await _count(test_db, "tracker_positions") == 1
+
+    await update_settings(AppSettingsUpdate(keyless_tracker_reports=False))
+    await _location_packet(mcl1(b"Off", node_id="0a0b0c0d"), ts=1_700_000_100)
+    assert await _count(test_db, "tracker_positions") == 1

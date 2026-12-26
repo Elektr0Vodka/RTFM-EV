@@ -3976,6 +3976,13 @@ class AppSettings(BaseModel):
             "advertised one. Off: the hand-set one only fills in when none is advertised"
         ),
     )
+    keyless_tracker_reports: bool = Field(
+        default=False,
+        description=(
+            "Store MeshCoreNG Location packets (payload type 0x0D) as tracker positions. "
+            "They carry no key and no signature, so nothing says who sent one"
+        ),
+    )
     los_elevation_source: Literal["global", "ahn_dtm", "ahn_dsm", "ahn_dtm_3dbag", "custom"] = (
         Field(
             default="global",
