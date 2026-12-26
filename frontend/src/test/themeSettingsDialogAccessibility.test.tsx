@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -24,27 +21,23 @@ describe('theme dialog accessibility section', () => {
   });
 });
 
-describe('theme grid with a wide reading font', () => {
-  it('keeps the swatch at full size and marks the grid and names for the reading-font layout', () => {
+describe('theme grid', () => {
+  // The quick dialog is narrow on a wide window, so the columns must follow the
+  // room there is, not the window width, and a long name must be able to wrap.
+  it('fits its columns to its own width and never forces a name onto one line', () => {
     render(
       <I18nProvider>
         <ThemeSelector />
       </I18nProvider>
     );
-    const name = screen.getByText('Windows 95');
+    const name = screen.getByText('OS Light/Dark Mode');
     const swatch = name.previousElementSibling as HTMLElement;
+    const grid = name.closest('fieldset')!;
     expect(swatch.className).toContain('shrink-0');
-    // Unchanged with the theme font: one line per name, four columns.
-    expect(name.className).toContain('whitespace-nowrap');
-    expect(name.className).toContain('theme-name');
-    expect(name.closest('fieldset')!.className).toContain('theme-grid');
-  });
-
-  it('lets names wrap at spaces and fits the columns only while a reading font is on', () => {
-    const css = readFileSync(resolve(__dirname, '../accessibility.css'), 'utf8');
-    expect(css).toContain('html[data-reading-font] .theme-grid {');
-    expect(css).toMatch(/\.theme-grid \{[^}]*grid-template-columns:\s*repeat\(auto-fill/);
-    expect(css).toContain('html[data-reading-font] .theme-name {');
-    expect(css).toMatch(/\.theme-name \{[^}]*white-space:\s*normal/);
+    expect(name.className).toContain('min-w-0');
+    expect(name.className).toContain('break-words');
+    expect(name.className).not.toContain('whitespace-nowrap');
+    expect(grid.className).toContain('repeat(auto-fill,');
+    expect(grid.className).not.toContain('grid-cols-4');
   });
 });
