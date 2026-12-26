@@ -129,6 +129,18 @@ def _part(
     return {name: value for name, value in found.items() if value is not None}
 
 
+def _fallback_base(background: str | None, tone: str) -> str:
+    """The base for a version whose own is not known here.
+
+    A light or a dark one, by the page colour in the file: colours it does not set
+    would be the wrong kind else.
+    """
+    if background:
+        parts = [int(background[at : at + 2], 16) for at in (1, 3, 5)]
+        tone = "light" if max(parts) + min(parts) >= 255 else "dark"
+    return SCHEMA["fallbackBases"][tone]
+
+
 def _lowest_version(theme: dict[str, Any]) -> int:
     """The lowest version of the format that has everything in this theme."""
     names = [
@@ -168,8 +180,9 @@ def check_theme(value: Any) -> dict[str, Any]:
         path = f"variants.{tone}"
         if "base" not in fields:
             raise ThemeError("bad-value", f"{path}.base")
-        base = _get(fields, path, "base", _choice(SCHEMA["bases"])) or SCHEMA["fallbackBases"][tone]
+        base = _get(fields, path, "base", _choice(SCHEMA["bases"]))
         colors = _part(fields, path, "colors", dict.fromkeys(_COLOR_TOKENS, _color))
+        base = base or _fallback_base(colors.get("background"), tone)
         variants[tone] = {"base": base, "colors": colors}
     if not variants:
         raise ThemeError("no-version", "variants")

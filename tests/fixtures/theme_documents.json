@@ -480,6 +480,117 @@
    ]
   },
   {
+   "name": "unknown base under a dark page in the light version: the dark fallback",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "light": {
+      "base": "brand-new-theme",
+      "colors": {
+       "background": "#101828",
+       "card": "#ffffff"
+      }
+     }
+    }
+   },
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "light": {
+      "base": "original",
+      "colors": {
+       "background": "#101828",
+       "card": "#ffffff"
+      }
+     }
+    }
+   },
+   "ignored": [
+    "variants.light.base"
+   ]
+  },
+  {
+   "name": "unknown base under a light page in the dark version: the light fallback",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "brand-new-theme",
+      "colors": {
+       "background": "#f0F4f8"
+      }
+     }
+    }
+   },
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "light",
+      "colors": {
+       "background": "#f0f4f8"
+      }
+     }
+    }
+   },
+   "ignored": [
+    "variants.dark.base"
+   ]
+  },
+  {
+   "name": "unknown base under a page that is just light, and just dark",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "light": {
+      "base": "brand-new-theme",
+      "colors": {
+       "background": "#7f7f7f"
+      }
+     },
+     "dark": {
+      "base": "brand-new-theme",
+      "colors": {
+       "background": "#0000ff"
+      }
+     }
+    }
+   },
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "light": {
+      "base": "original",
+      "colors": {
+       "background": "#7f7f7f"
+      }
+     },
+     "dark": {
+      "base": "light",
+      "colors": {
+       "background": "#0000ff"
+      }
+     }
+    }
+   },
+   "ignored": [
+    "variants.light.base",
+    "variants.dark.base"
+   ]
+  },
+  {
    "name": "unknown names of a choice are left out",
    "doc": {
     "format": "rtfm-ev-theme",

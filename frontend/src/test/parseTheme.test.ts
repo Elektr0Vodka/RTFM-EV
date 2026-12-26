@@ -128,7 +128,9 @@ describe('the theme schema', () => {
 
   it('checks contrast between tokens that exist, also for every safety pair', () => {
     const safety = Object.entries(THEME_SCHEMA.safety.text).flatMap(([text, grounds]) =>
-      grounds.map((ground) => `${text} ${ground}`)
+      grounds
+        .filter((ground) => !(ground in THEME_SCHEMA.safety.tints))
+        .map((ground) => `${text} ${ground}`)
     );
     const listed = THEME_SCHEMA.contrast.map(([text, ground]) => `${text} ${ground}`);
     expect(listed).toEqual(expect.arrayContaining(safety));

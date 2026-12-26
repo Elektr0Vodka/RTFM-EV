@@ -3,12 +3,12 @@
     "The theme file: everything a made theme can hold, with its limits. Read by parseTheme.ts, by the painter and by the editor.",
     "Public format: people share these files. A name in here keeps its meaning for good. New names may be added at any time, as keys and as values of a choice, and limits may get wider: an app that does not know them leaves them out and lists them. A name is lower case letters, digits and dashes.",
     "A value of the wrong kind (a colour that is not '#rrggbb', text for a number) refuses the file. Of a key that is in the file twice the last one counts.",
-    "What is not in the file is as in the built-in theme ('base') under it; that holds for every single key. A base the app does not know becomes the one in 'fallbackBases'.",
+    "What is not in the file is as in the built-in theme ('base') under it; that holds for every single key. A base the app does not know becomes the one in 'fallbackBases' for how light the file's 'background' is, or for the version where it does not say.",
     "version: the highest this app reads. Raise it only when an old name gets another meaning, or a value another form, and put that name in 'newIn' with the new number ('colors.x', 'fonts.x', 'shape.x', 'effects.x'): a file is written with the lowest version that covers what is in it, so a theme without it still opens in older apps.",
     "fonts, shape and effects count for the light and the dark version both. The page layout comes from the base, so versions on an MCEU base and on another one also change the layout when the system switches.",
     "colors: token names per group, the CSS custom property without its dashes. wholeColors: groups whose property holds a whole colour; the others hold 'H S% L%'.",
     "contrast: [text, ground, smallest ratio] the editor warns about.",
-    "safety: text that has to stay readable whatever a theme says (alarms, errors, dialogs), with the grounds it is on. Below 'ratio', or below what the built-in theme has where that is less, the app shows another text colour (safeColors.ts). In this order: a later text can have an earlier one as its ground.",
+    "safety: text that has to stay readable whatever a theme says (alarms, errors, dialogs, messages), with the grounds it is on. Below 'ratio', or below what the built-in theme has where that is less, the app shows another text colour, at 'aim' where it can (safeColors.ts). In this order: a later text can have an earlier one as its ground. tints: a ground that is a token under so many percent of white. Every ground in 'contrast' of such a text belongs here too, else painting could make that pair worse.",
     "reservedNames: the names of the built-in themes. A file with one of them is refused; a theme that was stored before a built-in one got its name stays."
   ],
   "format": "rtfm-ev-theme",
@@ -165,15 +165,18 @@
   "effects": ["scanlines", "glow", "curvature", "flicker"],
   "safety": {
     "ratio": 3,
+    "aim": 4.5,
+    "tints": { "alarm-button": ["destructive", 30] },
     "text": {
-      "foreground": ["background", "card", "popover"],
+      "foreground": ["background", "card", "popover", "msg-incoming", "msg-outgoing"],
       "card-foreground": ["card"],
       "popover-foreground": ["popover"],
-      "muted-foreground": ["background", "card", "popover"],
+      "muted-foreground": ["background", "card", "popover", "muted"],
       "destructive": ["background", "card", "popover"],
       "warning": ["background", "card", "popover"],
-      "destructive-foreground": ["destructive"],
+      "destructive-foreground": ["destructive", "alarm-button"],
       "warning-foreground": ["warning"],
+      "primary-foreground": ["primary"],
       "toast-error-foreground": ["toast-error"]
     }
   },

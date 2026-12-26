@@ -198,15 +198,24 @@ function collect<K extends string, T>(
   return found.length > 0 ? (Object.fromEntries(found) as Partial<Record<K, T>>) : undefined;
 }
 
+/**
+ * The base for a version whose own is not known here: a light or a dark one, by the
+ * page colour in the file. Colours it does not set would be the wrong kind else.
+ */
+function fallbackBase(background: string | undefined, tone: ThemeTone): string {
+  if (!background) return schema.fallbackBases[tone];
+  const parts = [1, 3, 5].map((at) => parseInt(background.slice(at, at + 2), 16));
+  const light = Math.max(...parts) + Math.min(...parts) >= 255;
+  return schema.fallbackBases[light ? 'light' : 'dark'];
+}
+
 function readVersion(reader: Reader | undefined, tone: ThemeTone): ThemeVersion | undefined {
   if (!reader) return undefined;
   if (!reader.has('base')) throw new Refused('bad-value', `variants.${tone}.base`);
-  const base = reader.choice('base', schema.bases) ?? schema.fallbackBases[tone];
-  const colors = reader.object('colors', COLOR_TOKENS);
-  return {
-    base,
-    colors: (collect(COLOR_TOKENS, (token) => colors?.color(token)) ?? {}) as ThemeColors,
-  };
+  const base = reader.choice('base', schema.bases);
+  const fields = reader.object('colors', COLOR_TOKENS);
+  const colors = (collect(COLOR_TOKENS, (token) => fields?.color(token)) ?? {}) as ThemeColors;
+  return { base: base ?? fallbackBase(colors.background, tone), colors };
 }
 
 /** The lowest version of the format that has everything in this theme. */
