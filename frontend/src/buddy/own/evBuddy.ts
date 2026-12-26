@@ -241,6 +241,11 @@ export class EvBuddy {
     this.redraw();
   }
 
+  recall(point: EvPoint): void {
+    this.animator.recall(point);
+    this.redraw();
+  }
+
   walkTo(point: EvPoint, pace?: EvPace): void {
     this.animator.walkTo(point, pace);
     this.kick();

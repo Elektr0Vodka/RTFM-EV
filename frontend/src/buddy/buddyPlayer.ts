@@ -54,10 +54,11 @@ export interface BuddyBody {
    */
   onBack?(handler: () => void): () => void;
   /**
-   * The window changed: stand at (x, y) from now on. For a figure that walks,
-   * which has a home and errands of its own to move along.
+   * The window changed: stand at (x, y) from now on, or with `onlyInside` this
+   * is just where it is now. For a figure that walks, which has a home and
+   * errands of its own to move along.
    */
-  settleAt?(x: number, y: number): void;
+  settleAt?(x: number, y: number, onlyInside: boolean): void;
   /** A buddy that wanders off by itself does not set off while `held`. */
   holdStill?(held: boolean): void;
   /** What the character does for a mood, a direction or a trip. */
@@ -164,13 +165,19 @@ export class BuddyPlayer {
     return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
   }
 
-  /** Stand at this spot, or as near to it as the window allows. */
-  settleAt({ x, y }: { x: number; y: number }): void {
+  /**
+   * Stand at this spot, or as near to it as the window allows. Null: it has no
+   * new spot and is only brought inside the window.
+   */
+  settleAt(spot: { x: number; y: number } | null): void {
+    const at = spot ?? this.spot();
+    if (!at) return;
+    const { x, y } = at;
     const { width, height } = this.size;
     const left = Math.max(SCREEN_EDGE_PX, Math.min(x, window.innerWidth - width - SCREEN_EDGE_PX));
     const top = Math.max(SCREEN_EDGE_PX, Math.min(y, window.innerHeight - height - SCREEN_EDGE_PX));
     if (this.body.settleAt) {
-      this.body.settleAt(left, top);
+      this.body.settleAt(left, top, spot === null);
       return;
     }
     this.el.style.transition = '';

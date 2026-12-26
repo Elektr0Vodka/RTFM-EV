@@ -371,6 +371,18 @@ export class EvAnimator {
     this.wanderIn = seconds;
   }
 
+  /** Put him back at `point` at once, without a walk and without a `returned` event. */
+  recall(point: EvPoint): void {
+    this.presence = 'here';
+    this.script = [];
+    this.stepStarted = false;
+    this.held = null;
+    this.yaw = this.yawTarget = 0;
+    this.wanderIn = this.wanderGap();
+    this.place(point);
+    this.touch();
+  }
+
   /** True while he is on his way out or gone. */
   get isAway(): boolean {
     return this.presence === 'leaving' || this.presence === 'away';

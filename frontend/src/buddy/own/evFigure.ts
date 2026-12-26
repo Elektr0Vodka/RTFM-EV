@@ -246,27 +246,31 @@ class EvFigure implements BuddyFigure {
   private roaming = false;
 
   /**
-   * The window changed: (left, top), inside it, is his spot from now on. An
-   * errand and a walk end there, and a walk he is on to a place is kept
-   * inside.
+   * The window changed: (left, top), inside it, is his spot from now on. With
+   * `onlyInside` it is just where he is now (the walkthrough leads him), so a
+   * walk he is on keeps its own destination, kept inside.
    */
-  settleAt(left: number, top: number): void {
-    if (this.trip?.until === 'arrived') {
+  settleAt(left: number, top: number, onlyInside: boolean): void {
+    const { trip } = this;
+    if (trip?.until === 'arrived') {
       const inside = (value: number, room: number) =>
         Math.max(SCREEN_EDGE_PX, Math.min(value, room - SCREEN_EDGE_PX));
-      this.trip.x = inside(this.trip.x, window.innerWidth - this.size.width);
-      this.trip.y = inside(this.trip.y, window.innerHeight - this.size.height);
-    } else if (this.trip) {
-      this.trip.x = left;
-      this.trip.y = top;
-    } else if (this.roaming || this.buddy.animator.isAway) {
-      // Gone for a walk in a window that is not there any more: back he comes.
-      this.wanderFrom({ left, top });
-      this.buddy.comeBack();
+      trip.x = onlyInside ? inside(trip.x, window.innerWidth - this.size.width) : left;
+      trip.y = onlyInside ? inside(trip.y, window.innerHeight - this.size.height) : top;
+      this.buddy.walkTo(this.feetAt(trip.x, trip.y));
+    } else if (trip) {
+      trip.x = left;
+      trip.y = top;
     } else {
       this.el.style.transition = '';
       this.el.style.left = `${left}px`;
       this.el.style.top = `${top}px`;
+      // Gone for a walk in a window that is not there any more: he is simply
+      // back, with no walk and no excuse.
+      if (this.roaming || this.buddy.animator.isAway) {
+        this.roaming = false;
+        this.buddy.recall(this.feetAt(left, top));
+      }
       this.standHere();
       if (this.shown) this.wanderFrom({ left, top });
     }
@@ -496,7 +500,7 @@ export function createOwnPlayer(
     figure,
     motion: look.motion,
     holdStill: (held) => buddy.animator.setStayPut(held),
-    settleAt: (left, top) => figure.settleAt(left, top),
+    settleAt: (left, top, onlyInside) => figure.settleAt(left, top, onlyInside),
     reposition() {
       // From where the host put him (his style), not from a layout box.
       const x = parseFloat(el.style.left);

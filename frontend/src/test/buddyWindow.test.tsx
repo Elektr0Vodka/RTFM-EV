@@ -28,7 +28,9 @@ vi.mock('../hooks/useUpdateStatus', () => ({ useUpdateStatus: () => ({ status: n
 
 import { loadBuddyAgent } from '../buddy/agents';
 import { BuddyHost, __resetBuddySessionState } from '../buddy/BuddyHost';
+import type { EvBuddy } from '../buddy/own/evBuddy';
 import { createOwnPlayer } from '../buddy/own/evFigure';
+import { endBuddyTour, startBuddyTour } from '../buddy/buddyTour';
 import { resetSharedSettingsForTests } from '../utils/sharedSettings';
 import { applyTheme } from '../utils/theme';
 import { makeFakeBuddy } from './helpers/fakeBuddy';
@@ -191,6 +193,71 @@ describe('the buddy on the page', () => {
     }
   );
 
+  const saved = () => JSON.parse(localStorage.getItem('rtfm-buddy-position') ?? 'null');
+  /** Press, move the element as the library's drag would, release `by` px further. */
+  const drag = (el: HTMLElement, to: [number, number], by: number) => {
+    fireEvent.mouseDown(el, { clientX: 10, clientY: 10 });
+    el.style.left = `${to[0]}px`;
+    el.style.top = `${to[1]}px`;
+    fireEvent.mouseUp(window, { clientX: 10 + by, clientY: 10 });
+  };
+
+  it('saves a drag in a small window, and nothing for a press that barely moved', async () => {
+    localStorage.setItem('rtfm-buddy-position', JSON.stringify({ x: 900, y: 600 }));
+    const fake = await mount();
+    fake.el.style.left = '271px';
+    fake.el.style.top = '402px';
+    drag(fake.el, [273, 402], 2);
+    expect(at(fake.el)).toEqual([271, 402]);
+    expect(saved()).toEqual({ x: 900, y: 600 });
+    drag(fake.el, [100, 200], 171);
+    expect(saved()).toEqual({ x: 100, y: 200 });
+  });
+
+  it.each([
+    ['the window loses focus', () => fireEvent.blur(window)],
+    ['the pointer is cancelled', () => fireEvent(window, new Event('pointercancel'))],
+    ['the pointer moves with no button held', () => fireEvent.mouseMove(window, { buttons: 0 })],
+  ])('does not take a later release for a drag after %s', async (_name, lose) => {
+    const fake = await mount();
+    fireEvent.mouseDown(fake.el, { clientX: 10, clientY: 10 });
+    lose();
+    fireEvent.mouseUp(window, { clientX: 300, clientY: 300 });
+    expect(saved()).toBeNull();
+  });
+
+  it('returns to the saved spot after a walkthrough in which the window changed', async () => {
+    localStorage.setItem('rtfm-buddy-position', JSON.stringify({ x: 900, y: 600 }));
+    windowSize(400, 500);
+    const fake = await mount();
+    fake.el.style.left = '271px';
+    fake.el.style.top = '402px';
+    act(() => startBuddyTour());
+    await waitFor(() => expect(fake.agent.goTo).toHaveBeenCalled());
+    await resize(1120, 846);
+    act(() => endBuddyTour());
+    await waitFor(() =>
+      expect(fake.agent.goTo.mock.lastCall?.[0]).toMatchObject({ x: 900, y: 600 })
+    );
+  });
+
+  it.each(['sprite', '3D'] as const)(
+    'takes a %s buddy without a saved spot back to the default corner',
+    async (kind) => {
+      const player = await real[kind]();
+      const show = vi.spyOn(player, 'show');
+      loadBuddyAgentMock.mockResolvedValueOnce(player);
+      const { unmount } = render(<BuddyHost {...props} />);
+      await waitFor(() => expect(show).toHaveBeenCalled());
+      const corner = at(player.el);
+      await resize(400, 500);
+      await resize(1120, 846);
+      expect(at(player.el)).toEqual(corner);
+      expect(corner[0]).toBe(1120 - player.size.width - 40);
+      unmount();
+    }
+  );
+
   it('takes a buddy without a saved spot back to its corner when the window grows', async () => {
     const fake = await mount();
     const settled = vi.spyOn(fake.agent, 'settleAt');
@@ -206,5 +273,68 @@ describe('the buddy on the page', () => {
     await waitFor(() => expect(fake.agent.holdStill).toHaveBeenLastCalledWith(true));
     fireEvent.keyDown(document.body, { key: 'Escape' });
     await waitFor(() => expect(fake.agent.holdStill).toHaveBeenLastCalledWith(false));
+  });
+});
+
+describe('a 3D buddy that is on its way when the window changes', () => {
+  const figureOf = (player: ReturnType<typeof createOwnPlayer>) =>
+    (player as unknown as { figure: { buddy: EvBuddy } }).figure.buddy;
+  const at = (player: ReturnType<typeof createOwnPlayer>) => [
+    parseFloat(player.el.style.left),
+    parseFloat(player.el.style.top),
+  ];
+
+  const standing = (motion: 'calm' | 'full') => {
+    vi.useFakeTimers();
+    const player = createOwnPlayer('elektrovodka', { size: 'normal', motion });
+    player.el.style.left = '800px';
+    player.el.style.top = '550px';
+    player.show();
+    vi.advanceTimersByTime(8000);
+    return player;
+  };
+
+  it.each(['calm', 'full'] as const)(
+    'brings a wandered-off buddy inside without its excuse (%s motion)',
+    (motion) => {
+      const player = standing(motion);
+      const back = vi.fn();
+      player.onBack(back);
+      const { animator } = figureOf(player);
+      animator.wanderSoon(0);
+      for (let i = 0; i < 600 && !animator.isAway; i += 1) vi.advanceTimersByTime(100);
+      expect(animator.isAway).toBe(true);
+
+      windowSize(400, 500);
+      player.settleAt({ x: 800, y: 550 });
+      vi.advanceTimersByTime(5000);
+      expect(animator.isAway).toBe(false);
+      expect(at(player)).toEqual([400 - player.size.width - 5, 500 - player.size.height - 5]);
+      expect(back).not.toHaveBeenCalled();
+      player.dispose();
+    }
+  );
+
+  it('walks to the spot it gets when the window grows during its walk home', () => {
+    const player = standing('full');
+    windowSize(400, 500);
+    const arrived = vi.fn();
+    player.goTo({ x: 800, y: 550, ms: 700, target: null }, arrived);
+    windowSize(1120, 846);
+    player.settleAt({ x: 800, y: 550 });
+    vi.advanceTimersByTime(20000);
+    expect(arrived).toHaveBeenCalled();
+    expect(at(player)).toEqual([800, 550]);
+    player.dispose();
+  });
+
+  it('keeps the destination of a walkthrough trip, inside the window', () => {
+    const player = standing('full');
+    player.goTo({ x: 600, y: 100, ms: 700, target: null });
+    windowSize(400, 500);
+    player.settleAt(null);
+    vi.advanceTimersByTime(20000);
+    expect(at(player)).toEqual([400 - player.size.width - 5, 100]);
+    player.dispose();
   });
 });
