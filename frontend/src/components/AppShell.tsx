@@ -30,6 +30,7 @@ import { CommandPalette } from './CommandPalette';
 import { ShortcutHelpDialog } from './ShortcutHelpDialog';
 import { RadioIdentityPrompt } from './RadioIdentityPrompt';
 import { BuddyHost } from '../buddy/BuddyHost';
+import { CockpitHost } from '../cockpit/CockpitHost';
 import { BUDDY_ANCHORS } from '../buddy/buddyAnchors';
 import { Toaster } from './ui/sonner';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './ui/sheet';
@@ -407,6 +408,43 @@ function AppShellInner({
     );
     if (chat) props.onSelectConversation(chat);
   }, []);
+  // The Cockpit page covers the window; leaving it goes back to where the user was.
+  const beforeCockpitRef = useRef<Conversation | null>(null);
+  const activeConversation = conversationPaneProps.activeConversation;
+  useEffect(() => {
+    if (activeConversation && activeConversation.type !== 'cockpit') {
+      beforeCockpitRef.current = activeConversation;
+    }
+  }, [activeConversation]);
+  const closeCockpit = useCallback(() => {
+    const before = beforeCockpitRef.current;
+    if (before) sidebarPropsRef.current.onSelectConversation(before);
+    else sidebarPropsRef.current.onSelectConversation(pageConversation('map', t));
+  }, [t]);
+  const cockpitData = useMemo(
+    () => ({
+      contacts: sidebarProps.contacts,
+      channels: sidebarProps.channels,
+      health: statusProps.health,
+      config: statusProps.config,
+      unreadCounts: sidebarProps.unreadCounts,
+      mentions: sidebarProps.mentions,
+      blockedKeys: sidebarProps.blockedKeys,
+      blockedNames: sidebarProps.blockedNames,
+      activeConversation: conversationPaneProps.activeConversation,
+    }),
+    [
+      sidebarProps.contacts,
+      sidebarProps.channels,
+      statusProps.health,
+      statusProps.config,
+      sidebarProps.unreadCounts,
+      sidebarProps.mentions,
+      sidebarProps.blockedKeys,
+      sidebarProps.blockedNames,
+      conversationPaneProps.activeConversation,
+    ]
+  );
   const { brandName, brandHidden, brandIcon } = statusProps;
   const atlasHead = useCallback(
     (rail: boolean, railToggle?: ReactNode) => (
@@ -846,6 +884,13 @@ function AppShellInner({
         onSelectConversation={selectLeavingSettings}
         onOpenSettings={handleOpenSettings}
         onNavigateMentionToMessage={handleBuddyMention}
+      />
+
+      {/* A sibling layer over the app: nothing above is moved or remounted by it. */}
+      <CockpitHost
+        data={cockpitData}
+        pageOpen={!showSettings && activeType === 'cockpit'}
+        onClosePage={closeCockpit}
       />
 
       <QuickSwitcherSheet

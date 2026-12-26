@@ -6,6 +6,7 @@ import type { LoopFinderResponse, LoopKind, NodeLoopsResponse } from './componen
 import type { NodeScopeAuditResponse, ScopeAuditResponse } from './components/MeshScopeAuditPanel';
 import type { PacketTypeTrafficReport } from './utils/packetTypeTraffic';
 import type { ClockReport } from './components/MeshClocksPanel';
+import type { MeshHealthResponse } from './components/MeshAdvertsPanel';
 import type { PerfHistory, PerfRange, PerfSnapshot } from './components/performance/perfTypes';
 import type {
   AdvertLinkEdge,
@@ -17,6 +18,7 @@ import type {
   ContactRouteSuggestions,
   DeviceConfigHistoryEntry,
   LinkPacketRow,
+  LinkPair,
   LinkSummary,
   LinkTimeseries,
   LinkWalk,
@@ -255,6 +257,8 @@ import type {
   WardriveVisibility,
   SnmpDiscoverAddressResponse,
   LanObserver,
+  LanAdverts,
+  LanLinkHistory,
   LanLinks,
   LanMessages,
   LanNodes,
@@ -263,6 +267,7 @@ import type {
   LanPacket,
   LanPacketPage,
   LanStatusSample,
+  LanRelays,
   LanTraffic,
   LanScanRequest,
   LanScanStatus,
@@ -868,6 +873,9 @@ export const api = {
   /** Observed links of one node from stored evidence (Link walk). Never transmits. */
   getNodeLinks: (node: string, signal?: AbortSignal) =>
     fetchJson<LinkWalk>(`/links/${node}`, { signal }),
+  /** Every link of our own data since then, also with an end without a position. */
+  getLinkPairs: (since: number, signal?: AbortSignal) =>
+    fetchJson<LinkPair[]>(`/links?since=${since}`, { signal }),
   getLinkSummary: (a: string, b: string, w: LinkWindow = {}, signal?: AbortSignal) => {
     const qs = new URLSearchParams();
     setWindow(qs, w);
@@ -2161,6 +2169,10 @@ export const api = {
   /** Every node's clock offset from the server, from stored adverts. Sends nothing. */
   getClockReport: (startTs: number, signal?: AbortSignal) =>
     fetchJson<ClockReport>(`/packets/mesh-health/clocks?start_ts=${startTs}`, { signal }),
+  getMeshHealth: (startTs: number, endTs: number, signal?: AbortSignal) =>
+    fetchJson<MeshHealthResponse>(`/packets/mesh-health?start_ts=${startTs}&end_ts=${endTs}`, {
+      signal,
+    }),
   /** Counters of the limits on received adverts, since the app started. */
   getIngestLimits: (signal?: AbortSignal) =>
     fetchJson<IngestLimits>('/packets/mesh-health/ingest-limits', { signal }),
@@ -2479,6 +2491,38 @@ export const api = {
       params.set('before_hash', question.before.hash);
     }
     return fetchJson<LanMessages>(`/lan-observers/messages?${params}`, { signal });
+  },
+  /** How often the nodes these observers heard sent an advert. */
+  lanAdverts: (
+    question: { observers: string[]; startTs: number; endTs: number; extra: boolean },
+    signal?: AbortSignal
+  ) => {
+    const params = new URLSearchParams(question.observers.map((key) => ['observer', key]));
+    params.set('start_ts', String(question.startTs));
+    params.set('end_ts', String(question.endTs));
+    params.set('extra', String(question.extra));
+    return fetchJson<LanAdverts>(`/lan-observers/adverts?${params}`, { signal });
+  },
+  /** Which relay delivered the flood packets to each of these observers. */
+  lanRelays: (
+    question: { observers: string[]; startTs: number; endTs: number },
+    signal?: AbortSignal
+  ) => {
+    const params = new URLSearchParams(question.observers.map((key) => ['observer', key]));
+    params.set('start_ts', String(question.startTs));
+    params.set('end_ts', String(question.endTs));
+    return fetchJson<LanRelays>(`/lan-observers/relays?${params}`, { signal });
+  },
+  /** What these observers reported about the link between two nodes. */
+  lanLink: (
+    question: { observers: string[]; a: string; b: string; since: number },
+    signal?: AbortSignal
+  ) => {
+    const params = new URLSearchParams(question.observers.map((key) => ['observer', key]));
+    params.set('a', question.a);
+    params.set('b', question.b);
+    params.set('since', String(question.since));
+    return fetchJson<LanLinkHistory>(`/lan-observers/link?${params}`, { signal });
   },
   lookupLanPacket: (data: string) =>
     fetchJson<LanPacket[]>('/lan-observers/lookup', {

@@ -195,6 +195,14 @@ describe('sender line in Details', () => {
     cleanup();
   });
 
+  it('says so when nothing of a name is shown', () => {
+    const details = renderModal(chan({ sender_name: '\u200b\u2800', sender_key: null }), []);
+    expect(details.getByTestId('message-details-sender-hidden')).toHaveTextContent(
+      'Nothing of this name is shown. It holds only characters that are not shown: U+200B U+2800'
+    );
+    cleanup();
+  });
+
   it('has no such line for a name that is shown as sent', () => {
     const details = renderModal(chan({ sender_name: '\u2764\ufe0f Bob' }), []);
     expect(details.queryByTestId('message-details-sender-hidden')).toBeNull();

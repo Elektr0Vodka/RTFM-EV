@@ -11,6 +11,8 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
 
 from app.lan_observer.models import (
+    LanAdverts,
+    LanLinkHistory,
     LanLinks,
     LanMessages,
     LanNodes,
@@ -22,6 +24,7 @@ from app.lan_observer.models import (
     LanPacket,
     LanPacketLookup,
     LanPacketPage,
+    LanRelays,
     LanStatusSample,
     LanTraffic,
     PublicKey,
@@ -115,6 +118,13 @@ async def get_lan_packets(
     )
 
 
+def _check_window(start_ts: int, end_ts: int) -> None:
+    if not 0 < end_ts - start_ts <= MAX_TRAFFIC_SECONDS:
+        raise HTTPException(
+            status_code=422, detail="end_ts must be after start_ts, by 31 days at most"
+        )
+
+
 @router.get("/traffic", response_model=LanTraffic)
 async def get_lan_traffic(
     observer: Observers,
@@ -130,10 +140,7 @@ async def get_lan_traffic(
     The kinds are those of ``GET /packets/type-traffic``; the two are only ever put
     together in the browser. Counted while viewpoints are on.
     """
-    if not 0 < end_ts - start_ts <= MAX_TRAFFIC_SECONDS:
-        raise HTTPException(
-            status_code=422, detail="end_ts must be after start_ts, by 31 days at most"
-        )
+    _check_window(start_ts, end_ts)
     return await lan_observer_service.traffic(
         observer, start_ts=start_ts, end_ts=end_ts, bucket_seconds=bucket_seconds, extra=extra
     )
@@ -193,6 +200,48 @@ async def get_lan_messages(
     return await lan_observer_service.messages(
         observer, extra=extra, channel=channel, query=q, before=before, limit=limit
     )
+
+
+WholeKey = Annotated[str, Query(pattern=r"^[0-9a-f]{64}$")]
+
+
+@router.get("/link", response_model=LanLinkHistory)
+async def get_lan_link(
+    observer: Observers, a: WholeKey, b: WholeKey, since: Since = 0
+) -> LanLinkHistory:
+    """One link in what these observers reported: totals, and the packets that used it.
+
+    The ends of a report are as the path had them; the first bytes of a key can be of
+    another node too.
+    """
+    if a == b:
+        raise HTTPException(status_code=422, detail="a and b must be two nodes")
+    return await lan_observer_service.link_history(observer, a, b, since=since)
+
+
+@router.get("/adverts", response_model=LanAdverts)
+async def get_lan_adverts(
+    observer: Observers,
+    start_ts: Annotated[int, Query(ge=0)],
+    end_ts: int,
+    extra: Annotated[
+        bool, Query(description="Only adverts our own radio does not have, for a merged view")
+    ] = False,
+) -> LanAdverts:
+    """How many adverts of each node these observers heard, from the stored packets."""
+    _check_window(start_ts, end_ts)
+    return await lan_observer_service.adverts(
+        observer, start_ts=start_ts, end_ts=end_ts, extra=extra
+    )
+
+
+@router.get("/relays", response_model=LanRelays)
+async def get_lan_relays(
+    observer: Observers, start_ts: Annotated[int, Query(ge=0)], end_ts: int
+) -> LanRelays:
+    """Which relay delivered the flood packets to each observer, from the stored packets."""
+    _check_window(start_ts, end_ts)
+    return await lan_observer_service.relays(observer, start_ts=start_ts, end_ts=end_ts)
 
 
 @router.post("/lookup", response_model=list[LanPacket])

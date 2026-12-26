@@ -249,6 +249,23 @@ describe('MessageInput', () => {
       expect(getInput()).toHaveAttribute('aria-invalid', 'false');
     });
 
+    it('a held Enter sends once: its repeats send nothing', () => {
+      renderInput({ conversationType: 'contact' });
+      fireEvent.change(getInput(), { target: { value: 'first' } });
+      // The repeats of a key that was pressed elsewhere (it woke a screensaver) send nothing at all.
+      for (let i = 0; i < 5; i++) {
+        const allowed = fireEvent.keyDown(getInput(), { key: 'Enter', repeat: true });
+        // And a repeat does not put a line break in the draft either.
+        expect(allowed).toBe(false);
+      }
+      expect(onSend).not.toHaveBeenCalled();
+      fireEvent.keyDown(getInput(), { key: 'Enter' });
+      expect(onSend).toHaveBeenCalledTimes(1);
+      fireEvent.change(getInput(), { target: { value: 'second, not finished' } });
+      fireEvent.keyDown(getInput(), { key: 'Enter', repeat: true });
+      expect(onSend).toHaveBeenCalledTimes(1);
+    });
+
     it('guards both form submission and Enter when over the hard limit', () => {
       const { container } = renderInput({ conversationType: 'channel', senderName: 'MyNode' });
       // Channel limit = 156 - 6 ("MyNode") - 2 (": ") = 148 bytes.

@@ -43,6 +43,9 @@
           }
           if (theme === 'follow-os') {
             theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : null;
+          } else if (theme === 'mceu-follow-os') {
+            var light = matchMedia('(prefers-color-scheme: light)').matches;
+            theme = light ? 'mceu-light' : 'mceu-dark';
           }
           if (theme && theme !== 'original') document.documentElement.dataset.theme = theme;
         } catch (e) {

@@ -419,3 +419,100 @@ class LanMessages(LanItem):
     more: bool
     # Stored packets are still being read.
     filling: bool
+
+
+class _FromPackets(LanItem):
+    """An answer worked out from the stored packets, which go back less far than the rest."""
+
+    since: int = Field(description="From here on every stored report is in it")
+
+
+class LanAdvertCount(LanItem):
+    """Adverts of one node, each counted once however many reports there are of it."""
+
+    node_key: str
+    observers: list[str] = Field(description="All that heard an advert of it, counted or not")
+    adverts: int
+    direct: int = Field(description="Of those, heard from the node itself")
+    first_seen: int
+    last_seen: int
+    hops: int = Field(description="Fewest relays of any")
+    hash_size: int | None = Field(description="Bytes per hop in the paths; null without one")
+
+
+class LanAdvertHeard(LanItem):
+    node_key: str
+    observers: list[str]
+
+
+class LanAdverts(_FromPackets):
+    nodes: list[LanAdvertCount] = Field(description="The most adverts first")
+    more: bool = Field(description="More nodes than fit in one answer")
+    unknown: int = Field(
+        description="Adverts left out of ``extra``, because our own radio may have had them"
+    )
+    also_heard: list[LanAdvertHeard] = Field(
+        description="Who heard the nodes without a count here: our own radio had their adverts too"
+    )
+    filling: bool
+
+
+class LanRelay(LanItem):
+    """What one relay delivered to one observer."""
+
+    observer: str
+    relay_id: str | None = Field(
+        description="First bytes of the relay's key; null when the sender itself was heard"
+    )
+    receptions: int
+    packets: int
+    first_arrivals: int = Field(description="Packets of which this copy came first")
+    only_way: int = Field(description="Packets this observer heard over this relay alone")
+    measured: int = Field(description="Receptions with an SNR, the weight of the average")
+    best_snr: float | None
+    avg_snr: float | None
+    best_rssi: int | None
+    last_seen: int
+
+
+class LanRelayCopy(LanItem):
+    observer: str
+    relay_id: str | None
+    snr: float | None
+    rssi: int | None
+    received_at: int
+
+
+class LanRelayPacket(LanItem):
+    hash: str
+    payload_type: str
+    first_seen: int
+    reports: int = Field(description="All of them; ``copies`` has the first ones")
+    copies: list[LanRelayCopy] = Field(description="The first to arrive first")
+
+
+class LanRelays(_FromPackets):
+    relays: list[LanRelay] = Field(description="The most receptions first")
+    packets: list[LanRelayPacket] = Field(
+        description="The newest packets with more than one report"
+    )
+
+
+class LanLinkReport(LanItem):
+    """One packet that went over a link, as one observer reported it."""
+
+    observer: str
+    hash: str
+    payload_type: str
+    kind: Literal["path", "heard"]
+    from_id: str
+    to_id: str
+    snr: float | None
+    rssi: int | None
+    received_at: int
+
+
+class LanLinkHistory(_FromPackets):
+    links: list[LanLink] = Field(description="The totals, per observer, kind and direction")
+    packets: list[LanLinkReport] = Field(description="The newest first")
+    filling: bool
