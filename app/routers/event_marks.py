@@ -1,7 +1,7 @@
 """Event log: what the user recorded, drawn as marks on the time graphs.
 
-Reads and writes the database only. Nothing is collected by itself and nothing
-is sent, over RF or otherwise.
+Reads and writes the database only. Nothing is sent, over RF or otherwise. An
+event is added by the user, or by an automatic source the user switched on.
 """
 
 import asyncio
@@ -13,6 +13,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ValidationError
 
 from app import event_transfer as transfer
+from app.event_sources import sources
 from app.models import (
     EVENT_CATEGORY_MAX,
     EventCategory,
@@ -24,10 +25,19 @@ from app.models import (
     EventMarkInput,
     EventMarkPage,
     EventMarkUpdate,
+    EventSource,
+    EventSourceFound,
+    EventSourceId,
+    EventSourceLevel,
+    EventSourcePreview,
+    EventSourcePreviewRequest,
+    EventSourceUpdate,
     EventSubjectType,
     SqliteInt,
 )
 from app.repository.event_marks import EventCategoryRepository, EventMarkRepository
+from app.repository.event_sources import EventSourceRepository, StoredSource
+from app.services.event_collector import event_collector
 from app.services.new_nodes import resolve_zone
 from app.websocket import broadcast_event
 
@@ -284,6 +294,59 @@ async def delete_category(category_id: RowId) -> dict[str, bool]:
     deleted = await EventCategoryRepository.delete(category_id)
     _changed()
     return {"deleted": deleted}
+
+
+def _source(source: sources.Source, stored: StoredSource, events: int) -> EventSource:
+    level = {**sources.defaults(source), **stored.settings}
+    return EventSource(
+        id=source.id,
+        enabled=stored.enabled,
+        history=source.history,
+        level=EventSourceLevel(**level) if source.level else None,
+        events=events,
+        last_run_at=stored.last_run_at,
+        last_error=stored.last_error,
+        last_error_at=stored.last_error_at,
+    )
+
+
+async def _sources() -> list[EventSource]:
+    stored = await EventSourceRepository.all()
+    counts = await EventSourceRepository.event_counts()
+    return [
+        _source(source, stored.get(key, StoredSource(key)), counts.get(key, 0))
+        for key, source in sources.SOURCES.items()
+    ]
+
+
+# These too come before ``/{event_id}``.
+@router.get("/sources", response_model=list[EventSource])
+async def list_sources() -> list[EventSource]:
+    """Every automatic source; all are off until switched on."""
+    return await _sources()
+
+
+@router.put("/sources/{source_id}", response_model=EventSource)
+async def update_source(source_id: EventSourceId, body: EventSourceUpdate) -> EventSource:
+    """Switch a source on or off, or change its levels. One that is on runs at once."""
+    await event_collector.configure(source_id, **body.model_dump())
+    return next(source for source in await _sources() if source.id == source_id)
+
+
+@router.post("/sources/{source_id}/preview", response_model=EventSourcePreview)
+async def preview_source(
+    source_id: EventSourceId, body: EventSourcePreviewRequest
+) -> EventSourcePreview:
+    """What switching it on would add. Stores nothing."""
+    found = await event_collector.preview(source_id, **body.model_dump())
+    latest = sorted(found, key=lambda e: e.starts_at, reverse=True)[:5]
+    return EventSourcePreview(
+        count=len(found),
+        items=[
+            EventSourceFound(title=e.title, starts_at=e.starts_at, ends_at=e.ends_at)
+            for e in latest
+        ],
+    )
 
 
 @router.get("/{event_id}", response_model=EventMark)

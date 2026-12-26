@@ -459,6 +459,9 @@ This table is a representative subset, not the full route list (for example the 
 | GET | `/api/messages/around/{id}` | Get messages around a specific message (for jump-to-message) |
 | GET/PUT | `/api/meshdeck` | MeshDeck column set (`{columns: [...]}`, `app_settings.meshdeck_columns`); local only |
 | GET/POST | `/api/event-marks` | Events of the Event log by time range, category and subject (by start time, latest first or `order=asc`, paged) / add one; local only |
+| GET | `/api/event-marks/sources` | The automatic event sources with switch, level, event count and last error |
+| PUT | `/api/event-marks/sources/{id}` | Switch a source on or off or change its level (`enabled`, `look_back`, `lang`, `multiple`, `minimum`) |
+| POST | `/api/event-marks/sources/{id}/preview` | What switching it on would add; stores nothing |
 | GET/PATCH/DELETE | `/api/event-marks/{id}` | One event / change or hide it / delete it |
 | GET | `/api/event-marks/export` | Events as a JSON, CSV or Markdown download (`format`, `tz`, `order` and the list's filters) |
 | POST | `/api/event-marks/import` | Add the events of such a file (`{format, content}`); ones already there are left out |

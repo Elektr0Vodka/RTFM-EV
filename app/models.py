@@ -1426,6 +1426,71 @@ class EventMarkUpdate(BaseModel):
     hidden: bool | None = None
 
 
+EventSourceId = Literal[
+    "firmware",
+    "radio_settings",
+    "app_update",
+    "radio_identity",
+    "spam_new_nodes",
+    "spam_packet_flood",
+    "spam_direct_flood",
+    "spam_copies",
+    "spam_chatter",
+    "spam_forged_path",
+    "spam_lockdown",
+    "host_repeater",
+]
+
+
+class EventSourceLevel(BaseModel):
+    """When an hour counts for a spam wave source."""
+
+    multiple: float = Field(ge=1, le=1000, description="Times the median hour")
+    minimum: int = Field(ge=1, le=1_000_000, description="And at least this many")
+
+
+class EventSource(BaseModel):
+    """An automatic source of the Event log."""
+
+    id: str
+    enabled: bool
+    history: bool = Field(description="It can look back through stored data")
+    level: EventSourceLevel | None = Field(default=None, description="Spam wave sources only")
+    events: int = Field(description="Events of this source in the log")
+    last_run_at: int | None = None
+    last_error: str | None = None
+    last_error_at: int | None = None
+
+
+class EventSourceUpdate(BaseModel):
+    """A change to a source; only the fields given."""
+
+    enabled: bool | None = None
+    look_back: bool = Field(default=False, description="When switching on: read stored data too")
+    lang: Literal["en", "nl", "de"] | None = Field(default=None, description="Language of titles")
+    multiple: float | None = Field(default=None, ge=1, le=1000)
+    minimum: int | None = Field(default=None, ge=1, le=1_000_000)
+
+
+class EventSourcePreviewRequest(BaseModel):
+    look_back: bool = True
+    multiple: float | None = Field(default=None, ge=1, le=1000)
+    minimum: int | None = Field(default=None, ge=1, le=1_000_000)
+
+
+class EventSourceFound(BaseModel):
+    title: str
+    starts_at: int
+    ends_at: int | None = None
+
+
+class EventSourcePreview(BaseModel):
+    """What switching a source on would add."""
+
+    count: int
+    items: list[EventSourceFound] = Field(description="The latest of them")
+
+
 class EventMark(BaseModel):
     """A stored event."""
 

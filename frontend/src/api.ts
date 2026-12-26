@@ -149,6 +149,9 @@ import type {
   EventMark,
   EventMarkInput,
   EventMarkPage,
+  EventSource,
+  EventSourceId,
+  EventSourcePreview,
   NodeWatch,
   NodeWatchEvent,
   NodeWatchRules,
@@ -1402,6 +1405,29 @@ export const api = {
     return fetchJson<EventMarkPage>(`/event-marks?${query}`, { signal });
   },
   getEventMark: (id: number) => fetchJson<EventMark>(`/event-marks/${id}`),
+  getEventSources: () => fetchJson<EventSource[]>('/event-marks/sources'),
+  updateEventSource: (
+    id: EventSourceId,
+    patch: {
+      enabled?: boolean;
+      look_back?: boolean;
+      lang?: string;
+      multiple?: number;
+      minimum?: number;
+    }
+  ) =>
+    fetchJson<EventSource>(`/event-marks/sources/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(patch),
+    }),
+  previewEventSource: (
+    id: EventSourceId,
+    body: { look_back: boolean; multiple?: number; minimum?: number }
+  ) =>
+    fetchJson<EventSourcePreview>(`/event-marks/sources/${id}/preview`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   createEventMark: (event: EventMarkInput) =>
     fetchJson<EventMark>('/event-marks', { method: 'POST', body: JSON.stringify(event) }),
   updateEventMark: (id: number, patch: Partial<EventMarkInput>) =>

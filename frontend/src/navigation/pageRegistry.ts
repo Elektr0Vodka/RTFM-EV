@@ -511,11 +511,12 @@ export const PAGE_LIST: readonly PageDef[] = [
   {
     type: 'event-log',
     navKey: 'event-log',
-    // Tabs: the events (#event-log) and the categories; the tab is the id.
+    // Tabs: the events (#event-log), the automatic sources and the categories; the tab is the id.
     defaultId: 'event-log',
     hash: 'event-log',
-    aliases: { 'event-log/categories': 'categories' },
-    toHash: (conv) => (conv.id === 'categories' ? '#event-log/categories' : '#event-log'),
+    aliases: { 'event-log/categories': 'categories', 'event-log/sources': 'sources' },
+    toHash: (conv) =>
+      conv.id === 'categories' || conv.id === 'sources' ? `#event-log/${conv.id}` : '#event-log',
     titleKey: 'nav_event_log',
     icon: Flag,
     group: 'monitor',

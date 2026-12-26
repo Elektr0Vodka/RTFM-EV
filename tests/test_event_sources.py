@@ -1,0 +1,393 @@
+"""Automatic event sources (plan 49 phase 3): off until switched on, one event per
+wave or change, and every event stays the user's to change."""
+
+import time
+from types import SimpleNamespace
+
+import aiosqlite
+import pytest
+
+from app.database import SCHEMA_TABLES
+from app.event_sources import sources, waves
+from app.migrations import latest_version, run_migrations, set_version
+from app.repository.device_config_history import DeviceConfigHistoryRepository
+from app.repository.event_marks import EventMarkRepository
+from app.repository.event_sources import EventSourceRepository
+from app.services.event_collector import event_collector
+
+URL = "/api/event-marks"
+SOURCES = f"{URL}/sources"
+HOUR = 3600
+DAY = 24 * HOUR
+NODE = "ab" * 32
+OWN = "cd" * 32
+
+NOW = int(time.time()) // HOUR * HOUR + 1800
+
+
+@pytest.fixture
+def radio(test_db, monkeypatch):
+    """A connected own radio whose settings the test changes."""
+    state = SimpleNamespace(
+        meshcore=SimpleNamespace(
+            self_info={
+                "public_key": OWN,
+                "name": "Own",
+                "radio_freq": 869.618,
+                "radio_bw": 62.5,
+                "radio_sf": 8,
+                "radio_cr": 8,
+            }
+        ),
+        firmware_version="v1.18.0",
+        is_connected=True,
+    )
+    monkeypatch.setattr(sources, "radio_manager", state)
+    return state
+
+
+async def _events(source: str | None = None) -> list:
+    page = await EventMarkRepository.list(limit=1000, oldest_first=True)
+    return [e for e in page.items if source is None or e.source == f"auto:{source}"]
+
+
+async def _enable(source: str, *, now: int = NOW, **options):
+    await event_collector.configure(source, enabled=True, now=now, **options)
+
+
+async def _sql(db, query: str, rows: list[tuple]) -> None:
+    async with db.tx() as conn:
+        await conn.executemany(query, rows)
+
+
+async def _packets(db, hour: int, count: int, payload="TEXT_MESSAGE", route="Flood") -> None:
+    await _sql(
+        db,
+        "INSERT INTO packet_type_minutes (minute_ts, payload_type, route_type, hash_size, count) "
+        "VALUES (?, ?, ?, 1, ?) ON CONFLICT (minute_ts, payload_type, route_type, hash_size) "
+        "DO UPDATE SET count = count + excluded.count",
+        [(hour, payload, route, count)],
+    )
+
+
+async def _quiet_history(db, hours: int = 48) -> None:
+    for back in range(hours, 0, -1):
+        await _packets(db, _hour(back), 20)
+
+
+def _hour(back: int) -> int:
+    return NOW // HOUR * HOUR - back * HOUR
+
+
+async def _chat(db, hour: int, names: list[str], block: str) -> None:
+    await _sql(
+        db,
+        "INSERT INTO messages (type, conversation_key, text, sender_timestamp, received_at, "
+        "sender_name, spam_outcome, spam_block) VALUES ('CHAN', 'K', ?, ?, ?, ?, 'stopped', ?)",
+        [(f"{block} {hour} {i}", hour + i, hour + i, name, block) for i, name in enumerate(names)],
+    )
+
+
+class TestSwitches:
+    async def test_every_source_is_off_on_a_fresh_install(self, test_db, client, radio):
+        listed = (await client.get(SOURCES)).json()
+        assert {row["id"] for row in listed} == set(sources.SOURCES)
+        assert not any(row["enabled"] for row in listed)
+        assert all(row["events"] == 0 and row["last_error"] is None for row in listed)
+
+    async def test_nothing_is_collected_while_every_source_is_off(self, test_db, radio, node):
+        await DeviceConfigHistoryRepository.record(
+            NODE, "owner_info", NOW - 100, {"firmware_version": "v1.0"}
+        )
+        await _quiet_history(test_db)
+        await _packets(test_db, _hour(1), 5000)
+        await event_collector.run_once(now=NOW)
+        assert await _events() == []
+
+    async def test_turning_off_adds_nothing_more_and_removes_nothing(self, test_db, radio):
+        await _enable("radio_settings", lang="en")
+        radio.meshcore.self_info["radio_sf"] = 7
+        await event_collector.run_once(now=NOW + 60)
+        await event_collector.configure("radio_settings", enabled=False, now=NOW + 120)
+        radio.meshcore.self_info["radio_sf"] = 9
+        await event_collector.run_once(now=NOW + 7200)
+        assert [e.title for e in await _events()] == ["Radio settings: SF 8 to SF 7"]
+
+    async def test_a_change_made_while_off_is_not_reported_later(self, test_db, radio):
+        await _enable("radio_settings", lang="en")
+        await event_collector.configure("radio_settings", enabled=False, now=NOW + 1)
+        radio.meshcore.self_info["radio_sf"] = 7
+        await _enable("radio_settings", now=NOW + 2)
+        await event_collector.run_once(now=NOW + 60)
+        assert await _events() == []
+
+    async def test_unknown_source_is_refused(self, test_db, client):
+        response = await client.put(f"{SOURCES}/nope", json={"enabled": True})
+        assert response.status_code == 422
+
+    async def test_api_turns_a_source_on_in_the_users_language(self, test_db, client, radio):
+        response = await client.put(
+            f"{SOURCES}/radio_settings", json={"enabled": True, "lang": "nl"}
+        )
+        assert response.status_code == 200
+        assert response.json()["enabled"] is True
+        radio.meshcore.self_info["radio_sf"] = 7
+        await event_collector.run_once(now=int(time.time()) + 60)
+        assert [e.title for e in await _events()] == ["Radio-instellingen: SF 8 naar SF 7"]
+
+
+@pytest.fixture
+async def node(test_db):
+    """A contact, as the device history needs one."""
+    await _sql(test_db, "INSERT INTO contacts (public_key) VALUES (?)", [(NODE,)])
+
+
+class TestChanges:
+    async def test_radio_change_is_about_the_own_radio(self, test_db, radio):
+        await _enable("radio_settings", lang="en")
+        radio.meshcore.self_info["radio_sf"] = 7
+        await event_collector.run_once(now=NOW + 60)
+        (event,) = await _events()
+        assert (event.subject_type, event.subject_key, event.starts_at) == ("radio", OWN, NOW + 60)
+
+    async def test_changes_close_together_are_one_event(self, test_db, radio):
+        await _enable("radio_settings", lang="en")
+        for step, sf in enumerate((7, 9), start=1):
+            radio.meshcore.self_info["radio_sf"] = sf
+            await event_collector.run_once(now=NOW + step * 60)
+        (event,) = await _events()
+        assert event.title == "Radio settings: SF 8 to SF 9"
+        assert (event.starts_at, event.ends_at) == (NOW + 60, NOW + 120)
+
+    async def test_at_most_a_capped_number_of_events_a_day(self, test_db, radio):
+        day = NOW // DAY * DAY
+        await _enable("radio_settings", now=day, lang="en")
+        for step in range(30):
+            radio.meshcore.self_info["radio_sf"] = 7 + step % 2
+            radio.meshcore.self_info["radio_bw"] = 62.5 + step
+            await event_collector.run_once(now=day + 60 + step * 1800)
+        assert len(await _events()) == event_collector.DAY_CAP
+
+    async def test_node_firmware_from_the_history_the_app_keeps(self, test_db, radio, node):
+        for at, version in ((NOW - 3 * DAY, "v1.18.0"), (NOW - 2 * DAY, "v1.19.1")):
+            await DeviceConfigHistoryRepository.record(
+                NODE, "owner_info", at, {"firmware_version": version}
+            )
+        await _enable("firmware", lang="en", look_back=True)
+        (event,) = await _events()
+        assert event.title == "Firmware v1.18.0 to v1.19.1"
+        assert (event.subject_type, event.subject_key, event.starts_at) == (
+            "contact",
+            NODE,
+            NOW - 2 * DAY,
+        )
+
+    async def test_from_now_on_leaves_the_history_alone(self, test_db, radio, node):
+        for at, version in ((NOW - 3 * DAY, "v1.18.0"), (NOW - 2 * DAY, "v1.19.1")):
+            await DeviceConfigHistoryRepository.record(
+                NODE, "owner_info", at, {"firmware_version": version}
+            )
+        await _enable("firmware", lang="en")
+        assert await _events() == []
+
+    async def test_preview_promises_no_more_than_the_daily_cap(self, test_db, radio, node):
+        day = NOW // DAY * DAY - DAY
+        for step in range(30):
+            await DeviceConfigHistoryRepository.record(
+                NODE, "owner_info", day + step, {"firmware_version": f"v{step}"}
+            )
+        found = await event_collector.preview("firmware", look_back=True)
+        assert len(found) == event_collector.DAY_CAP
+
+    async def test_own_radio_firmware(self, test_db, radio):
+        await _enable("firmware", lang="en")
+        radio.firmware_version = "v1.19.1"
+        await event_collector.run_once(now=NOW + 60)
+        (event,) = await _events()
+        assert (event.title, event.subject_type) == ("Firmware v1.18.0 to v1.19.1", "radio")
+
+    async def test_app_update(self, test_db, radio, monkeypatch):
+        build = SimpleNamespace(version="1.0", commit_hash="aaaaaaa1")
+        monkeypatch.setattr(sources, "get_app_build_info", lambda: build)
+        await _enable("app_update", lang="en")
+        build.commit_hash = "bbbbbbb2"
+        await event_collector.run_once(now=NOW + 60)
+        (event,) = await _events()
+        assert event.title == "RTFM-EV updated to 1.0 (bbbbbbb)"
+
+    async def test_a_new_radio(self, test_db, radio):
+        await _sql(
+            test_db,
+            "INSERT INTO radio_identities (public_key, name, first_connected, last_connected) "
+            "VALUES (?, 'Heltec', ?, ?)",
+            [(OWN, NOW - DAY, NOW)],
+        )
+        await _enable("radio_identity", lang="en", look_back=True)
+        (event,) = await _events()
+        assert (event.title, event.subject_key, event.starts_at) == (
+            "Radio added: Heltec",
+            OWN,
+            NOW - DAY,
+        )
+
+    async def test_spam_guard_lockdown_is_one_period(self, test_db, radio, monkeypatch):
+        detector = SimpleNamespace(lockdowns=[], blocks={})
+        monkeypatch.setattr(sources, "spam_guard", SimpleNamespace(detector=detector))
+        await _enable("spam_lockdown", lang="en")
+        detector.lockdowns.append([NOW + 60, NOW + 960])
+        await event_collector.run_once(now=NOW + 120)
+        detector.lockdowns.append([NOW + 1000, NOW + 1900])
+        await event_collector.run_once(now=NOW + 2000)
+        (event,) = await _events()
+        assert (event.starts_at, event.ends_at) == (NOW + 60, NOW + 1900)
+
+    async def test_host_repeater_armed_period(self, test_db, radio, monkeypatch):
+        repeater = SimpleNamespace(armed=False, armed_since=None)
+        monkeypatch.setattr(sources, "host_repeater_tx", repeater)
+        await _enable("host_repeater", lang="en")
+        repeater.armed, repeater.armed_since = True, float(NOW + 30)
+        await event_collector.run_once(now=NOW + 60)
+        await event_collector.run_once(now=NOW + 600)
+        repeater.armed, repeater.armed_since = False, None
+        await event_collector.run_once(now=NOW + 900)
+        (event,) = await _events()
+        assert (event.starts_at, event.ends_at) == (NOW + 30, NOW + 600)
+
+
+class TestWaves:
+    async def test_level_is_a_multiple_of_the_median_with_a_minimum(self):
+        assert waves.level([10, 20, 30], multiple=10, minimum=50) == 200
+        assert waves.level([0, 0, 0], multiple=10, minimum=50) == 50
+
+    async def test_hours_over_the_level_merge_into_periods(self):
+        series = {_hour(6): 100, _hour(5): 100, _hour(3): 120, _hour(0): 90}
+        found = waves.periods(series, level=50, now=NOW)
+        assert [(w.start, w.end, w.peak) for w in found] == [
+            (_hour(6), _hour(2), 120),
+            (_hour(0), NOW, 90),
+        ]
+
+    async def test_one_event_per_wave_and_it_grows(self, test_db, radio):
+        await _quiet_history(test_db)
+        await _enable("spam_packet_flood", now=_hour(3), lang="en")
+        await _packets(test_db, _hour(2), 900)
+        await event_collector.run_once(now=_hour(1) + 60)
+        await _packets(test_db, _hour(1), 1200)
+        await event_collector.run_once(now=NOW)
+        (event,) = await _events()
+        assert event.title == "Packet flood seen"
+        assert (event.starts_at, event.ends_at) == (_hour(2), _hour(0))
+        assert event.kind == "packet_flood"
+        assert "1220" in event.note
+
+    async def test_a_deleted_wave_does_not_come_back(self, test_db, radio):
+        await _quiet_history(test_db)
+        await _enable("spam_packet_flood", now=_hour(3), lang="en")
+        await _packets(test_db, _hour(2), 900)
+        await event_collector.run_once(now=_hour(1) + 60)
+        (event,) = await _events()
+        await EventMarkRepository.delete(event.id)
+        await _packets(test_db, _hour(1), 900)
+        await event_collector.run_once(now=NOW)
+        assert await _events() == []
+
+    async def test_an_edited_wave_keeps_the_users_values(self, test_db, client, radio):
+        await _quiet_history(test_db)
+        await _enable("spam_packet_flood", now=_hour(3), lang="en")
+        await _packets(test_db, _hour(2), 900)
+        await event_collector.run_once(now=_hour(1) + 60)
+        (event,) = await _events()
+        await client.patch(f"{URL}/{event.id}", json={"title": "My title", "starts_at": _hour(9)})
+        await _packets(test_db, _hour(1), 900)
+        await event_collector.run_once(now=NOW)
+        (after,) = await _events()
+        assert (after.title, after.starts_at, after.edited) == ("My title", _hour(9), True)
+
+    async def test_preview_counts_without_storing(self, test_db, client, radio):
+        await _quiet_history(test_db)
+        await _packets(test_db, _hour(5), 900)
+        response = await client.post(f"{SOURCES}/spam_packet_flood/preview", json={})
+        assert response.json()["count"] == 1
+        assert await _events() == []
+        higher = await client.post(
+            f"{SOURCES}/spam_packet_flood/preview", json={"minimum": 100_000}
+        )
+        assert higher.json()["count"] == 0
+
+    async def test_direct_flood_needs_many_destinations(self, test_db, radio):
+        for hour, destinations in ((_hour(6), 3), (_hour(2), 200)):
+            await _packets(test_db, hour, 400)
+            await _sql(
+                test_db,
+                "INSERT INTO raw_packets (timestamp, data, payload_type, route_type) "
+                "VALUES (?, ?, 'TEXT_MESSAGE', 'Flood')",
+                [
+                    (hour + i, bytes([0x09, 0x00, i % destinations, 1, i // 256, i % 256]))
+                    for i in range(400)
+                ],
+            )
+        await _enable("spam_direct_flood", lang="en", look_back=True)
+        (event,) = await _events()
+        assert event.starts_at == _hour(2)
+
+    async def test_new_node_burst(self, test_db, radio):
+        await _sql(
+            test_db,
+            "INSERT INTO contacts (public_key, first_seen) VALUES (?, ?)",
+            [(f"{i:064x}", _hour(2) + i) for i in range(60)]
+            + [(f"{1000 + back:064x}", _hour(back)) for back in range(3, 40)],
+        )
+        await _enable("spam_new_nodes", lang="en", look_back=True)
+        (event,) = await _events()
+        assert event.starts_at == _hour(2)
+
+    async def test_copies_chatter_and_forged_paths_come_from_spam_guard(self, test_db, radio):
+        await _chat(test_db, _hour(48), ["old"], "dedupe")
+        await _chat(test_db, _hour(6), ["a"] * 40, "dedupe")
+        await _chat(test_db, _hour(4), [f"n{i}" for i in range(15)], "campaign")
+        await _chat(test_db, _hour(2), ["f"] * 25, "rotation")
+        for source in ("spam_copies", "spam_chatter", "spam_forged_path"):
+            await _enable(source, lang="en", look_back=True)
+        assert [e.starts_at for e in await _events("spam_copies")] == [_hour(6)]
+        assert [e.starts_at for e in await _events("spam_chatter")] == [_hour(4)]
+        assert [e.starts_at for e in await _events("spam_forged_path")] == [_hour(2)]
+
+
+class TestFailures:
+    async def test_a_failing_source_is_shown_and_the_others_run(self, test_db, radio, monkeypatch):
+        await _enable("app_update", lang="en")
+        await _enable("radio_settings", lang="en")
+
+        async def broken(_context):
+            raise RuntimeError("table is gone")
+
+        monkeypatch.setitem(
+            sources.SOURCES,
+            "app_update",
+            sources.SOURCES["app_update"]._replace(collect=broken),
+        )
+        radio.meshcore.self_info["radio_sf"] = 7
+        await event_collector.run_once(now=NOW + 60)
+        stored = await EventSourceRepository.get("app_update")
+        assert stored.last_error == "RuntimeError: table is gone"
+        assert len(await _events()) == 1
+
+
+class TestMigration:
+    @pytest.mark.parametrize("half_done", [False, True])
+    async def test_upgrade_and_a_run_that_stopped_halfway(self, tmp_path, half_done):
+        async with aiosqlite.connect(tmp_path / "old.db") as conn:
+            conn.row_factory = aiosqlite.Row
+            await conn.executescript(SCHEMA_TABLES)
+            await run_migrations(conn)
+            if not half_done:
+                await conn.execute("DROP TABLE event_sources")
+            else:
+                await conn.execute("INSERT INTO event_sources (id, enabled) VALUES ('kept', 1)")
+            await set_version(conn, 209)
+            await conn.commit()
+
+            await run_migrations(conn)
+            cursor = await conn.execute("SELECT id FROM event_sources")
+            assert [row["id"] for row in await cursor.fetchall()] == (["kept"] if half_done else [])
+        assert latest_version() >= 210

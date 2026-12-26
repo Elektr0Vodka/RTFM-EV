@@ -225,7 +225,7 @@ frontend/src/
 │   ├── RawPacketDetailModal.tsx # On-demand packet inspector dialog + RawPacketPasteInspector (shared paste-hex body)
 │   ├── PacketWhoHeard.tsx       # Inspector section: packet hash + analyzer packet links (local), and the analyzer's observers of the packet on request (`POST /packets/who-heard`)
 │   ├── MeshTrendsView.tsx      # MeshTrendsPanel: Mesh Health > Trends (lazy), inner Live / Historical tabs (#mesh-trends opens it)
-│   ├── eventLog/               # Monitor > Event log (#event-log, tab #event-log/categories): EventLogView (list), EventDialog (add/edit, also opened from a mark), EventMarksSettings (also a Settings block)
+│   ├── eventLog/               # Monitor > Event log (#event-log, tabs #event-log/categories and #event-log/sources): EventLogView (list), EventDialog (add/edit, also opened from a mark), EventMarksSettings (also a Settings block)
 │   ├── WatchesView.tsx         # Monitor > Watches (#watches): NodeWatchSettings in full + a button to Mesh Health > Route watch
 │   ├── PerformanceView.tsx     # Tools view "Performance" (#performance): backend self-monitoring, panels in performance/
 │   ├── SoundscapeView.tsx      # Tools view "Soundscape" (#soundscape): light field canvas + controls, see "Soundscape"

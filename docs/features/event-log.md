@@ -4,7 +4,7 @@ Write down what you changed or noticed (a firmware update, a new antenna, an out
 
 Back to the [documentation index](../README.md).
 
-Nothing is recorded by itself. A new or upgraded install has no events, shows no marks and has no extra button on any graph until you add an event. Events are stored in this app only. Nothing is sent over the radio or to another server.
+Nothing is recorded by itself. A new or upgraded install has no events, shows no marks and has no extra button on any graph until you add an event or turn on an [automatic source](#automatic-sources). Events are stored in this app only. Nothing is sent over the radio or to another server.
 
 ## The Event log page
 
@@ -16,6 +16,35 @@ Nothing is recorded by itself. A new or upgraded install has no events, shows no
 - what it is **about**: the whole install, one node, one channel or one of your own radios.
 
 Filter the list by category, subject and time. Press the name of a node, channel or radio in the list to see only the events about it. An event can be hidden: it stays in the list and is not drawn on graphs.
+
+## Automatic sources
+
+The **Automatic** tab (`#event-log/sources`) lists sources that add events from what this install already stores. **Every source is off** until you tick it, and no source sends anything, over the radio or to a server.
+
+| Source | Event | Read from | Look back |
+| --- | --- | --- | --- |
+| Firmware changes | `Firmware v1.18.0 to v1.19.1` on that node or own radio | the pane reads of repeaters you opened, and your own radio | yes (repeaters) |
+| Radio settings changes | `Radio settings: SF 8 to SF 7` on your radio | your own radio | no |
+| App updates | `RTFM-EV updated to ...` | the running version | no |
+| Radio added or replaced | a moment on that radio | the radios this install has seen | yes |
+| Spam Guard lockdowns | a period | Spam Guard (it keeps one day) | yes, one day |
+| Host repeater armed | a period | the host repeater | no |
+| Spam: burst of new nodes | a period | new contacts per hour | yes |
+| Spam: packet flood | a period | text, request and group data packets per hour | yes |
+| Spam: direct message flood | a period | flooded messages and requests per hour to at least 100 different destinations | yes, as far as raw packets are kept |
+| Spam: copy wave | a period | channel messages Spam Guard caught as repeats | yes |
+| Spam: chatter wave | a period | sender names Spam Guard caught per hour | yes |
+| Spam: forged path starts | a period | messages Spam Guard caught for a route start that keeps changing | yes |
+
+The last five need what they read: the copy, chatter and forged path sources see only what Spam Guard judged.
+
+- **Level** (spam waves): an hour counts when it reaches *times the normal hour* (the median hour of the last 14 days, or of the period looked back) and at least the minimum. A wave is one period; it ends after two quiet hours.
+- **Look back** reads up to 90 days, and only as far as your retention settings keep the data. Before you turn it on the page says how many events it adds.
+- **Limits:** changes within 15 minutes are one event, and a source adds at most 10 events for one day.
+- Such an event is labelled **Found by the app** and is an ordinary event: edit, hide or delete it. An edited one is not changed by the app again, a deleted one does not come back. Turning a source off stops new events and removes nothing.
+- The time is when the app saw the change, on this server's clock.
+- Titles are written in the language you had when you turned the source on.
+- A source that fails shows its error on the tab, and the others keep running.
 
 ## Marks on graphs
 
@@ -81,4 +110,4 @@ Every category has a colour and a shape, so colour is never the only difference.
 
 These choices are the same in every browser, unless you tick **This device only** (see [Interface and settings](interface-and-settings.md)).
 
-Events are kept until you delete them. There is no retention limit for them yet.
+Events are kept until you delete them, also those the app found. There is no retention limit for them yet.
