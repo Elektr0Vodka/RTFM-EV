@@ -402,7 +402,9 @@ async def test_never_a_bot_holds_in_the_statistics_however_the_list_writes_the_n
 
     names, _keys = await FilterStatsRepository.bot_attribution()
 
-    assert set(names) == {"Other Bot"}
+    # "Bob" is excepted however the list writes it. The entry of which nothing
+    # is seen is listed and not excepted, so it counts, as in chat.
+    assert set(names) == {"Other Bot", "\u200b"}
 
 
 # --- follow-ups -------------------------------------------------------------
@@ -440,9 +442,8 @@ async def test_never_a_bot_holds_for_a_name_with_nothing_visible_in_it(test_db, 
         ("\u2764 Bot1", "\u2764\ufe0f Bot.*"),  # the pattern has the colour selector
         ("\u2764\ufe0f Bot1", "\u2764 Bot.*"),
         ("Caf\u00e9 7", "Cafe\u0301 \\d"),  # the pattern writes the accent apart
-        ("Bot 12", "Bot\u00a0\\d+"),  # a no-break space in the pattern
-        ("Bot\u00a012", "Bot \\d+"),
-        ("Bo\u200bt 12", "B\u200bot \\d+"),
+        ("Bot\u00a012", "Bot \\d+"),  # another kind of space in the name
+        ("Bo\u200bt 12", "Bot \\d+"),
     ],
 )
 def test_a_pattern_is_read_like_a_name(name, pattern):
@@ -450,3 +451,65 @@ def test_a_pattern_is_read_like_a_name(name, pattern):
 
     assert name_matches(name, [pattern])
     assert not name_matches("X" + name, [pattern])
+
+
+@pytest.mark.parametrize(
+    ("pattern", "name"),
+    [
+        (".*\u200b.*", "Alice"),  # a pattern for names that hold a zero-width space
+        (".*\u2800.*", "Alice"),
+        ("\u200b.*", "Alice"),
+        (".*[\u200b-\u200f].*", "Jan-Piet"),  # a class of invisible characters
+        (".*\u00a0.*", "Jan de Vries"),  # a pattern for a no-break space
+        ("Bot ?\u2764\ufe0f?", "Bot"),  # the selector is what is optional
+        ("Cafe\u0301?", "Caf"),  # the accent is what is optional
+        ("Bot[ \u00a0]1", "Bot1"),
+    ],
+)
+def test_a_pattern_keeps_its_meaning(pattern, name):
+    from app.name_filter import name_matches
+
+    assert not name_matches(name, [pattern])
+
+
+def test_a_pattern_for_an_invisible_character_still_finds_it():
+    from app.name_filter import name_matches
+
+    assert name_matches("Al\u200bice", [".*\u200b.*"])
+    assert name_matches("Jan\u00a0de Vries", [".*\u00a0.*"])
+    assert name_matches("Bot \u2764\ufe0f", ["Bot ?\u2764\ufe0f?"])
+
+
+def test_reading_patterns_like_names_is_remembered():
+    from app import name_filter
+
+    patterns = [f"Bot{n} \u2764\ufe0f.*" for n in range(16)]
+    name_filter.name_matches("Somebody", patterns)
+    before = name_filter._as_names.cache_info().misses
+    for n in range(50):
+        name_filter.name_matches(f"Somebody {n}", patterns)
+    assert name_filter._as_names.cache_info().misses == before
+
+
+@pytest.mark.asyncio
+async def test_a_listed_name_with_nothing_visible_counts_the_same_everywhere(test_db):
+    from app.repository.bot_lists import BotListRepository
+    from app.repository.filter_stats import FilterStatsRepository
+
+    await test_db.conn.execute(
+        "INSERT INTO bot_lists (id, name, source, enabled, created_at) "
+        "VALUES (1, 'L', 'local', 1, 1)"
+    )
+    await test_db.conn.executemany(
+        "INSERT INTO bot_list_entries (list_id, name, forward_reviewed) VALUES (1, ?, 0)",
+        [("\u200b",), ("\u2800",), ("Other Bot",)],
+    )
+    await test_db.conn.execute("INSERT INTO bot_exceptions (name) VALUES ('\u200b')")
+    await test_db.conn.commit()
+
+    names, _keys = await FilterStatsRepository.bot_attribution()
+    # The one excepted blank name is left out, the other blank name is not.
+    assert set(names) == {"\u2800", "Other Bot"}
+
+    (row,) = await BotListRepository.list_all()
+    assert row["review_count"] == 2

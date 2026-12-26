@@ -57,12 +57,19 @@ def _compiled(patterns: tuple[str, ...]) -> tuple[re.Pattern[str], ...]:
     return tuple(compiled)
 
 
+@lru_cache(maxsize=8)
+def _as_names(patterns: tuple[str, ...]) -> tuple[re.Pattern[str], ...]:
+    """The patterns that have a form written like a name, compiled in that form."""
+    return _compiled(tuple(key for key in map(pattern_key, patterns) if key is not None))
+
+
 def name_matches(name: str, patterns: Sequence[str]) -> bool:
     """Whether a pattern matches the whole name, ignoring case.
 
     The name as it was sent, as it reads (``name_key``) and as it is shown
     (``shown_name``, with emoji whole) are all tried, and the name as it
-    reads also against the pattern written the same way (``pattern_key``): a pattern written for
+    reads also against the pattern written the same way, where that cannot
+    change what the pattern means (``pattern_key``): a pattern written for
     what is seen also catches a name with characters that are not, a pattern
     with an emoji in it fits, and a pattern saved earlier keeps matching.
     """
@@ -72,8 +79,7 @@ def name_matches(name: str, patterns: Sequence[str]) -> bool:
     # The pattern written like a name is written: an emoji with or without
     # its selector, an accent apart or not, another kind of space.
     key = name_key(name)
-    as_names = tuple(pattern_key(pattern) for pattern in patterns)
-    return bool(key) and any(pattern.fullmatch(key) for pattern in _compiled(as_names))
+    return bool(key) and any(pattern.fullmatch(key) for pattern in _as_names(tuple(patterns)))
 
 
 def shown_sender(sender_name: str | None, text: str) -> str | None:
