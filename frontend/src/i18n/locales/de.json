@@ -10045,6 +10045,8 @@
   "chat_list_time_now": "jetzt",
   "chat_list_time_minutes": "{count} Min.",
   "chat_list_time_hours": "{count} Std.",
+  "chat_list_width": "Breite der Chatliste",
+  "chat_list_width_hint": "Breite der Chatliste: zum Ändern ziehen, Doppelklick setzt zurück",
   "settings_chat_list_label": "Chatliste",
   "settings_chat_list_column": "Eigene Spalte",
   "settings_chat_list_sidebar": "In der Seitenleiste",

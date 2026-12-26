@@ -25,6 +25,8 @@ import {
   useChatListCollapsed,
   type ChatListSort,
 } from '../../utils/chatListPreference';
+import { useColumnWidth } from '../../utils/sidebarWidth';
+import { SidebarResizeHandle } from '../sidebar/SidebarResizeHandle';
 import {
   buildChatListEntries,
   buildChatListPills,
@@ -107,6 +109,7 @@ export const ChatListColumn = memo(function ChatListColumn({
 }: ChatListColumnProps) {
   const t = useT();
   const collapsed = useChatListCollapsed();
+  const width = useColumnWidth('chatlist');
   const [query, setQuery] = useState('');
   const [filterPref, setFilterPref] = useState(getSavedChatListFilter);
   const [sort, setSort] = useState<ChatListSort>(getSavedChatListSort);
@@ -341,98 +344,102 @@ export const ChatListColumn = memo(function ChatListColumn({
   }
 
   return (
-    <aside
-      className="chat-list-column flex h-full min-h-0 w-[300px] flex-col border-r border-border bg-card"
-      aria-label={t('chat_list_title')}
-      data-testid="chat-list-column"
-    >
-      <div className="flex shrink-0 items-center gap-1 border-b border-border px-3 py-2">
-        <h2 className="flex-1 truncate text-sm font-semibold">{t('chat_list_title')}</h2>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="h-8 w-8"
-          onClick={onMarkAllRead}
-          disabled={!anyUnread}
-          aria-label={t('chat_mark_all_read')}
-          title={t('chat_mark_all_read')}
-        >
-          <CheckCheck className="h-4 w-4" aria-hidden="true" />
-        </Button>
-        <DropdownMenu open={sortOpen} onOpenChange={setSortOpen}>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="h-8 w-8"
-              aria-label={t('chat_list_sort_label', { sort: sortLabel(sort) })}
-              title={t('chat_list_sort_label', { sort: sortLabel(sort) })}
-            >
-              <ArrowDownUp className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="right-0 top-9 w-44 py-1 text-sm">
-            <DropdownMenuLabel>{t('chat_list_sort_heading')}</DropdownMenuLabel>
-            {SORTS.map((value) => (
-              <DropdownMenuItem
-                key={value}
-                role="menuitemradio"
-                aria-checked={sort === value}
-                onClick={() => changeSort(value)}
+    <>
+      <aside
+        className="chat-list-column flex h-full min-h-0 flex-col border-r border-border bg-card"
+        style={{ width }}
+        aria-label={t('chat_list_title')}
+        data-testid="chat-list-column"
+      >
+        <div className="flex shrink-0 items-center gap-1 border-b border-border px-3 py-2">
+          <h2 className="flex-1 truncate text-sm font-semibold">{t('chat_list_title')}</h2>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="h-8 w-8"
+            onClick={onMarkAllRead}
+            disabled={!anyUnread}
+            aria-label={t('chat_mark_all_read')}
+            title={t('chat_mark_all_read')}
+          >
+            <CheckCheck className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <DropdownMenu open={sortOpen} onOpenChange={setSortOpen}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="h-8 w-8"
+                aria-label={t('chat_list_sort_label', { sort: sortLabel(sort) })}
+                title={t('chat_list_sort_label', { sort: sortLabel(sort) })}
               >
-                {sortLabel(value)}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="h-8 w-8"
-          onClick={toggleCollapsed}
-          aria-label={t('chat_list_collapse')}
-          title={t('chat_list_collapse')}
-          aria-expanded
-          data-testid="chat-list-toggle"
-        >
-          <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-        </Button>
-      </div>
-      <div className="shrink-0 px-3 pb-1 pt-2">
-        <div className="relative">
-          <Input
-            type="text"
-            fieldSize="xs"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={handleSearchKeyDown}
-            placeholder={t('common_search_channels_contacts')}
-            aria-label={t('a11y_search_conversations')}
-            className={cn('bg-background/50', query ? 'pr-8' : 'pr-2')}
-          />
-          {query && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="absolute right-1 top-1/2 -translate-y-1/2"
-              onClick={() => setQuery('')}
-              aria-label={t('a11y_clear_search')}
-              title={t('a11y_clear_search')}
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </Button>
-          )}
+                <ArrowDownUp className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="right-0 top-9 w-44 py-1 text-sm">
+              <DropdownMenuLabel>{t('chat_list_sort_heading')}</DropdownMenuLabel>
+              {SORTS.map((value) => (
+                <DropdownMenuItem
+                  key={value}
+                  role="menuitemradio"
+                  aria-checked={sort === value}
+                  onClick={() => changeSort(value)}
+                >
+                  {sortLabel(value)}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="h-8 w-8"
+            onClick={toggleCollapsed}
+            aria-label={t('chat_list_collapse')}
+            title={t('chat_list_collapse')}
+            aria-expanded
+            data-testid="chat-list-toggle"
+          >
+            <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+          </Button>
         </div>
-      </div>
-      <SegmentedPills
-        ariaLabel={t('chat_list_filter_label')}
-        options={pills}
-        value={filter}
-        onChange={changeFilter}
-        className="shrink-0 flex-nowrap overflow-x-auto px-3 pb-2 pt-1 [scrollbar-width:thin]"
-      />
-      {list}
-    </aside>
+        <div className="shrink-0 px-3 pb-1 pt-2">
+          <div className="relative">
+            <Input
+              type="text"
+              fieldSize="xs"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+              placeholder={t('common_search_channels_contacts')}
+              aria-label={t('a11y_search_conversations')}
+              className={cn('bg-background/50', query ? 'pr-8' : 'pr-2')}
+            />
+            {query && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="absolute right-1 top-1/2 -translate-y-1/2"
+                onClick={() => setQuery('')}
+                aria-label={t('a11y_clear_search')}
+                title={t('a11y_clear_search')}
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            )}
+          </div>
+        </div>
+        <SegmentedPills
+          ariaLabel={t('chat_list_filter_label')}
+          options={pills}
+          value={filter}
+          onChange={changeFilter}
+          className="shrink-0 flex-nowrap overflow-x-auto px-3 pb-2 pt-1 [scrollbar-width:thin]"
+        />
+        {list}
+      </aside>
+      <SidebarResizeHandle column="chatlist" width={width} />
+    </>
   );
 });
 
