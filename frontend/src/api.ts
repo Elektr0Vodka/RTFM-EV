@@ -57,6 +57,7 @@ import type {
   CatalogRegionCountriesResponse,
   CatalogRegionsResponse,
   ChannelImportResult,
+  ChannelPutBackResult,
   ChannelSet,
   ChannelSetApplyResult,
   Community,
@@ -822,12 +823,16 @@ export const api = {
       method: 'POST',
     }),
   disconnectRadio: () =>
-    fetchJson<{ status: string; message: string; connected: boolean; paused: boolean }>(
-      '/radio/disconnect',
-      {
-        method: 'POST',
-      }
-    ),
+    fetchJson<{
+      status: string;
+      message: string;
+      connected: boolean;
+      paused: boolean;
+      /** Null when the option is off; older servers lack it. */
+      channels_put_back?: ChannelPutBackResult | null;
+    }>('/radio/disconnect', {
+      method: 'POST',
+    }),
   reconnectRadio: () =>
     fetchJson<{ status: string; message: string; connected: boolean }>('/radio/reconnect', {
       method: 'POST',
