@@ -112,7 +112,8 @@ class Reader {
   }
 
   private leaveOut(key: string): void {
-    if (this.ignored.length < IGNORED_MAX) {
+    // The base always: the whole look depends on it.
+    if (this.ignored.length < IGNORED_MAX || key === 'base') {
       this.ignored.push(cleanText(this.at(key)).slice(0, IGNORED_LENGTH));
     }
   }

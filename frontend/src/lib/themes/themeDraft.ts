@@ -24,6 +24,8 @@ export interface ThemeDraft {
   tone: ThemeTone;
   /** The theme as it was stored; none for a new one. */
   saved?: MadeTheme;
+  /** From a file: what this version of the app does not know and left out. */
+  leftOut?: string[];
 }
 
 interface State {
@@ -47,6 +49,9 @@ function readKept(): ThemeDraft | null {
       theme: theme.theme,
       tone,
       saved: saved.ok ? saved.theme : undefined,
+      leftOut: Array.isArray(kept.leftOut)
+        ? kept.leftOut.filter((name) => typeof name === 'string')
+        : undefined,
     };
   } catch {
     return null;

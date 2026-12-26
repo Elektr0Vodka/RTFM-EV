@@ -48,6 +48,7 @@ import { toast } from '../ui/sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { ColorsTab } from './ColorsTab';
 import { ContrastTab } from './ContrastTab';
+import { LeftOutNote } from './LeftOutNote';
 import { ShapeTab } from './ShapeTab';
 
 const BASES = THEMES.filter((theme) => THEME_SCHEMA.bases.includes(theme.id));
@@ -310,6 +311,9 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
   return (
     // The keys work anywhere in the panel.
     <div className="flex min-h-full flex-col gap-3" onKeyDown={onUndoKey}>
+      {draft.leftOut && draft.leftOut.length > 0 && (
+        <LeftOutNote theme={theme} leftOut={draft.leftOut} />
+      )}
       {!compact && general}
       <Tabs defaultValue="colors" className="flex-1">
         <TabsList className="w-full">

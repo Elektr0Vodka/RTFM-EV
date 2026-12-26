@@ -19,6 +19,7 @@ import {
   resetThemeDraftForTests,
   undoTheme,
 } from '../lib/themes/themeDraft';
+import { toast } from '../components/ui/sonner';
 import { receiveSharedSettings, resetSharedSettingsForTests } from '../utils/sharedSettings';
 import {
   applyTheme,
@@ -325,6 +326,72 @@ describe('the theme editor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove the light version' }));
     expect(getThemeDraft().draft?.theme.variants.light).toBeUndefined();
     await waitFor(() => expect(root.dataset.theme).toBeUndefined());
+  });
+});
+
+describe('a theme file', () => {
+  const file = (value: unknown) =>
+    new File([typeof value === 'string' ? value : JSON.stringify(value)], 'a.json');
+  const pick = (value: File) =>
+    fireEvent.change(screen.getByLabelText('Open a file', { selector: 'input' }), {
+      target: { files: [value] },
+    });
+
+  it('opens in the editor without being stored, and says what was left out', async () => {
+    show();
+    pick(
+      file({
+        ...theme({ name: 'From a friend' }),
+        variants: { light: { base: 'aurora', colors: { background: '#101828' } } },
+        fonts: { sans: 'inter', mono: 'courier' },
+        shape: { radius: 99 },
+      })
+    );
+    const note = await screen.findByRole('note');
+    // A dark page: not Light, where every other colour would be a light one.
+    expect(note).toHaveTextContent('It now builds on Original');
+    expect(note).toHaveTextContent('Left out: fonts.sans, shape.radius.');
+    expect(screen.getByLabelText('Name')).toHaveValue('From a friend');
+    expect(getThemeDraft().draft?.theme.fonts).toEqual({ mono: 'courier' });
+    expect(api.createMadeTheme).not.toHaveBeenCalled();
+    // The note is still there on the next visit.
+    const kept = JSON.parse(localStorage.getItem(DRAFT_KEY)!);
+    expect(kept.leftOut).toContain('variants.light.base');
+  });
+
+  it('names an unknown base also after a long list of other names', async () => {
+    show();
+    const junk = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`x${i}`, 1]));
+    pick(file({ ...junk, ...theme({ variants: { dark: { base: 'aurora', colors: {} } } }) }));
+    expect(await screen.findByRole('note')).toHaveTextContent('It now builds on Original');
+  });
+
+  it('has no note when everything in it is known', async () => {
+    show();
+    pick(file(theme({ name: 'Plain' })));
+    expect(await screen.findByLabelText('Name')).toHaveValue('Plain');
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+
+  it.each([
+    ['a picture', '\u0089PNG', 'This is not a theme file.'],
+    ['another json file', { rows: [] }, 'This is not a theme file.'],
+    ['a newer format', theme({ version: 99 }), 'It was made by a newer version of the app.'],
+    ['a built-in name', theme({ name: 'Original' }), 'It has the name of a built-in theme.'],
+    [
+      'css in a colour',
+      theme({ variants: { dark: { base: 'original', colors: { primary: 'url(//x)' } } } }),
+      'It has a value that cannot be used: variants.dark.colors.primary.',
+    ],
+    ['a large file', ' '.repeat(40000), 'It is larger than 32 KB.'],
+  ])('is refused with the reason: %s', async (_, value, reason) => {
+    show();
+    const error = vi.spyOn(toast, 'error');
+    pick(file(value));
+    await waitFor(() => expect(error).toHaveBeenCalled());
+    expect(error.mock.calls[0][1]?.description).toContain(reason);
+    expect(getThemeDraft().draft).toBeNull();
+    error.mockRestore();
   });
 });
 
