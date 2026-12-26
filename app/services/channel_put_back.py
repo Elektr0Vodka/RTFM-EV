@@ -15,9 +15,8 @@ Rules:
   (``claim_slot``), so a lost confirmation cannot turn RTFM-EV's channel into the user's.
 - The library returns the next slot answer that arrives, also a late one from a command that
   was given up on. ``read_slot`` waits for the current answer about the slot it asked for.
-  It relies on answers in the order of the commands. Over TCP a proxy can pass on the
-  answers to other clients too. Only another client's read of the clock, in the moment that
-  ours is late, can then still mislead it.
+  It relies on answers in the order of the commands. A proxy that passes on the answers to
+  another client's commands can still mislead it.
 - With the option off a send does no extra work: what it loads is noted in memory only.
 - One time limit covers the whole step, so a radio that does not answer cannot hold up a
   disconnect or a shutdown.
@@ -55,7 +54,6 @@ SEND_SECONDS = 15.0
 # Reading what is still queued on the radio may not use up the time for the channels.
 DRAIN_SECONDS = 3.0
 MAX_UNANSWERED = 2
-CLOCK_GRACE_SECONDS = 1.0
 
 CMD_SET_CHANNEL = 32
 NAME_BYTES = 32
@@ -72,17 +70,31 @@ class _Connection:
 
     def __init__(self, mc: Any):
         self.mc = mc
-        # Slot reads whose answer can still come, each with the subscription that waits for it.
-        self.open_reads: dict[int, Any] = {}
-        # The same for reads of the radio's clock.
-        self.clock_open = False
+        # The slot reads whose answer can still come, in the order in which they were asked.
+        # A read stays here after giving up on it. The radio answers in order, so an answer
+        # belongs to the first read of its slot or to a later one: that read and everything
+        # before it is over.
+        self.open_reads: list[int] = []
+        self._subscription: Any = None
+        self._wanted: tuple[int, asyncio.Future[Any]] | None = None
         # Messages stored from the radio's queue, so without a raw packet of their own.
         self.from_queue: set[int] = set()
 
-    def close_reads(self) -> None:
-        for subscription in self.open_reads.values():
-            subscription.unsubscribe()
-        self.open_reads.clear()
+    def ask(self, slot: int) -> asyncio.Future[Any]:
+        """Call right before a read. The result is the next answer about this slot."""
+        if self._subscription is None:
+            self._subscription = self.mc.subscribe(EventType.CHANNEL_INFO, self._on_answer)
+        self.open_reads.append(slot)
+        self._wanted = slot, asyncio.get_running_loop().create_future()
+        return self._wanted[1]
+
+    def _on_answer(self, event: Any) -> None:
+        slot = event.payload.get("channel_idx")
+        if slot not in self.open_reads:
+            return
+        del self.open_reads[: self.open_reads.index(slot) + 1]
+        if self._wanted is not None and self._wanted[0] == slot and not self._wanted[1].done():
+            self._wanted[1].set_result(event)
 
 
 _connection: _Connection | None = None
@@ -126,84 +138,34 @@ def radio_key_of(mc: Any) -> str | None:
 async def read_slot(mc: Any, slot: int, seconds: float | None = None) -> Any:
     """The radio's current answer about this slot; an error event with a reason when none came.
 
-    While an answer to an earlier read of this slot can still come, a new one could not be
-    told from it. ``_all_answers_are_in`` rules that out first.
+    ``seconds`` counts per command. While an answer to an earlier read of this slot can still
+    come, a new one could not be told from it. An answer about another slot rules that out,
+    see ``_Connection``: best one that is not waited for, else the one asked for last. That
+    needs a radio with at least two slots.
     """
-    if slot in _connection_of(mc).open_reads and not await _all_answers_are_in(mc, seconds):
-        return Event(EventType.ERROR, {"reason": "timeout"})
+    open_reads = _connection_of(mc).open_reads
+    slots = range(radio_manager.max_channels)
+    while slot in open_reads:
+        other = next((i for i in slots if i not in open_reads), None)
+        if other is None and len(slots) > 1:
+            other = max(slots, key=open_reads.index)
+        if other is None or not _is_answer(await _ask_slot(mc, other, seconds)):
+            return Event(EventType.ERROR, {"reason": "timeout"})
     return await _ask_slot(mc, slot, seconds)
 
 
-async def _all_answers_are_in(mc: Any, seconds: float | None) -> bool:
-    """Reads the radio's clock. The radio answers in order, so with that answer everything
-    asked before it has come, or never will."""
-    connection = _connection_of(mc)
-    earlier_one_open = connection.clock_open
-    try:
-        async with asyncio.timeout(seconds or COMMAND_SECONDS):
-            event = await get_time(mc)
-    except TimeoutError:
-        return False
-    if event is None or event.type != EventType.CURRENT_TIME:
-        return False
-    if earlier_one_open:
-        # This can be the answer to that one. Ours comes right behind it, if both come.
-        await asyncio.sleep(CLOCK_GRACE_SECONDS)
-    connection.clock_open = False
-    connection.close_reads()
-    return True
-
-
-async def get_time(mc: Any) -> Any:
-    """The radio's clock. Every read of it has to go through here, so late answers count."""
-    connection = _connection_of(mc)
-    earlier_one_open, connection.clock_open = connection.clock_open, True
-    event = await mc.commands.get_time()
-    if event is not None and event.type == EventType.CURRENT_TIME:
-        connection.clock_open = earlier_one_open
-    return event
-
-
-def _is_about(event: Any, slot: int) -> bool:
-    return (
-        event is not None
-        and event.type == EventType.CHANNEL_INFO
-        and event.payload.get("channel_idx") == slot
-    )
+def _is_answer(event: Any) -> bool:
+    return event is not None and event.type == EventType.CHANNEL_INFO
 
 
 async def _ask_slot(mc: Any, slot: int, seconds: float | None) -> Any:
-    """One read. It stays in ``open_reads`` until its answer comes, also after giving up
-    or being cancelled. An answer about another slot is from such an earlier read.
-
-    Over TCP it stays there with an answer too: a proxy can pass on the answer to another
-    client's read, and ours is then still on its way.
-    """
-    open_reads = _connection_of(mc).open_reads
-    shared = not radio_manager.channel_slot_reuse_enabled()
-    answer: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
-
-    def is_in() -> None:
-        subscription.unsubscribe()
-        if not shared and open_reads.get(slot) is subscription:
-            del open_reads[slot]
-
-    def take(event: Any) -> None:
-        if not answer.done():
-            answer.set_result(event)
-        is_in()
-
-    # Before asking, so an answer right behind a late one is not missed.
-    subscription = mc.subscribe(EventType.CHANNEL_INFO, take, {"channel_idx": slot})
-    open_reads[slot] = subscription
+    """Ask for a slot and wait for the next answer about it, which can be one to an earlier read.
+    The library returns the next answer about any slot."""
+    answer = _connection_of(mc).ask(slot)
     try:
         async with asyncio.timeout(seconds or COMMAND_SECONDS):
             event = await mc.commands.get_channel(slot)
-            if event is not None and event.type == EventType.CHANNEL_INFO:
-                if not _is_about(event, slot):
-                    event = await answer
-                is_in()
-            return event
+            return await answer if _is_answer(event) else event
     except TimeoutError:
         return Event(EventType.ERROR, {"reason": "timeout"})
 
@@ -396,6 +358,7 @@ async def claim_slot(mc: Any, slot: int, channel_key: str) -> SlotClaim | None:
             return SlotClaim(mc, slot, key, None)
         own = await _save_what_is_there(mc, slot, SEND_SECONDS)
         if own is None:
+            logger.warning("Radio slot %d could not be read, so nothing is sent with it", slot)
             return None
         radio = radio_key_of(mc)
         # Over TCP every send loads its channel again.

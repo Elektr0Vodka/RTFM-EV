@@ -41,10 +41,13 @@ class FakeChannelRadio:
         self.unreadable: set[int] = set()
         # Called with ("get" | "set", slot) before a command is handled: another client acting.
         self.before = None
+        self._on_slot: list = []
 
     # -- the library's side --
     def subscribe(self, event_type, callback, attribute_filters=None):
-        """Only answers that come at another moment need this; see ``LateRadio``."""
+        """Only for slot reads; ``LateRadio`` has the library's own."""
+        assert event_type == EventType.CHANNEL_INFO
+        self._on_slot.append(callback)
         return SimpleNamespace(unsubscribe=lambda: None)
 
     async def get_channel(self, idx):
@@ -52,10 +55,13 @@ class FakeChannelRadio:
         if idx >= len(self.slots) or idx in self.unreadable:
             return _event(EventType.ERROR, {"error_code": 2})
         name, secret = self.slots[idx]
-        return _event(
+        answer = _event(
             EventType.CHANNEL_INFO,
             {"channel_idx": idx, "channel_name": name, "channel_secret": secret},
         )
+        for callback in self._on_slot:
+            callback(answer)
+        return answer
 
     async def set_channel(self, channel_idx, channel_name, channel_secret=None):
         if channel_name.startswith("#") or channel_secret is None:
@@ -177,10 +183,6 @@ class HeldLink(LateRadio):
         self._number = 0
         self._holds: dict[int, float] = {}
         self._to_lose = 0
-        self._read_holds: dict[int, float] = {}
-
-    def hold_next_read(self, slot: int, seconds: float) -> None:
-        self._read_holds[slot] = seconds
 
     def hold_answers(self, holds: dict[int, float]) -> None:
         """Seconds to hold by number, counted from now: 1 is the next answer."""
@@ -188,11 +190,6 @@ class HeldLink(LateRadio):
 
     def lose_answers(self, count: int) -> None:
         self._to_lose = count
-
-    async def pass_on_read(self, slot: int) -> None:
-        """A proxy gives us the answer to another client's read of this slot."""
-        answer = await FakeChannelRadio.get_channel(self, slot)
-        await self.dispatcher.dispatch(Event(answer.type, answer.payload, answer.payload))
 
     async def _run(self):
         out: asyncio.Queue = asyncio.Queue()
@@ -222,7 +219,4 @@ class HeldLink(LateRadio):
                     self._to_lose -= 1
                     continue
                 event = Event(answer.type, answer.payload, answer.payload)
-                seconds = self._holds.pop(self._number, 0)
-                if data[0] == 31:
-                    seconds = self._read_holds.pop(data[1], seconds)
-                out.put_nowait((event, seconds))
+                out.put_nowait((event, self._holds.pop(self._number, 0)))

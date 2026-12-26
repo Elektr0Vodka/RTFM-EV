@@ -38,6 +38,8 @@ logger = logging.getLogger(__name__)
 NO_KEY = "0" * 32
 # The message poll fallback asks for a check every 10 s; every slot is read this often.
 REFRESH_SECONDS = 3000
+# For finding and loading the slot of one send. A radio with 40 slots gets 0.7 s for each.
+FIND_SLOT_SECONDS = 30.0
 
 
 async def decide(radio_manager: Any) -> bool:
@@ -152,16 +154,26 @@ class _SlotFinder:
         self.key = key
         self.action = action
         self.unanswered = 0
+        self.stop_at = time.monotonic() + FIND_SLOT_SECONDS
+
+    def _give_up(self, what: str) -> HTTPException:
+        logger.warning("%s while its channels were read before %s", what, self.action)
+        return HTTPException(
+            status_code=422,
+            detail=(
+                f"{what} while its channels were read before {self.action}. Try again in a "
+                "moment. If this keeps happening, disconnect the radio and connect it again."
+            ),
+        )
 
     async def _read(self, slot: int) -> tuple[str, str] | None:
+        if time.monotonic() >= self.stop_at:
+            raise self._give_up("The radio took too long")
         event = await slots.read_slot(self.mc, slot)
         if slots.unanswered(event):
             self.unanswered += 1
             if self.unanswered >= slots.MAX_UNANSWERED:
-                raise HTTPException(
-                    status_code=422,
-                    detail=f"The radio did not answer while its channels were read before {self.action}",
-                )
+                raise self._give_up("The radio did not answer")
         else:
             self.unanswered = 0
         content = slots.content_of(event)

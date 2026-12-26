@@ -883,26 +883,6 @@ async def test_the_choice_to_put_back_is_made_again_at_every_connect(kept):
     assert radio.held == KEPT
 
 
-async def test_the_answer_to_another_client_does_not_hide_that_ours_is_late(kept, monkeypatch):
-    """Behind a proxy that passes on every answer to every client."""
-    monkeypatch.setattr(radio_manager, "_connection_info", LINKS["tcp"])
-    monkeypatch.setattr(channel_put_back, "COMMAND_SECONDS", 0.6)
-    async with HeldLink({0: FAMILY, 1: WORK}) as radio:
-        radio.commands.default_timeout = 0.3
-        await _connect(radio)
-        radio.hold_next_read(0, 0.5)
-        task = asyncio.create_task(_send(radio, FAMILY))
-        await asyncio.sleep(0.05)
-        await radio.pass_on_read(0)
-        await asyncio.gather(task, return_exceptions=True)
-        assert radio.sent_on == [FAMILY[1]]
-        radio.put(0, *CLUB)
-        for _ in range(2):
-            with contextlib.suppress(HTTPException):
-                await _send(radio, FAMILY)
-        assert set(radio.sent_on) == {FAMILY[1]}
-
-
 async def test_sending_works_again_after_many_lost_answers(kept, monkeypatch):
     monkeypatch.setattr(channel_put_back, "COMMAND_SECONDS", 0.05)
     async with HeldLink(KEPT, size=4) as radio:
@@ -915,3 +895,54 @@ async def test_sending_works_again_after_many_lost_answers(kept, monkeypatch):
         monkeypatch.setattr(channel_put_back, "COMMAND_SECONDS", 1)
         await _send(radio, FAMILY)
         assert radio.sent_on == [FAMILY[1]]
+
+
+async def test_a_late_answer_never_names_the_channel_of_a_send(kept, monkeypatch):
+    """Answers in order and nothing passed on by a proxy. The radio is asked four times
+    without an answer; another app takes the slot; then the old answers come one by one."""
+    monkeypatch.setattr(channel_put_back, "COMMAND_SECONDS", 0.2)
+    monkeypatch.setattr(channel_put_back, "CLOCK_GRACE_SECONDS", 0.1, raising=False)
+    async with HeldLink({0: FAMILY, 1: WORK}) as radio:
+        await _connect(radio)
+        radio.hold_answers({1: 0.95, 3: 0.15})
+        for _ in range(2):
+            await channel_put_back.read_slot(radio, 1)
+        with pytest.raises(HTTPException):
+            await _send(radio, FAMILY)
+        radio.put(0, *CLUB)
+        for _ in range(3):
+            with contextlib.suppress(HTTPException):
+                await _send(radio, FAMILY)
+        assert set(radio.sent_on) == {FAMILY[1]}
+        assert radio.held[0] == CLUB
+
+
+async def test_a_slow_radio_cannot_hold_a_send_for_long(kept, monkeypatch, caplog):
+    """Every slot is read before a new channel is loaded, on a radio that others share."""
+    monkeypatch.setattr(radio_manager, "_connection_info", LINKS["tcp"])
+    monkeypatch.setattr(channel_keep, "FIND_SLOT_SECONDS", 0.3)
+    async with HeldLink(KEPT, size=40) as radio:
+        await _connect(radio)
+        radio.hold_answers(dict.fromkeys(range(1, 100), 0.1))
+        started = time.monotonic()
+        with pytest.raises(HTTPException) as failure:
+            await _send(radio, chan("#new"))
+        assert time.monotonic() - started < 1
+        assert "took too long" in failure.value.detail and "took too long" in caplog.text
+        assert radio.held == KEPT and radio.sent_on == []
+        # Not blocked afterwards.
+        radio.hold_answers({})
+        monkeypatch.setattr(channel_keep, "FIND_SLOT_SECONDS", 30)
+        await _send(radio, chan("#new"))
+        assert radio.sent_on == [chan("#new")[1]]
+
+
+async def test_a_silent_radio_is_in_the_log(kept, monkeypatch, caplog):
+    monkeypatch.setattr(channel_put_back, "COMMAND_SECONDS", 0.05)
+    async with HeldLink(KEPT) as radio:
+        await _connect(radio)
+        radio.lose_answers(1000)
+        with pytest.raises(HTTPException) as failure:
+            await _send(radio, FAMILY)
+    assert "did not answer" in caplog.text and FAMILY[1] not in caplog.text.upper()
+    assert "disconnect the radio and connect it again" in failure.value.detail

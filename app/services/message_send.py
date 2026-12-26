@@ -387,7 +387,8 @@ async def send_channel_message_with_effective_scope(
                     status_code=422,
                     detail=(
                         "The radio did not answer, or the channel in its slot could not be "
-                        f"saved, before {action_label}. Try again in a moment."
+                        f"saved, before {action_label}. Try again in a moment. If this keeps "
+                        "happening, disconnect the radio and connect it again."
                     ),
                 )
             try:

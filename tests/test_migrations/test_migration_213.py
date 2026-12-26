@@ -1,9 +1,9 @@
-"""Migration _209: keeping channels on the radio, off for everybody."""
+"""Migration _213: keeping channels on the radio, off for everybody."""
 
 import aiosqlite
 
 from app.migrations._208_add_channels_put_back import migrate as migrate_208
-from app.migrations._209_add_channels_kept import migrate
+from app.migrations._213_add_channels_kept import migrate
 
 
 async def test_adds_the_setting_off_and_runs_twice():
