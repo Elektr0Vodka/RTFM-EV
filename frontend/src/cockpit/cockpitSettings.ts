@@ -43,7 +43,18 @@ export type CockpitLayout = (typeof COCKPIT_LAYOUTS)[number];
  * settings can name them without loading the scene; a test keeps it equal to
  * the catalogue.
  */
-export const COCKPIT_INSTRUMENT_IDS = ['scope', 'radio', 'chat', 'speed', 'node-facts'] as const;
+export const COCKPIT_INSTRUMENT_IDS = [
+  'scope',
+  'radio',
+  'chat',
+  'speed',
+  'node-facts',
+  'protection',
+  'watches',
+  'clock',
+  'packet-kinds',
+  'text',
+] as const;
 export type CockpitInstrumentId = (typeof COCKPIT_INSTRUMENT_IDS)[number];
 
 export const WARP_MIN = 0;
