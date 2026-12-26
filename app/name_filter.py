@@ -14,7 +14,7 @@ import re
 from collections.abc import Iterable, Sequence
 from functools import lru_cache
 
-from app.mesh_names import name_key
+from app.mesh_names import name_key, shown_name
 from app.pattern_guard import slow_pattern_reason
 from app.reaction_payloads import channel_sender
 
@@ -60,11 +60,12 @@ def _compiled(patterns: tuple[str, ...]) -> tuple[re.Pattern[str], ...]:
 def name_matches(name: str, patterns: Sequence[str]) -> bool:
     """Whether a pattern matches the whole name, ignoring case.
 
-    The name as it was sent and the name as it reads (``name_key``) are both
-    tried: a pattern written for what is seen also catches a name with
-    characters that are not, and a pattern saved earlier keeps matching.
+    The name as it was sent, as it reads (``name_key``) and as it is shown
+    (``shown_name``, with emoji whole) are all tried: a pattern written for
+    what is seen also catches a name with characters that are not, a pattern
+    with an emoji in it fits, and a pattern saved earlier keeps matching.
     """
-    forms = {name, name_key(name)} - {""}
+    forms = {name, name_key(name), shown_name(name)} - {""}
     return any(pattern.fullmatch(form) for pattern in _compiled(tuple(patterns)) for form in forms)
 
 

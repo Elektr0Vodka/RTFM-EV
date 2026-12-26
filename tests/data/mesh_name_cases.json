@@ -214,5 +214,29 @@
   "name": "A\ue000B",
   "key": "A\ue000B",
   "shown": "A\ue000B"
+ },
+ {
+  "case": "selector after a letter outside ascii",
+  "name": "Zo\u00eb\ufe0f",
+  "key": "Zo\u00eb",
+  "shown": "Zo\u00eb"
+ },
+ {
+  "case": "selector inside a cyrillic name",
+  "name": "\u0411\u043e\ufe0f\u0431",
+  "key": "\u0411\u043e\u0431",
+  "shown": "\u0411\u043e\u0431"
+ },
+ {
+  "case": "arrow with selector",
+  "name": "\u2194\ufe0f Bob",
+  "key": "\u2194 Bob",
+  "shown": "\u2194\ufe0f Bob"
+ },
+ {
+  "case": "nul inside",
+  "name": "Spam\u0000mer",
+  "key": "Spammer",
+  "shown": "Spammer"
  }
 ]

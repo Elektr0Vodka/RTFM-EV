@@ -38,6 +38,7 @@ import { api } from '../api';
 import { routeFromPath } from './routeWatch/routeWatchShared';
 import { emitRouteWatchEvent } from '../utils/routeWatchEvents';
 import { hiddenInName, shownName } from '../utils/meshNames';
+import { botSenderName } from '../utils/botLists';
 
 const PathRouteMap = lazy(() =>
   import('./PathRouteMap').then((m) => ({ default: m.PathRouteMap }))
@@ -63,11 +64,19 @@ interface PathModalProps {
 }
 
 /** The message fields the Details block reads. */
+/** How many hidden characters of a sender name Details writes out. */
+const HIDDEN_LISTED = 12;
+
 export type MessageDetailsFields = Pick<
   Message,
   'sender_timestamp' | 'received_at' | 'outgoing' | 'transport_code' | 'region'
 > &
-  Partial<Pick<Message, 'type' | 'sender_name' | 'sender_key' | 'signature_status' | 'signer_key'>>;
+  Partial<
+    Pick<
+      Message,
+      'type' | 'sender_name' | 'sender_key' | 'signature_status' | 'signer_key' | 'text'
+    >
+  >;
 
 export function PathModal({
   open,
@@ -471,13 +480,28 @@ function MessageDetails({
   }
   // A name is shown without what cannot be seen. Say what was left out, so a
   // name that only looks like another one can be told apart.
-  const hidden =
-    incoming && message.type === 'CHAN' ? hiddenInName(message.sender_name).slice(0, 12) : [];
+  // The name chat shows: for a name with brackets that is the prefix of the text.
+  const shownSender =
+    incoming && message.type === 'CHAN'
+      ? botSenderName({
+          type: 'CHAN',
+          sender_name: message.sender_name ?? null,
+          text: message.text ?? '',
+        })
+      : null;
+  const hidden = hiddenInName(shownSender);
+  const listed = hidden.slice(0, HIDDEN_LISTED).join(' ');
   const hiddenNote =
     hidden.length > 0
       ? t('message_details_sender_hidden', {
-          name: shownName(message.sender_name),
-          chars: hidden.join(' '),
+          name: shownName(shownSender),
+          chars:
+            hidden.length > HIDDEN_LISTED
+              ? t('message_details_sender_hidden_more', {
+                  chars: listed,
+                  count: hidden.length - HIDDEN_LISTED,
+                })
+              : listed,
         })
       : null;
 

@@ -340,3 +340,66 @@ def test_a_blocked_sender_raises_no_alarm_however_the_name_is_written():
     bracketed = {"type": "CHAN", "sender_name": None, "text": "[NL] B\u200bob: SOS"}
     assert is_blocked_sender(bracketed, [], ["[NL] Bob"])
     assert not is_blocked_sender(message, [], ["Alice"])
+
+
+# --- third review round -----------------------------------------------------
+
+
+@pytest.mark.parametrize("blank", ["\u2800", "\u200b", "\u3164"])
+def test_a_blocked_name_of_only_invisible_characters_still_blocks(blank):
+    from app.mesh_names import name_listed
+    from app.push.manager import _is_blocked
+    from app.services.distress import is_blocked_sender
+
+    message = {"type": "CHAN", "sender_name": blank, "text": f"{blank}: hi"}
+    assert name_listed(blank, [blank])
+    assert _is_blocked(message, None, [blank])
+    assert is_blocked_sender(message, [], [blank])
+    assert not _is_blocked(message, None, ["Alice"])
+
+
+@pytest.mark.asyncio
+async def test_a_long_block_list_still_reads_unread_counts(test_db, alice):
+    await _channel_message("Spammer 4999")
+    await _channel_message("Carol", packet_id=2)
+    names = [f"Spammer {n}" for n in range(5000)]
+
+    assert await _shown(names) == ["Carol: hello"]
+    await MessageRepository.get_unread_counts(blocked_names=names)
+
+
+@pytest.mark.asyncio
+async def test_a_blocked_name_with_a_nul_in_it_is_hidden(test_db, alice):
+    await _channel_message("Spam\x00mer")
+    await _channel_message("Spam\x00\u200bmer", packet_id=2)
+    await _channel_message("Carol", packet_id=3)
+
+    assert await _shown(["Spammer"]) == ["Carol: hello"]
+
+
+def test_a_pattern_written_with_an_emoji_matches_the_name_as_it_is_shown():
+    from app.name_filter import name_matches
+
+    assert name_matches("\u2764\ufe0f B\u200bot1", ["\u2764\ufe0f Bot.*"])
+    assert name_matches("\u2764\ufe0f Bot1", ["\u2764 Bot.*"])
+    assert not name_matches("\u2764\ufe0f Robot1", ["\u2764\ufe0f Bot.*"])
+
+
+@pytest.mark.asyncio
+async def test_never_a_bot_holds_in_the_statistics_however_the_list_writes_the_name(test_db):
+    from app.repository.filter_stats import FilterStatsRepository
+
+    await test_db.conn.execute(
+        "INSERT INTO bot_lists (id, name, source, enabled, created_at) "
+        "VALUES (1, 'L', 'local', 1, 1)"
+    )
+    await test_db.conn.executemany(
+        "INSERT INTO bot_list_entries (list_id, name) VALUES (1, ?)",
+        [("Bob\u200b",), ("Other Bot",), ("\u200b",)],
+    )
+    await test_db.conn.execute("INSERT INTO bot_exceptions (name) VALUES ('Bob')")
+    await test_db.conn.commit()
+
+    names, _keys = await FilterStatsRepository.bot_attribution()
+
+    assert set(names) == {"Other Bot"}

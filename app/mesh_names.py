@@ -71,6 +71,18 @@ def _is_pictograph(ch: str) -> bool:
     return ord(ch) > 0x7F and unicodedata.category(ch) in ("So", "Sk")
 
 
+# Characters that are no symbol by category and still have an emoji form.
+_EMOJI_CAPABLE = frozenset({0x2139, 0x203C, 0x2049, 0x3030, 0x303D})
+
+
+def _takes_selector(ch: str) -> bool:
+    """Whether an emoji selector after ``ch`` changes how it is drawn."""
+    code = ord(ch)
+    return code in _EMOJI_CAPABLE or (
+        code > 0x7F and unicodedata.category(ch) in ("So", "Sk", "Sm")
+    )
+
+
 def _last_visible(kept: list[str]) -> str:
     """The last thing kept that is not an emoji selector, or ''."""
     for ch in reversed(kept):
@@ -120,14 +132,10 @@ def _clean(name: str, keep_emoji_parts: bool) -> str:
                 kept.append(ch)
             continue
         if code in _EMOJI_SELECTORS:
-            # After anything outside ASCII that is not a selector itself, and
-            # on the digit or sign of a keycap.
+            # After a symbol it changes, and on the digit or sign of a keycap.
+            # After a letter it does nothing and is left out.
             last = kept[-1] if kept else ""
-            if (
-                last
-                and ord(last) not in _EMOJI_SELECTORS
-                and ((ord(last) > 0x7F and last != " ") or following == _KEYCAP)
-            ):
+            if last and (_takes_selector(last) or (following == _KEYCAP and last != " ")):
                 kept.append(ch)
             continue
     # Taking something out can leave a letter next to its accent: compose again.
@@ -183,8 +191,14 @@ def name_keys(names: Iterable[str] | None) -> frozenset[str]:
 
 def name_listed(name: str | None, names: Iterable[str] | None) -> bool:
     """Whether ``name`` reads like one of ``names``."""
+    if not name or not names:
+        return False
+    listed = names if isinstance(names, (list, tuple, set, frozenset)) else list(names)
+    # Exactly as saved first: that also holds for a name nothing of which is seen.
+    if name in listed:
+        return True
     key = name_key(name)
-    return bool(key) and key in name_keys(names)
+    return bool(key) and key in name_keys(listed)
 
 
 def sql_name_key(value: object) -> str | None:
@@ -197,10 +211,13 @@ def sql_name_key_expr(expr: str) -> str:
 
     A name of printable ASCII with single spaces and none at an end is its own
     key (``_is_plain``); SQLite decides that itself, so the scan of a large
-    table does not call back into Python for nearly every row.
+    table does not call back into Python for nearly every row. The length
+    test catches a text with a NUL in it, at which SQLite's own text functions
+    stop reading.
     """
     return (
         f"(CASE WHEN {expr} GLOB '*[^ -~]*' OR instr({expr}, '  ') > 0"
         f" OR substr({expr}, 1, 1) = ' ' OR substr({expr}, -1) = ' '"
+        f" OR length(CAST({expr} AS BLOB)) != length({expr})"
         f" THEN mesh_name_key({expr}) ELSE {expr} END)"
     )

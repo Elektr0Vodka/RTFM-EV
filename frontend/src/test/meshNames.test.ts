@@ -3,7 +3,14 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { hiddenInName, nameKey, nameKeySet, nameListed, shownName } from '../utils/meshNames';
+import {
+  hiddenInName,
+  nameKey,
+  nameKeySet,
+  nameListed,
+  shownName,
+  withoutName,
+} from '../utils/meshNames';
 
 // The same cases run against the server's version in tests/test_mesh_names.py.
 const CASES: { case: string; name: string; key: string; shown: string }[] = JSON.parse(
@@ -65,8 +72,36 @@ describe('hiddenInName', () => {
   it('writes out what a name holds that is not shown', () => {
     expect(hiddenInName('Alice')).toEqual([]);
     expect(hiddenInName('\u2764\ufe0f Bob')).toEqual([]);
+    expect(hiddenInName('Cafe\u0301')).toEqual([]);
     expect(hiddenInName('Al\u200bice\u202e')).toEqual(['U+200B', 'U+202E']);
     expect(hiddenInName('Al\u3164ice')).toEqual(['U+3164']);
-    expect(hiddenInName('Bot\u00a0\u00a01')).not.toEqual([]);
+  });
+
+  it('keeps its place after a replaced or composed character', () => {
+    expect(hiddenInName('Jan\u00a0de Vries')).toEqual(['U+00A0']);
+    expect(hiddenInName('Cafe\u200b\u0301 Bob')).toEqual(['U+200B']);
+    expect(hiddenInName('Jan\u00a0de Vries\u202e')).toEqual(['U+00A0', 'U+202E']);
+  });
+
+  it('marks a selector that follows a letter, and spaces that are dropped', () => {
+    expect(hiddenInName('Zo\u00eb\ufe0f')).toEqual(['U+FE0F']);
+    expect(hiddenInName('\u0411\u043e\ufe0f\u0431')).toEqual(['U+FE0F']);
+    expect(hiddenInName('Bot  1')).toEqual(['U+0020']);
+    expect(hiddenInName(' Bot ')).toEqual(['U+0020', 'U+0020']);
+  });
+});
+
+describe('withoutName', () => {
+  it('takes out every entry that reads like the name', () => {
+    expect(withoutName(['Spammer', 'Other', 'Spam\u200bmer'], 'Spam\u200bmer')).toEqual(['Other']);
+    expect(withoutName(['\u2800', 'Other'], '\u2800')).toEqual(['Other']);
+    expect(withoutName(['Other'], 'Nobody')).toEqual(['Other']);
+  });
+
+  it('checks a long list quickly, however often', () => {
+    const names = Array.from({ length: 200 }, (_, n) => `Blocked \u00e9 ${n}`);
+    const started = performance.now();
+    for (let n = 0; n < 5000; n += 1) nameListed(names, `Contact \u00e9 ${n}`);
+    expect(performance.now() - started).toBeLessThan(500);
   });
 });
