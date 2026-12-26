@@ -294,7 +294,7 @@ class LanObserverService:
                 if _loop_has_no_mqtt():
                     logger.error(
                         "LAN observers cannot run on the Windows ProactorEventLoop; "
-                        "start uvicorn with '--loop none'"
+                        "start uvicorn with '--loop asyncio:SelectorEventLoop'"
                     )
                     self._set_link("error", error, "event_loop")
                     return

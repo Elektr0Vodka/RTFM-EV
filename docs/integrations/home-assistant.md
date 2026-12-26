@@ -12,7 +12,7 @@ To run RTFM-EV itself inside Home Assistant, see the [Home Assistant add-on](../
 
 ## Setup
 
-On Windows, start the server with `--loop none`, or MQTT connections fail ([details](../troubleshooting.md#mqtt-does-not-connect-on-windows)).
+On Windows, start the server with `--loop asyncio:SelectorEventLoop`, or MQTT connections fail ([details](../troubleshooting.md#mqtt-does-not-connect-on-windows)).
 
 
 1. In RTFM-EV, go to **Settings > Integrations > Add integration > Home Assistant MQTT Discovery**
