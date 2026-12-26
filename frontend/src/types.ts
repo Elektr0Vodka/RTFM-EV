@@ -2889,6 +2889,10 @@ export interface LanObserverSettings {
   packet_max_rows: number;
   /** Off by default: look through an observer on the pages that can. */
   viewpoints: boolean;
+  /** Off by default: offer to make a contact of a node only an observer heard. */
+  add_contacts: boolean;
+  /** Off by default: offer to answer a message only an observer heard. */
+  reply: boolean;
   password_set: boolean;
 }
 
@@ -2910,6 +2914,8 @@ export interface LanObserverOverview {
   link: LanObserverLink;
   observers: LanObserver[];
   unlisted: (LanItem & { public_key: string; last_seen: number })[];
+  /** Of the radio RTFM-EV itself uses, also while it is not connected. */
+  own_keys: string[];
   ignored: Record<string, number>;
   refusals: Record<string, number>;
 }
@@ -2954,6 +2960,36 @@ export interface LanTraffic extends LanItem {
 }
 
 /** A node as one observer heard it, from its adverts. Not a `Contact`, on purpose. */
+/** A channel message as one observer heard it. */
+export interface LanMessageReport extends LanItem {
+  observer: string;
+  received_at: number;
+  hops: number | null;
+  snr: number | null;
+  rssi: number | null;
+}
+
+/** A channel message observers heard. A stranger typed it: plain text only. */
+export interface LanMessage extends LanItem {
+  hash: string;
+  channel_key: string;
+  sender: string | null;
+  text: string;
+  /** By the sender's clock. */
+  sent_at: number;
+  /** The first report. */
+  received_at: number;
+  own_radio: boolean;
+  reports: LanMessageReport[];
+}
+
+export interface LanMessages extends LanItem {
+  /** Newest first. */
+  messages: LanMessage[];
+  more: boolean;
+  filling: boolean;
+}
+
 export interface LanNode extends LanItem {
   observer: string;
   node_key: string;
@@ -3006,6 +3042,7 @@ export interface LanLinks extends LanItem {
 /** Adverts of one node, each counted once however many reports there are of it. */
 export interface LanAdvertCount extends LanItem {
   node_key: string;
+  /** All that heard an advert of it, counted here or not. */
   observers: string[];
   adverts: number;
   /** Of those, heard from the node itself. */
@@ -3026,6 +3063,8 @@ export interface LanAdverts extends LanItem {
   more: boolean;
   /** Left out of `extra`, because our own radio may have had them. */
   unknown: number;
+  /** Who heard the nodes without a count here: our own radio had their adverts too. */
+  also_heard: { data_source: 'lan_observer'; node_key: string; observers: string[] }[];
   filling: boolean;
 }
 

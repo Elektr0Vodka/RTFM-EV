@@ -26,7 +26,7 @@ export function ViewpointTrafficChart({
       items={buckets}
       plotLeftPx={CHART_PAD.left}
       timeOf={(bucket) => bucket.ts}
-      marks={{ graph, subject: INSTALL, align: 'point', pads: CHART_PAD }}
+      marks={{ graph, subject: INSTALL, align: 'point', pads: CHART_PAD, drawOnly: true }}
       panel={false}
     >
       {(visible) => <TrafficChart buckets={visible} series={series} style={style} label={label} />}

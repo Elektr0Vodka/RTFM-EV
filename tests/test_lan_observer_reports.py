@@ -77,6 +77,14 @@ async def test_the_extra_leaves_out_what_our_radio_has(service):  # noqa: F811
     assert len((await adverts(service)).nodes) == 2
 
 
+async def test_the_extra_says_who_heard_what_our_radio_has_too(service):  # noqa: F811
+    await RawPacketRepository.create(advert(path=("ff",)), NOW)
+    await heard(service, advert(path=("b1",)), advert(SECOND, path=("b1",)))
+    extra = await adverts(service, extra=True)
+    assert [(node.node_key, node.observers) for node in extra.also_heard] == [(HILL, [KEY])]
+    assert (await adverts(service)).also_heard == []  # there all of them are counted
+
+
 async def test_the_extra_says_what_cannot_be_told(service, test_db):  # noqa: F811
     await heard(service, advert(path=("b1",)))
     async with test_db.tx() as conn:
@@ -210,6 +218,20 @@ async def test_a_big_store_is_read_from_the_newest(service, monkeypatch):  # noq
         service.test_clock.now += 60
     found = await relays(service)
     assert (found.relays[0].receptions, found.since) == (4, NOW + 4 * 60)
+
+
+async def test_a_filter_that_few_pass_does_not_read_the_whole_store(service, monkeypatch):  # noqa: F811
+    await heard(service, advert(path=("b1",)))
+    for number in range(8):
+        service.test_clock.now += 60
+        await heard(service, text(number, "b1"))
+    found = await adverts(service)
+    assert (len(found.nodes), found.since) == (1, NOW)
+    monkeypatch.setattr(reports, "CHUNK", 2)
+    assert await adverts(service) == found  # pieces without an advert are gone through
+    monkeypatch.setattr(reports, "MAX_LOOKED_AT", 4)
+    found = await adverts(service)
+    assert (found.nodes, found.since) == ([], NOW + 5 * 60)
 
 
 async def test_it_says_when_the_packets_start(service):  # noqa: F811

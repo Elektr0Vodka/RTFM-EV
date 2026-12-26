@@ -26,7 +26,15 @@ APP_NAMES = {
     "app.background_tasks": {"run_in_background"},
     "app.database": {"db"},
     # An advert's fields, and whether its signature is right.
-    "app.decoder": {"ParsedAdvertisement", "parse_advertisement", "verify_advert_signature"},
+    # And a channel message, for a key that is given.
+    "app.decoder": {
+        "ParsedAdvertisement",
+        "decrypt_group_text",
+        "parse_advertisement",
+        "verify_advert_signature",
+    },
+    # The text of a compressed message. A pure function.
+    "app.smaz": {"decode_message_body"},
     "app.outbound_guard": {
         "SOURCE_KEY",
         "DataSource",
@@ -77,6 +85,8 @@ FORBIDDEN_NAMES = NETWORK_CALLS | {
 IMPORTERS = {
     "app/main.py": "starts and stops the subscriber",
     ROUTER: "the API",
+    # Held to that one question by tests/test_outbound_paths.py.
+    "app/routers/lan_actions.py": "asks whether the user allows an action",
 }
 # Its database access (`app.lan_observer.repository`) stays with the API alone.
 REPOSITORY_IMPORTERS = {ROUTER}
@@ -157,12 +167,13 @@ def test_the_package_imports_nothing_that_can_send():
 
 
 def test_the_packet_functions_stay_in_pure_modules():
-    """`app.path_utils` and `app.decoder` are allowed above because they can reach nothing.
+    """`app.path_utils`, `app.decoder` and `app.smaz` are allowed above because they can
+    reach nothing.
 
     Everything it imports, at the top or inside a function, and what that imports.
     """
     modules = {m.path: m for m in app_modules()}
-    to_read, seen, libraries = ["app.path_utils", "app.decoder"], set(), set()
+    to_read, seen, libraries = ["app.path_utils", "app.decoder", "app.smaz"], set(), set()
     while to_read:
         name = to_read.pop()
         seen.add(name)
@@ -171,8 +182,24 @@ def test_the_packet_functions_stay_in_pure_modules():
                 libraries.add(target.split(".")[0])
             elif target not in seen:
                 to_read.append(target)
-    assert seen <= {"app.path_utils", "app.meshcoreng", "app.decoder", "app.log_throttle"}
-    standard = {"__future__", "collections", "dataclasses", "enum", "hashlib", "hmac", "typing"}
+    assert seen <= {
+        "app.path_utils",
+        "app.meshcoreng",
+        "app.decoder",
+        "app.log_throttle",
+        "app.smaz",
+    }
+    standard = {
+        "__future__",
+        "base64",
+        "binascii",
+        "collections",
+        "dataclasses",
+        "enum",
+        "hashlib",
+        "hmac",
+        "typing",
+    }
     assert libraries <= standard | {"logging", "time", "Crypto", "nacl"}
 
 
@@ -292,4 +319,5 @@ def test_only_the_api_reaches_the_repository():
     read = "from app.lan_observer.repository import LanObserverRepository"
     assert outsider_problems(_package_module(start, "app/main.py")) == []
     assert outsider_problems(_package_module(read, "app/main.py")) != []
+    assert outsider_problems(_package_module(read, "app/routers/lan_actions.py")) != []
     assert outsider_problems(_package_module(read, ROUTER)) == []

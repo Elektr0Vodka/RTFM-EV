@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 
 from app.database import db
-from app.lan_observer import counts, mesh
+from app.lan_observer import chat, counts, mesh
 from app.lan_observer.messages import PacketReport
 from app.lan_observer.models import (
     LanConfig,
@@ -52,6 +52,8 @@ class StoredSettings:
     packet_days: int = 3
     packet_max_rows: int = 100_000
     viewpoints: bool = False
+    add_contacts: bool = False
+    reply: bool = False
 
     def public(self) -> LanObserverSettings:
         fields = {name: getattr(self, name) for name in LanObserverSettingsUpdate.model_fields}
@@ -115,6 +117,8 @@ async def _delete_receptions(conn, rows: list) -> None:
         "AND NOT EXISTS (SELECT 1 FROM lan_receptions r WHERE r.hash = lan_packets.hash)",
         [(packet_hash,) for packet_hash in {r["hash"] for r in rows}],
     )
+    if rows:
+        await chat.reports_removed(conn)
 
 
 class LanObserverRepository:
@@ -141,6 +145,8 @@ class LanObserverRepository:
             packet_days=row["packet_days"],
             packet_max_rows=row["packet_max_rows"],
             viewpoints=bool(row["viewpoints"]),
+            add_contacts=bool(row["add_contacts"]),
+            reply=bool(row["reply"]),
         )
 
     @staticmethod
@@ -150,8 +156,8 @@ class LanObserverRepository:
                 "INSERT OR REPLACE INTO lan_observer_settings (id, enabled, broker_host, "
                 "broker_port, transport, websocket_path, username, password, use_tls, "
                 "tls_insecure, topic_prefix, history_days, read_packets, packet_days, "
-                "packet_max_rows, viewpoints, rechecked_at) "
-                "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+                "packet_max_rows, viewpoints, add_contacts, reply, rechecked_at) "
+                "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
                 # No setting, so it stays as it is.
                 "COALESCE((SELECT rechecked_at FROM lan_observer_settings WHERE id = 1), 0))",
                 (
@@ -170,6 +176,8 @@ class LanObserverRepository:
                     settings.packet_days,
                     settings.packet_max_rows,
                     settings.viewpoints,
+                    settings.add_contacts,
+                    settings.reply,
                 ),
             )
 
@@ -224,6 +232,7 @@ class LanObserverRepository:
                 break
         await counts.forget_observer(public_key)
         await mesh.forget_observer(public_key)
+        await chat.forget_observer(public_key)
         async with db.tx() as conn:
             await conn.execute("DELETE FROM lan_status_history WHERE public_key = ?", (public_key,))
             await conn.execute("DELETE FROM lan_observers WHERE public_key = ?", (public_key,))

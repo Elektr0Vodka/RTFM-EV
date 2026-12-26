@@ -22,6 +22,7 @@ const timeText = (time: number) =>
 /**
  * One line over time of something an observer reported. Zooms like the other charts but
  * has no "+": the large panel can share its chart, and LAN data may not leave the app.
+ * Events are drawn on it, but not made from it.
  */
 export function LanTimeChart({
   publicKey,
@@ -42,7 +43,7 @@ export function LanTimeChart({
       minSpan={30}
       inset={{ left: 48, right: 4 }}
       ariaLabel={label}
-      marks={{ graph: 'lan-observer', subject: contactSubject(publicKey) }}
+      marks={{ graph: 'lan-observer', subject: contactSubject(publicKey), drawOnly: true }}
       panel={false}
     >
       {({ domain, isPanning }) => (

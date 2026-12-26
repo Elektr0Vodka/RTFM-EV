@@ -8,6 +8,7 @@ import type { MeshHealthContact } from '../components/MeshAdvertsPanel';
 import type { ClockReportNode } from '../components/MeshClocksPanel';
 import type {
   LanAdvertCount,
+  LanAdverts,
   LanItem,
   LanLink,
   LanLinkReport,
@@ -44,8 +45,14 @@ export interface ViewpointAdverts extends LanItem {
   level: 'high' | 'medium' | null;
 }
 
-/** Adverts per node; `lan` has only what is not among our own when there are any. */
-export function mergeAdverts(lan: LanAdvertCount[], own: MeshHealthContact[]): ViewpointAdverts[] {
+/** Adverts per node; `lan` has only what is not among our own when there are any, and
+ * `alsoHeard` who heard the nodes of which nothing is left then. */
+export function mergeAdverts(
+  lan: LanAdvertCount[],
+  own: MeshHealthContact[],
+  alsoHeard: LanAdverts['also_heard'] = []
+): ViewpointAdverts[] {
+  const heardBy = new Map(alsoHeard.map(({ node_key, observers }) => [node_key, observers]));
   const nodes = new Map<string, ViewpointAdverts>();
   for (const { first_seen: _, ...count } of lan) {
     nodes.set(count.node_key, {
@@ -68,7 +75,7 @@ export function mergeAdverts(lan: LanAdvertCount[], own: MeshHealthContact[]): V
       hops: hops.length ? Math.min(...hops) : null,
       hash_size: ours.hash_mode === null ? (theirs?.hash_size ?? null) : ours.hash_mode + 1,
       last_seen: Math.max(ours.last_seen ?? 0, theirs?.last_seen ?? 0),
-      observers: theirs?.observers ?? [],
+      observers: theirs?.observers ?? heardBy.get(key) ?? [],
       own: true,
       level: null,
     });
@@ -274,18 +281,21 @@ export function relayRows(
 // ─── one link ────────────────────────────────────────────────────────────────
 
 /** The reports that are about the link between exactly these two nodes. The others can be
- * about another node whose key starts the same: they are only counted. */
+ * about another node whose key starts the same: `unsure` says how many those are. */
 export function onLink<T extends LanLink | LanLinkReport>(
   reports: T[],
   a: string,
   b: string,
   resolve: Resolve
 ): { found: T[]; unsure: number } {
-  const found = reports.filter(({ from_id, to_id }) => {
-    const [from, to] = [resolve(from_id), resolve(to_id)];
-    return (from === a && to === b) || (from === b && to === a);
-  });
-  return { found, unsure: reports.length - found.length };
+  const found: T[] = [];
+  let unsure = 0;
+  for (const report of reports) {
+    const [from, to] = [resolve(report.from_id), resolve(report.to_id)];
+    if ((from === a && to === b) || (from === b && to === a)) found.push(report);
+    else unsure += 'reports' in report ? report.reports : 1; // a total stands for many
+  }
+  return { found, unsure };
 }
 
 /** The totals of a link, a row per observer, direction and way it was seen: paths with more

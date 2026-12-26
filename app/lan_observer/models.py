@@ -131,6 +131,10 @@ class _BrokerFields(BaseModel):
     packet_max_rows: Annotated[int, Field(ge=1000, le=1_000_000)] = 100_000
     # Pages can look through an observer; needs ``read_packets``.
     viewpoints: bool = False
+    # What a user may do with something only an observer heard, each asking once more.
+    # The app itself never does any of it.
+    add_contacts: bool = False
+    reply: bool = False
 
 
 class LanObserverSettings(_BrokerFields):
@@ -264,6 +268,8 @@ class LanObserverOverview(BaseModel):
     link: LanObserverLink
     observers: list[LanObserver]
     unlisted: list[LanUnlistedNode]
+    # Of the radio RTFM-EV itself uses, also while it is not connected.
+    own_keys: list[str]
     # Messages that belong to no listed observer, and those the queue had no room for.
     ignored: dict[str, int]
     # Attempts to send LAN data out that the guard stopped: always empty, or a bug.
@@ -387,6 +393,36 @@ class LanLinks(LanItem):
     filling: bool
 
 
+class LanMessageReport(LanItem):
+    """One observer that heard a message."""
+
+    observer: str
+    received_at: int
+    hops: int | None  # None: not a flood packet
+    snr: float | None
+    rssi: int | None
+
+
+class LanMessage(LanItem):
+    """A channel message. Everything in it is what a stranger typed: plain text only."""
+
+    hash: str
+    channel_key: str
+    sender: str | None
+    text: str
+    sent_at: int  # by the sender's clock
+    received_at: int  # the first report
+    own_radio: bool
+    reports: list[LanMessageReport]
+
+
+class LanMessages(LanItem):
+    messages: list[LanMessage]
+    more: bool
+    # Stored packets are still being read.
+    filling: bool
+
+
 class _FromPackets(LanItem):
     """An answer worked out from the stored packets, which go back less far than the rest."""
 
@@ -397,7 +433,7 @@ class LanAdvertCount(LanItem):
     """Adverts of one node, each counted once however many reports there are of it."""
 
     node_key: str
-    observers: list[str]
+    observers: list[str] = Field(description="All that heard an advert of it, counted or not")
     adverts: int
     direct: int = Field(description="Of those, heard from the node itself")
     first_seen: int
@@ -406,11 +442,19 @@ class LanAdvertCount(LanItem):
     hash_size: int | None = Field(description="Bytes per hop in the paths; null without one")
 
 
+class LanAdvertHeard(LanItem):
+    node_key: str
+    observers: list[str]
+
+
 class LanAdverts(_FromPackets):
     nodes: list[LanAdvertCount] = Field(description="The most adverts first")
     more: bool = Field(description="More nodes than fit in one answer")
     unknown: int = Field(
         description="Adverts left out of ``extra``, because our own radio may have had them"
+    )
+    also_heard: list[LanAdvertHeard] = Field(
+        description="Who heard the nodes without a count here: our own radio had their adverts too"
     )
     filling: bool
 

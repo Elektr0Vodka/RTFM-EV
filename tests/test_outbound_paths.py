@@ -417,6 +417,78 @@ def test_nobody_overrides_the_checked_publish_function():
     assert definitions == {"app/fanout/mqtt_base.py::BaseMqttPublisher"}
 
 
+# ── what a user does on purpose with LAN observer data ──────────────────
+
+# Deliberate ways out, by decision of the owner: the only things that turn something a LAN
+# observer heard into something of our own, where the marker and the checks above end. Each
+# has a switch that is off and a question of its own. Never add one to make a test pass.
+LAN_ACTIONS = {
+    "add a node as contact": (
+        "app/routers/lan_actions.py::add_lan_node_as_contact",
+        "key, name and type become a regular contact: from then on it goes where contacts go",
+    ),
+    "reply to a message": (
+        "frontend/src/components/viewpoint/viewpointActions.ts::startOfReply",
+        "the name goes in the message box; the user sends it as their own message. Nothing on "
+        "the server: the text arrives like any other. frontend/src/test/lanOnScreenRule.test.ts "
+        "holds the ways a viewpoint can send",
+    ),
+}
+LAN_ROUTERS = ("app/routers/lan_observers.py", "app/routers/lan_actions.py")
+# Every request to a LAN router that is not a plain read, and what it is for.
+LAN_WRITES = {
+    "put_lan_observer_settings": "the user's own settings",
+    "add_lan_observer": "the user's own list",
+    "update_lan_observer": "the user's own list",
+    "delete_lan_observer": "the user's own list",
+    "lookup_lan_packet": "a read, with the packet in the body",
+    "add_lan_node_as_contact": "LAN_ACTIONS",
+}
+
+
+def test_what_turns_lan_data_into_our_own_is_known():
+    modules = {module.path: module for module in app_modules()}
+    writes = {
+        module.place(decorator)
+        for module in (modules[path] for path in LAN_ROUTERS)
+        for node in module.nodes
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+        for decorator in node.decorator_list
+        if isinstance(decorator, ast.Call)
+        and last_name(decorator.func) in {"post", "put", "patch", "delete", "api_route", "route"}
+    }
+    assert {place.split("::")[1] for place in writes} == set(LAN_WRITES)
+    actions = {place for place in writes if LAN_WRITES[place.split("::")[1]] == "LAN_ACTIONS"}
+    assert actions == {place for place, _ in LAN_ACTIONS.values() if place.startswith("app/")}
+
+
+def test_the_action_router_reads_nothing_an_observer_heard():
+    """It may ask whether an action is allowed, and write one contact."""
+    [module] = [m for m in app_modules() if m.path == "app/routers/lan_actions.py"]
+    asked = {
+        module.parents[node].attr if isinstance(module.parents[node], ast.Attribute) else "itself"
+        for node in module.nodes
+        if isinstance(node, ast.Name) and node.id == "lan_observer_service"
+    }
+    assert asked == {"check_add_contact"}
+    assert {name for _, target, name in module.import_statements() if target.startswith("app")} == {
+        "Contact",
+        "ContactRepository",
+        "ObserverRefused",
+        "finish_new_contact",
+        "lan_observer_service",
+        "shown_name",
+    }
+    written = {
+        module.parents[node].attr
+        for node in module.nodes
+        if isinstance(node, ast.Name)
+        and node.id == "ContactRepository"
+        and isinstance(module.parents[node], ast.Attribute)
+    }
+    assert written == {"add_if_new"}
+
+
 # ── the marker cannot be lost on purpose ────────────────────────────────
 
 

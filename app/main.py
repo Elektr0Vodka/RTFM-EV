@@ -107,6 +107,7 @@ from app.routers import (
     ha_import,
     health,
     host_repeater,
+    lan_actions,
     lan_discovery,
     lan_observers,
     links,
@@ -218,6 +219,20 @@ async def _own_radio_gaps(hours: list[int]) -> set[int]:
     from app.repository.packet_type_minutes import PacketTypeMinutesRepository
 
     return await PacketTypeMinutesRepository.hours_with_deleted_packets(hours)
+
+
+async def _own_channel_keys() -> set[str]:
+    """Keys of the user's channels, to open channel messages that observers heard."""
+    from app.repository import ChannelRepository
+
+    return {channel.key.upper() for channel in await ChannelRepository.get_all()}
+
+
+async def _own_chat_has(texts: list[tuple[str, str, int]]) -> set[tuple[str, str, int]]:
+    """Which of these channel messages our own chat has stored."""
+    from app.repository import MessageRepository
+
+    return await MessageRepository.stored_channel_messages(texts)
 
 
 @asynccontextmanager
@@ -451,7 +466,9 @@ async def _services(app: FastAPI):
     # LAN observers: reads nodes on the user's own network over their own broker
     # (off unless set up; subscribes only, never sends).
     try:
-        await lan_observer_service.start(_own_radio_keys, _own_radio_has, _own_radio_gaps)
+        await lan_observer_service.start(
+            _own_radio_keys, _own_radio_has, _own_radio_gaps, _own_channel_keys, _own_chat_has
+        )
     except Exception:
         logger.exception("Could not start the LAN observers")
 
@@ -588,6 +605,7 @@ app.include_router(snmp.nodes_router, prefix="/api")
 app.include_router(snmp_agent.router, prefix="/api")
 app.include_router(lan_discovery.router, prefix="/api")
 app.include_router(lan_observers.router, prefix="/api")
+app.include_router(lan_actions.router, prefix="/api")
 app.include_router(fleet.router, prefix="/api")
 app.include_router(fleet_vault.router, prefix="/api")
 app.include_router(fleet_config.router, prefix="/api")

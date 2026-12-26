@@ -329,6 +329,7 @@ export const PAGE_LIST: readonly PageDef[] = [
     titleKey: 'nav_message_search',
     icon: Search,
     group: 'chat-tools',
+    viewpoints: true,
     tipKey: 'buddy_tip_search',
     helpSection: 'tools',
   },
@@ -871,8 +872,12 @@ export function pageConversation(
   return { type, id, name: t(PAGES[type].titleKey) };
 }
 
-/** The page may show while the viewpoint is not our own radio; see PageDef.viewpoints. */
+/**
+ * The page may show while the viewpoint is not our own radio; see PageDef.viewpoints. Of
+ * the chats only channels: observers' direct messages are not read.
+ */
 export function supportsViewpoints(type: string | null | undefined): boolean {
+  if (type === 'channel') return true;
   return type != null && isPageType(type) && PAGES[type].viewpoints === true;
 }
 

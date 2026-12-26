@@ -14,6 +14,7 @@ from app.lan_observer.models import (
     LanAdverts,
     LanLinkHistory,
     LanLinks,
+    LanMessages,
     LanNodes,
     LanObserver,
     LanObserverCreate,
@@ -171,6 +172,34 @@ async def get_lan_links(
     An end is a whole key or the first bytes of one, which more than one node can have.
     """
     return await lan_observer_service.links(observer, since=since, node=node)
+
+
+@router.get("/messages", response_model=LanMessages)
+async def get_lan_messages(
+    observer: Observers,
+    channel: Annotated[str | None, Query(pattern=r"^[0-9a-fA-F]{32}$")] = None,
+    q: Annotated[str | None, Query(min_length=2, max_length=100)] = None,
+    extra: Annotated[
+        bool, Query(description="Only messages our own radio does not have, for a merged view")
+    ] = False,
+    before_ts: Annotated[int | None, Query(ge=0, description="Cursor: received_at")] = None,
+    before_hash: Annotated[
+        str | None, Query(pattern=r"^[0-9a-f]{64}$", description="Cursor: hash")
+    ] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 100,
+) -> LanMessages:
+    """Messages in the user's own channels that these observers heard, newest first.
+
+    ``q`` looks for these words in the text and the name. Read while viewpoints are on.
+    """
+    if (before_ts is None) != (before_hash is None):
+        raise HTTPException(status_code=422, detail="Give before_ts and before_hash together")
+    before = None
+    if before_ts is not None and before_hash is not None:
+        before = (before_ts, bytes.fromhex(before_hash))
+    return await lan_observer_service.messages(
+        observer, extra=extra, channel=channel, query=q, before=before, limit=limit
+    )
 
 
 WholeKey = Annotated[str, Query(pattern=r"^[0-9a-f]{64}$")]

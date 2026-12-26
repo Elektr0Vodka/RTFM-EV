@@ -261,6 +261,7 @@ import type {
   LanAdverts,
   LanLinkHistory,
   LanLinks,
+  LanMessages,
   LanNodes,
   LanObserverOverview,
   LanObserverSettingsUpdate,
@@ -871,8 +872,8 @@ export const api = {
     return fetchJson<TrafficLinkEdge[]>(withQuery('/packets/traffic-links', qs), { signal });
   },
   /** Observed links of one node from stored evidence (Link walk). Never transmits. */
-  getNodeLinks: (node: string, signal?: AbortSignal) =>
-    fetchJson<LinkWalk>(`/links/${node}`, { signal }),
+  getNodeLinks: (node: string, signal?: AbortSignal, days?: number) =>
+    fetchJson<LinkWalk>(`/links/${node}${days ? `?days=${days}` : ''}`, { signal }),
   /** Every link of our own data since then, also with an end without a position. */
   getLinkPairs: (since: number, signal?: AbortSignal) =>
     fetchJson<LinkPair[]>(`/links?since=${since}`, { signal }),
@@ -2420,6 +2421,12 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(settings),
     }),
+  /** Make a contact of a node that only an observer heard; see `viewpointActions.ts`. */
+  addLanContact: (node: { public_key: string; name: string | null; type: number }) =>
+    fetchJson<Contact>('/lan-observers/add-contact', {
+      method: 'POST',
+      body: JSON.stringify(node),
+    }),
   addLanObserver: (observer: { public_key: string; name: string; color: string | null }) =>
     fetchJson<LanObserver>('/lan-observers/observers', {
       method: 'POST',
@@ -2485,6 +2492,29 @@ export const api = {
     params.set('since', String(question.since));
     if (question.node) params.set('node', question.node);
     return fetchJson<LanLinks>(`/lan-observers/links?${params}`, { signal });
+  },
+  /** `extra`: only what our own radio does not have. `before`: older than this message. */
+  lanMessages: (
+    question: {
+      observers: string[];
+      extra: boolean;
+      channel?: string;
+      query?: string;
+      before?: { at: number; hash: string };
+      limit: number;
+    },
+    signal?: AbortSignal
+  ) => {
+    const params = new URLSearchParams(question.observers.map((key) => ['observer', key]));
+    params.set('extra', String(question.extra));
+    params.set('limit', String(question.limit));
+    if (question.channel) params.set('channel', question.channel);
+    if (question.query) params.set('q', question.query);
+    if (question.before) {
+      params.set('before_ts', String(question.before.at));
+      params.set('before_hash', question.before.hash);
+    }
+    return fetchJson<LanMessages>(`/lan-observers/messages?${params}`, { signal });
   },
   /** How often the nodes these observers heard sent an advert. */
   lanAdverts: (
