@@ -6,7 +6,7 @@ import { FONT_STACKS, tokenValue } from '../lib/themes/paintTheme';
 import { COLOR_TOKENS, THEME_SCHEMA, type MadeTheme } from '../lib/themes/parseTheme';
 import { applyPopoutSkin } from '../popout/popoutSkin';
 import { applyCvdMode } from '../utils/accessibility';
-import { getCrtEffect, setCrtEffect } from '../utils/crt';
+import { CRT_EFFECTS, getCrtEffect, setCrtEffect } from '../utils/crt';
 import { contrastRatio, hslTripletToHex } from '../utils/cvd/colorMath';
 import { resetSharedSettingsForTests } from '../utils/sharedSettings';
 import {
@@ -85,7 +85,7 @@ describe('painting a made theme', () => {
       theme({
         fonts: { heading: 'courier' },
         shape: { radius: 0, borderWidth: 2, borderStyle: 'dashed', shadow: 'glow' },
-        effects: { glow: true },
+        effects: { glow: true, flicker: false },
       })
     );
     applyTheme(ID);
@@ -96,7 +96,7 @@ describe('painting a made theme', () => {
       madeBorderWidth: '2',
       madeBorderStyle: 'dashed',
       madeShadow: 'glow',
-      madeEffects: 'glow',
+      madeEffects: 'glow no-flicker',
     });
     applyTheme('original');
     expect(root.getAttributeNames().sort()).toEqual(
@@ -229,10 +229,23 @@ describe('what goes over a made theme', () => {
     expect(getCrtEffect('glow')).toBe(false);
     setCrtEffect('scanlines', false);
     expect(root.getAttribute('data-crt-scanlines')).toBe('0');
-    // Without a word about effects the base decides, as for a built-in theme.
-    setMadeTheme(ID, theme({ variants: { dark: { base: 'crt-green', colors: {} } } }));
+  });
+
+  it('CRT switches: the built-in theme decides about an effect the theme does not name', () => {
+    const variants = { dark: { base: 'crt-green', colors: {} } };
+    setMadeTheme(ID, theme({ variants, effects: { scanlines: false } }));
     applyTheme(ID);
-    expect(getCrtEffect('glow')).toBe(true);
+    expect(CRT_EFFECTS.filter((effect) => getCrtEffect(effect))).toEqual([
+      'glow',
+      'curvature',
+      'flicker',
+    ]);
+    setMadeTheme(ID, theme({ variants }));
+    applyTheme(ID);
+    expect(CRT_EFFECTS.every((effect) => getCrtEffect(effect))).toBe(true);
+    setMadeTheme(ID, theme({ effects: { flicker: true } }));
+    applyTheme(ID);
+    expect(CRT_EFFECTS.filter((effect) => getCrtEffect(effect))).toEqual(['flicker']);
   });
 
   it('chat popup skins: a skin of its own takes the made theme off', () => {
@@ -272,12 +285,66 @@ describe('a made theme on an MCEU base', () => {
 });
 
 describe('themes-made.css', () => {
+  /** The selectors of a list: split at commas that are not inside brackets. */
+  function splitList(head: string): string[] {
+    const parts = [''];
+    let depth = 0;
+    for (const ch of head) {
+      if ('(['.includes(ch)) depth++;
+      if (')]'.includes(ch)) depth--;
+      if (ch === ',' && depth === 0) parts.push('');
+      else parts[parts.length - 1] += ch;
+    }
+    return parts.map((part) => part.trim());
+  }
+
+  /** Every selector of `css` that also matches without a made theme. */
+  function loose(css: string): string[] {
+    const waits = /^(?::root\[data-made-[^\]]+\]|:where\(:root\[data-made-[^\]]+\]\))/;
+    const found: string[] = [];
+    // The rules around the place that is read: whether one of them waits.
+    const around: boolean[] = [];
+    let text = '';
+    for (const ch of css.replace(/\/\*[\s\S]*?\*\//g, '')) {
+      if (ch === '{') {
+        const inside = around.includes(true);
+        const head = text.trim();
+        if (head.startsWith('@')) around.push(inside);
+        else {
+          const selectors = splitList(head);
+          if (!inside) found.push(...selectors.filter((part) => !waits.test(part)));
+          around.push(inside || selectors.every((part) => waits.test(part)));
+        }
+        text = '';
+      } else if (ch === '}') {
+        around.pop();
+        text = '';
+      } else if (ch === ';') {
+        text = '';
+      } else text += ch;
+    }
+    return found;
+  }
+
   it('only holds rules that wait for a made theme', () => {
-    const css = readFileSync('src/themes-made.css', 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const selectors = [...css.matchAll(/([^{};]+)\{/g)].map((m) => m[1].trim());
-    const top = selectors.filter((s) => !s.startsWith('@media') && !s.startsWith('.border'));
-    expect(top.length).toBeGreaterThan(10);
-    for (const selector of top) expect(selector).toMatch(/^(:where\()?:root\[data-made-/);
+    const css = readFileSync('src/themes-made.css', 'utf-8');
+    expect(css.length).toBeGreaterThan(2000);
+    expect(loose(css)).toEqual([]);
+  });
+
+  it.each([
+    ['.border{border-width:9px}', ['.border']],
+    [':root[data-made-shadow], .bg-card{color:red}', ['.bg-card']],
+    ['@media print{.x{color:red}}', ['.x']],
+    [
+      ':where(:root[data-made-radius], body) .x{color:red}',
+      [':where(:root[data-made-radius], body) .x'],
+    ],
+    ['html, :root[data-made-radius]{.x{color:red}}', ['html', '.x']],
+    [':where(:root[data-made-radius]){.x{color:red;.y{color:red}}}', []],
+    [':root[data-made-radius] :is(.a, .b){color:red}', []],
+  ])('and this test sees one that does not: %s', (css, expected) => {
+    expect(loose(css)).toEqual(expected);
   });
 
   it('has a rule for every shadow and line style of the schema', () => {

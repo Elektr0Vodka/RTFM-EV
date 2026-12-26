@@ -1443,13 +1443,15 @@ The rules for `mceu-light` and `mceu-dark` live in three files, loaded by `app-l
 
 A theme made by a user is a small JSON file of typed values, never CSS. Files come from strangers, so treat them as untrusted.
 
-- `themeSchema.json` is the public format: token names, fonts, shape choices, effects, limits, contrast pairs. People share these files, so a name keeps its meaning for good. New names may be added at any time (an older app leaves them out and lists them); raise `version` only when an old meaning changes. Never add a field that holds free text for CSS, a selector, an address, a size that could hide something, or a stacking order.
-- `parseTheme.ts` rebuilds a theme from checked values: known but wrong refuses the file, unknown is ignored and listed. `tests/fixtures/theme_documents.json` holds the examples; add one there for every new rule.
+- `themeSchema.json` is the public format: token names, fonts, shape choices, effects, limits, contrast pairs. People share these files, so a name keeps its meaning for good. New names may be added at any time, as keys and as values of a choice (an older app leaves them out and lists them; an unknown base becomes the one in `fallbackBases`). Raise `version` only when an old meaning changes, and put that name in `newIn`: a file is written with the lowest version it needs. Fonts, shape and effects count for the light and the dark version both; the page layout comes from the base. Never add a field that holds free text for CSS, a selector, an address, a size that could hide something, or a stacking order.
+- `parseTheme.ts` rebuilds a theme from checked values: a value of the wrong kind refuses the file, an unknown name or a number out of range is left out and listed. A name follows the rules of `utils/meshNames.ts` and cannot be that of a built-in theme (`reservedNames`). `tests/fixtures/theme_documents.json` holds the examples; add one there for every new rule.
 - `paintTheme.ts` writes the theme into one `<style id="rtfm-made-theme">`, one property at a time through the browser's style object. Never build CSS text from a theme. `data-theme` stays the built-in theme it builds on (`base`), so code that compares theme ids goes on working with `getEffectiveTheme()`.
+- `safeColors.ts` keeps alarms, errors and dialog text readable (`safety` in the schema): text below 3:1 is painted in the built-in theme's colour, or that colour lighter or darker. It goes before what the theme says; the file itself is not changed.
+- A missing effect means the built-in theme decides (`data-made-effects` holds `glow` or `no-glow` for the named ones only).
 - `themes-made.css` holds what a property cannot say (line style, shadow, corners of plain `rounded`, heading font), as named choices behind `data-made-*` attributes. Every selector starts from one, so no built-in theme can change (`paintTheme.test.ts`).
 - What wins: built-in theme, then made theme, then reading font and colourblind mode. The selectors in `paintTheme.ts` are chosen for that; its head comment says how.
 - `utils/theme.ts` `resolveTheme(id)` is the one place that knows what a choice means (built-in id, `follow-os`, `made:<id>`). `madeThemes.ts` holds the made themes this page knows; one that is not known paints the default and the choice is kept.
-- A new built-in theme goes into `bases`, a new token into `colors`; tests compare both with the app.
+- A new built-in theme goes into `bases`, its name into `reservedNames`, a new token into `colors`; tests compare them with the app.
 
 ### Theme-driven layout (Atlas shell)
 

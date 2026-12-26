@@ -3,7 +3,7 @@
    custom properties that lib/themes/paintTheme.ts sets; what a property cannot
    say is a named choice here, switched on by a `data-made-*` attribute on <html>.
    A built-in theme sets none of them, so nothing in this file can touch one:
-   every selector starts from such an attribute (madeThemeStyles.test.ts). */
+   every selector starts from such an attribute (paintTheme.test.ts). */
 
 /* Corners. Plain `rounded` is a fixed 4 px everywhere else; under a made theme it
    follows the radius: 4 px at the usual 8, square at 0. */
