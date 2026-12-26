@@ -7,76 +7,60 @@ import { IdleTracker } from './idleTracker';
  * send the draft), a click does not press, close or blur what is under the
  * layer, a spin of the wheel does not scroll it.
  *
- * It works in two steps, and both listen on the window in the capture phase,
- * ahead of the page's own handlers and of anything on the document (a
- * dialog's "pressed outside").
+ * It does not try to tell the waking input from new input. The host takes the
+ * target away instead: while the screensaver is up the focus is on its layer
+ * and the app under it is inert, so no text field has the keyboard (and no
+ * input method has a field to write into). This guard does the rest: from the
+ * start of the screensaver until the waking input has **settled**, it swallows
+ * every key, press and wheel event on the window in the capture phase, ahead
+ * of the page's own handlers and of anything on the document. Then it calls
+ * `onClear` and lets go of the window for good: there is nothing it follows
+ * afterwards.
  *
- * 1. **The shield.** From the start of the screensaver until the waking input
- *    is let go, every key and every press is swallowed. It lasts at least
- *    `WAKE_SHIELD_MS` and never longer than `WAKE_MAX_MS` after the wake,
- *    whatever was or was not let go: a release that the browser never reports
- *    (a letter let go while Cmd is held, a button let go outside the window)
- *    must not leave an invisible layer over the app.
- * 2. **The tail.** After that nothing is blocked, and only what still belongs
- *    to the waking input is swallowed: repeats of a key whose release was
- *    never seen (until that release, or until the key is pressed anew), the
- *    release and click of a press that was still down, and wheel events for
- *    as long as they keep coming without a pause. A new key, a new click and
- *    a new spin are the user's.
+ * Settled means:
  *
- * The tail looks at one key at a time: a key that is still down never costs
- * another key its character. And everything in it has an end of its own, so a
- * release that never comes (Alt+Tab away, a lock key, a finger whose lift is
- * lost) cannot leave the keyboard half dead: a key is forgotten when the
- * window loses the keyboard and `WAKE_KEY_KEEP_MS` after its last repeat, a
- * press `WAKE_PRESS_KEEP_MS` after the wake, a spin of the wheel after
- * `WAKE_WHEEL_MAX_MS`. When nothing is left, the guard takes its listeners
- * and its timer off the window.
+ * - no button or finger is down;
+ * - no key is down. A key whose release never comes (a letter let go while Cmd
+ *   is held, Alt+Tab away) counts as let go `WAKE_KEY_STALE_MS` after its last
+ *   keydown: a key that is really held repeats well within that time, and
+ *   every repeat counts as a keydown, marked as a repeat or not. While the
+ *   window is in the background nothing is taken as let go: the count starts
+ *   again when the window is back;
+ * - the wheel has stopped (or `WAKE_WHEEL_MAX_MS` have gone by: somebody who
+ *   keeps it turning that long means to scroll);
+ * - and nothing was pressed or let go for `WAKE_SETTLE_MS`, so the second
+ *   press of a double tap is still the wake. This last wait ends
+ *   `WAKE_MAX_MS` after the wake: somebody who types on without a pause gets
+ *   the keyboard back at the next moment no key is down.
+ *
+ * A key that is held and keeps repeating holds the guard for as long as it
+ * repeats. That is meant: its repeats must go nowhere.
  */
 
-/** The shield stays at least this long after the waking input. */
-export const WAKE_SHIELD_MS = 350;
-/** And this long after the last key or button was let go: its click comes right behind it. */
-export const WAKE_RELEASE_MS = 80;
-/** The shield never stays longer than this after the wake. */
+/** Nothing pressed or let go for this long: the waking input is over. */
+export const WAKE_SETTLE_MS = 500;
+/** After this long the guard no longer waits for a pause, only for what is still down. */
 export const WAKE_MAX_MS = 1000;
+/** The click of a button's release comes right behind it: the guard never goes sooner than this after one. */
+export const WAKE_RELEASE_MS = 80;
+/**
+ * A key with no keydown for this long is taken as let go, its release unseen.
+ * Longer than the longest delay before a held key starts to repeat (one second
+ * on the common systems).
+ */
+export const WAKE_KEY_STALE_MS = 1500;
 /** Wheel events closer together than this are one spin (momentum included). */
 export const WAKE_WHEEL_GAP_MS = 150;
-/**
- * A spin is followed this long at most: about as long as the momentum of a
- * trackpad lasts. Somebody who keeps the wheel turning past that means to
- * scroll, and does.
- */
+/** A spin is waited for this long at most: about as long as the momentum of a trackpad lasts. */
 export const WAKE_WHEEL_MAX_MS = 2000;
-/**
- * A key whose release was not seen is forgotten this long after its last
- * keydown: longer than the delay before a held key starts to repeat, far
- * shorter than a user would wait for the keyboard to answer.
- */
-export const WAKE_KEY_KEEP_MS = 2500;
-/**
- * A keydown of a key that is still followed, this soon after its last one, is
- * a repeat, also when the browser does not mark it as one (it loses track
- * when another key is let go or a modifier changes).
- */
-export const WAKE_NEW_PRESS_MS = 700;
-/** A press whose release was not seen is forgotten this long after the wake. */
+/** A press whose release was not seen is taken as let go this long after it started. */
 export const WAKE_PRESS_KEEP_MS = 5000;
-/** How long a release is remembered, to match the press of a pair that is handled late. */
-const PAIR_KEEP_MS = 1000;
-/** Text that goes in this soon after a swallowed keydown belongs to that key. */
-const KEY_TEXT_MS = 100;
-/**
- * A release and a press of the same key this close together is the system
- * repeating a held key (some systems report a repeat as such a pair).
- */
-export const WAKE_REPEAT_PAIR_MS = 60;
 const CHECK_MS = 40;
 
 export interface WakeGuardOptions {
-  /** The first input: the screensaver ends, the shield stays. */
+  /** The first input: the screensaver ends, the guard stays. */
   onWake: () => void;
-  /** The shield goes: the app can be used again. */
+  /** The waking input has settled: the guard is gone, the app can be used again. */
   onClear: () => void;
   target?: Window;
   now?: () => number;
@@ -113,10 +97,10 @@ const UP: Record<string, string> = {
   touchcancel: 'touch',
 };
 
-/** Guards that still hold on to the window, the tails included. */
+/** Guards that still hold on to the window. */
 const active = new Set<() => void>();
 
-/** Lets go of the window at once, tails included. For tests: one test's guard must not reach the next. */
+/** Lets go of the window at once. For tests: one test's guard must not reach the next. */
 export function stopAllWakeGuards(): void {
   for (const detach of [...active]) detach();
 }
@@ -130,8 +114,8 @@ const isMeta = (event: Event) =>
   (event as KeyboardEvent).key === 'Meta' || codeOf(event).startsWith('Meta');
 
 /**
- * Starts guarding. The returned function ends it: what is left of the waking
- * input is still followed (the tail) and lets go of the window by itself.
+ * Starts guarding. The returned function ends it at once, without `onClear`:
+ * for a screensaver that is switched off or taken down by something else.
  */
 export function installWakeGuard({
   onWake,
@@ -140,27 +124,18 @@ export function installWakeGuard({
   now = steadyNow,
 }: WakeGuardOptions): () => void {
   let wokeAt: number | null = null;
-  let shielding = true;
-  let ended = false;
-  let releasedAt = -Infinity;
+  /** The last key or press event, down or up. */
+  let lastAt = -Infinity;
   let wheelAt = -Infinity;
+  /** The last release of a button or finger: its click comes right behind it. */
+  let releasedAt = -Infinity;
   let timer = 0;
-  /** Keys that count as held for the shield; a missed release empties it. */
-  const held = new Set<string>();
-  /**
-   * Keys swallowed whose release was never seen, with the time of their last
-   * keydown: their repeats stay swallowed.
-   */
-  const unreleased = new Map<string, number>();
-  /**
-   * When a swallowed key was let go, to see a repeat that comes as a pair:
-   * when the system made the event, and when it was handled here.
-   */
-  const letGo = new Map<string, { stamp: number; at: number }>();
+  /** The window is in the background or the tab is hidden: releases go unseen. */
+  let away = false;
+  /** Keys that are down as far as the guard was told, with the time of their last keydown. */
+  const down = new Map<string, number>();
   /** Presses that are down, with when they started. */
   const presses = new Map<string, number>();
-  /** The last keydown, when it was swallowed: its character and its text go with it. */
-  let swallowedDown: { code: string; at: number } | null = null;
   // Measured from where the pointer is when the first move arrives: a browser
   // sends one for a mouse that did not move when a layer appears under it.
   const moves = new IdleTracker({ idleMs: Infinity, now: now() });
@@ -170,156 +145,96 @@ export function installWakeGuard({
     if (event.cancelable) event.preventDefault();
     event.stopPropagation();
   };
-  const wheelGoing = (at: number) =>
-    wokeAt !== null && at - wheelAt < WAKE_WHEEL_GAP_MS && at - wokeAt < WAKE_WHEEL_MAX_MS;
-  const pairGoing = (at: number) => {
-    for (const [code, when] of letGo) {
-      // Kept well past the pair's own time: a busy page handles the press late.
-      if (at - when.at < PAIR_KEEP_MS) return true;
-      letGo.delete(code);
-    }
-    return false;
-  };
-  /** Forget what has gone on for too long without its release. */
-  const forgetOld = (at: number) => {
-    for (const [code, last] of unreleased) {
-      if (at - last >= WAKE_KEY_KEEP_MS) unreleased.delete(code);
-    }
-    if (wokeAt !== null && at - wokeAt >= WAKE_PRESS_KEEP_MS && presses.size > 0) {
-      presses.clear();
-      releasedAt = Math.max(releasedAt, at - WAKE_RELEASE_MS);
-    }
-  };
 
   const capture = { capture: true, passive: false } as const;
   const listeners: [string, (event: Event) => void][] = [];
   const detach = () => {
     for (const [name, handler] of listeners) target.removeEventListener(name, handler, capture);
     listeners.length = 0;
-    target.removeEventListener('blur', onBlur);
-    target.document?.removeEventListener('visibilitychange', onHidden);
+    target.removeEventListener('blur', onAway);
+    target.removeEventListener('focus', onBack);
+    target.document?.removeEventListener('visibilitychange', onVisibility);
     if (timer) target.clearInterval(timer);
     timer = 0;
     active.delete(detach);
   };
   active.add(detach);
 
-  const check = () => {
-    const at = now();
-    if (shielding) {
-      if (wokeAt === null) return;
-      const since = at - wokeAt;
-      if (since < WAKE_SHIELD_MS) return;
-      const letGoOf = held.size === 0 && presses.size === 0 && at - releasedAt >= WAKE_RELEASE_MS;
-      if (!letGoOf && since < WAKE_MAX_MS) return;
-      shielding = false;
-      onClear();
+  const settled = (at: number): boolean => {
+    if (wokeAt === null) return false;
+    for (const [kind, since] of presses) {
+      if (at - since >= WAKE_PRESS_KEEP_MS) presses.delete(kind);
     }
-    // The tail: gone as soon as nothing of the waking input is left.
-    forgetOld(at);
-    if (unreleased.size > 0 || presses.size > 0 || wheelGoing(at) || pairGoing(at)) return;
-    if (at - releasedAt < WAKE_RELEASE_MS) return;
+    if (presses.size > 0) return false;
+    if (down.size > 0) {
+      // In the background no release is seen and no repeat arrives: wait for the window.
+      if (away) return false;
+      for (const [code, last] of down) {
+        if (at - last >= WAKE_KEY_STALE_MS) down.delete(code);
+      }
+      if (down.size > 0) return false;
+    }
+    if (at - wheelAt < WAKE_WHEEL_GAP_MS && at - wokeAt < WAKE_WHEEL_MAX_MS) return false;
+    if (at - releasedAt < WAKE_RELEASE_MS) return false;
+    return at - lastAt >= WAKE_SETTLE_MS || at - wokeAt >= WAKE_MAX_MS;
+  };
+  const check = () => {
+    if (!settled(now())) return;
     detach();
+    onClear();
   };
   const wake = () => {
     if (wokeAt !== null) return;
     wokeAt = now();
+    lastAt = Math.max(lastAt, wokeAt);
     timer = target.setInterval(check, CHECK_MS);
     onWake();
   };
 
   const onKey = (event: Event) => {
-    const code = codeOf(event);
-    const at = now();
-    if (!shielding) {
-      // The tail: this key only, and only while it still belongs to the waking input.
-      forgetOld(at);
-      if (event.type === 'keydown') {
-        swallowedDown = null;
-        const last = unreleased.get(code);
-        const gone = letGo.get(code);
-        // A release and a press right behind it: the system repeating a held
-        // key. Told by when the system made the two events, so a busy page
-        // that handles them late does not take the press for a new one.
-        const pair =
-          gone !== undefined && Math.abs(event.timeStamp - gone.stamp) < WAKE_REPEAT_PAIR_MS;
-        const repeat =
-          last !== undefined && ((event as KeyboardEvent).repeat || at - last < WAKE_NEW_PRESS_MS);
-        if (!pair && !repeat) {
-          // Pressed anew: it is the user's.
-          unreleased.delete(code);
-          return;
-        }
-        unreleased.set(code, at);
-        swallowedDown = { code, at };
-      } else if (event.type === 'keyup') {
-        if (!unreleased.delete(code)) return;
-        letGo.set(code, { stamp: event.timeStamp, at });
-        releasedAt = at;
-      } else {
-        // The character and the text of a keydown that was swallowed just now,
-        // and of no other: a key that is still down must not cost the next one
-        // its character, nor a paste from the menu its text.
-        const own = swallowedDown !== null && at - swallowedDown.at < KEY_TEXT_MS;
-        if (!own) return;
-        if (event.type === 'keypress' && swallowedDown?.code !== code) return;
-      }
-      swallow(event);
-      return;
-    }
     swallow(event);
+    const at = now();
     if (event.type === 'keydown') {
-      held.add(code);
-      unreleased.set(code, at);
+      const key = event as KeyboardEvent;
+      // A letter pressed while Cmd is down never reports its release, and
+      // pressing it again is not a repeat: it is not waited for. Cmd itself is.
+      if (!key.metaKey || isMeta(event) || key.repeat) down.set(codeOf(event), at);
       wake();
     } else if (event.type === 'keyup') {
-      held.delete(code);
-      unreleased.delete(code);
-      letGo.set(code, { stamp: event.timeStamp, at });
-      releasedAt = at;
-      // Letters let go while Cmd was down are never reported: none is waited for.
-      if (isMeta(event)) held.clear();
+      // With Cmd let go, the letters pressed under it are done too.
+      if (isMeta(event)) down.clear();
+      else down.delete(codeOf(event));
     }
+    if (wokeAt !== null) lastAt = at;
   };
   const onText = (event: Event) => {
-    if (!shielding) return;
-    // It cannot be stopped from landing in the box; the host puts the draft back.
+    // It cannot be stopped from landing where it goes; with the focus on the
+    // layer it has no field to land in. Kept from the page all the same.
     event.stopPropagation();
     wake();
+    lastAt = now();
   };
   const onPress = (event: Event) => {
-    const down = DOWN[event.type];
+    const kind = DOWN[event.type];
     const up = UP[event.type];
     const at = now();
-    if (!shielding) {
-      // A new press is the user's; the end of the waking one is not.
-      forgetOld(at);
-      if (down) {
-        presses.clear();
-        return;
-      }
-      if (presses.size === 0 && at - releasedAt >= WAKE_RELEASE_MS) return;
-      // Enter or Space on a button: a click with no pointer behind it, never the waking press.
-      if (event.type === 'click' && (event as MouseEvent).detail === 0) return;
-    }
-    // Cancelling a mouse press is what keeps the focus where it is. A pointer
-    // press is only stopped: cancelling it would take the mouse press away.
+    // A pointer press is only stopped: cancelling it would take the mouse
+    // press that follows it away, and that one is what must be cancelled.
     if (event.type === 'pointerdown') event.stopPropagation();
     else swallow(event);
-    if (down) presses.set(down, at);
+    if (kind) presses.set(kind, at);
     if (up) {
       const touches = (event as TouchEvent).touches;
       if (up !== 'touch' || !touches || touches.length === 0) presses.delete(up);
       releasedAt = at;
     }
-    if (down) wake();
+    if (kind) wake();
+    if (wokeAt !== null) lastAt = at;
   };
   const onWheel = (event: Event) => {
-    const at = now();
-    if (!shielding && !wheelGoing(at)) return;
     swallow(event);
     wake();
-    wheelAt = at;
+    wheelAt = now();
   };
   const onMove = (event: Event) => {
     const move = event as PointerEvent;
@@ -327,23 +242,28 @@ export function installWakeGuard({
       // The mouse is back with no button down: a release outside the window was missed.
       if (move.pointerType === 'mouse' && move.buttons === 0 && presses.size > 0) {
         presses.clear();
-        releasedAt = now();
+        lastAt = releasedAt = now();
       }
       return;
     }
     if (moves.pointerMove(move.clientX, move.clientY, now(), { anchorOnly: true })) wake();
   };
-  // Another window or tab took over: what was held is let go there, unseen,
-  // so none of it is followed any further.
-  function onBlur() {
-    held.clear();
-    unreleased.clear();
-    swallowedDown = null;
+  // Another window or tab took over: a button that was down is let go there,
+  // unseen. Keys are kept: one that is still held when the window is back
+  // goes on repeating, and those repeats must find the guard.
+  function onAway() {
+    away = true;
     presses.clear();
-    releasedAt = now();
   }
-  function onHidden() {
-    if (target.document?.visibilityState !== 'visible') onBlur();
+  function onBack() {
+    if (!away) return;
+    away = false;
+    const at = now();
+    for (const code of down.keys()) down.set(code, at);
+  }
+  function onVisibility() {
+    if (target.document?.visibilityState === 'visible') onBack();
+    else onAway();
   }
 
   const listen = (names: readonly string[], handler: (event: Event) => void) => {
@@ -357,20 +277,11 @@ export function installWakeGuard({
   listen(PRESS_EVENTS, onPress);
   listen(['wheel'], onWheel);
   listen(['pointermove'], onMove);
-  target.addEventListener('blur', onBlur);
-  target.document?.addEventListener('visibilitychange', onHidden);
+  target.addEventListener('blur', onAway);
+  target.addEventListener('focus', onBack);
+  target.document?.addEventListener('visibilitychange', onVisibility);
 
-  return () => {
-    if (ended) return;
-    ended = true;
-    // Ended before any input (switched off, the scene was lost): nothing to follow.
-    if (wokeAt === null) {
-      detach();
-      return;
-    }
-    shielding = false;
-    check();
-  };
+  return detach;
 }
 
 /**

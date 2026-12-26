@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  WAKE_KEY_STALE_MS,
   WAKE_MAX_MS,
-  WAKE_SHIELD_MS,
+  WAKE_PRESS_KEEP_MS,
+  WAKE_SETTLE_MS,
+  WAKE_WHEEL_MAX_MS,
   idleStartBlocked,
   installWakeGuard,
   stopAllWakeGuards,
@@ -69,14 +72,23 @@ function touch(type: string, touches: number): boolean {
   return document.body.dispatchEvent(event);
 }
 const pass = (ms: number) => vi.advanceTimersByTime(ms);
-/** How long the shield stood after the wake, to the next 40 ms. */
-function shieldTime(limit = 5000): number {
+/** One step of the guard's own clock. */
+const STEP = 40;
+/** How long from now until the guard lets go, to the next step. */
+function clearTime(limit = 20_000): number {
   let t = 0;
   while (cleared === 0 && t < limit) {
-    pass(40);
-    t += 40;
+    pass(STEP);
+    t += STEP;
   }
   return t;
+}
+function setVisible(visible: boolean) {
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => (visible ? 'visible' : 'hidden'),
+  });
+  document.dispatchEvent(new Event('visibilitychange'));
 }
 
 beforeEach(() => {
@@ -88,6 +100,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  delete (document as { visibilityState?: string }).visibilityState;
   end();
   stopAllWakeGuards();
   for (const name of PAGE_EVENTS) document.removeEventListener(name, note);
@@ -95,325 +108,328 @@ afterEach(() => {
 });
 
 describe('wake guard: keys', () => {
-  it('a plain key: swallowed, the shield goes soon after it is let go', () => {
+  it('a plain key: swallowed, and the guard goes a settle time after it is let go', () => {
     guard();
     expect(key('keydown', 'KeyX')).toBe(false);
     expect(woke).toBe(1);
     pass(100);
     expect(key('keyup', 'KeyX')).toBe(false);
-    expect(shieldTime()).toBeLessThanOrEqual(WAKE_SHIELD_MS + 80);
+    pass(WAKE_SETTLE_MS - 2 * STEP);
+    expect(cleared).toBe(0);
+    expect(typed('KeyY')).toBe(false);
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
     expect(seen).toEqual([]);
-    // The next press is the user's.
-    expect(key('keydown', 'KeyX')).toBe(true);
-    expect(seen).toEqual(['keydown:KeyX']);
+    // From here everything is the user's.
+    expect(typed('KeyX')).toBe(true);
+    expect(seen).toEqual(['keydown:KeyX', 'keyup:KeyX']);
   });
 
-  it('a key held down: no repeat ever reaches the page, and the shield still goes after a second', () => {
+  it('a key held down: no repeat ever reaches the page, the guard stays until it is let go', () => {
     guard();
     key('keydown', 'Enter');
-    let shieldStood = 0;
-    for (let t = 0; t < 6000; t += 30) {
-      pass(30);
-      if (cleared === 0) shieldStood = t + 30;
+    for (let t = 0; t < 6000; t += 33) {
+      pass(33);
       expect(key('keydown', 'Enter', { repeat: true })).toBe(false);
+      expect(key('keypress', 'Enter')).toBe(false);
+      expect(beforeInput()).toBe(false);
     }
-    expect(shieldStood).toBeLessThanOrEqual(WAKE_MAX_MS + 80);
-    expect(cleared).toBe(1);
+    expect(cleared).toBe(0);
     expect(key('keyup', 'Enter')).toBe(false);
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
     expect(seen).toEqual([]);
-    pass(300);
-    expect(key('keydown', 'Enter')).toBe(true);
   });
 
-  it('two keys: each is followed until its own release', () => {
-    guard();
-    key('keydown', 'KeyA');
-    pass(50);
-    key('keydown', 'KeyB');
-    pass(50);
-    expect(key('keyup', 'KeyB')).toBe(false);
-    pass(1500);
-    expect(cleared).toBe(1);
-    // A is still down: its repeats are not the page's.
-    expect(key('keydown', 'KeyA', { repeat: true })).toBe(false);
-    // B was let go and is pressed anew.
-    expect(key('keydown', 'KeyB')).toBe(true);
-    expect(key('keyup', 'KeyA')).toBe(false);
-    pass(200);
-    expect(key('keydown', 'KeyA')).toBe(true);
-    expect(seen).toEqual(['keydown:KeyB', 'keydown:KeyA']);
-  });
-
-  it('a modifier tapped while Enter is held does not let the late first repeat through', () => {
+  it('repeats that are not marked as repeats, the first one late, are held off just the same', () => {
     guard();
     key('keydown', 'Enter');
     pass(60);
-    key('keydown', 'ShiftRight');
-    pass(60);
-    key('keyup', 'ShiftRight');
-    // The first repeat about 660 ms after the press, as on X11, and on past the shield's limit.
-    pass(560);
-    for (let i = 0; i < 40; i++) {
-      expect(key('keydown', 'Enter', { repeat: true })).toBe(false);
-      pass(40);
-    }
-    expect(cleared).toBe(1);
-    expect(key('keyup', 'Enter')).toBe(false);
-    expect(seen).toEqual([]);
-  });
-
-  it('a repeat that comes as a release and a press right behind it is still a repeat', () => {
-    guard();
-    key('keydown', 'Enter');
-    pass(1200);
-    expect(cleared).toBe(1);
-    for (let i = 0; i < 10; i++) {
-      pass(40);
-      expect(key('keyup', 'Enter')).toBe(false);
-      pass(5);
+    typed('ShiftRight');
+    // A slow repeat setting: the first repeat a good second after the press.
+    pass(WAKE_KEY_STALE_MS - 200);
+    for (let t = 0; t < 3000; t += 500) {
       expect(key('keydown', 'Enter')).toBe(false);
+      pass(500);
     }
-    expect(key('keyup', 'Enter')).toBe(false);
-    pass(200);
+    expect(cleared).toBe(0);
     expect(seen).toEqual([]);
-    expect(key('keydown', 'Enter')).toBe(true);
   });
 
-  it('Meta and a letter whose release is never reported: the shield goes, the mouse works', () => {
+  it('two taps of the waking key in a row are both the wake', () => {
     guard();
-    key('keydown', 'MetaLeft', { key: 'Meta' });
-    key('keydown', 'KeyV', { metaKey: true });
+    key('keydown', 'Enter');
     pass(80);
-    key('keyup', 'MetaLeft', { key: 'Meta' });
-    expect(shieldTime()).toBeLessThanOrEqual(WAKE_SHIELD_MS + 80);
-    // No keyup for V ever comes. A click is the user's all the same.
-    pass(3000);
-    expect(fire('mousedown')).toBe(true);
-    expect(fire('click')).toBe(true);
-    expect(seen).toEqual(['mousedown', 'click']);
-    // And V pressed anew types again.
-    expect(key('keydown', 'KeyV')).toBe(true);
+    key('keyup', 'Enter');
+    pass(380);
+    expect(cleared).toBe(0);
+    expect(key('keydown', 'Enter')).toBe(false);
+    pass(80);
+    expect(key('keyup', 'Enter')).toBe(false);
+    expect(seen).toEqual([]);
   });
 
-  it('a key with no release and no Meta: the shield goes at its limit', () => {
+  it('typing on without a pause: the keyboard is back about a second after the wake', () => {
     guard();
-    key('keydown', 'KeyQ');
-    const stood = shieldTime();
-    expect(stood).toBeGreaterThanOrEqual(WAKE_MAX_MS);
-    expect(stood).toBeLessThanOrEqual(WAKE_MAX_MS + 80);
-    expect(fire('click')).toBe(true);
-  });
-
-  it('the window loses the keyboard while a key is held: nothing is waited for', () => {
-    guard();
-    key('keydown', 'KeyX');
-    pass(100);
-    window.dispatchEvent(new Event('blur'));
-    expect(shieldTime()).toBeLessThanOrEqual(WAKE_SHIELD_MS + 80);
-    expect(fire('click')).toBe(true);
+    let passed = 0;
+    for (let t = 0; t < 3000; t += 120) {
+      const down = key('keydown', 'KeyA');
+      pass(60);
+      key('keyup', 'KeyA');
+      pass(60);
+      if (t < WAKE_MAX_MS - 120) expect(down).toBe(false);
+      if (down) passed += 1;
+    }
+    expect(cleared).toBe(1);
+    // Everything after that second was typed.
+    expect(passed).toBeGreaterThanOrEqual(14);
   });
 
   it('Tab does not move the focus, and a paste shortcut does not paste', () => {
     guard();
     expect(key('keydown', 'Tab')).toBe(false);
     expect(key('keyup', 'Tab')).toBe(false);
-    end();
-    guard();
     expect(key('keydown', 'ControlLeft')).toBe(false);
     expect(key('keydown', 'KeyV', { ctrlKey: true })).toBe(false);
     // The paste would follow the key; it is cancelled with it.
-    const paste = new Event('beforeinput', { bubbles: true, cancelable: true });
-    document.body.dispatchEvent(paste);
-    expect(paste.defaultPrevented).toBe(true);
+    expect(beforeInput()).toBe(false);
     key('keyup', 'KeyV', { ctrlKey: true });
     key('keyup', 'ControlLeft');
     expect(seen).toEqual([]);
   });
+
+  it('text from an input method wakes and is kept from the page', () => {
+    guard();
+    const onText = vi.fn();
+    document.addEventListener('compositionstart', onText);
+    document.addEventListener('input', onText);
+    try {
+      document.body.dispatchEvent(new Event('compositionstart', { bubbles: true }));
+      document.body.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(woke).toBe(1);
+      expect(onText).not.toHaveBeenCalled();
+      expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
+    } finally {
+      document.removeEventListener('compositionstart', onText);
+      document.removeEventListener('input', onText);
+    }
+  });
 });
 
-describe('wake guard: what is left of the waking input never gets in the way of typing', () => {
-  /** The app must be fully usable: typing, deleting, a line break, a paste from the menu. */
-  function expectUsable() {
-    expect(typed('KeyY')).toBe(true);
-    expect(typed('Backspace')).toBe(true);
-    expect(key('keydown', 'Enter', { shiftKey: true })).toBe(true);
-    expect(beforeInput()).toBe(true);
-    key('keyup', 'Enter');
-    // A paste from the menu: text going in with no key at all.
-    expect(beforeInput()).toBe(true);
-  }
-
-  it('Alt+Tab away: the key that was down is forgotten, typing works at once and later', () => {
-    guard();
-    key('keydown', 'AltLeft');
-    pass(30);
-    window.dispatchEvent(new Event('blur'));
-    // The release of Alt goes to the other window. Back by mouse:
-    pass(1500);
-    expectUsable();
-    pass(10 * 60_000);
-    expectUsable();
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it('Cmd+V whose letter is never released: typing works', () => {
-    guard();
-    key('keydown', 'MetaLeft', { key: 'Meta' });
-    key('keydown', 'KeyV', { metaKey: true });
-    pass(80);
-    key('keyup', 'MetaLeft', { key: 'Meta' });
-    pass(1200);
-    expect(cleared).toBe(1);
-    expectUsable();
-    pass(5000);
-    expectUsable();
-    // Nothing of the guard is left on the window.
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it('a key with no release and no repeat (a lock key): typing works', () => {
+describe('wake guard: a release that never comes', () => {
+  it('a key with no release and no repeat counts as let go after the stale time, not before', () => {
     guard();
     key('keydown', 'CapsLock');
-    pass(1200);
-    expectUsable();
+    pass(WAKE_KEY_STALE_MS - 2 * STEP);
+    expect(cleared).toBe(0);
+    expect(typed('KeyA')).toBe(false);
   });
 
-  it('a key still held and repeating: its own repeats are swallowed, every other key is typed', () => {
+  it('and then the guard goes, with nothing left behind', () => {
     guard();
-    key('keydown', 'KeyA');
-    for (let t = 0; t < 3000; t += 30) {
-      pass(30);
-      // The repeat of A, with the character and the text it would put in.
-      expect(key('keydown', 'KeyA', { repeat: true })).toBe(false);
-      expect(key('keypress', 'KeyA', { repeat: true })).toBe(false);
-      expect(beforeInput()).toBe(false);
-      if (cleared === 1) expect(typed('KeyB')).toBe(true);
+    key('keydown', 'CapsLock');
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_KEY_STALE_MS + STEP);
+    expect(typed('KeyA')).toBe(true);
+  });
+
+  it('Cmd+V whose letter is never released: gone a settle time after Cmd is let go', () => {
+    guard();
+    key('keydown', 'MetaLeft');
+    key('keydown', 'KeyV', { metaKey: true });
+    pass(150);
+    key('keyup', 'MetaLeft');
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
+    expect(fire('click')).toBe(true);
+  });
+
+  it('Cmd let go with a letter still repeating under it: the letter is not waited for', () => {
+    guard();
+    key('keydown', 'MetaLeft');
+    key('keydown', 'KeyV', { metaKey: true });
+    for (let t = 0; t < 300; t += 33) {
+      pass(33);
+      expect(key('keydown', 'KeyV', { metaKey: true, repeat: true })).toBe(false);
     }
-    expect(cleared).toBe(1);
-    expect(seen.filter((name) => name.endsWith('KeyA'))).toEqual([]);
-    key('keyup', 'KeyA');
+    // The letter's release is never reported; Cmd's is.
+    key('keyup', 'MetaLeft');
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
   });
 
-  it('a key held without repeating is let go of after a while, with nothing left on the window', () => {
+  it('Cmd held and V pressed again and again: the presses do not keep the guard up', () => {
     guard();
-    key('keydown', 'KeyQ');
-    pass(4000);
-    expect(vi.getTimerCount()).toBe(0);
-    expect(typed('KeyQ')).toBe(true);
+    key('keydown', 'MetaLeft');
+    const results: boolean[] = [];
+    for (let t = 0; t < 6000; t += 600) {
+      // Each one is a new press: not a repeat, and its release is never reported.
+      results.push(key('keydown', 'KeyV', { metaKey: true }));
+      pass(600);
+    }
+    // Swallowed while the wake settles, the user's own from then on.
+    expect(results.slice(0, 2)).toEqual([false, false]);
+    expect(results.slice(4)).toEqual([true, true, true, true, true, true]);
+    expect(cleared).toBe(1);
   });
 
-  it('a repeat that is not marked as one (after a modifier was tapped) is still a repeat', () => {
+  it('the window goes to the background with Enter held: its repeats find the guard on return', () => {
     guard();
     key('keydown', 'Enter');
-    for (let t = 0; t < 1500; t += 30) {
-      pass(30);
-      key('keydown', 'Enter', { repeat: true });
-    }
-    expect(cleared).toBe(1);
-    typed('ShiftRight');
-    // The browser lost track: the next repeats say they are new presses.
-    for (let i = 0; i < 20; i++) {
-      pass(30);
-      expect(key('keydown', 'Enter')).toBe(false);
+    pass(100);
+    window.dispatchEvent(new Event('blur'));
+    // However long it is away: nothing is taken as let go in the background.
+    pass(60_000);
+    expect(cleared).toBe(0);
+    window.dispatchEvent(new Event('focus'));
+    for (let t = 0; t < 1000; t += 33) {
+      expect(key('keydown', 'Enter', { repeat: true })).toBe(false);
+      pass(33);
     }
     expect(key('keyup', 'Enter')).toBe(false);
-    expect(seen.filter((name) => name === 'keydown:Enter')).toEqual([]);
-    pass(200);
-    expect(typed('Enter')).toBe(true);
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
+    expect(seen).toEqual([]);
   });
 
-  it('a press long after the last repeat is a new press, also without a release in between', () => {
+  it('back from the background with the key let go unseen: the stale time counts from the return', () => {
+    guard();
+    key('keydown', 'AltLeft');
+    window.dispatchEvent(new Event('blur'));
+    pass(30_000);
+    window.dispatchEvent(new Event('focus'));
+    pass(WAKE_KEY_STALE_MS - 2 * STEP);
+    expect(cleared).toBe(0);
+    expect(clearTime()).toBeLessThanOrEqual(3 * STEP);
+    expect(typed('KeyA')).toBe(true);
+  });
+
+  it('a hidden tab counts as the background too', () => {
     guard();
     key('keydown', 'Enter');
-    pass(1200);
-    key('keydown', 'Enter', { repeat: true });
-    pass(900);
-    expect(key('keydown', 'Enter')).toBe(true);
+    setVisible(false);
+    pass(60_000);
+    expect(cleared).toBe(0);
+    setVisible(true);
+    expect(key('keydown', 'Enter', { repeat: true })).toBe(false);
+    pass(WAKE_KEY_STALE_MS - 2 * STEP);
+    expect(cleared).toBe(0);
+    expect(clearTime()).toBeLessThanOrEqual(3 * STEP);
   });
 
-  it('a release and press pair is told by when the system made them, not by when the page got them', () => {
+  it('in the background with no key down the guard goes as usual', () => {
     guard();
-    key('keydown', 'Enter');
-    pass(1200);
-    const at = performance.now();
-    expect(key('keyup', 'Enter', {}, at)).toBe(false);
-    // The page was busy for a moment: the press is handled late, but was made 4 ms after the release.
-    pass(150);
-    expect(key('keydown', 'Enter', {}, at + 4)).toBe(false);
-    expect(key('keyup', 'Enter', {}, at + 40)).toBe(false);
-    pass(300);
-    expect(typed('Enter')).toBe(true);
-  });
-
-  it('a finger whose lift never arrives: the keyboard still presses buttons, and the guard lets go', () => {
-    guard();
-    touch('touchstart', 1);
-    pass(1200);
-    expect(cleared).toBe(1);
-    // Enter or Space on a button is a click with no pointer behind it.
-    expect(fire('click', { detail: 0 })).toBe(true);
-    expect(typed('Space')).toBe(true);
-    pass(6000);
-    expect(vi.getTimerCount()).toBe(0);
-    expect(fire('click', { detail: 1 })).toBe(true);
+    typed('KeyX');
+    window.dispatchEvent(new Event('blur'));
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
   });
 });
 
 describe('wake guard: mouse, touch and wheel', () => {
   it('a click: nothing of it reaches the page, the press is cancelled so the focus stays', () => {
     guard();
-    // A pointer press is only stopped (cancelling it would take the mouse press away).
+    // The pointer press is only kept from the page; the mouse press is cancelled.
     expect(fire('pointerdown')).toBe(true);
     expect(fire('mousedown')).toBe(false);
+    expect(woke).toBe(1);
     pass(90);
-    fire('pointerup');
+    expect(fire('pointerup')).toBe(false);
     expect(fire('mouseup')).toBe(false);
     expect(fire('click')).toBe(false);
     expect(seen).toEqual([]);
-    expect(shieldTime()).toBeLessThanOrEqual(WAKE_SHIELD_MS + 80);
+    pass(WAKE_SETTLE_MS - 2 * STEP);
+    expect(cleared).toBe(0);
+    expect(clearTime()).toBeLessThanOrEqual(3 * STEP);
     expect(fire('click')).toBe(true);
   });
 
-  it('a button held for long: the shield goes at its limit, its late release presses nothing', () => {
+  it('a button held for seconds: the guard waits for its release and its click', () => {
     guard();
     fire('pointerdown');
     fire('mousedown');
-    expect(shieldTime()).toBeLessThanOrEqual(WAKE_MAX_MS + 80);
-    pass(2000);
-    fire('pointerup');
+    pass(WAKE_PRESS_KEEP_MS - 500);
+    expect(cleared).toBe(0);
+    expect(fire('pointerup')).toBe(false);
     expect(fire('mouseup')).toBe(false);
     expect(fire('click')).toBe(false);
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
     expect(seen).toEqual([]);
-    pass(200);
-    expect(fire('mousedown')).toBe(true);
-    expect(fire('click')).toBe(true);
   });
 
-  it('a touch: followed until the last finger is lifted', () => {
+  it('the click behind a late release is still swallowed', () => {
     guard();
-    expect(touch('touchstart', 1)).toBe(false);
-    expect(touch('touchstart', 2)).toBe(false);
-    pass(200);
+    fire('pointerdown');
+    fire('mousedown');
+    // Past every wait: only the button is still held up.
+    pass(2000);
+    fire('pointerup');
+    fire('mouseup');
+    pass(STEP);
+    expect(cleared).toBe(0);
+    expect(fire('click')).toBe(false);
+    expect(seen).toEqual([]);
+  });
+
+  it('a button whose release never comes is given up after a while', () => {
+    guard();
+    fire('pointerdown');
+    fire('mousedown');
+    const took = clearTime();
+    expect(took).toBeGreaterThan(WAKE_PRESS_KEEP_MS - STEP);
+    expect(took).toBeLessThanOrEqual(WAKE_PRESS_KEEP_MS + 2 * STEP);
+  });
+
+  it('the mouse comes back with no button down: the missed release is seen', () => {
+    guard();
+    fire('pointerdown');
+    fire('mousedown');
+    pass(700);
+    window.dispatchEvent(
+      Object.assign(new MouseEvent('pointermove', { buttons: 0 }), { pointerType: 'mouse' })
+    );
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
+  });
+
+  it('a button let go in another window: not waited for', () => {
+    guard();
+    fire('pointerdown');
+    fire('mousedown');
+    pass(100);
+    window.dispatchEvent(new Event('blur'));
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS);
+  });
+
+  it('a touch: waited for until the last finger is lifted', () => {
+    guard();
+    touch('touchstart', 2);
+    pass(100);
     expect(touch('touchend', 1)).toBe(false);
-    pass(400);
-    // One finger is still down.
+    pass(2000);
     expect(cleared).toBe(0);
     expect(touch('touchend', 0)).toBe(false);
-    expect(shieldTime()).toBeLessThanOrEqual(120);
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
+    expect(seen).toEqual([]);
   });
 
-  it('a spin of the wheel with momentum scrolls nothing, a new spin after a pause does', () => {
+  it('a spin of the wheel with momentum scrolls nothing, a new spin after it does', () => {
     guard();
-    // Two seconds of events, sixty a second: longer than the shield stands.
-    for (let t = 0; t < 2000; t += 16) {
+    for (let t = 0; t < 1400; t += 16) {
       expect(fire('wheel', { deltaY: 30 } as WheelEventInit)).toBe(false);
       pass(16);
     }
-    expect(cleared).toBe(1);
+    // Still turning: the guard stays past its usual second.
+    expect(cleared).toBe(0);
+    expect(clearTime()).toBeLessThanOrEqual(200);
     expect(seen).toEqual([]);
-    pass(400);
     expect(fire('wheel', { deltaY: 30 } as WheelEventInit)).toBe(true);
     expect(seen).toEqual(['wheel']);
+  });
+
+  it('a wheel that never stops is waited for no longer than its limit', () => {
+    guard();
+    let through = 0;
+    for (let t = 0; t < WAKE_WHEEL_MAX_MS + 400; t += 16) {
+      const scrolled = fire('wheel', { deltaY: 30 } as WheelEventInit);
+      if (t < WAKE_WHEEL_MAX_MS - 100) expect(scrolled).toBe(false);
+      if (scrolled) through += 1;
+      pass(16);
+    }
+    expect(cleared).toBe(1);
+    expect(through).toBeGreaterThan(10);
   });
 
   it('a real move of the mouse wakes, the first position and a jitter do not', () => {
@@ -425,40 +441,67 @@ describe('wake guard: mouse, touch and wheel', () => {
     expect(woke).toBe(0);
     move(420, 300);
     expect(woke).toBe(1);
-    expect(shieldTime()).toBeLessThanOrEqual(WAKE_SHIELD_MS + 80);
+    // Moving on does not hold the guard up.
+    for (let t = 0; t < WAKE_SETTLE_MS; t += STEP) {
+      move(420 + t, 300);
+      pass(STEP);
+    }
+    expect(clearTime()).toBeLessThanOrEqual(2 * STEP);
   });
 });
 
-describe('wake guard: it always ends', () => {
-  const inputs: [string, () => void][] = [
-    ['a key that is never let go', () => key('keydown', 'KeyZ')],
-    ['a key that keeps repeating', () => key('keydown', 'Enter')],
-    ['a button that is never let go', () => fire('mousedown')],
-    ['a finger that is never lifted', () => touch('touchstart', 1)],
-    ['a wheel', () => fire('wheel')],
-    [
-      'text from an input method',
-      () => document.body.dispatchEvent(new Event('compositionstart', { bubbles: true })),
-    ],
-  ];
-  for (const [name, input] of inputs) {
-    it(`${name}: the shield is gone within about a second`, () => {
-      guard();
-      input();
-      expect(woke).toBe(1);
-      let t = 0;
-      while (cleared === 0 && t < 5000) {
-        pass(30);
-        t += 30;
-        if (name.includes('repeating')) key('keydown', 'Enter', { repeat: true });
-      }
-      expect(t).toBeLessThanOrEqual(WAKE_MAX_MS + 80);
-      // And a click gets through from then on.
-      pass(300);
-      expect(fire('pointerdown')).toBe(true);
-      expect(fire('mousedown')).toBe(true);
-    });
-  }
+describe('wake guard: when it goes, it is gone', () => {
+  it('takes every listener and its timer off the window', () => {
+    const counts = new Map<string, number>();
+    const count = (name: string, by: number) => counts.set(name, (counts.get(name) ?? 0) + by);
+    const spies = [
+      vi.spyOn(window, 'addEventListener').mockImplementation((name) => count(name, 1)),
+      vi.spyOn(window, 'removeEventListener').mockImplementation((name) => count(name, -1)),
+      vi.spyOn(document, 'addEventListener').mockImplementation((name) => count(`doc:${name}`, 1)),
+      vi
+        .spyOn(document, 'removeEventListener')
+        .mockImplementation((name) => count(`doc:${name}`, -1)),
+    ];
+    const timersBefore = vi.getTimerCount();
+    let done = 0;
+    const stop = installWakeGuard({ onWake: () => {}, onClear: () => (done += 1) });
+    const held = [...counts.entries()].filter(([, n]) => n !== 0).map(([name]) => name);
+    // It listens for all of these while it stands.
+    for (const name of ['keydown', 'beforeinput', 'compositionstart', 'click', 'wheel', 'blur']) {
+      expect(held).toContain(name);
+    }
+    expect(held).toContain('focus');
+    expect(held).toContain('doc:visibilitychange');
+    stop();
+    for (const spy of spies) spy.mockRestore();
+    expect([...counts.entries()].filter(([, n]) => n !== 0)).toEqual([]);
+    expect(vi.getTimerCount()).toBe(timersBefore);
+    expect(done).toBe(0);
+  });
+
+  it('after it has let go by itself no timer is left and nothing is swallowed', () => {
+    const timersBefore = vi.getTimerCount();
+    guard();
+    typed('KeyX');
+    expect(vi.getTimerCount()).toBe(timersBefore + 1);
+    clearTime();
+    expect(cleared).toBe(1);
+    expect(vi.getTimerCount()).toBe(timersBefore);
+    pass(10_000);
+    expect(cleared).toBe(1);
+    expect(typed('Enter')).toBe(true);
+    expect(fire('mousedown')).toBe(true);
+    expect(fire('wheel')).toBe(true);
+  });
+
+  it('ended by the host after the wake: gone at once, and it does not report a settle', () => {
+    guard();
+    key('keydown', 'KeyX');
+    end();
+    pass(5000);
+    expect(cleared).toBe(0);
+    expect(key('keydown', 'KeyX')).toBe(true);
+  });
 
   it('ended before any input, it holds on to nothing', () => {
     guard();
@@ -466,6 +509,13 @@ describe('wake guard: it always ends', () => {
     expect(key('keydown', 'KeyX')).toBe(true);
     expect(fire('click')).toBe(true);
     expect(woke).toBe(0);
+  });
+
+  it('the settle wait is not cut short by the cap while a key is down', () => {
+    guard();
+    key('keydown', 'KeyZ');
+    pass(WAKE_MAX_MS + 200);
+    expect(cleared).toBe(0);
   });
 });
 

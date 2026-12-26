@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Settings2, X } from 'lucide-react';
 
 import { Button } from '../components/ui/button';
@@ -35,12 +36,15 @@ export interface CockpitHostProps {
  * stays until the user leaves it) and as the screensaver that starts when
  * nobody touches the app for the set time.
  *
- * It is a sibling layer on top of the app. Nothing under it is moved, hidden
- * or remounted, and as a screensaver it never takes the focus, so on wake the
- * open chat, its scroll position and a half-written message are exactly where
- * they were. The input that wakes it never reaches the app (`wakeGuard.ts`),
- * and it does not start over an open dialog, behind a part of the page that
- * is in full screen, or on top of the map's own screensaver.
+ * It is a layer on top of the app. Nothing under it is moved, hidden or
+ * remounted, so on wake the open chat, its scroll position and a half-written
+ * message are exactly where they were. As a screensaver it holds the focus
+ * itself and switches the app under it off (`inert`) until the waking input
+ * has settled (`wakeGuard.ts`): no text field has the keyboard in that time,
+ * so neither a key nor an input method can write into the draft, and nothing
+ * has to be put back afterwards. Then the focus and the selection return to
+ * where they were. It does not start over an open dialog, behind a part of
+ * the page that is in full screen, or on top of the map's own screensaver.
  */
 export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   const t = useT();
@@ -53,11 +57,12 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [barShown, setBarShown] = useState(true);
   const layerRef = useRef<HTMLDivElement>(null);
+  const saverLayerRef = useRef<HTMLDivElement>(null);
   const saverRef = useRef(saver);
   saverRef.current = saver;
-  /** What had the focus when the screensaver started, and the draft in it. */
+  /** What had the focus when the screensaver started, and the selection in it. */
   const focusedRef = useRef<HTMLElement | null>(null);
-  const draftRef = useRef<{ value: string; start: number | null; end: number | null } | null>(null);
+  const selectionRef = useRef<{ start: number; end: number } | null>(null);
 
   const wanted = prefs.screensaver || pageOpen;
   useEffect(() => {
@@ -101,10 +106,15 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       const active = document.activeElement;
       focusedRef.current =
         active instanceof HTMLElement && active !== document.body ? active : null;
-      draftRef.current =
-        active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement
-          ? { value: active.value, start: active.selectionStart, end: active.selectionEnd }
-          : null;
+      selectionRef.current = null;
+      if (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) {
+        try {
+          const { selectionStart: start, selectionEnd: end } = active;
+          if (start !== null && end !== null) selectionRef.current = { start, end };
+        } catch {
+          /* an input type without a selection */
+        }
+      }
       setLost(false);
       setSaver('on');
     }, IDLE_CHECK_MS);
@@ -117,18 +127,20 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   }, [armed, idleMinutes, prefs]);
 
   // ---- the screensaver: any input ends it ------------------------------------
-  // The guard stays from the start until the waking input has been let go, so
-  // neither that input nor its repeats reach the app.
+  // From its start until the waking input has settled, the layer has the focus,
+  // the app under it is inert and the guard swallows every key and press.
   const guarding = saver !== 'off';
   useEffect(() => {
     if (!guarding) return;
-    // Whether an input method has text under way (it puts it in when it is done).
-    let composing = false;
-    const onComposing = (event: Event) => {
-      composing = event.type !== 'compositionend';
-    };
-    const compositionEvents = ['compositionstart', 'compositionupdate', 'compositionend'];
-    for (const name of compositionEvents) window.addEventListener(name, onComposing, true);
+    const layer = saverLayerRef.current;
+    layer?.focus({ preventScroll: true });
+    // Everything beside the layer: the app, and what it has put on the body.
+    const switchedOff: Element[] = [];
+    for (const element of Array.from(document.body.children)) {
+      if (element === layer || element.hasAttribute('inert')) continue;
+      element.setAttribute('inert', '');
+      switchedOff.push(element);
+    }
     const stopGuard = installWakeGuard({
       onWake: () => {
         if (saverRef.current !== 'on') return;
@@ -136,56 +148,32 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
         setSaver('shield');
       },
       onClear: () => {
-        // The focus never moved; if something took it all the same, it goes back.
-        const before = focusedRef.current;
-        const draft = draftRef.current;
-        focusedRef.current = null;
-        draftRef.current = null;
-        if (before?.isConnected && document.activeElement === document.body) {
-          before.focus({ preventScroll: true });
-        }
-        // Text that came in without a key (an input method, a soft keyboard)
-        // cannot be stopped on its way; the draft is put back as it was.
-        const putBack = () => {
-          if (
-            !draft ||
-            !before?.isConnected ||
-            !(before instanceof HTMLTextAreaElement || before instanceof HTMLInputElement) ||
-            before.value === draft.value
-          ) {
-            return;
-          }
-          const proto =
-            before instanceof HTMLTextAreaElement
-              ? HTMLTextAreaElement.prototype
-              : HTMLInputElement.prototype;
-          Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(before, draft.value);
-          before.dispatchEvent(new Event('input', { bubbles: true }));
-          if (draft.start !== null && draft.end !== null) {
-            try {
-              before.setSelectionRange(draft.start, draft.end);
-            } catch {
-              /* an input type without a selection */
-            }
-          }
-        };
-        if (composing) {
-          // Putting the draft back now would make the input method put its
-          // whole text in again: wait until it is done.
-          window.addEventListener('compositionend', () => window.setTimeout(putBack, 0), {
-            capture: true,
-            once: true,
-          });
-        } else {
-          putBack();
-        }
         saverRef.current = 'off';
         setSaver('off');
       },
     });
     return () => {
-      for (const name of compositionEvents) window.removeEventListener(name, onComposing, true);
       stopGuard();
+      for (const element of switchedOff) element.removeAttribute('inert');
+      // Back to where the keyboard was, unless something else has taken it since.
+      const before = focusedRef.current;
+      const selection = selectionRef.current;
+      focusedRef.current = null;
+      selectionRef.current = null;
+      const active = document.activeElement;
+      if (!before?.isConnected) return;
+      if (active !== null && active !== document.body && active !== layer) return;
+      before.focus({ preventScroll: true });
+      if (
+        selection &&
+        (before instanceof HTMLTextAreaElement || before instanceof HTMLInputElement)
+      ) {
+        try {
+          before.setSelectionRange(selection.start, selection.end);
+        } catch {
+          /* an input type without a selection */
+        }
+      }
     };
   }, [guarding]);
   // Switched off, or the page opened, while it runs.
@@ -265,16 +253,19 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   if (saver === 'off' && !pageShown) return null;
 
   if (!pageShown) {
-    return (
+    // On the body, beside the app: the app can then be switched off as a whole
+    // while this layer keeps the focus. It is named for as long as it has it.
+    return createPortal(
       <div
+        ref={saverLayerRef}
+        tabIndex={-1}
         data-testid="cockpit-screensaver"
         data-state={saver}
-        role={saver === 'on' ? 'img' : undefined}
-        aria-label={saver === 'on' ? t('cockpit_overlay_label') : undefined}
-        aria-hidden={saver === 'on' ? undefined : true}
+        role="img"
+        aria-label={t('cockpit_overlay_label')}
         className={cn(
           // Presses land on the layer, also while a modal layer has switched the page off.
-          'pointer-events-auto fixed inset-0 z-screensaver',
+          'pointer-events-auto fixed inset-0 z-screensaver outline-hidden',
           saver === 'on' ? 'cockpit-layer cursor-none' : 'bg-transparent'
         )}
       >
@@ -283,7 +274,8 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
             <CockpitStage data={data} onLost={onLost} />
           </Suspense>
         )}
-      </div>
+      </div>,
+      document.body
     );
   }
 
