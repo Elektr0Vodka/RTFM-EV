@@ -58,6 +58,7 @@ import {
 import { ChannelRow, SortHeader } from './channelRegistry/RegistryRows';
 import { AddChannelDialog } from './channelRegistry/AddChannelDialog';
 import { EditChannelModal } from './channelRegistry/EditChannelModal';
+import { findNameClashes } from '../utils/channelShare';
 
 // ── Main component ────────────────────────────────────────────────────────────
 
@@ -469,6 +470,18 @@ export default function ChannelRegistryView({
   // is sent to the radio here.
   async function handleCatalogAddToChannels(picks: CatalogChannel[]) {
     const missing = picks.filter((p) => !channelKeySet.has(p.key));
+    // A catalog can name a channel the user already has, with another key:
+    // adding it makes a second channel of that name. Ask first.
+    const clashes = findNameClashes(missing, channels ?? []);
+    if (clashes.length > 0) {
+      const ok = await confirm({
+        title: t('channel_link_confirm_title_clash'),
+        description: t('channel_import_name_clash', { names: clashes.join(', ') }),
+        confirmLabel: t('channel_import_add_anyway'),
+        destructive: true,
+      });
+      if (!ok) return;
+    }
     const hashtagNames = missing.filter((p) => p.hashtag).map((p) => p.name);
     const keyed = missing.filter((p) => !p.hashtag);
     for (const p of keyed) {

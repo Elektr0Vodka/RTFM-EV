@@ -12,6 +12,7 @@ import {
 import type { Channel, ChannelImportResult } from '../types';
 import { api } from '../api';
 import { useT } from '../i18n';
+import { findNameClashes } from '../utils/channelShare';
 import { isPublicChannelKey, PUBLIC_CHANNEL_NAME } from '../utils/publicChannel';
 import { toast } from './ui/sonner';
 import { CommunitiesPanel } from './CommunitiesPanel';
@@ -219,6 +220,12 @@ export function ChannelImportExportModal({
   const [importResult, setImportResult] = useState<ChannelImportResult | null>(null);
 
   const existingKeys = new Set(channels.map((c) => c.key.toUpperCase()));
+  // Lines that would add a second channel under a name the user already has.
+  const nameClashes = findNameClashes(
+    (parsedLines ?? []).filter((line) => line.isNew),
+    channels
+  );
+  const [clashAccepted, setClashAccepted] = useState(false);
 
   const handleFileChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -226,6 +233,7 @@ export function ChannelImportExportModal({
       if (!file) return;
       setImportFile(file);
       setImportResult(null);
+      setClashAccepted(false);
 
       const reader = new FileReader();
       reader.onload = async (ev) => {
@@ -244,6 +252,11 @@ export function ChannelImportExportModal({
 
   const handleImport = async () => {
     if (!importFile) return;
+    // The first click on a file with such lines only asks; the second imports.
+    if (nameClashes.length > 0 && !clashAccepted) {
+      setClashAccepted(true);
+      return;
+    }
     setImporting(true);
     try {
       const result = await api.importChannels(importFile, tryHistorical);
@@ -482,6 +495,16 @@ export function ChannelImportExportModal({
                     onChange={handleFileChange}
                   />
 
+                  {parsedLines !== null && nameClashes.length > 0 && !importResult && (
+                    <p
+                      className="rounded-md border border-destructive/60 px-2 py-1.5 text-xs text-destructive"
+                      role="alert"
+                      data-testid="channel-import-clash"
+                    >
+                      {t('channel_import_name_clash', { names: nameClashes.join(', ') })}
+                      {clashAccepted && ` ${t('channel_import_name_clash_again')}`}
+                    </p>
+                  )}
                   {parsedLines !== null && (
                     <>
                       {/* Summary counts */}

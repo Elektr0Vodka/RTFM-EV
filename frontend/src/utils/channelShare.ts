@@ -110,6 +110,26 @@ export function findNameClash(
 }
 
 /**
+ * For a list of channels about to be added (a file, a catalog): the names of
+ * the channels the user already has under one of those names with another
+ * key, each once, in the order of `channels`.
+ */
+export function findNameClashes(
+  adding: readonly Pick<Channel, 'name' | 'key'>[],
+  channels: readonly Pick<Channel, 'name' | 'key'>[]
+): string[] {
+  const found = new Set<string>();
+  for (const item of adding) {
+    const clash = findNameClash(
+      { name: item.name, key: item.key.toUpperCase(), regionScope: null },
+      channels
+    );
+    if (clash) found.add(clash.name);
+  }
+  return channels.map((c) => c.name).filter((name) => found.has(name));
+}
+
+/**
  * Add the channel from a share link. A channel with the same key is returned
  * as it is, so a link never renames or rescopes one you already have.
  *

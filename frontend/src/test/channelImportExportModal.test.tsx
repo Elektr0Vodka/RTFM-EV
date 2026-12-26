@@ -93,6 +93,35 @@ describe('ChannelImportExportModal', () => {
     await waitFor(() => expect(onImported).toHaveBeenCalled());
   });
 
+  it('warns about a line whose name the user has with another key, and wants a second click', async () => {
+    const user = userEvent.setup();
+    mocks.importChannels.mockResolvedValue({
+      imported_channels: [],
+      duplicate_count: 0,
+      invalid_lines: [],
+      decrypt_started: false,
+      decrypt_total_packets: 0,
+      message: 'done',
+    });
+    renderModal();
+    await user.click(screen.getByRole('tab', { name: 'Import' }));
+    const file = new File([`Ops\u200b - ${KEY_B}\nzzfree - ${'cc'.repeat(16)}\n`], 'c.txt');
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [file] } });
+
+    const note = await screen.findByTestId('channel-import-clash');
+    expect(note).toHaveTextContent('ops');
+    expect(note).not.toHaveTextContent('zzfree');
+
+    const importButton = screen.getByRole('button', { name: 'Import 2 channels' });
+    await user.click(importButton);
+    expect(mocks.importChannels).not.toHaveBeenCalled();
+    expect(note).toHaveTextContent('Click Import again');
+
+    await user.click(importButton);
+    await waitFor(() => expect(mocks.importChannels).toHaveBeenCalledWith(file, true));
+  });
+
   async function preview(text: string) {
     const user = userEvent.setup();
     renderModal();
