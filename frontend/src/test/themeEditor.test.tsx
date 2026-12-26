@@ -22,6 +22,7 @@ import {
 import { resetSharedSettingsForTests } from '../utils/sharedSettings';
 import {
   applyTheme,
+  DEFAULT_THEME_ID,
   getSavedTheme,
   previewTheme,
   resetThemeFromAddress,
@@ -361,8 +362,8 @@ describe('the way out of a theme that cannot be read', () => {
     window.history.replaceState(null, '', '/?theme=reset&a=1#settings');
     applyTheme('light');
     resetThemeFromAddress();
-    expect(getSavedTheme()).toBe('original');
-    expect(localStorage.getItem(THEME_KEY)).toBe('original');
+    expect(getSavedTheme()).toBe(DEFAULT_THEME_ID);
+    expect(localStorage.getItem(THEME_KEY)).toBe(DEFAULT_THEME_ID);
     expect(window.location.search + window.location.hash).toBe('?a=1#settings');
   });
 
