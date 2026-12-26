@@ -21,7 +21,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       style={themeColors}
       toastOptions={{
         classNames: {
-          toast: 'group toast group-[.toaster]:shadow-lg!',
+          // The outline is the keyboard focus mark: `shadow-lg!` beats sonner's own
+          // focus-visible shadow.
+          toast:
+            'group toast group-[.toaster]:shadow-lg! focus-visible:outline-2! focus-visible:outline-solid! focus-visible:outline-ring! focus-visible:outline-offset-2!',
           // Not on error toasts: an `!` here could beat their description colour.
           description: 'group-[.toast:not([data-type=error])]:text-muted-foreground!',
           actionButton: 'group-[.toast]:bg-primary! group-[.toast]:text-primary-foreground!',
