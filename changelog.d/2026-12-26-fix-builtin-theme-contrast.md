@@ -8,8 +8,12 @@ Branch: `fix/builtin-theme-contrast`
 - Light: darker warning colour, white text on it.
 - iPhone: darker warning and error colours.
 - Paper Grove: darker warning, error and primary colours (also the Send button gradient), white text on warnings.
-- Windows 95: maroon error colour, dark brown warning colour with white text on it, darker quiet text.
-- One pair stays below 3:1: error text on a see-through error tint over the Windows 95 teal page (2.4:1).
+- Windows 95: deeper red for errors, burnt orange for warnings with white text on it, slightly darker quiet text. Warning and error text on the teal page now has a grey window surface behind it.
+- Pairs against the teal page itself stay below 3:1 in Windows 95 and are listed, with a floor, in the test.
+
+### Toasts
+
+- A toast with keyboard focus shows a ring in the theme colour again.
 
 ### Tests
 

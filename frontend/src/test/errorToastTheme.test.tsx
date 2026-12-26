@@ -30,4 +30,22 @@ describe('error toast theming', () => {
       ])
     );
   });
+
+  // `shadow-lg!` beats the box-shadow that was sonner's only focus mark, and sonner
+  // sets `outline: 0`. jsdom cannot show it, so this holds the classes.
+  it('draws a focus ring in the theme ring colour on a focused toast', async () => {
+    render(<Toaster />);
+    act(() => {
+      toast('Saved');
+    });
+
+    const item = (await screen.findByText('Saved')).closest('[data-sonner-toast]');
+    expect(item?.className.split(' ')).toEqual(
+      expect.arrayContaining([
+        'focus-visible:outline-2!',
+        'focus-visible:outline-solid!',
+        'focus-visible:outline-ring!',
+      ])
+    );
+  });
 });
