@@ -5,6 +5,7 @@ event is added by the user, or by an automatic source the user switched on.
 """
 
 import asyncio
+import time
 from typing import Annotated, Any, Literal, TypeVar
 
 import aiosqlite
@@ -307,6 +308,8 @@ def _source(source: sources.Source, stored: StoredSource, events: int) -> EventS
         last_run_at=stored.last_run_at,
         last_error=stored.last_error,
         last_error_at=stored.last_error_at,
+        capped=stored.enabled
+        and stored.state.get("capped_at", -86_400) // 86_400 == int(time.time()) // 86_400,
     )
 
 

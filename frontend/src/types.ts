@@ -1806,6 +1806,8 @@ export interface EventSource {
   last_run_at: number | null;
   last_error: string | null;
   last_error_at: number | null;
+  /** The daily limit left events out today. */
+  capped?: boolean;
 }
 
 export interface EventSourcePreview {
@@ -1820,6 +1822,8 @@ export interface EventMark {
   note: string | null;
   starts_at: number;
   ends_at: number | null;
+  /** A period that is still going on: it has no end yet. */
+  ongoing?: boolean;
   subject_type: EventSubjectType;
   subject_key: string | null;
   /** Name of the contact, channel or radio as known now. */

@@ -44,6 +44,15 @@ const page = () =>
 const row = async (id: string) => screen.findByTestId(`event-source-${id}`);
 
 describe('Automatic sources', () => {
+  it('says when the daily limit left events out', async () => {
+    sources = [source('radio_settings', { enabled: true, capped: true }), source('app_update')];
+    page();
+    expect(await row('radio_settings')).toHaveTextContent(
+      'The daily limit was reached: some events were not added.'
+    );
+    expect(await row('app_update')).not.toHaveTextContent('daily limit');
+  });
+
   it('shows every source off unless it is on, with its failure', async () => {
     page();
     expect(within(await row('radio_settings')).getByRole('checkbox')).not.toBeChecked();

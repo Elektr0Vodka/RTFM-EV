@@ -77,11 +77,18 @@ def _ended(ctx: RunContext, key: str) -> tuple[int, int | None]:
 
 async def _firmware(ctx: RunContext) -> list[Candidate]:
     """Versions of nodes (from their stored pane reads) and of the own radio."""
+    # Only the nodes with a read since the last run; a run after switching on, and
+    # the preview, have no mark yet and read them all.
+    newest = (await _rows("SELECT COALESCE(MAX(id), 0) AS id FROM device_config_history"))[0]["id"]
     rows = await _rows(
         "SELECT public_key, timestamp, json_extract(data, '$.firmware_version') AS version "
         "FROM device_config_history WHERE kind IN ('owner_info', 'radio_settings') "
-        "AND version IS NOT NULL ORDER BY public_key, timestamp, id"
+        "AND version IS NOT NULL AND public_key IN "
+        "(SELECT public_key FROM device_config_history WHERE id > ?) "
+        "ORDER BY public_key, timestamp, id",
+        (ctx.state.get("history_id", 0),),
     )
+    ctx.state["history_id"] = newest
     found: list[Candidate] = []
     last: dict[str, str] = {}
     for row in rows:
@@ -408,6 +415,10 @@ async def _forged_path(ctx: RunContext) -> list[Candidate]:
 
 
 _WAVE_EVERY = 600
+
+# The user's own radio and nodes. A change there is noticed once, so the limit
+# over all sources together does not apply to them.
+UNCAPPED = frozenset({"firmware", "radio_settings", "app_update", "radio_identity"})
 
 SOURCES: dict[str, Source] = {
     source.id: source

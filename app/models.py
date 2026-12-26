@@ -1460,6 +1460,7 @@ class EventSource(BaseModel):
     last_run_at: int | None = None
     last_error: str | None = None
     last_error_at: int | None = None
+    capped: bool = Field(default=False, description="The daily limit left events out today")
 
 
 class EventSourceUpdate(BaseModel):
@@ -1500,6 +1501,7 @@ class EventMark(BaseModel):
     note: str | None = None
     starts_at: int
     ends_at: int | None = None
+    ongoing: bool = Field(default=False, description="A period that is still going on")
     subject_type: EventSubjectType
     subject_key: str | None = None
     subject_name: str | None = Field(

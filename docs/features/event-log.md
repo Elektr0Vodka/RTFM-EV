@@ -30,7 +30,7 @@ The **Automatic** tab (`#event-log/sources`) lists sources that add events from 
 | Spam Guard lockdowns | a period | Spam Guard (it keeps one day) | yes, one day |
 | Host repeater armed | a period | the host repeater | no |
 | Spam: burst of new nodes | a period | new contacts per hour | yes |
-| Spam: packet spike | a period | text, request and group data packets per hour; heavy request polling counts too | yes |
+| Packet spike | a period | text, request and group data packets per hour; heavy request polling counts too | yes |
 | Spam: direct message flood | a period | flooded messages and requests per hour to at least 100 different destinations | yes, as far as raw packets are kept |
 | Spam: copy wave | a period | channel messages Spam Guard caught as repeats | yes |
 | Spam: chatter wave | a period | sender names Spam Guard caught per hour | yes |
@@ -40,9 +40,10 @@ The last three need what they read: the copy, chatter and forged path sources se
 
 - **Level** (spam waves): an hour counts when it reaches *times the normal hour* (the median hour of the last 14 days; when looking back, of the 90 days read) and at least the minimum. A wave is one period; it ends after two quiet hours.
 - **Look back** reads up to 90 days, and only as far as your retention settings keep the data. Before you turn it on the page says how many events it adds.
-- **Still going on:** a lockdown, an armed host repeater and a wave that reaches the running hour have no end until they are over.
-- **Limits:** radio setting changes within 15 minutes are one event. A source adds at most 10 events for one day, and all sources together at most 30.
+- **Still going on:** a lockdown, an armed host repeater and a wave that reaches the running hour have no end until they are over. They show as **still going on** and are drawn up to now on every graph after their start. A note or title you change meanwhile stays, and the end is still filled in; an end you set yourself stays.
+- **Limits:** radio setting changes within 15 minutes are one event. A source adds at most 10 events for one day. The spam and host repeater sources together add at most 30; firmware, radio setting, app and radio changes are not part of that total. When a limit left something out today, the source says so on the tab.
 - Such an event is labelled **Found by the app** and is an ordinary event: edit, hide or delete it. An edited one is not changed by the app again, a deleted one does not come back. Turning a source off stops new events and removes nothing.
+- When waves turn out to be one (after you lower the level), their events become one. An event you changed or hid stays.
 - The time is when the app saw the change, on this server's clock.
 - Titles are written in the language you had when you turned the source on.
 - A source that fails shows its error on the tab, and the others keep running.
@@ -91,11 +92,11 @@ Make an event straight from a graph: choose **Mark this moment** in the flag but
 
 Under the list on the Event log page:
 
-- **Export CSV** saves one row per event, for a spreadsheet: category, title, start, end, time zone, about, note, shown on graphs, and the subject's type and key. Times are in this browser's time zone with their offset (`2026-12-24T09:00:00+01:00`). The file starts with a UTF-8 byte order mark so Excel reads it right, notes keep their line breaks, and a text that a spreadsheet would read as a formula gets a leading `'`. Every field is quoted. **CSV separator** picks a comma or a semicolon; it starts on the semicolon when the app is in Dutch or German, which is what Excel expects there. The formula guard also covers text after a comma, semicolon or new line, so a spreadsheet that splits on the other separator finds no formula either; such a guard is taken off again on import.
+- **Export CSV** saves one row per event, for a spreadsheet: category, title, start, end, time zone, about, note, shown on graphs, the subject's type and key, and whether a period was still going on. Times are in this browser's time zone with their offset (`2026-12-24T09:00:00+01:00`). The file starts with a UTF-8 byte order mark so Excel reads it right, notes keep their line breaks, and a text that a spreadsheet would read as a formula gets a leading `'`. Every field is quoted. **CSV separator** picks a comma or a semicolon; it starts on the semicolon when the app is in Dutch or German, which is what Excel expects there. The formula guard also covers text after a comma, semicolon or new line, so a spreadsheet that splits on the other separator finds no formula either; such a guard is taken off again on import.
 - **Export JSON** saves the events with the categories and their colours and shapes; it is the fullest form for moving a log to another install.
 - **Export Markdown** saves a log to read, with each note in a code block so it stays as typed. It cannot be imported.
 - While the list is filtered, a choice next to the buttons picks **All events** or **What the filter shows**. Hidden events are included either way, and the file follows the list's order.
-- **Import** adds the events of a CSV or JSON file (CSV needs the columns `category`, `title` and `starts_at`; semicolons work too; a time without an offset counts as UTC). A category that does not exist yet is created. An event with the same category, title, time, subject and note as one you have is left out, so importing a file twice adds nothing. A note counts: if you change a note and then import an older backup, the old version is added as a second copy. Rows that cannot be read are listed; the others are imported. A category that cannot be created (a name over 40 characters, or more than 50 categories) has its events moved to **Note**; the page says how many rows and which names. It also says how many categories were created and how many rows were not read. One file holds at most 20,000 events and 64 million characters.
+- **Import** adds the events of a CSV or JSON file (CSV needs the columns `category`, `title` and `starts_at`; semicolons work too; a time without an offset counts as UTC). A category that does not exist yet is created. An event with the same category, title, time, subject and note as one you have is left out, so importing a file twice adds nothing. A note counts: if you change a note and then import an older backup, the old version is added as a second copy. A period that was still going on when you exported it is matched by category, title, start and subject, so it is not added again once it has ended. Rows that cannot be read are listed; the others are imported. A category that cannot be created (a name over 40 characters, or more than 50 categories) has its events moved to **Note**; the page says how many rows and which names. It also says how many categories were created and how many rows were not read. One file holds at most 20,000 events and 64 million characters.
 
 A node or channel is stored by its key, so an event from another install shows on the graphs when that node or channel is known here.
 

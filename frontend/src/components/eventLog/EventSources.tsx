@@ -146,6 +146,11 @@ function SourceRow({ source, reload }: { source: EventSource; reload: () => Prom
           {t('event_source_failed', { error: source.last_error })}
         </p>
       )}
+      {source.capped && (
+        <p role="status" className="pl-6 text-xs text-warning">
+          {t('event_source_capped')}
+        </p>
+      )}
       {level && (source.enabled || asking) && (
         <div className="space-y-2 pl-6">
           <LevelFields level={level} onChange={setLevel} />

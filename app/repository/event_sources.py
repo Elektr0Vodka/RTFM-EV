@@ -3,6 +3,7 @@
 import json
 import time
 from collections import Counter
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -34,19 +35,20 @@ def _json(raw: str | None) -> dict[str, Any]:
 
 
 def _changed(row: Any, event: Candidate) -> tuple[Any, ...] | None:
-    """The new title, note, start and end for a stored event, or None when there is
-    nothing to write. One the user edited or deleted is left as it is."""
+    """The new title, note, start, end and "still going on" for a stored event, or
+    None when there is nothing to write. One the user edited or deleted is left as
+    it is (``close`` still ends it)."""
     if row["edited"] or row["deleted"]:
         return None
     starts_at = min(row["starts_at"], event.starts_at)
-    new = (event.title, event.note, starts_at, event.ends_at)
-    if new == (row["title"], row["note"], row["starts_at"], row["ends_at"]):
+    new = (event.title, event.note, starts_at, event.ends_at, int(event.open))
+    if new == (row["title"], row["note"], row["starts_at"], row["ends_at"], row["ongoing"]):
         return None
     return new
 
 
 _STORED = (
-    "SELECT id, source_ref, title, note, starts_at, ends_at, edited, deleted "
+    "SELECT id, source_ref, title, note, starts_at, ends_at, ongoing, edited, deleted "
     "FROM event_marks WHERE source = ? AND source_ref "
 )
 
@@ -109,18 +111,26 @@ class EventSourceRepository:
 
     @staticmethod
     async def pending(
-        source_id: str, events: list[Candidate], day_cap: int, total_cap: int
-    ) -> tuple[list[Candidate], list[Candidate]]:
-        """What a run has to write: the events to add, and the stored ones to change.
+        source_id: str,
+        events: list[Candidate],
+        day_cap: int,
+        total_cap: int,
+        uncapped: Collection[str] = (),
+    ) -> tuple[list[Candidate], list[Candidate], list[Candidate]]:
+        """What a run has to write: the events to add, the stored ones to change, and
+        the new ones a limit leaves out.
 
         Only reads, so a run with nothing new takes no write lock. New events are
         limited per day (UTC) they start on: ``day_cap`` of this source and
-        ``total_cap`` of all sources, deleted ones included.
+        ``total_cap`` of all sources together, deleted ones included. The sources
+        in ``uncapped`` neither count for that total nor are limited by it.
         """
         source = f"auto:{source_id}"
         refs = json.dumps([event.ref for event in events])
         added: list[Candidate] = []
         updated: list[Candidate] = []
+        refused: list[Candidate] = []
+        others = {f"auto:{name}" for name in uncapped}
         async with db.readonly() as conn:
             async with conn.execute(
                 _STORED + "IN (SELECT value FROM json_each(?))", (source, refs)
@@ -139,7 +149,8 @@ class EventSourceRepository:
                     (DAY, first - first % DAY, last - last % DAY + DAY),
                 ) as cursor:
                     for row in await cursor.fetchall():
-                        total[row["day"]] += row["n"]
+                        if row["source"] not in others:
+                            total[row["day"]] += row["n"]
                         if row["source"] == source:
                             own[row["day"]] += row["n"]
         for event in events:
@@ -149,21 +160,45 @@ class EventSourceRepository:
                     updated.append(event)
                 continue
             day = event.starts_at - event.starts_at % DAY
-            if own[day] < day_cap and total[day] < total_cap:
+            if own[day] < day_cap and (source in others or total[day] < total_cap):
                 own[day] += 1
                 total[day] += 1
                 added.append(event)
-        return added, updated
+            else:
+                refused.append(event)
+        return added, updated, refused
 
     @staticmethod
     async def close(source_id: str, ref: str, end: int) -> bool:
-        """Give an open event its end. True when changed."""
+        """A period that was still going on has ended. True when changed.
+
+        The user's own title, note and times stay; an end the user gave is not
+        touched, because it already ended the period.
+        """
         async with db.tx() as conn:
             async with conn.execute(
-                "UPDATE event_marks SET ends_at = ?, updated_at = ? "
-                "WHERE source = ? AND source_ref = ? AND edited = 0 AND deleted = 0 "
-                "AND ends_at IS NULL AND starts_at < ?",
-                (end, int(time.time()), f"auto:{source_id}", ref, end),
+                "UPDATE event_marks SET ongoing = 0, "
+                "ends_at = CASE WHEN starts_at < ? THEN ? ELSE ends_at END, updated_at = ? "
+                "WHERE source = ? AND source_ref = ? AND ongoing = 1 AND deleted = 0",
+                (end, end, int(time.time()), f"auto:{source_id}", ref),
+            ) as cursor:
+                return cursor.rowcount > 0
+
+    @staticmethod
+    async def absorb(source_id: str, kept: str, gone: str) -> bool:
+        """Remove the event of a wave that is now part of the event ``kept``.
+
+        Only when both are as the source wrote them: one the user changed, hid or
+        deleted takes nothing with it and is not removed.
+        """
+        source = f"auto:{source_id}"
+        async with db.tx() as conn:
+            async with conn.execute(
+                "DELETE FROM event_marks WHERE source = ? AND source_ref = ? "
+                "AND edited = 0 AND deleted = 0 AND hidden = 0 AND EXISTS ("
+                "SELECT 1 FROM event_marks WHERE source = ? AND source_ref = ? "
+                "AND edited = 0 AND deleted = 0)",
+                (source, gone, source, kept),
             ) as cursor:
                 return cursor.rowcount > 0
 
@@ -181,21 +216,22 @@ class EventSourceRepository:
                     return False
                 async with conn.execute(
                     "UPDATE event_marks SET title = ?, note = ?, starts_at = ?, ends_at = ?, "
-                    "updated_at = ? WHERE id = ?",
+                    "ongoing = ?, updated_at = ? WHERE id = ?",
                     (*new, now, row["id"]),
                 ):
                     pass
                 return True
             async with conn.execute(
                 "INSERT INTO event_marks (category_id, title, note, starts_at, ends_at, "
-                "subject_type, subject_key, kind, source, source_ref, created_at, updated_at) "
-                "SELECT id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM event_categories "
+                "ongoing, subject_type, subject_key, kind, source, source_ref, created_at, "
+                "updated_at) SELECT id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM event_categories "
                 "WHERE builtin = ?",
                 (
                     event.title,
                     event.note,
                     event.starts_at,
                     event.ends_at,
+                    int(event.open),
                     event.subject_type,
                     event.subject_key,
                     event.kind,

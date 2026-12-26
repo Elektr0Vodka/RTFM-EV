@@ -9,7 +9,10 @@ async def migrate(conn: aiosqlite.Connection) -> None:
     remembers between runs (both JSON). ``last_error`` is shown on the Event log
     page until a run succeeds.
 
-    Idempotent: ``CREATE TABLE IF NOT EXISTS``, no data step.
+    ``event_marks.ongoing`` marks a period of a source that is still going on: it
+    has no end yet, and it belongs on every graph after its start.
+
+    Idempotent: ``IF NOT EXISTS``, the column only when missing, no data step.
     """
     await conn.execute(
         """
@@ -26,4 +29,15 @@ async def migrate(conn: aiosqlite.Connection) -> None:
         )
         """
     )
+    async with conn.execute("PRAGMA table_info(event_marks)") as cursor:
+        columns = {row[1] for row in await cursor.fetchall()}
+    if columns:
+        if "ongoing" not in columns:
+            await conn.execute(
+                "ALTER TABLE event_marks ADD COLUMN ongoing INTEGER NOT NULL DEFAULT 0"
+            )
+        await conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_event_marks_ongoing "
+            "ON event_marks(starts_at) WHERE ongoing = 1"
+        )
     await conn.commit()

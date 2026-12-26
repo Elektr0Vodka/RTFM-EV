@@ -8,7 +8,7 @@ import asyncio
 import copy
 import logging
 import time
-from typing import Any
+from typing import Any, NamedTuple
 
 from app.event_sources import sources
 from app.event_sources.model import Candidate, RunContext, Source
@@ -31,31 +31,62 @@ LOOK_BACK_DAYS = 90
 _SPAN_KEEP = (LOOK_BACK_DAYS + 10) * DAY
 
 
-def _same_wave(spans: list[dict[str, Any]], event: Candidate, now: int) -> dict[str, Any]:
+def _same_wave(
+    spans: list[dict[str, Any]], event: Candidate, now: int, joined: dict[str, str]
+) -> dict[str, Any]:
     """The span this event continues, or a new one, with the event added to it.
 
     The span outlives an edit or a delete of the event, so a wave the user moved
     or removed is not added again. It keeps the highest peak and the first level,
-    so old data leaving the database changes neither.
+    so old data leaving the database changes neither. An event that reaches
+    several spans makes them one, the earliest; ``joined`` gets the ref of each
+    other one with the ref that took it in.
     """
     gap = event.merge_gap
     assert gap is not None
     start, end = event.starts_at, now if event.open else event.ends_at or event.starts_at
-    span = next(
-        (s for s in spans if start - s["end"] < gap and s["start"] - end < gap),
-        None,
-    )
-    if span is None:
+    found: list[dict[str, Any]] = []
+    rest = list(spans)
+    while True:
+        near = [s for s in rest if start - s["end"] < gap and s["start"] - end < gap]
+        if not near:
+            break
+        found += near
+        rest = [s for s in rest if s not in near]
+        start = min(start, *(s["start"] for s in near))
+        end = max(end, *(s["end"] for s in near))
+    if found:
+        span = min(found, key=lambda s: s["start"])
+        for other in found:
+            if other is span:
+                continue
+            joined[other["ref"]] = span["ref"]
+            if other.get("open"):
+                span["open"] = True
+            if "peak" in other:
+                span["peak"] = max(span.get("peak", 0), other["peak"])
+                span.setdefault("level", other["level"])
+            spans.remove(other)
+        span["start"], span["end"] = start, end
+    else:
         span = {"ref": event.ref, "start": start, "end": end}
         spans.append(span)
-    else:
-        span["start"], span["end"] = min(span["start"], start), max(span["end"], end)
     if event.open:
         span["open"] = True
     if event.peak is not None:
         span["peak"] = max(span.get("peak", 0), event.peak)
         span.setdefault("level", event.level)
     return span
+
+
+class _Seen(NamedTuple):
+    """What one run of a source saw."""
+
+    events: list[Candidate]
+    # ``(ref, end)`` of the periods that were open and are not any more.
+    closed: list[tuple[str, int]]
+    # ``(kept, gone)`` refs of waves that turned out to be one.
+    joined: list[tuple[str, str]]
 
 
 async def _found(
@@ -65,9 +96,8 @@ async def _found(
     now: int,
     *,
     look_back: bool,
-) -> tuple[list[Candidate], list[tuple[str, int]]]:
-    """What the source sees now, one event per wave, and the ``(ref, end)`` of the
-    open periods it no longer sees. Changes ``stored.state``."""
+) -> _Seen:
+    """What the source sees now, one event per wave. Changes ``stored.state``."""
     since = now - LOOK_BACK_DAYS * DAY if look_back else stored.since or now
     context = RunContext(
         now=now,
@@ -82,6 +112,7 @@ async def _found(
     was_open = [span for span in spans if span.pop("open", False)]
     events: list[Candidate] = []
     waves: dict[str, tuple[Candidate, dict[str, Any]]] = {}
+    joined: dict[str, str] = {}
     for event in await source.collect(context):
         # A period with no length has no end.
         if event.ends_at is not None and event.ends_at <= event.starts_at:
@@ -91,8 +122,10 @@ async def _found(
         if event.merge_gap is None:
             events.append(event)
         else:
-            span = _same_wave(spans, event, now)
+            span = _same_wave(spans, event, now, joined)
             waves[span["ref"]] = (event, span)
+            for gone in joined:
+                waves.pop(gone, None)
     for ref, (event, span) in waves.items():
         event.ref, event.starts_at = ref, span["start"]
         ended = not span.get("open") and span["end"] > span["start"]
@@ -100,13 +133,14 @@ async def _found(
         if event.note_for is not None:
             event.note = event.note_for(span["peak"], span["level"])
         events.append(event)
-    closed = [
-        (span["ref"], span["end"])
-        for span in was_open
-        if not span.get("open") and span["ref"] not in waves
-    ]
+    closed = [(span["ref"], span["end"]) for span in was_open if not span.get("open")]
+    taken: list[tuple[str, str]] = []
+    for gone, kept in joined.items():
+        while kept in joined:
+            kept = joined[kept]
+        taken.append((kept, gone))
     stored.state["spans"] = [s for s in spans if s.get("open") or s["end"] >= now - _SPAN_KEEP]
-    return events, closed
+    return _Seen(events, closed, taken)
 
 
 class EventCollector:
@@ -125,16 +159,23 @@ class EventCollector:
         before = copy.deepcopy(stored.state)
         changed = False
         try:
-            events, closed = await _found(source, stored, self._hours, now, look_back=looking_back)
-            added, updated = await EventSourceRepository.pending(
-                source.id, events, DAY_CAP, TOTAL_DAY_CAP
+            seen = await _found(source, stored, self._hours, now, look_back=looking_back)
+            added, updated, refused = await EventSourceRepository.pending(
+                source.id, seen.events, DAY_CAP, TOTAL_DAY_CAP, sources.UNCAPPED
             )
             for event in added + updated:
                 if await EventSourceRepository.store(source.id, event):
                     changed = True
-            for ref, end in closed:
+            for kept, gone in seen.joined:
+                if await EventSourceRepository.absorb(source.id, kept, gone):
+                    changed = True
+            for ref, end in seen.closed:
                 if await EventSourceRepository.close(source.id, ref, end):
                     changed = True
+            # A wave stays refused on later runs; the notice is for the day the
+            # limit was hit. A look back says so for whatever day it left out.
+            if any(looking_back or event.starts_at // DAY == now // DAY for event in refused):
+                stored.state["capped_at"] = now
             stored.last_error = stored.last_error_at = None
         except asyncio.CancelledError:
             raise
@@ -235,10 +276,12 @@ class EventCollector:
         # The remembered waves stay across off and on, so the preview needs them.
         stored.state = {"spans": copy.deepcopy(stored.state.get("spans", []))}
         stored.since = now
-        events, _ = await _found(
+        seen = await _found(
             source, stored, self._hours, now, look_back=look_back and source.history
         )
-        added, _ = await EventSourceRepository.pending(source_id, events, DAY_CAP, TOTAL_DAY_CAP)
+        added, _, _ = await EventSourceRepository.pending(
+            source_id, seen.events, DAY_CAP, TOTAL_DAY_CAP, sources.UNCAPPED
+        )
         return added
 
     async def _loop(self) -> None:

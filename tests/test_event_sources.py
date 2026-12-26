@@ -662,13 +662,13 @@ class TestPreviewAndCaps:
 
     async def test_all_sources_together_have_a_daily_cap(self, test_db, radio, monkeypatch):
         monkeypatch.setattr(event_collector_module, "TOTAL_DAY_CAP", 1)
-        build = SimpleNamespace(version="1.0", commit_hash="aaaaaaa1")
-        monkeypatch.setattr(sources, "get_app_build_info", lambda: build)
-        await _enable("app_update", lang="en")
-        await _enable("radio_settings", lang="en")
-        build.commit_hash = "bbbbbbb2"
-        radio.meshcore.self_info["radio_sf"] = 7
-        await event_collector.run_once(now=NOW + 60)
+        await _quiet_history(test_db)
+        await _chat(test_db, _hour(60), ["old"], "dedupe")
+        await _enable("spam_packet_flood", now=_hour(6), lang="en")
+        await _enable("spam_copies", now=_hour(6), lang="en")
+        await _packets(test_db, _hour(5), 900)
+        await _chat(test_db, _hour(5), ["a"] * 40, "dedupe")
+        await event_collector.run_once(now=NOW)
         assert len(await _events()) == 1
 
     async def test_close_frequencies_read_differently(self, test_db, radio):
@@ -679,3 +679,215 @@ class TestPreviewAndCaps:
         assert [e.title for e in await _events()] == [
             "Radio settings: 869.4621 MHz to 869.4624 MHz"
         ]
+
+
+async def _listed(client, source: str) -> dict:
+    return next(row for row in (await client.get(SOURCES)).json() if row["id"] == source)
+
+
+class TestCapNotice:
+    async def test_the_overall_cap_leaves_the_radios_own_changes_alone(
+        self, test_db, client, radio, monkeypatch
+    ):
+        monkeypatch.setattr(event_collector_module, "TOTAL_DAY_CAP", 0)
+        await _enable("radio_settings", lang="en")
+        radio.meshcore.self_info["radio_sf"] = 7
+        await event_collector.run_once(now=NOW + 60)
+        assert len(await _events()) == 1
+        assert (await _listed(client, "radio_settings"))["capped"] is False
+
+    async def test_a_refused_change_shows_on_the_source_that_day(
+        self, test_db, client, radio, monkeypatch
+    ):
+        monkeypatch.setattr(event_collector_module, "DAY_CAP", 0)
+        await _enable("radio_settings", lang="en")
+        assert (await _listed(client, "radio_settings"))["capped"] is False
+        radio.meshcore.self_info["radio_sf"] = 7
+        await event_collector.run_once(now=NOW + 60)
+        await event_collector.run_once(now=NOW + 120)
+        assert (await _listed(client, "radio_settings"))["capped"] is True
+
+    async def test_the_notice_of_an_earlier_day_is_gone(self, test_db, client, radio, monkeypatch):
+        monkeypatch.setattr(event_collector_module, "DAY_CAP", 0)
+        await _enable("radio_settings", now=NOW - 3 * DAY, lang="en")
+        radio.meshcore.self_info["radio_sf"] = 7
+        await event_collector.run_once(now=NOW - 3 * DAY + 60)
+        assert (await _listed(client, "radio_settings"))["capped"] is False
+
+    async def test_a_refused_wave_is_not_reported_again_the_next_day(
+        self, test_db, radio, monkeypatch
+    ):
+        monkeypatch.setattr(event_collector_module, "DAY_CAP", 0)
+        await _quiet_history(test_db)
+        await _enable("spam_packet_flood", now=_hour(3), lang="en")
+        await _packets(test_db, _hour(2), 900)
+        await event_collector.run_once(now=NOW)
+        await event_collector.run_once(now=NOW + DAY)
+        stored = await EventSourceRepository.get("spam_packet_flood")
+        assert stored.state["capped_at"] == NOW
+
+
+async def _armed(monkeypatch):
+    """A repeater that was armed at NOW and has its event."""
+    repeater = _repeater(monkeypatch)
+    await _enable("host_repeater", lang="en")
+    repeater.armed, repeater.armed_since = True, float(NOW)
+    await event_collector.run_once(now=NOW + 600)
+    return repeater
+
+
+async def _disarm(repeater, *, now: int = NOW + 1200) -> None:
+    repeater.armed, repeater.armed_since = False, None
+    await event_collector.run_once(now=now)
+
+
+class TestEditedOpenPeriods:
+    async def test_a_note_does_not_keep_the_period_open(self, test_db, client, radio, monkeypatch):
+        repeater = await _armed(monkeypatch)
+        (event,) = await _events()
+        await client.patch(f"{URL}/{event.id}", json={"note": "Mine"})
+        await _disarm(repeater)
+        (event,) = await _events()
+        assert (event.note, event.ends_at, event.ongoing) == ("Mine", NOW + 600, False)
+
+    async def test_an_edited_lockdown_gets_its_end(self, test_db, client, radio, monkeypatch):
+        detector = _lockdowns(monkeypatch)
+        await _enable("spam_lockdown", lang="en")
+        detector.lockdowns.append([NOW + 60, NOW + 960])
+        await event_collector.run_once(now=NOW + 120)
+        (event,) = await _events()
+        await client.patch(f"{URL}/{event.id}", json={"title": "Mine"})
+        await event_collector.run_once(now=NOW + 1000)
+        (event,) = await _events()
+        assert (event.title, event.ends_at, event.ongoing) == ("Mine", NOW + 960, False)
+
+    async def test_switching_off_ends_an_edited_one(self, test_db, client, radio, monkeypatch):
+        await _armed(monkeypatch)
+        (event,) = await _events()
+        await client.patch(f"{URL}/{event.id}", json={"note": "Mine"})
+        await event_collector.configure("host_repeater", enabled=False, now=NOW + 700)
+        (event,) = await _events()
+        assert (event.ends_at, event.ongoing) == (NOW + 600, False)
+
+    async def test_an_end_the_user_gave_stays(self, test_db, client, radio, monkeypatch):
+        repeater = await _armed(monkeypatch)
+        (event,) = await _events()
+        response = await client.patch(f"{URL}/{event.id}", json={"ends_at": NOW + 100})
+        assert response.json()["ongoing"] is False
+        await _disarm(repeater)
+        (event,) = await _events()
+        assert event.ends_at == NOW + 100
+
+    async def test_an_end_the_user_removed_stays_removed(self, test_db, client, radio, monkeypatch):
+        repeater = await _armed(monkeypatch)
+        await _disarm(repeater)
+        (event,) = await _events()
+        await client.patch(f"{URL}/{event.id}", json={"ends_at": None})
+        await event_collector.run_once(now=NOW + 1300)
+        (event,) = await _events()
+        assert (event.ends_at, event.ongoing) == (None, False)
+
+
+class TestOngoing:
+    async def test_an_open_period_is_in_every_later_range(
+        self, test_db, client, radio, monkeypatch
+    ):
+        repeater = await _armed(monkeypatch)
+        later = {"start_ts": NOW + 3 * DAY, "end_ts": NOW + 4 * DAY}
+        (item,) = (await client.get(URL, params=later)).json()["items"]
+        assert (item["ongoing"], item["ends_at"]) == (True, None)
+        assert (await client.get(URL, params={"start_ts": NOW + DAY})).json()["total"] == 1
+        await _disarm(repeater)
+        assert (await client.get(URL, params=later)).json()["total"] == 0
+
+    async def test_a_moment_is_not_ongoing(self, test_db, radio):
+        await _enable("radio_settings", lang="en")
+        radio.meshcore.self_info["radio_sf"] = 7
+        await event_collector.run_once(now=NOW + 60)
+        (event,) = await _events()
+        assert event.ongoing is False
+
+
+async def _three_waves(db) -> None:
+    await _quiet_history(db)
+    for back, count in ((9, 900), (8, 500), (7, 500), (6, 900), (5, 500), (4, 500), (3, 900)):
+        await _packets(db, _hour(back), count)
+    await _enable("spam_packet_flood", now=_hour(10), lang="en", minimum=600)
+    await event_collector.run_once(now=NOW)
+    assert len(await _events()) == 3
+
+
+async def _lower_the_level() -> None:
+    await event_collector.configure("spam_packet_flood", minimum=300, now=NOW + 1)
+
+
+class TestJoinedWaves:
+    async def test_waves_joined_by_a_lower_level_become_one_event(self, test_db, radio):
+        await _three_waves(test_db)
+        await _lower_the_level()
+        (event,) = await _events()
+        assert (event.starts_at, event.ends_at) == (_hour(9), _hour(2))
+
+    async def test_an_event_the_user_changed_stays(self, test_db, client, radio):
+        await _three_waves(test_db)
+        second = (await _events())[1]
+        await client.patch(f"{URL}/{second.id}", json={"title": "Mine"})
+        await _lower_the_level()
+        assert [e.title for e in await _events()] == ["Packet spike seen", "Mine"]
+
+    async def test_a_removed_first_wave_takes_nothing_with_it(self, test_db, radio):
+        await _three_waves(test_db)
+        await EventMarkRepository.delete((await _events())[0].id)
+        await _lower_the_level()
+        assert [e.starts_at for e in await _events()] == [_hour(6), _hour(3)]
+
+
+class TestImportOfAnOpenPeriod:
+    @pytest.mark.parametrize("fmt", ["json", "csv"])
+    async def test_no_second_copy_once_it_has_closed(
+        self, test_db, client, radio, monkeypatch, fmt
+    ):
+        repeater = await _armed(monkeypatch)
+        exported = (await client.get(f"{URL}/export", params={"format": fmt})).text
+        await _disarm(repeater)
+        result = await client.post(f"{URL}/import", json={"format": fmt, "content": exported})
+        assert (result.json()["added"], result.json()["skipped"]) == (0, 1)
+        assert len(await _events()) == 1
+
+    async def test_the_markdown_export_says_it_is_still_going_on(
+        self, test_db, client, radio, monkeypatch
+    ):
+        await _armed(monkeypatch)
+        exported = (await client.get(f"{URL}/export", params={"format": "md"})).text
+        assert "still going on" in exported
+
+
+class TestFirmwareHistory:
+    async def test_only_nodes_with_a_new_read_are_read_again(
+        self, test_db, radio, node, monkeypatch
+    ):
+        other = "ef" * 32
+        await _sql(test_db, "INSERT INTO contacts (public_key) VALUES (?)", [(other,)])
+        for key in (NODE, other):
+            await DeviceConfigHistoryRepository.record(
+                key, "owner_info", NOW - 100, {"firmware_version": "v1.0"}
+            )
+        await _enable("firmware", lang="en")
+        read: list = []
+        original = sources._rows
+
+        async def counted(query, params=()):
+            rows = await original(query, params)
+            if "device_config_history" in query and "version" in query:
+                read.extend(row["public_key"] for row in rows)
+            return rows
+
+        monkeypatch.setattr(sources, "_rows", counted)
+        await event_collector.run_once(now=NOW + 60)
+        assert read == []
+        await DeviceConfigHistoryRepository.record(
+            NODE, "owner_info", NOW + 90, {"firmware_version": "v2.0"}
+        )
+        await event_collector.run_once(now=NOW + 120)
+        assert set(read) == {NODE}
+        assert [e.title for e in await _events()] == ["Firmware v1.0 to v2.0"]
