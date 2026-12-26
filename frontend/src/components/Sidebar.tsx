@@ -63,7 +63,13 @@ import { identitiesOf, useSidebarRows } from './sidebar/useSidebarRows';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
 import { cn } from '@/lib/utils';
-import { setSidebarWidth, useSidebarResizing, useSidebarWidth } from '../utils/sidebarWidth';
+import {
+  setChatListWidth,
+  setSidebarWidth,
+  useReportSidebarRail,
+  useSidebarResizing,
+  useSidebarWidth,
+} from '../utils/sidebarWidth';
 
 // Rail: at most this many favourites (of tools and of chats) and recent conversations.
 const RAIL_MAX_FAVORITES = 12;
@@ -158,10 +164,13 @@ export const Sidebar = memo(function Sidebar({
   const { isRail, railToolsMode, toggleRail, resetRail } = useSidebarRail(forceExpanded);
   const sidebarWidth = useSidebarWidth();
   const isResizing = useSidebarResizing();
+  // Not from the phone drawer: the fixed sidebar is the one that takes room.
+  useReportSidebarRail(forceExpanded ? null : isRail);
   const handleResetLayout = () => {
     layout.handleResetLayout();
     resetRail();
     setSidebarWidth(null);
+    setChatListWidth(null);
   };
 
   // Track which sidebar items have been seen so newly discovered ones can be
