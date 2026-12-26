@@ -13,6 +13,7 @@ import { setCockpitChatLog } from './chatLog';
 import type { CockpitAppData } from './cockpitAppData';
 import { canIdleStart, useCockpitPrefs, useIdleMinutes } from './cockpitSettings';
 import { CockpitSettingsPanel } from './CockpitSettingsPanel';
+import { boundText, CHAT_NAME_MAX } from './data/chatModel';
 import { IdleTracker } from './idleTracker';
 import { idleStartBlocked, installWakeGuard, type WakeGuard } from './wakeGuard';
 import './cockpit.css';
@@ -69,6 +70,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   const [barShown, setBarShown] = useState(true);
   const layerRef = useRef<HTMLDivElement>(null);
   const saverLayerRef = useRef<HTMLDivElement>(null);
+  const announceRef = useRef<HTMLDivElement>(null);
   const saverRef = useRef(saver);
   saverRef.current = saver;
   /** What had the focus when the screensaver started, and the selection in it. */
@@ -79,7 +81,9 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   const guardRef = useRef<WakeGuard | null>(null);
   // A distress call nobody acknowledged: its banner must be seen and read out,
   // and the app is inert under the screensaver.
-  const alarmOpen = useOpenDistressAlarms().length > 0;
+  const alarms = useOpenDistressAlarms();
+  const alarmOpen = alarms.length > 0;
+  const alarmFrom = alarmOpen ? boundText(alarms[0].sender_name, CHAT_NAME_MAX) : '';
   const alarmOpenRef = useRef(alarmOpen);
   alarmOpenRef.current = alarmOpen;
 
@@ -157,7 +161,8 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
     // Everything beside the layer: the app, and what it has put on the body.
     const switchedOff: Element[] = [];
     for (const element of Array.from(document.body.children)) {
-      if (element === layer || element.hasAttribute('inert')) continue;
+      if (element === layer || element === announceRef.current) continue;
+      if (element.hasAttribute('inert')) continue;
       element.setAttribute('inert', '');
       switchedOff.push(element);
     }
@@ -322,25 +327,40 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
     // On the body, beside the app: the app can then be switched off as a whole
     // while this layer keeps the focus. It is named for as long as it has it.
     return createPortal(
-      <div
-        ref={saverLayerRef}
-        tabIndex={-1}
-        data-testid="cockpit-screensaver"
-        data-state={saver}
-        role="img"
-        aria-label={t('cockpit_overlay_label')}
-        className={cn(
-          // Presses land on the layer, also while a modal layer has switched the page off.
-          'pointer-events-auto fixed inset-0 z-screensaver outline-hidden',
-          saver === 'on' ? 'cockpit-layer cursor-none' : 'bg-transparent'
-        )}
-      >
-        {saver === 'on' && (
-          <Suspense fallback={null}>
-            <CockpitStage data={data} onLost={onLost} />
-          </Suspense>
-        )}
-      </div>,
+      <>
+        {/* The app, and the distress banner in it, is inert until the wake has
+            settled. A call that comes in meanwhile is said from here, at once. */}
+        <div
+          ref={announceRef}
+          role="alert"
+          className="sr-only"
+          data-testid="cockpit-alarm-announce"
+        >
+          {alarmOpen &&
+            (alarmFrom
+              ? t('cockpit_alarm_announce', { name: alarmFrom })
+              : t('cockpit_alarm_announce_unknown'))}
+        </div>
+        <div
+          ref={saverLayerRef}
+          tabIndex={-1}
+          data-testid="cockpit-screensaver"
+          data-state={saver}
+          role="img"
+          aria-label={t('cockpit_overlay_label')}
+          className={cn(
+            // Presses land on the layer, also while a modal layer has switched the page off.
+            'pointer-events-auto fixed inset-0 z-screensaver outline-hidden',
+            saver === 'on' ? 'cockpit-layer cursor-none' : 'bg-transparent'
+          )}
+        >
+          {saver === 'on' && (
+            <Suspense fallback={null}>
+              <CockpitStage data={data} onLost={onLost} />
+            </Suspense>
+          )}
+        </div>
+      </>,
       document.body
     );
   }
