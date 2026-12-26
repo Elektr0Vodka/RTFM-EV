@@ -1,6 +1,15 @@
 {
+  "_comment": [
+    "The cockpit file: everything a saved or shared cockpit can hold, with its limits. Read by parseCockpit.ts and app/cockpit_documents.py; app/cockpit_schema.json is a copy of this file.",
+    "Public format: people share these files. A name in here keeps its meaning for good. New names may be added at any time, as keys and as values of a choice (a hull, a warp style, an instrument, a trinket, a zone, a colour), and number ranges may get wider: an app that does not know a name or a number leaves it out, lists it, and shows what it has for it (the starting hull, an empty place). A name is a lower case letter followed by lower case letters, digits and dashes ('id').",
+    "A value of the wrong kind (text for a number, a number with a fraction, a colour that is not '#rrggbb', a name that is not shaped like one, a text longer than its limit) refuses the file. So does a file over 'bytes', nested deeper than 'depth', with more list entries than 'listed' or 'trinketsListed', or with a number that is not finite.",
+    "What is not in the file is as in the cockpit the app starts with; that holds for every single key. A slot that is named with no instruments is an empty place.",
+    "version: the highest this app reads. Raise it only when an old name gets another meaning, or a value another form, and put that name in 'newIn' with the new number ('hull.x', 'instruments.x', 'colors.x', 'warp.x', 'trinkets.x', 'zones.x'): a file is written with the lowest version that covers what is in it, so a cockpit without it still opens in older apps.",
+    "A cockpit holds a layout and a look. It never holds a message, a node name or a position, and no field can hold markup or an address."
+  ],
   "format": "rtfm-ev-cockpit",
   "version": 1,
+  "newIn": {},
   "limits": {
     "bytes": 8192,
     "name": 40,
@@ -11,7 +20,8 @@
     "perSlot": 4,
     "listed": 16,
     "trinkets": 8,
-    "trinketsListed": 32
+    "trinketsListed": 32,
+    "depth": 8
   },
   "id": "^[a-z][a-z0-9-]{0,23}$",
   "slots": ["left", "centre", "right", "overhead", "side-left", "side-right"],
@@ -28,7 +38,7 @@
     "text"
   ],
   "turnSeconds": [5, 120],
-  "hulls": ["fighter", "hauler", "pod"],
+  "hulls": ["dart", "barge", "pod"],
   "colors": [
     "hull",
     "trim",
@@ -46,7 +56,7 @@
     "styles": ["streaks", "stars", "field"],
     "intensity": [0, 100]
   },
-  "trinkets": ["bobblehead", "mug", "hanger", "plant", "note", "lamp", "duck", "globe", "board"],
+  "trinkets": ["nodder", "mug", "hanger", "plant", "note", "lamp", "duck", "globe", "board"],
   "zones": ["dash-left", "dash-right", "shelf", "canopy"],
   "place": [0, 100]
 }

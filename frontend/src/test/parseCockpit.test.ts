@@ -5,8 +5,11 @@ import { COCKPIT_INSTRUMENT_IDS } from '../cockpit/cockpitSettings';
 import { SLOT_IDS } from '../cockpit/instruments/slots';
 import {
   checkCockpit,
+  cleanCockpitText,
   COCKPIT_BYTES_MAX,
   COCKPIT_SCHEMA,
+  lowestVersion,
+  nesting,
   parseCockpit,
   type CockpitDocument,
 } from '../cockpit/setup/parseCockpit';
@@ -60,6 +63,60 @@ describe('reading a cockpit file', () => {
     expect(parseCockpit('\u20ac'.repeat(COCKPIT_BYTES_MAX / 2))).toMatchObject({
       code: 'too-large',
     });
+  });
+
+  it('nesting is counted in the text, before anything is read as JSON', () => {
+    expect(nesting('{"a":[1,{"b":[]}]}')).toBe(4);
+    // Brackets inside a text are text, also behind an escaped quote.
+    expect(nesting('{"a":"[[[[ \\" {{{{ "}')).toBe(1);
+    expect(nesting('')).toBe(0);
+    const deep = (n: number) => `${'['.repeat(n)}${']'.repeat(n)}`;
+    expect(parseCockpit(deep(COCKPIT_SCHEMA.limits.depth + 1))).toMatchObject({ code: 'too-deep' });
+    expect(parseCockpit(deep(4000))).toMatchObject({ code: 'too-deep' });
+    expect(parseCockpit(deep(COCKPIT_SCHEMA.limits.depth))).toMatchObject({
+      code: 'not-a-cockpit',
+    });
+  });
+
+  it('a file is written with the lowest version that covers what is in it', () => {
+    const base = { format: 'rtfm-ev-cockpit', name: 'n' };
+    expect(checkCockpit({ ...base, version: 1, hull: 'pod' })).toMatchObject({
+      cockpit: { version: 1 },
+    });
+    // A later app: version 3 exists, and one hull and one warp style came with 2 and 3.
+    const schema = COCKPIT_SCHEMA as { version: number; newIn: Record<string, number> };
+    const before = { version: schema.version, newIn: schema.newIn };
+    try {
+      schema.version = 3;
+      schema.newIn = { 'hull.pod': 2, 'warp.field': 3 };
+      const versionOf = (doc: object) => {
+        const result = checkCockpit({ ...base, version: 3, ...doc });
+        return result.ok ? result.cockpit.version : result.code;
+      };
+      expect(versionOf({})).toBe(1);
+      expect(versionOf({ hull: 'dart' })).toBe(1);
+      expect(versionOf({ hull: 'pod' })).toBe(2);
+      expect(versionOf({ hull: 'pod', warp: { style: 'field' } })).toBe(3);
+      expect(lowestVersion({ ...base, version: 1, warp: { style: 'field' } })).toBe(3);
+    } finally {
+      schema.version = before.version;
+      schema.newIn = before.newIn;
+    }
+  });
+
+  it('a text is what a person reads: nothing hidden, nothing piled up, emoji whole', () => {
+    expect(cleanCockpitText('  a\tb\r\n')).toBe('a b');
+    expect(cleanCockpitText('\u202eNight\u200b shift\u0007')).toBe('Night shift');
+    const family = '\u{1F468}\u200d\u{1F469}\u200d\u{1F467}';
+    expect(cleanCockpitText(`${family} crew`)).toBe(`${family} crew`);
+    expect([...cleanCockpitText(`a${'\u0301'.repeat(39)}`)]).toHaveLength(4);
+    for (const blank of ['\u3164\u3164', '\u2800', '\u034f', '\ufe0f', '\u0301', ' \u200b ']) {
+      expect(checkCockpit({ format: 'rtfm-ev-cockpit', version: 1, name: blank }), blank).toEqual({
+        ok: false,
+        code: 'bad-value',
+        path: 'name',
+      });
+    }
   });
 
   it('keys that an object inherits are never read', () => {

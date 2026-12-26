@@ -6,7 +6,7 @@ import time
 import uuid
 from typing import Any
 
-from app.cockpit_documents import CockpitError, check_cockpit
+from app.cockpit_documents import CockpitError, parse_cockpit
 from app.database import db
 from app.models import MadeCockpit
 
@@ -15,26 +15,35 @@ logger = logging.getLogger(__name__)
 _COLUMNS = "id, cockpit, updated_at"
 
 
-def _made_cockpit(row) -> MadeCockpit | None:
-    """The stored cockpit, checked again: the database file can be changed by hand."""
+def _stored(cockpit: dict[str, Any]) -> str:
+    """The cockpit as it is kept: as short as the file it came from, so it reads back within the limit."""
+    return json.dumps(cockpit, ensure_ascii=False, separators=(",", ":"))
+
+
+def _made_cockpit(row) -> MadeCockpit:
+    """The stored cockpit, checked again: the database file can be changed by hand.
+
+    A row that does not read as a cockpit is listed without one. It counts
+    towards the limit, so it has to be seen to be deleted.
+    """
     try:
-        cockpit = check_cockpit(json.loads(row["cockpit"]))
-    except (CockpitError, ValueError, RecursionError):
-        logger.warning("Stored cockpit %s does not read as a cockpit; left out", row["id"])
-        return None
+        cockpit = parse_cockpit(row["cockpit"].encode("utf-8"))
+    except (CockpitError, ValueError, ArithmeticError, RecursionError, AttributeError, TypeError):
+        logger.warning("Stored cockpit %s does not read as a cockpit", row["id"])
+        cockpit = None
     return MadeCockpit(id=row["id"], cockpit=cockpit, updated_at=row["updated_at"])
 
 
 class MadeCockpitRepository:
     @staticmethod
     async def list() -> list[MadeCockpit]:
-        """Every saved cockpit, oldest first."""
+        """Every saved cockpit, oldest first. One that cannot be read has ``cockpit`` None."""
         async with db.readonly() as conn:
             async with conn.execute(
                 f"SELECT {_COLUMNS} FROM made_cockpits ORDER BY created_at, rowid"
             ) as cursor:
                 rows = await cursor.fetchall()
-        return [cockpit for row in rows if (cockpit := _made_cockpit(row))]
+        return [_made_cockpit(row) for row in rows]
 
     @staticmethod
     async def get(cockpit_id: str) -> MadeCockpit | None:
@@ -56,7 +65,7 @@ class MadeCockpitRepository:
                 INSERT INTO made_cockpits (id, cockpit, created_at, updated_at)
                 SELECT ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM made_cockpits) < ?
                 """,
-                (cockpit_id, json.dumps(cockpit), now, now, limit),
+                (cockpit_id, _stored(cockpit), now, now, limit),
             ) as cursor:
                 if cursor.rowcount == 0:
                     return None
@@ -69,7 +78,7 @@ class MadeCockpitRepository:
         async with db.tx() as conn:
             async with conn.execute(
                 "UPDATE made_cockpits SET cockpit = ?, updated_at = ? WHERE id = ?",
-                (json.dumps(cockpit), now, cockpit_id),
+                (_stored(cockpit), now, cockpit_id),
             ) as cursor:
                 if cursor.rowcount == 0:
                     return None
