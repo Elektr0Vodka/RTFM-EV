@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { layoutMarks, FLAG_WIDTH } from '../components/charts/markLayout';
+import { eventWhen } from '../eventMarks/labels';
+import type { TFn } from '../i18n';
 import { binScale, binSeconds, indexScale, timeScale } from '../components/charts/markScale';
 import {
   categoriesOnGraph,
@@ -95,6 +97,23 @@ describe('mark layout', () => {
     const { flags, bands } = layoutMarks([event(1, -50, { ends_at: 250 })], scale, 400);
     expect(flags[0].x).toBe(0);
     expect(bands).toEqual([{ event: expect.anything(), x: 0, width: 100 }]);
+  });
+
+  it('draws a period still going on up to now, also when it began earlier', () => {
+    const ongoing = event(1, -5000, { ongoing: true });
+    expect(layoutMarks([ongoing], scale, 400, 500).bands).toEqual([
+      { event: ongoing, x: 0, width: 200 },
+    ]);
+    expect(layoutMarks([ongoing], scale, 400, 5000).bands[0].width).toBe(400);
+  });
+});
+
+describe('when an event was', () => {
+  const t = ((key: string) => key) as unknown as TFn;
+
+  it('says that a period is still going on', () => {
+    expect(eventWhen(event(1, 100, { ongoing: true }), t)).toBe('event_ongoing');
+    expect(eventWhen(event(1, 100), t)).not.toBe('event_ongoing');
   });
 });
 

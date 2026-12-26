@@ -162,6 +162,7 @@ from app.services.bot_list_refresh import start_bot_list_refresh, stop_bot_list_
 from app.services.chat_words import chat_word_learner
 from app.services.db_restore import apply_pending_restore
 from app.services.dm_outbox import dm_outbox_service
+from app.services.event_collector import event_collector
 from app.services.external_map import start_external_map_sync, stop_external_map_sync
 from app.services.link_edge_backfill import start_link_edge_backfill, stop_link_edge_backfill
 from app.services.node_watch import node_watch_service
@@ -412,6 +413,9 @@ async def _services(app: FastAPI):
     # Learn from chat: #channel mentions and new words for the channel finder (read only).
     chat_word_learner.start()
 
+    # Event log: the automatic sources the user switched on (reads stored data only).
+    event_collector.start()
+
     # RTFM-EV's own SNMP agent (off unless enabled in its settings).
     await start_snmp_agent()
 
@@ -492,6 +496,7 @@ async def _services(app: FastAPI):
     await route_watch_service.stop()
     await dm_outbox_service.stop()
     await chat_word_learner.stop()
+    await event_collector.stop()
     await stop_snmp_agent()
     await stop_retention_prune()
     from app.services.host_repeater_tx import host_repeater_tx
