@@ -4,14 +4,18 @@ Off until switched on, plain data only, and a download that says nothing about
 the install. All data here is made up.
 """
 
+import asyncio
 import json
 import socket
+import ssl
 import time
+from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 
 import httpx
 import pytest
 
+from app import event_transfer
 from app.event_sources import sources, spam_site
 from app.outbound_guard import LanDataRefused, handling_lan_data, reset_refusals
 from app.repository.event_marks import EventMarkRepository
@@ -111,6 +115,35 @@ def ok(rows=ROWS):
     return lambda _request: httpx.Response(200, content=data(rows).encode())
 
 
+async def _import(client, content: str, **params):
+    """Send a data file the way the app does: the file is the body."""
+    return await client.post(
+        f"{SOURCE}/import",
+        content=content.encode(),
+        headers={"content-type": "application/json"},
+        params=params,
+    )
+
+
+def every_other_day(first: str = "2024-01-01", **counts) -> list[dict]:
+    """Every second day from ``first`` up to today: the most waves a file can give."""
+    start, today = date.fromisoformat(first), datetime.now(UTC).date()
+    return [
+        day((start + timedelta(days=n)).isoformat(), **counts)
+        for n in range(0, (today - start).days + 1, 2)
+    ]
+
+
+def waves(content: str, **options):
+    return spam_site.events(
+        spam_site.read(content),
+        kinds=options.pop("kinds", spam_site.KINDS),
+        lang="en",
+        periods=options.pop("periods", {}),
+        **options,
+    )
+
+
 async def _events() -> list:
     page = await EventMarkRepository.list(limit=1000, oldest_first=True)
     return [e for e in page.items if e.source == "auto:spam_site"]
@@ -133,7 +166,7 @@ async def _error() -> str | None:
 
 class TestReading:
     def test_one_period_per_run_of_days_and_kind(self):
-        found = spam_site.events(spam_site.read(data()), kinds=spam_site.KINDS, lang="en")
+        found = waves(data())
         assert [(e.kind, e.starts_at - JUNE_5, e.ends_at - JUNE_5) for e in found] == [
             ("packet_flood", 0, 2 * DAY),
             # Four copies on a day are not a wave.
@@ -143,18 +176,13 @@ class TestReading:
             ("new_nodes", 13 * DAY, 14 * DAY),
         ]
         assert {(e.category, e.subject_type, e.subject_key) for e in found} == {
-            ("spam", "region", "nl")
+            ("spam_site", "region", "nl")
         }
         assert found[0].ref == "packet_flood:2026-06-05"
         assert "5 " in found[0].note and "1500" in found[0].note
 
     def test_only_the_chosen_kinds_and_days(self):
-        found = spam_site.events(
-            spam_site.read(data()),
-            kinds=["packet_flood", "new_nodes"],
-            lang="en",
-            from_day="2026-06-06",
-        )
+        found = waves(data(), kinds=["packet_flood", "new_nodes"], from_day="2026-06-06")
         # A period that reaches the chosen day is taken whole.
         assert [(e.kind, e.starts_at - JUNE_5) for e in found] == [
             ("packet_flood", 0),
@@ -163,9 +191,7 @@ class TestReading:
 
     def test_nothing_but_days_and_counts_is_taken(self):
         rows = [day("2026-06-05", echo=40, name="<b>Somebody</b>", text="a message")]
-        found = spam_site.events(
-            spam_site.read(data(rows, topSenders=["Somebody"])), kinds=spam_site.KINDS, lang="en"
-        )
+        found = waves(data(rows, topSenders=["Somebody"]))
         text = f"{found[0].title} {found[0].note}"
         assert "Somebody" not in text and "a message" not in text
 
@@ -182,6 +208,9 @@ class TestReading:
             data([day("2026-06-05", echo=10**12)]),
             data([day("9999-12-31", echo=40)]),
             data([day("2026-06-05")] * 5001),
+            data([day("2026-06-05", echo=6), day("2026-06-05", echo=6)]),
+            data([day("2023-12-31", echo=40)]),
+            data([day((datetime.now(UTC).date() + timedelta(days=2)).isoformat(), echo=40)]),
             "[" * 200_000,
             data() + " " * spam_site.MAX_BYTES,
         ],
@@ -190,6 +219,29 @@ class TestReading:
     def test_anything_else_is_refused_whole(self, content):
         with pytest.raises(spam_site.SpamSiteError):
             spam_site.read(content)
+
+    def test_tomorrow_is_still_a_day(self):
+        tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
+        assert len(spam_site.read(data([day(tomorrow, echo=40)]))) == 1
+
+    def test_a_file_of_the_largest_size_with_too_many_waves_is_refused_quickly(self):
+        rows = every_other_day(f1s=1, dm2=1, echo=99, chatter=99, adv=99)
+        content = data(rows, padding="x" * (spam_site.MAX_BYTES - len(data(rows)) - 100))
+        assert spam_site.MAX_BYTES - 200 < len(content) <= spam_site.MAX_BYTES
+        started = time.perf_counter()
+        with pytest.raises(spam_site.SpamSiteError) as refused:
+            waves(content)
+        assert refused.value.code == "too_many_events"
+        assert time.perf_counter() - started < 5
+
+    def test_the_most_waves_that_are_taken_match_a_full_memory_quickly(self):
+        rows = every_other_day(echo=99)[: spam_site.MAX_EVENTS]
+        periods = {f"chatter:{n}": [n, n + 1] for n in range(spam_site.MAX_PERIODS)}
+        periods |= {e.ref: [e.starts_at, e.ends_at] for e in waves(data(rows))}
+        started = time.perf_counter()
+        assert len(waves(data(rows), periods=periods)) == len(rows)
+        assert time.perf_counter() - started < 1
+        assert len(periods) == spam_site.MAX_PERIODS
 
 
 class TestSwitch:
@@ -330,8 +382,22 @@ class TestFailures:
         serve(monkeypatch, handler)
         await event_collector.run_once(now=NOW + DAY + 60)
         row = await _listed(client)
-        assert row["last_error"] and row["enabled"]
+        # A code the app can say in the user's language.
+        assert row["last_error"].startswith("spam_site:") and row["enabled"]
         assert len(await _events()) == 5
+
+    async def test_a_certificate_that_does_not_check_says_so(self, test_db, monkeypatch):
+        def refused(request):
+            raise httpx.ConnectError("x", request=request) from ssl.SSLCertVerificationError()
+
+        serve(monkeypatch, refused)
+        await _on()
+        assert await _error() == "spam_site:certificate"
+
+    async def test_the_status_of_the_answer_is_kept(self, test_db, monkeypatch):
+        serve(monkeypatch, lambda _r: httpx.Response(404))
+        await _on()
+        assert await _error() == "spam_site:status:404"
 
     async def test_a_timeout_shows_without_the_address(self, test_db, monkeypatch, caplog):
         def slow(request):
@@ -371,6 +437,40 @@ class TestWhereItMayGo:
         assert len(requests) == 1
         assert await _error()
 
+    async def test_a_cookie_is_never_sent_back(self, test_db, monkeypatch):
+        """Against a real server on this machine: a stand-in transport keeps no cookies."""
+        body, seen = data().encode(), []
+
+        async def answer(reader, writer):
+            head = await reader.readuntil(b"\r\n\r\n")
+            seen.append(head.lower())
+            if head.split(b" ")[1] == b"/a":
+                writer.write(
+                    b"HTTP/1.1 302 Found\r\nSet-Cookie: a=b\r\nLocation: /b\r\n"
+                    b"Content-Length: 0\r\nConnection: close\r\n\r\n"
+                )
+            else:
+                writer.write(
+                    b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"
+                    % len(body)
+                    + body
+                )
+            await writer.drain()
+            writer.close()
+
+        monkeypatch.setattr(spam_site_fetch, "TRANSPORT", None)
+        server = await asyncio.start_server(answer, "127.0.0.1", 0)
+        async with server:
+            port = server.sockets[0].getsockname()[1]
+            await _on(f"http://127.0.0.1:{port}/a")
+        assert len(seen) == 2
+        assert b"cookie" not in seen[1]
+        assert len(await _events()) == 5
+
+    async def test_the_address_is_kept_as_typed(self, test_db, client):
+        response = await client.put(SOURCE, json={"url": " https://site.example "})
+        assert response.json()["site"]["url"] == "https://site.example"
+
     async def test_a_public_name_that_points_inside_is_refused(self, test_db, monkeypatch):
         requests = serve(monkeypatch, ok())
         await _on("https://rebound.example/data.json")
@@ -401,38 +501,97 @@ class TestWhereItMayGo:
 
 class TestFileImport:
     async def test_a_chosen_file_is_imported_without_any_request(self, test_db, client):
-        response = await client.post(f"{SOURCE}/import", json={"content": data(), "lang": "de"})
+        response = await _import(client, data(), lang="de")
         assert response.json() == {"added": 5, "updated": 0, "unchanged": 0, "refused": 0}
         assert (await _events())[0].title.startswith("Paketspitze")
         assert (await _listed(client))["enabled"] is False
-        response = await client.post(f"{SOURCE}/import", json={"content": data(), "lang": "de"})
+        response = await _import(client, data(), lang="de")
         assert response.json() == {"added": 0, "updated": 0, "unchanged": 5, "refused": 0}
 
     async def test_the_choice_of_kinds_and_days_counts(self, test_db, client):
-        response = await client.post(
-            f"{SOURCE}/import",
-            json={"content": data(), "kinds": ["copies"], "from_day": "2026-06-01"},
-        )
+        response = await _import(client, data(), kinds="copies", from_day="2026-06-01")
         assert response.json()["added"] == 1
 
-    @pytest.mark.parametrize("content", ["nonsense", " " * (spam_site.MAX_BYTES + 1)])
-    async def test_a_file_that_is_not_the_data_is_refused(self, test_db, client, content):
-        response = await client.post(f"{SOURCE}/import", json={"content": content})
+    async def test_a_file_that_is_not_the_data_is_refused(self, test_db, client):
+        response = await _import(client, "nonsense")
         assert response.status_code == 422
-        # The answer says why without sending the file back.
-        assert len(response.text) < 500
+        assert response.json()["code"] == "not_data"
+        assert await _events() == []
+
+    async def test_a_file_that_is_too_large_is_refused_while_it_arrives(self, test_db, client):
+        sent = []
+
+        async def body():
+            for _ in range(64):
+                sent.append(1)
+                yield b" " * (1024 * 1024)
+
+        response = await client.post(
+            f"{SOURCE}/import", content=body(), headers={"content-type": "application/json"}
+        )
+        assert response.status_code == 413
+        assert response.json()["code"] == "too_large"
+        assert len(sent) < 8
+
+    async def test_only_a_json_body_is_taken(self, test_db, client):
+        # A page elsewhere can send text without asking first; JSON it cannot.
+        response = await client.post(
+            f"{SOURCE}/import", content=data(), headers={"content-type": "text/plain"}
+        )
+        assert response.status_code == 415
         assert await _events() == []
 
     async def test_a_deleted_wave_stays_deleted_when_its_start_moves(self, test_db, client):
-        route = f"{SOURCE}/import"
-        await client.post(route, json={"content": data([day("2026-06-06", echo=40)])})
+        await _import(client, data([day("2026-06-06", echo=40)]))
         (event,) = await _events()
         await client.delete(f"{URL}/{event.id}")
         longer = data([day("2026-06-05", echo=40), day("2026-06-06", echo=40)])
-        response = await client.post(route, json={"content": longer})
+        response = await _import(client, longer)
         assert response.json()["added"] == 0
         assert await _events() == []
 
+    async def test_a_deleted_wave_stays_deleted_when_a_middle_day_is_taken_out(
+        self, test_db, client
+    ):
+        three = [day(f"2026-06-0{n}", echo=40) for n in (5, 6, 7)]
+        await _import(client, data(three))
+        (event,) = await _events()
+        await client.delete(f"{URL}/{event.id}")
+        response = await _import(client, data([three[0], three[2]]))
+        assert response.json()["added"] == 0
+        assert await _events() == []
+
+    async def test_two_waves_that_turn_out_to_be_one_become_one_event(self, test_db, client):
+        two = [day("2026-06-05", echo=40), day("2026-06-07", echo=40)]
+        await _import(client, data(two))
+        assert len(await _events()) == 2
+        await _import(client, data([two[0], day("2026-06-06", echo=40), two[1]]))
+        (event,) = await _events()
+        assert (event.starts_at, event.ends_at) == (JUNE_5, JUNE_5 + 3 * DAY)
+
+    async def test_an_event_the_user_changed_stays_when_waves_become_one(self, test_db, client):
+        two = [day("2026-06-05", echo=40), day("2026-06-07", echo=40)]
+        await _import(client, data(two))
+        later = (await _events())[1]
+        await client.patch(f"{URL}/{later.id}", json={"title": "Mine"})
+        await _import(client, data([two[0], day("2026-06-06", echo=40), two[1]]))
+        assert [e.title for e in await _events()][1] == "Mine"
+
+    async def test_a_wave_whose_start_moves_stays_one_event(self, test_db, client):
+        await _import(client, data([day("2026-06-06", echo=40)]))
+        longer = data([day("2026-06-05", echo=40), day("2026-06-06", echo=40)])
+        await _import(client, longer)
+        (event,) = await _events()
+        assert (event.starts_at, event.ends_at) == (JUNE_5, JUNE_5 + 2 * DAY)
+
+    async def test_imported_events_survive_export_and_import(self, test_db, client):
+        await _import(client, data())
+        exported = (await client.get(f"{URL}/export", params={"format": "json"})).text
+        response = await client.post(f"{URL}/import", json={"format": "json", "content": exported})
+        assert (response.json()["skipped"], response.json()["errors"]) == (5, [])
+
+
+class TestMovedStarts:
     async def test_a_deleted_wave_stays_deleted_when_the_first_day_is_withdrawn(
         self, test_db, client, monkeypatch
     ):
@@ -446,19 +605,155 @@ class TestFileImport:
         await _on(now=NOW + DAY)
         assert await _events() == []
 
-    async def test_a_wave_whose_start_moves_stays_one_event(self, test_db, client):
-        route = f"{SOURCE}/import"
-        await client.post(route, json={"content": data([day("2026-06-06", echo=40)])})
-        longer = data([day("2026-06-05", echo=40), day("2026-06-06", echo=40)])
-        await client.post(route, json={"content": longer})
-        (event,) = await _events()
-        assert (event.starts_at, event.ends_at) == (JUNE_5, JUNE_5 + 2 * DAY)
 
-    async def test_imported_events_survive_export_and_import(self, test_db, client):
-        await client.post(f"{SOURCE}/import", json={"content": data()})
-        exported = (await client.get(f"{URL}/export", params={"format": "json"})).text
+class TestLimits:
+    async def test_the_source_holds_only_so_many_events(self, test_db, client, monkeypatch):
+        monkeypatch.setattr(spam_site, "MAX_EVENTS", 3)
+        first = [day(f"2026-06-{n:02}", echo=40) for n in (1, 3, 5)]
+        assert (await _import(client, data(first))).json()["added"] == 3
+        assert (await _listed(client))["full"] is False
+        more = [day(f"2026-07-{n:02}", echo=40) for n in (1, 3)]
+        response = await _import(client, data(more))
+        assert response.json() == {"added": 0, "updated": 0, "unchanged": 0, "refused": 2}
+        row = await _listed(client)
+        assert (row["events"], row["full"]) == (3, True)
+
+    def test_the_memory_of_periods_is_bounded(self, monkeypatch):
+        monkeypatch.setattr(spam_site, "MAX_PERIODS", 2)
+        periods: dict = {}
+        waves(data([day(f"2026-06-{n:02}", echo=40) for n in (1, 3, 5)]), periods=periods)
+        assert sorted(periods) == ["copies:2026-06-03", "copies:2026-06-05"]
+
+
+class TestCategory:
+    async def test_the_events_have_a_category_of_their_own(self, test_db, client):
+        categories = (await client.get(f"{URL}/categories")).json()
+        assert "spam_site" not in {c["builtin"] for c in categories}
+        await _import(client, data())
+        categories = (await client.get(f"{URL}/categories")).json()
+        (own,) = [c for c in categories if c["builtin"] == "spam_site"]
+        assert own["event_count"] == 5
+        assert {e.category_id for e in await _events()} == {own["id"]}
+
+    async def test_an_export_brought_to_a_fresh_install_uses_the_same_category(
+        self, test_db, client
+    ):
+        exported = json.dumps(
+            {
+                "format": event_transfer.FORMAT,
+                "version": event_transfer.VERSION,
+                "events": [
+                    {
+                        "category": "Spam site",
+                        "title": "A wave",
+                        "starts_at": "2026-06-01T10:00:00+00:00",
+                    }
+                ],
+            }
+        )
         response = await client.post(f"{URL}/import", json={"format": "json", "content": exported})
-        assert (response.json()["skipped"], response.json()["errors"]) == (5, [])
+        assert (response.json()["added"], response.json()["categories_added"]) == (1, 0)
+        await _import(client, data())
+        categories = (await client.get(f"{URL}/categories")).json()
+        (own,) = [c for c in categories if c["name"] == "Spam site"]
+        assert (own["builtin"], own["event_count"]) == ("spam_site", 6)
+
+
+class TestRemoveAll:
+    async def test_every_event_of_the_source_goes_and_it_is_switched_off(
+        self, test_db, client, monkeypatch
+    ):
+        serve(monkeypatch, ok())
+        await _on()
+        await client.post(URL, json={"category_id": 1, "title": "My own", "starts_at": NOW - 60})
+        first = (await _events())[0]
+        await client.delete(f"{URL}/{first.id}")
+        response = await client.delete(f"{SOURCE}/events")
+        assert response.json() == {"removed": 4}
+        row = await _listed(client)
+        assert (row["enabled"], row["events"], row["full"]) == (False, 0, False)
+        assert (await client.get(URL)).json()["total"] == 1
+        # Switched on again, they come back; the one deleted by itself does not.
+        spam_site_fetch.forget()
+        await _on(now=NOW + 120)
+        assert len(await _events()) == 4
+
+    async def test_it_works_for_every_automatic_source(self, test_db, client):
+        response = await client.delete(f"{URL}/sources/app_update/events")
+        assert response.json() == {"removed": 0}
+        assert (await client.delete(f"{URL}/sources/nope/events")).status_code == 422
+
+
+class TestWhenItFetches:
+    async def test_one_request_a_minute_whatever_the_address(self, test_db, client, monkeypatch):
+        requests = serve(monkeypatch, ok())
+        await _on()
+        await event_collector.configure("spam_site", url=SITE + "?again=1", now=NOW + 5)
+        assert len(requests) == 1
+        row = await _listed(client)
+        # Not a failure, and still to be done.
+        assert (row["last_error"], row["last_run_at"]) == (None, None)
+        spam_site_fetch.forget()
+        await event_collector.run_once(now=NOW + 120)
+        assert len(requests) == 2
+        assert (await _listed(client))["last_run_at"] == NOW + 120
+
+    async def test_a_retry_right_after_a_failure_is_not_lost(self, test_db, client, monkeypatch):
+        serve(monkeypatch, lambda _r: httpx.Response(500))
+        await _on()
+        await event_collector.configure("spam_site", enabled=False, now=NOW + 1)
+        await _on(now=NOW + 2)
+        assert (await _listed(client))["last_run_at"] is None
+        spam_site_fetch.forget()
+        serve(monkeypatch, ok())
+        await event_collector.run_once(now=NOW + 120)
+        assert len(await _events()) == 5
+
+    async def test_fetch_now(self, test_db, client, monkeypatch):
+        requests = serve(monkeypatch, ok())
+        assert (await client.post(f"{SOURCE}/fetch")).status_code == 409
+        await _on()
+        response = await client.post(f"{SOURCE}/fetch")
+        assert response.status_code == 429
+        assert response.json()["code"] == "too_soon"
+        spam_site_fetch.forget()
+        response = await client.post(f"{SOURCE}/fetch")
+        assert response.status_code == 200 and response.json()["events"] == 5
+        assert len(requests) == 2
+
+    async def test_other_sources_do_not_wait_for_a_slow_site(self, test_db, client, monkeypatch):
+        arrived, release = asyncio.Event(), asyncio.Event()
+
+        async def slow(request):
+            arrived.set()
+            await release.wait()
+            return httpx.Response(200, content=data().encode())
+
+        monkeypatch.setattr(spam_site_fetch, "TRANSPORT", httpx.MockTransport(slow))
+        switching = asyncio.create_task(_on())
+        await asyncio.wait_for(arrived.wait(), 5)
+        await asyncio.wait_for(event_collector.configure("app_update", enabled=True, now=NOW), 2)
+        release.set()
+        await switching
+        assert len(await _events()) == 5
+
+    async def test_switched_off_while_it_downloads_nothing_is_stored(
+        self, test_db, client, monkeypatch
+    ):
+        arrived, release = asyncio.Event(), asyncio.Event()
+
+        async def slow(request):
+            arrived.set()
+            await release.wait()
+            return httpx.Response(200, content=data().encode())
+
+        monkeypatch.setattr(spam_site_fetch, "TRANSPORT", httpx.MockTransport(slow))
+        switching = asyncio.create_task(_on())
+        await asyncio.wait_for(arrived.wait(), 5)
+        await asyncio.wait_for(event_collector.configure("spam_site", enabled=False, now=NOW), 2)
+        release.set()
+        await switching
+        assert await _events() == []
 
 
 def test_the_importer_is_a_source_of_its_own():

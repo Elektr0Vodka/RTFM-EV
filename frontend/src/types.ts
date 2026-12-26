@@ -1822,6 +1822,8 @@ export interface EventSource {
   last_error_at: number | null;
   /** The daily limit left events out today. */
   capped?: boolean;
+  /** Holds as many events as it may; new ones are left out. */
+  full?: boolean;
   /** The spam site importer only. */
   site?: SpamSiteChoice | null;
 }

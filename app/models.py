@@ -1472,6 +1472,9 @@ class EventSource(BaseModel):
     last_error: str | None = None
     last_error_at: int | None = None
     capped: bool = Field(default=False, description="The daily limit left events out today")
+    full: bool = Field(
+        default=False, description="Holds as many events as it may; new ones are left out"
+    )
     site: SpamSiteChoice | None = Field(default=None, description="The spam site importer only")
 
 
@@ -1492,22 +1495,15 @@ class EventSourceUpdate(BaseModel):
     )
 
 
-class SpamSiteImportRequest(BaseModel):
-    """A data file of the spam site, chosen from disk."""
-
-    content: str
-    kinds: list[SpamSiteKind] | None = Field(default=None, max_length=5)
-    from_day: str | None = Field(
-        default=None, pattern=r"^$|^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$"
-    )
-    lang: Literal["en", "nl", "de"] | None = None
-
-
 class SpamSiteImportResult(BaseModel):
     added: int
     updated: int
     unchanged: int
-    refused: int = Field(description="Left out by a daily limit")
+    refused: int = Field(description="Left out by a limit")
+
+
+class EventSourceRemoved(BaseModel):
+    removed: int
 
 
 class EventSourcePreviewRequest(BaseModel):

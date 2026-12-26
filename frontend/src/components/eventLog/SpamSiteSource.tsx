@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react';
 
 import { api } from '../../api';
-import { useLocale, useT } from '../../i18n';
+import { useLocale, useT, type TFn } from '../../i18n';
 import type { EventSource, SpamSiteKind } from '../../types';
 import { eventMarksChanged } from '../../utils/eventMarkEvents';
 import { DateTimeField } from '../DateTimeField';
@@ -10,13 +10,47 @@ import { Checkbox } from '../ui/checkbox';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { toast } from '../ui/sonner';
+import { codedErrorText } from '../../utils/localizedError';
+import { RemoveSourceEvents } from './RemoveSourceEvents';
 
 /** The server's order (app/event_sources/spam_site.py). */
 const KINDS: SpamSiteKind[] = ['packet_flood', 'direct_flood', 'copies', 'chatter', 'new_nodes'];
-/** A file the server takes (app/event_sources/spam_site.py MAX_BYTES). */
+/** The server's limits (app/event_sources/spam_site.py MAX_BYTES, MAX_EVENTS). */
 const MAX_BYTES = 4 * 1024 * 1024;
+const MAX_EVENTS = 500;
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
+/** The server's reasons (app/event_sources/spam_site.py), each with a text. */
+const ERROR_KEYS = Object.fromEntries(
+  [
+    'address_long',
+    'bad_address',
+    'certificate',
+    'compressed',
+    'count',
+    'day',
+    'day_range',
+    'duplicate_day',
+    'host_not_found',
+    'no_address',
+    'not_allowed',
+    'not_data',
+    'redirect_elsewhere',
+    'redirects',
+    'status',
+    'timeout',
+    'too_large',
+    'too_many_days',
+    'too_many_events',
+    'too_soon',
+    'unreachable',
+  ].map((code) => [code, `event_spam_site_error_${code}`])
+);
+
+/** The reason kept on the source (``spam_site:<code>[:<number>]``) as a text. */
+function failureText(stored: string, t: TFn): string {
+  const [, code, value] = /^spam_site:([a-z_]+)(?::(\d+))?$/.exec(stored) ?? [];
+  return code in ERROR_KEYS ? t(ERROR_KEYS[code], { value: value ?? '' }) : stored;
+}
 
 /**
  * The optional importer of a spam site's wave history: fetched once a day from
@@ -44,14 +78,16 @@ export function SpamSiteSource({
     choice.from_day !== (saved.from_day ?? '') ||
     kinds.join() !== saved.kinds.join();
 
-  const run = async (action: () => Promise<unknown>) => {
+  const run = async (action: () => Promise<unknown>, failed = t('event_change_failed')) => {
     setBusy(true);
     try {
       await action();
       await reload();
       eventMarksChanged();
     } catch (err) {
-      toast.error(t('event_change_failed'), { description: errorText(err) });
+      toast.error(failed, {
+        description: codedErrorText(err, t, ERROR_KEYS),
+      });
     } finally {
       setBusy(false);
     }
@@ -61,8 +97,7 @@ export function SpamSiteSource({
   const importFile = (chosen: File) =>
     run(async () => {
       if (chosen.size > MAX_BYTES) throw new Error(t('event_spam_site_too_large'));
-      const found = await api.importSpamSiteData({
-        content: await chosen.text(),
+      const found = await api.importSpamSiteData(chosen, {
         kinds,
         from_day: fromDay,
         lang: locale,
@@ -85,12 +120,22 @@ export function SpamSiteSource({
       </div>
       {source.last_error && (
         <p role="alert" className="break-words text-xs text-destructive">
-          {t('event_source_failed', { error: source.last_error })}
+          {t('event_source_failed', { error: failureText(source.last_error, t) })}
         </p>
       )}
       {source.capped && (
         <p role="status" className="text-xs text-warning">
           {t('event_source_capped')}
+        </p>
+      )}
+      {source.full && (
+        <p role="status" className="text-xs text-warning">
+          {t('event_spam_site_full', { count: MAX_EVENTS })}
+        </p>
+      )}
+      {source.enabled && source.last_run_at === null && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {t('event_spam_site_waiting')}
         </p>
       )}
       <div className="space-y-1">
@@ -106,6 +151,7 @@ export function SpamSiteSource({
           value={url}
           onChange={(e) => setUrl(e.target.value)}
         />
+        <p className="text-xs text-muted-foreground">{t('event_spam_site_address_hint')}</p>
       </div>
       <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
         <legend className="mb-1 text-xs">{t('event_spam_site_kinds')}</legend>
@@ -145,6 +191,19 @@ export function SpamSiteSource({
             {t('common_save')}
           </Button>
         )}
+        {source.enabled && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={busy || changed}
+            onClick={() =>
+              void run(() => api.fetchSpamSiteNow(), t('event_spam_site_fetch_failed'))
+            }
+          >
+            {t('event_spam_site_fetch_now')}
+          </Button>
+        )}
         <Button
           type="button"
           size="sm"
@@ -166,6 +225,7 @@ export function SpamSiteSource({
             if (chosen) void importFile(chosen);
           }}
         />
+        <RemoveSourceEvents source={source} busy={busy} run={run} />
       </div>
     </li>
   );

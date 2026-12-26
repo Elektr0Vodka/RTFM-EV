@@ -10,6 +10,7 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Loading } from '../ui/loading';
 import { toast } from '../ui/sonner';
+import { RemoveSourceEvents } from './RemoveSourceEvents';
 import { SpamSiteSource } from './SpamSiteSource';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -96,10 +97,10 @@ function SourceRow({ source, reload }: { source: EventSource; reload: () => Prom
     level !== null &&
     (level.multiple !== source.level?.multiple || level.minimum !== source.level?.minimum);
 
-  const save = async (patch: Parameters<typeof api.updateEventSource>[1]) => {
+  const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
     try {
-      await api.updateEventSource(source.id, patch);
+      await action();
       setAsking(false);
       await reload();
       eventMarksChanged();
@@ -109,6 +110,8 @@ function SourceRow({ source, reload }: { source: EventSource; reload: () => Prom
       setBusy(false);
     }
   };
+  const save = (patch: Parameters<typeof api.updateEventSource>[1]) =>
+    run(() => api.updateEventSource(source.id, patch));
   const toggle = (on: boolean) => {
     if (!on) {
       setAsking(false);
@@ -151,6 +154,11 @@ function SourceRow({ source, reload }: { source: EventSource; reload: () => Prom
         <p role="status" className="pl-6 text-xs text-warning">
           {t('event_source_capped')}
         </p>
+      )}
+      {source.events > 0 && (
+        <div className="pl-4">
+          <RemoveSourceEvents source={source} busy={busy} run={run} />
+        </div>
       )}
       {level && (source.enabled || asking) && (
         <div className="space-y-2 pl-6">

@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../api';
 import { EventSources } from '../components/eventLog/EventSources';
+import { ConfirmProvider } from '../components/ui/confirm-dialog';
+import { toast } from '../components/ui/sonner';
 import { I18nProvider } from '../i18n/I18nProvider';
 import type { EventSource } from '../types';
 
@@ -37,7 +39,9 @@ const update = () =>
 const page = () =>
   render(
     <I18nProvider>
-      <EventSources />
+      <ConfirmProvider>
+        <EventSources />
+      </ConfirmProvider>
     </I18nProvider>
   );
 
@@ -215,19 +219,89 @@ describe('the spam site importer', () => {
     const file = new File(['{"core":{}}'], 'data.json', { type: 'application/json' });
     fireEvent.change(within(card).getByTestId('spam-site-file'), { target: { files: [file] } });
     await waitFor(() => expect(send).toHaveBeenCalled());
-    expect(send).toHaveBeenCalledWith({
-      content: '{"core":{}}',
+    // The file goes as it is; the server reads it only up to its limit.
+    expect(send).toHaveBeenCalledWith(file, {
       kinds: ['packet_flood', 'direct_flood', 'copies', 'chatter', 'new_nodes'],
       from_day: '',
       lang: 'en',
     });
   });
 
-  it('shows why the last download failed, as text', async () => {
-    sources = [site({ enabled: true, last_error: 'SpamSiteError: <b>status 500</b>' })];
+  it('says why the last download failed, in the language of the app', async () => {
+    sources = [site({ enabled: true, last_error: 'spam_site:status:404' })];
     page();
     const card = await row('spam_site');
-    expect(within(card).getByRole('alert')).toHaveTextContent('<b>status 500</b>');
+    expect(within(card).getByRole('alert')).toHaveTextContent('The site answered with status 404.');
+  });
+
+  it('shows a reason it does not know as text', async () => {
+    sources = [site({ enabled: true, last_error: 'RuntimeError: <b>odd</b>' })];
+    page();
+    const card = await row('spam_site');
+    expect(within(card).getByRole('alert')).toHaveTextContent('<b>odd</b>');
     expect(card.querySelector('b')).toBeNull();
+  });
+
+  it('tells a private network address apart from a public name', async () => {
+    sources = [site()];
+    page();
+    expect(await row('spam_site')).toHaveTextContent('.lan or .local name');
+  });
+
+  it('says that a fetch is waiting and that the log is full', async () => {
+    sources = [site({ enabled: true, last_run_at: null, full: true })];
+    page();
+    const card = await row('spam_site');
+    expect(card).toHaveTextContent('Waiting to fetch');
+    expect(card).toHaveTextContent('Remove its events to make room');
+  });
+
+  it('fetches now when asked', async () => {
+    sources = [site({ enabled: true, last_run_at: 100 })];
+    const fetchNow = vi.spyOn(api, 'fetchSpamSiteNow').mockResolvedValue(sources[0]);
+    page();
+    const card = await row('spam_site');
+    expect(card).not.toHaveTextContent('Waiting to fetch');
+    fireEvent.click(within(card).getByRole('button', { name: 'Fetch now' }));
+    await waitFor(() => expect(fetchNow).toHaveBeenCalled());
+  });
+
+  it('says why a fetch was refused', async () => {
+    sources = [site({ enabled: true, last_run_at: 100 })];
+    const refused = Object.assign(new Error('At most one request a minute'), { code: 'too_soon' });
+    vi.spyOn(api, 'fetchSpamSiteNow').mockRejectedValue(refused);
+    const failed = vi.spyOn(toast, 'error');
+    page();
+    fireEvent.click(within(await row('spam_site')).getByRole('button', { name: 'Fetch now' }));
+    await waitFor(() =>
+      expect(failed).toHaveBeenCalledWith('Could not fetch', {
+        description: 'At most one request a minute. Try again shortly.',
+      })
+    );
+  });
+
+  it('removes the events of a source only after a yes', async () => {
+    sources = [site({ events: 45 })];
+    const remove = vi.spyOn(api, 'removeEventSourceEvents').mockResolvedValue({ removed: 45 });
+    page();
+    const card = await row('spam_site');
+    fireEvent.click(within(card).getByRole('button', { name: 'Remove its events' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('45');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(remove).not.toHaveBeenCalled();
+    fireEvent.click(within(card).getByRole('button', { name: 'Remove its events' }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' })
+    );
+    await waitFor(() => expect(remove).toHaveBeenCalledWith('spam_site'));
+  });
+
+  it('offers the same for every other automatic source', async () => {
+    sources = [source('app_update', { events: 2 })];
+    page();
+    const card = await row('app_update');
+    expect(within(card).getByRole('button', { name: 'Remove its events' })).toBeEnabled();
   });
 });

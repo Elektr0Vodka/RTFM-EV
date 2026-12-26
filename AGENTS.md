@@ -460,7 +460,9 @@ This table is a representative subset, not the full route list (for example the 
 | GET/PUT | `/api/meshdeck` | MeshDeck column set (`{columns: [...]}`, `app_settings.meshdeck_columns`); local only |
 | GET/POST | `/api/event-marks` | Events of the Event log by time range, category and subject (by start time, latest first or `order=asc`, paged) / add one; local only |
 | GET | `/api/event-marks/sources` | The automatic event sources with switch, level, event count and last error |
-| POST | `/api/event-marks/sources/spam_site/import` | Add the spam waves of a spam site `data.json` chosen from disk; nothing is fetched |
+| POST | `/api/event-marks/sources/spam_site/import` | Add the spam waves of a spam site `data.json` (the body) chosen from disk; nothing is fetched |
+| POST | `/api/event-marks/sources/spam_site/fetch` | Download from the stored address now; 409 while off, 429 within a minute |
+| DELETE | `/api/event-marks/sources/{id}/events` | Remove every event a source added and switch it off |
 | PUT | `/api/event-marks/sources/{id}` | Switch a source on or off or change its level (`enabled`, `look_back`, `lang`, `multiple`, `minimum`) |
 | POST | `/api/event-marks/sources/{id}/preview` | What switching it on would add; stores nothing |
 | GET/PATCH/DELETE | `/api/event-marks/{id}` | One event / change or hide it / delete it |

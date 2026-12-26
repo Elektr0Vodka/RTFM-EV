@@ -47,6 +47,7 @@ The last three need what they read: the copy, chatter and forged path sources se
 - The time is when the app saw the change, on this server's clock.
 - Titles are written in the language you had when you turned the source on.
 - A source that fails shows its error on the tab, and the others keep running.
+- **Remove its events**, on every source that added some, takes them all out of the log at once, after a question. It also switches the source off, so it does not add them again at once. Events you edited or hid go too; the ones you had deleted one by one stay deleted.
 
 ### Spam site history
 
@@ -57,7 +58,7 @@ Two ways, you pick:
 - **Fetch from this address once a day.** Type the address and tick the switch. The app fetches it at once and then once a day, until you untick it.
 - **Import a downloaded file.** Choose a `data.json` from your computer. Nothing is fetched.
 
-**Which waves** and **Only waves from this day** apply to both. **Save** stores a changed choice; a fetch that is on then runs again.
+**Which waves** and **Only waves from this day** apply to both. **Save** stores a changed choice; a fetch that is on then runs again. **Fetch now** downloads again without waiting for the next day.
 
 | Wave | A day counts when the site has | Period |
 | --- | --- | --- |
@@ -68,14 +69,19 @@ Two ways, you pick:
 | Bursts of new nodes | at least 10 adverts from made-up nodes | days in a row |
 
 - The counts and what counts as spam are the site's, not this app's. Nothing here feeds Spam Guard or the host repeater.
-- Events have the category **Spam** and are about **Netherlands (spam site)**. Like events about the whole install they show on every graph; hide them in the list if you only want your own.
+- Events have a category of their own, **Spam site**, and are about **Netherlands (spam site)**. Like events about the whole install they show on every graph. Hide that category, on one graph or altogether, to keep only your own spam waves.
 - Whole days in UTC.
 - Only days and counts are read from the file. Names and messages in it are not looked at or stored.
-- The events are ordinary events, labelled **Found by the app**, with the same daily limits as other sources. A later fetch or import brings the text and period up to date, keeps what you changed and does not add a deleted one again. Removing a wave from your choice does not remove its events, and nor does switching the source off.
+- The events are ordinary events, labelled **Found by the app**, with the same daily limits as other sources. A later fetch or import brings the text and period up to date, keeps what you changed and does not add a deleted one again, also when the site has corrected its data. Removing a wave from your choice does not remove its events, and nor does switching the source off.
+- This source holds at most 500 events, and data that gives more waves than that is refused whole. The tab says when the log is full.
 
 **What the request says.** A plain `GET` of the address you typed, with a generic client name (`RTFM-EV`, no version). No node names, keys, counts or identifiers. The server you contact sees your IP address, as any web server does.
 
-**Limits.** At most 4 MB and 5000 days, 20 seconds per download, at most once a minute per address. A redirect is followed only on the same host (or from `http` to `https`). A public host name must lead to a public address. An address of your own network (such as `http://192.168.1.10/data.json`) works because you typed it; link-local addresses never do. A failure shows on the tab, and the next try is a day later, or when you save or switch the source on again.
+**Limits.** At most 4 MB and 5000 days, each day once, none before 2024 or after tomorrow. 20 seconds per download, and at most one download a minute, whatever the address; a change made sooner is fetched when the minute is over. A redirect is followed only on the same host (or from `http` to `https`). Cookies are neither kept nor sent.
+
+**Which addresses.** A public host name must lead to a public address. An address of your own network works because you typed it: an IP address such as `http://192.168.1.10/data.json`, or a `.lan` or `.local` name. A public name that your own network answers with a private address (split DNS) is refused: type the IP address or the local name instead. Link-local addresses are never used.
+
+A failure shows on the tab. The next try is a day later, or with **Fetch now**, or when you save or switch the source on again.
 
 ## Marks on graphs
 
