@@ -214,9 +214,20 @@ async def import_events(body: EventImportRequest) -> EventImportResult:
         )
     except transfer.ImportRefused as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    await EventSourceRepository.add_builtins_named({name.casefold() for name, _ in rows})
+    # The importer's events are the ones about a region. Only they bring its
+    # built-in category with them; a user's own category of that name stays theirs.
+    await EventSourceRepository.add_builtins_named(
+        {name.casefold() for name, event in rows if event.subject_type == "region"}
+    )
     categories = await EventCategoryRepository.list()
-    ids = {c.name.casefold(): c.id for c in categories}
+    # A name the user's own category shares with a built-in one is the user's.
+    ids = {c.name.casefold(): c.id for c in sorted(categories, key=lambda c: c.builtin is None)}
+    importers = {
+        label.casefold(): c.id
+        for c in categories
+        if c.builtin == spam_site.CATEGORY
+        for label in (c.builtin, c.name)
+    }
     for category in categories:
         if category.builtin is not None:
             ids.setdefault(category.builtin.casefold(), category.id)
@@ -227,7 +238,9 @@ async def import_events(body: EventImportRequest) -> EventImportResult:
     moved = 0
     for name, event in rows:
         key = name.casefold()
-        category_id = ids.get(key) if name else note
+        category_id = importers.get(key) if event.subject_type == "region" else None
+        if category_id is None:
+            category_id = ids.get(key) if name else note
         if category_id is None and key not in refused:
             wanted = None
             if len(categories) + categories_added < EVENT_CATEGORY_MAX:
@@ -318,7 +331,8 @@ def _source(source: sources.Source, stored: StoredSource, events: int) -> EventS
         last_error_at=stored.last_error_at,
         capped=stored.enabled
         and stored.state.get("capped_at", -86_400) // 86_400 == int(time.time()) // 86_400,
-        full=bool(stored.state.get("full")),
+        # Gone as soon as the user has deleted events, without waiting for a run.
+        full=bool(stored.state.get("full")) and events >= spam_site.MAX_EVENTS,
         site=SpamSiteChoice(**sources.spam_site_choice(stored.settings))
         if source.imports
         else None,

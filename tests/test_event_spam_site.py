@@ -224,6 +224,40 @@ class TestReading:
         tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
         assert len(spam_site.read(data([day(tomorrow, echo=40)]))) == 1
 
+    def test_a_file_over_one_megabyte_is_refused(self):
+        content = data(padding="x" * (1024 * 1024))
+        with pytest.raises(spam_site.SpamSiteError) as refused:
+            spam_site.read(content)
+        assert (refused.value.code, refused.value.value) == ("too_large", 1)
+
+    async def test_a_file_of_the_largest_size_holds_the_loop_only_briefly(self):
+        # Many tiny objects: parsing them keeps the interpreter lock.
+        head, tail = '{"core":{"timeline":[]},"pad":[', "]}"
+        count = (spam_site.MAX_BYTES - len(head) - len(tail)) // 3
+        content = head + ",".join(["[]"] * count) + tail
+        assert spam_site.MAX_BYTES - 10 < len(content) <= spam_site.MAX_BYTES
+
+        async def longest_stall() -> float:
+            longest, done = 0.0, False
+
+            async def tick():
+                nonlocal longest
+                last = time.perf_counter()
+                while not done:
+                    await asyncio.sleep(0.001)
+                    now = time.perf_counter()
+                    longest, last = max(longest, now - last), now
+
+            ticker = asyncio.create_task(tick())
+            await asyncio.sleep(0.01)
+            await asyncio.to_thread(spam_site.read, content)
+            done = True
+            await ticker
+            return longest
+
+        # The best of three, so a busy test machine does not count.
+        assert min([await longest_stall() for _ in range(3)]) < 0.25
+
     def test_a_file_of_the_largest_size_with_too_many_waves_is_refused_quickly(self):
         rows = every_other_day(f1s=1, dm2=1, echo=99, chatter=99, adv=99)
         content = data(rows, padding="x" * (spam_site.MAX_BYTES - len(data(rows)) - 100))
@@ -625,6 +659,16 @@ class TestLimits:
         assert sorted(periods) == ["copies:2026-06-03", "copies:2026-06-05"]
 
 
+class TestFullNotice:
+    async def test_it_goes_once_an_event_is_deleted(self, test_db, client, monkeypatch):
+        monkeypatch.setattr(spam_site, "MAX_EVENTS", 3)
+        await _import(client, data([day(f"2026-06-{n:02}", echo=40) for n in (1, 3, 5)]))
+        await _import(client, data([day("2026-07-01", echo=40)]))
+        assert (await _listed(client))["full"] is True
+        await client.delete(f"{URL}/{(await _events())[0].id}")
+        assert (await _listed(client))["full"] is False
+
+
 class TestCategory:
     async def test_the_events_have_a_category_of_their_own(self, test_db, client):
         categories = (await client.get(f"{URL}/categories")).json()
@@ -647,6 +691,8 @@ class TestCategory:
                         "category": "Spam site",
                         "title": "A wave",
                         "starts_at": "2026-06-01T10:00:00+00:00",
+                        "subject_type": "region",
+                        "subject_key": "nl",
                     }
                 ],
             }
@@ -657,6 +703,46 @@ class TestCategory:
         categories = (await client.get(f"{URL}/categories")).json()
         (own,) = [c for c in categories if c["name"] == "Spam site"]
         assert (own["builtin"], own["event_count"]) == ("spam_site", 6)
+
+
+class TestOwnCategoryOfTheSameName:
+    """A user may have a category called "Spam site" of their own."""
+
+    @staticmethod
+    def _export(*rows: dict) -> dict:
+        events = [
+            {"category": "Spam site", "starts_at": "2026-06-01T10:00:00+00:00", **row}
+            for row in rows
+        ]
+        content = json.dumps(
+            {"format": event_transfer.FORMAT, "version": event_transfer.VERSION, "events": events}
+        )
+        return {"format": "json", "content": content}
+
+    @staticmethod
+    async def _named(client) -> list[tuple[str | None, int]]:
+        categories = (await client.get(f"{URL}/categories")).json()
+        return [(c["builtin"], c["event_count"]) for c in categories if c["name"] == "Spam site"]
+
+    async def test_a_backup_of_their_events_makes_no_second_one(self, test_db, client):
+        await client.post(
+            f"{URL}/categories", json={"name": "Spam site", "colour": "blue", "shape": "star"}
+        )
+        response = await client.post(f"{URL}/import", json=self._export({"title": "Mine"}))
+        assert (response.json()["added"], response.json()["categories_added"]) == (1, 0)
+        assert await self._named(client) == [(None, 1)]
+
+    async def test_without_an_event_of_the_importer_no_built_in_one_is_made(self, test_db, client):
+        await client.post(f"{URL}/import", json=self._export({"title": "Mine"}))
+        assert await self._named(client) == [(None, 1)]
+
+    async def test_with_both_each_event_goes_to_its_own(self, test_db, client):
+        await client.post(
+            f"{URL}/categories", json={"name": "Spam site", "colour": "blue", "shape": "star"}
+        )
+        region = {"title": "A wave", "subject_type": "region", "subject_key": "nl"}
+        await client.post(f"{URL}/import", json=self._export({"title": "Mine"}, region))
+        assert sorted(await self._named(client), key=str) == [("spam_site", 1), (None, 1)]
 
 
 class TestRemoveAll:

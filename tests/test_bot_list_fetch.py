@@ -1,5 +1,6 @@
 """Tests for the guarded fetch of a subscribed bot list."""
 
+import asyncio
 import json
 
 import httpx
@@ -245,6 +246,40 @@ async def test_a_host_name_the_resolver_chokes_on_is_a_bad_url(monkeypatch):
     with pytest.raises(BotListFetchError) as caught:
         await fetch_bot_list("https://a..b/x.json", transport=_transport(handler))
     assert caught.value.code == "bad_url"
+
+
+async def test_a_cookie_of_a_redirect_is_not_sent_to_the_next_host(monkeypatch):
+    """Against a real server: every request goes to the pinned address, so a
+    cookie jar would hand one host's cookie to another."""
+    seen: list[str] = []
+
+    async def handle(reader, writer):
+        seen.append((await reader.readuntil(b"\r\n\r\n")).decode().lower())
+        first = (
+            "HTTP/1.1 302 Found\r\nSet-Cookie: a=b; Path=/\r\n"
+            f"Location: https://other.example:{port}/next\r\n"
+        )
+        status = first if len(seen) == 1 else "HTTP/1.1 404 Not Found\r\n"
+        writer.write(f"{status}Content-Length: 0\r\nConnection: close\r\n\r\n".encode())
+        await writer.drain()
+        writer.close()
+
+    class PlainHttp(httpx.AsyncHTTPTransport):
+        async def handle_async_request(self, request):
+            request.url = request.url.copy_with(scheme="http")
+            return await super().handle_async_request(request)
+
+    monkeypatch.setattr(bot_list_fetch, "resolve_public_ip", lambda _url: "127.0.0.1")
+    server = await asyncio.start_server(handle, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    try:
+        with pytest.raises(BotListFetchError):
+            await fetch_bot_list(f"https://first.example:{port}/list", transport=PlainHttp())
+    finally:
+        server.close()
+    assert len(seen) == 2
+    assert "host: other.example" in seen[1]
+    assert "cookie:" not in seen[1]
 
 
 def test_the_public_text_of_an_invalid_file_is_kept_short():
