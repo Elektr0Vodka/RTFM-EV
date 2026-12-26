@@ -1,0 +1,91 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+import {
+  checkTheme,
+  COLOR_TOKENS,
+  parseTheme,
+  THEME_SCHEMA,
+  writeTheme,
+  type MadeTheme,
+} from '../lib/themes/parseTheme';
+import { FOLLOW_OS_THEME_ID, THEMES } from '../utils/theme';
+
+interface Example {
+  name: string;
+  doc?: unknown;
+  text?: string;
+}
+const examples = JSON.parse(readFileSync('../tests/fixtures/theme_documents.json', 'utf-8')) as {
+  accepted: (Example & { theme: MadeTheme; ignored: string[] })[];
+  refused: (Example & { code: string; path: string })[];
+};
+const fileOf = ({ doc, text }: Example) => text ?? JSON.stringify(doc);
+
+describe('reading a theme file', () => {
+  it.each(examples.accepted)('takes: $name', (example) => {
+    expect(parseTheme(fileOf(example))).toEqual({
+      ok: true,
+      theme: example.theme,
+      ignored: example.ignored,
+    });
+  });
+
+  it.each(examples.refused)('refuses: $name', (example) => {
+    expect(parseTheme(fileOf(example))).toEqual({
+      ok: false,
+      code: example.code,
+      path: example.path,
+    });
+  });
+
+  it.each(examples.accepted)('writes a file that reads the same: $name', ({ theme }) => {
+    expect(parseTheme(writeTheme(theme))).toEqual({ ok: true, theme, ignored: [] });
+  });
+
+  it('refuses a large file before it is parsed', () => {
+    const { bytes } = THEME_SCHEMA.limits;
+    const pad = (n: number) => JSON.stringify({ format: THEME_SCHEMA.format, pad: 'x'.repeat(n) });
+    expect(parseTheme(pad(bytes))).toEqual({ ok: false, code: 'too-large', path: '' });
+    // Counted in bytes: these are two each.
+    const wide = JSON.stringify({ pad: '\u00e9'.repeat(bytes / 2) });
+    expect(wide.length).toBeLessThan(bytes);
+    expect(parseTheme(wide)).toMatchObject({ code: 'too-large' });
+    expect(parseTheme('['.repeat(bytes))).toMatchObject({ code: 'not-json' });
+  });
+
+  it('lists at most twenty names it left out, each cut short', () => {
+    const extra = Object.fromEntries(
+      Array.from({ length: 50 }, (_, i) => [`${i}${'x'.repeat(200)}`, 1])
+    );
+    const result = checkTheme({ ...(examples.accepted[0].doc as object), ...extra });
+    expect(result.ok && result.ignored.length).toBe(20);
+    expect(result.ok && Math.max(...result.ignored.map((s) => s.length))).toBe(60);
+  });
+});
+
+describe('the theme schema', () => {
+  // Vitest serves CSS imports empty, so read the file from disk.
+  const css = readFileSync('src/index.css', 'utf-8');
+
+  it('names tokens the app has, each once', () => {
+    for (const token of COLOR_TOKENS) expect(css).toMatch(new RegExp(`^\\s*--${token}:`, 'm'));
+    expect(new Set(COLOR_TOKENS).size).toBe(COLOR_TOKENS.length);
+  });
+
+  it('never offers what could hide or move something', () => {
+    expect(COLOR_TOKENS.filter((token) => /^z-|opacity|display/.test(token))).toEqual([]);
+  });
+
+  it('can build on every built-in theme', () => {
+    const builtIn = THEMES.map((theme) => theme.id).filter((id) => id !== FOLLOW_OS_THEME_ID);
+    expect([...THEME_SCHEMA.bases].sort()).toEqual(builtIn.sort());
+  });
+
+  it('checks contrast between tokens that exist', () => {
+    for (const [text, ground] of THEME_SCHEMA.contrast) {
+      expect(COLOR_TOKENS).toContain(text);
+      expect(COLOR_TOKENS).toContain(ground);
+    }
+  });
+});

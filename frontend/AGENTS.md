@@ -48,6 +48,7 @@ frontend/src/
 ├── index.css               # Global styles/utilities
 ├── styles.css              # Additional global app styles
 ├── themes.css              # Color theme definitions (all but MCEU)
+├── themes-made.css         # Shape rules of made themes, behind data-made-* attributes
 ├── themes-mceu.css         # MCEU themes: tokens, controls, page heads, cards, chat
 ├── themes-mceu-shell.css   # MCEU themes: sidebar, top bar, phone bar, drawer
 ├── themes-mceu-map.css     # MCEU themes: map controls, cards, sheets, popups
@@ -1421,6 +1422,18 @@ The rules for `mceu-light` and `mceu-dark` live in three files, loaded by `app-l
 - Corners: `--radius` is 0.625rem, so `rounded-lg` / `-md` / `-sm` are 10 / 8 / 6 px. Cards, dialogs, popovers with `rounded-lg` and message cards are 12 px, sidebar rows 8 px. Plain `rounded` is a fixed 4 px and does not follow the token; badges, small buttons and tinted `span` chips with it have a rule that makes them 6 px.
 - Up to 768 px wide `--text-micro` and `--text-tiny` are 0.75rem, so no text token is under 12 px on a phone at the default font size.
 - The analyzer's desktop site is drawn at 80 % page zoom. We do not copy the zoom, so multiply its desktop pixel values by 0.8.
+
+### Made themes (`lib/themes/`)
+
+A theme made by a user is a small JSON file of typed values, never CSS. Files come from strangers, so treat them as untrusted.
+
+- `themeSchema.json` is the public format: token names, fonts, shape choices, effects, limits, contrast pairs. People share these files, so a name keeps its meaning for good. New names may be added at any time (an older app leaves them out and lists them); raise `version` only when an old meaning changes. Never add a field that holds free text for CSS, a selector, an address, a size that could hide something, or a stacking order.
+- `parseTheme.ts` rebuilds a theme from checked values: known but wrong refuses the file, unknown is ignored and listed. `tests/fixtures/theme_documents.json` holds the examples; add one there for every new rule.
+- `paintTheme.ts` writes the theme into one `<style id="rtfm-made-theme">`, one property at a time through the browser's style object. Never build CSS text from a theme. `data-theme` stays the built-in theme it builds on (`base`), so code that compares theme ids goes on working with `getEffectiveTheme()`.
+- `themes-made.css` holds what a property cannot say (line style, shadow, corners of plain `rounded`, heading font), as named choices behind `data-made-*` attributes. Every selector starts from one, so no built-in theme can change (`paintTheme.test.ts`).
+- What wins: built-in theme, then made theme, then reading font and colourblind mode. The selectors in `paintTheme.ts` are chosen for that; its head comment says how.
+- `utils/theme.ts` `resolveTheme(id)` is the one place that knows what a choice means (built-in id, `follow-os`, `made:<id>`). `madeThemes.ts` holds the made themes this page knows; one that is not known paints the default and the choice is kept.
+- A new built-in theme goes into `bases`, a new token into `colors`; tests compare both with the app.
 
 ### Theme-driven layout (Atlas shell)
 

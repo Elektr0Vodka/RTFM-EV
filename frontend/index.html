@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
@@ -9,7 +9,10 @@
     <meta name="theme-color" content="#111419" />
     <!-- The look settings all browsers share; the server fills it in (app/shared_look.py). -->
     <meta name="rtfm-shared-settings" content="" />
-    <meta name="description" content="Web interface for MeshCore mesh radio networks. Send and receive messages, manage contacts and channels, and configure your radio." />
+    <meta
+      name="description"
+      content="Web interface for MeshCore mesh radio networks. Send and receive messages, manage contacts and channels, and configure your radio."
+    />
     <title>RTFM-EV</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="icon" type="image/png" href="./favicon-96x96.png" sizes="96x96" />
@@ -44,6 +47,8 @@
           if (theme === 'follow-os') {
             theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : null;
           }
+          // A made theme: the bundle knows what it looks like.
+          if (/^made:/.test(theme)) theme = null;
           if (theme && theme !== 'original') document.documentElement.dataset.theme = theme;
         } catch (e) {
           // The bundle sets it a moment later.
@@ -63,7 +68,7 @@
       // the backend's own). Repeats src/utils/authRedirect.ts, which does not
       // exist yet at this point: same storage keys, same quiet period.
       var redirectingForLostSession = false;
-      var redirectForLostSession = function() {
+      var redirectForLostSession = function () {
         if (redirectingForLostSession) return;
         var target = null;
         try {
@@ -85,14 +90,14 @@
       // Same rule as safeRedirectTarget in src/utils/authRedirect.ts: only a
       // path on this site or an http(s) address, rebuilt behind a literal
       // scheme so nothing else stored under the key can reach the navigation.
-      var safeRedirectTarget = function(stored) {
+      var safeRedirectTarget = function (stored) {
         var trimmed = (stored || '').trim();
         if (!trimmed) return null;
         var isPath = trimmed.charAt(0) === '/' && trimmed.charAt(1) !== '/';
         if (!isPath && !/^https?:\/\//i.test(trimmed)) return null;
         // The query and fragment are percent-encoded once more; escapes that
         // are already there stay as they are.
-        var encodePart = function(part) {
+        var encodePart = function (part) {
           return encodeURI(part).replace(/%25/g, '%').replace(/'/g, '%27');
         };
         var rest;
@@ -100,7 +105,8 @@
         try {
           var parsed = new URL(trimmed, window.location.origin);
           protocol = parsed.protocol;
-          rest = parsed.host + parsed.pathname + encodePart(parsed.search) + encodePart(parsed.hash);
+          rest =
+            parsed.host + parsed.pathname + encodePart(parsed.search) + encodePart(parsed.hash);
         } catch {
           return null;
         }
@@ -109,32 +115,34 @@
         return null;
       };
 
-      var fetchJsonOrThrow = function(url) {
-        return fetch(url).then(function(response) {
-          if (response.ok) {
-            return response.json();
-          }
-          return response.text().then(function(rawError) {
-            var message = rawError || response.statusText || ('HTTP ' + response.status);
-            var ownAnswer = false;
-            try {
-              var parsed = JSON.parse(rawError);
-              ownAnswer = !!parsed && typeof parsed === 'object' && 'detail' in parsed;
-              if (parsed && typeof parsed.detail === 'string' && parsed.detail.length > 0) {
-                message = parsed.detail;
+      var fetchJsonOrThrow = function (url) {
+        return fetch(url)
+          .then(function (response) {
+            if (response.ok) {
+              return response.json();
+            }
+            return response.text().then(function (rawError) {
+              var message = rawError || response.statusText || 'HTTP ' + response.status;
+              var ownAnswer = false;
+              try {
+                var parsed = JSON.parse(rawError);
+                ownAnswer = !!parsed && typeof parsed === 'object' && 'detail' in parsed;
+                if (parsed && typeof parsed.detail === 'string' && parsed.detail.length > 0) {
+                  message = parsed.detail;
+                }
+              } catch {
+                // Keep raw text fallback when body is not JSON.
               }
-            } catch {
-              // Keep raw text fallback when body is not JSON.
-            }
-            if (response.status === 401 || (response.status === 403 && !ownAnswer)) {
-              redirectForLostSession();
-            }
-            throw new Error('Prefetch failed for ' + url + ': ' + message);
+              if (response.status === 401 || (response.status === 403 && !ownAnswer)) {
+                redirectForLostSession();
+              }
+              throw new Error('Prefetch failed for ' + url + ': ' + message);
+            });
+          })
+          .catch(function (err) {
+            console.error(err);
+            throw err;
           });
-        }).catch(function(err) {
-          console.error(err);
-          throw err;
-        });
       };
       // The multi-radio radios page (/gateway/) has no radio API behind it.
       var onRadiosPage = window.__RTFM_GATEWAY__ && window.__RTFM_GATEWAY__.page === 'radios';

@@ -1,0 +1,94 @@
+/* ── Made themes: shape ────────────────────────────────────────
+   Rules for themes made in the editor. Their colours, fonts and radius are
+   custom properties that lib/themes/paintTheme.ts sets; what a property cannot
+   say is a named choice here, switched on by a `data-made-*` attribute on <html>.
+   A built-in theme sets none of them, so nothing in this file can touch one:
+   every selector starts from such an attribute (madeThemeStyles.test.ts). */
+
+/* Corners. Plain `rounded` is a fixed 4 px everywhere else; under a made theme it
+   follows the radius: 4 px at the usual 8, square at 0. */
+:where(:root[data-made-radius]) .rounded {
+  border-radius: min(var(--radius), max(calc(var(--radius) - 4px), 2px));
+}
+/* The MCEU themes give cards and dialogs a corner of their own (themes-mceu.css). */
+:root[data-made-radius] :is(.bg-card, .bg-popover).rounded-lg {
+  border-radius: var(--radius);
+}
+@media (min-width: 640px) {
+  :root[data-made-radius] :is([role='dialog'], [role='alertdialog']).sm\:rounded-lg {
+    border-radius: var(--radius);
+  }
+}
+
+/* Lines: only where the app already draws one. */
+:root[data-made-border-style='dashed'] * {
+  --tw-border-style: dashed;
+}
+:root[data-made-border-style='dotted'] * {
+  --tw-border-style: dotted;
+}
+:root[data-made-border-style='double'] * {
+  --tw-border-style: double;
+}
+:root[data-made-border-width='1'] {
+  --made-border-width: 1px;
+}
+:root[data-made-border-width='2'] {
+  --made-border-width: 2px;
+}
+:root[data-made-border-width='3'] {
+  --made-border-width: 3px;
+}
+:root[data-made-border-width='4'] {
+  --made-border-width: 4px;
+}
+:where(:root[data-made-border-width]) {
+  .border {
+    border-width: var(--made-border-width);
+  }
+  .border-t {
+    border-top-width: var(--made-border-width);
+  }
+  .border-b:where(:not([class*=':border-b-0'])) {
+    border-bottom-width: var(--made-border-width);
+  }
+  .border-l {
+    border-left-width: var(--made-border-width);
+  }
+  .border-r {
+    border-right-width: var(--made-border-width);
+  }
+}
+
+/* Shadows: other ones where the app draws one (Tailwind's shadow classes and the
+   floating parts of the MCEU themes). */
+:root[data-made-shadow='none'] {
+  --made-shadow: 0 0 #0000;
+}
+:root[data-made-shadow='soft'] {
+  --made-shadow: 0 2px 12px hsl(var(--overlay) / 0.18);
+}
+:root[data-made-shadow='strong'] {
+  --made-shadow: 0 10px 30px hsl(var(--overlay) / 0.45);
+}
+:root[data-made-shadow='hard'] {
+  --made-shadow: 3px 3px 0 hsl(var(--border));
+}
+:root[data-made-shadow='glow'] {
+  --made-shadow: 0 0 14px hsl(var(--primary) / 0.45);
+}
+:root[data-made-shadow] {
+  --mceu-float: var(--made-shadow);
+  --mceu-raise: 0 0 #0000;
+}
+:where(:root[data-made-shadow])
+  :is(.shadow-xs, .shadow-sm, .shadow, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
+  --tw-shadow: var(--made-shadow);
+}
+
+/* Headings, also where a built-in theme names their font itself. The user's
+   reading font goes before any font of a theme. */
+:root[data-made-heading]:not([data-reading-font])
+  :is(h1, h2, h3, [data-slot='stat-tile-value'], .dd-section-label) {
+  font-family: var(--made-font-heading);
+}

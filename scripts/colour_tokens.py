@@ -59,6 +59,7 @@ THEME_FILES = [
         "themes-mceu.css",
         "themes-mceu-shell.css",
         "themes-mceu-map.css",
+        "themes-made.css",
     )
 ]
 
