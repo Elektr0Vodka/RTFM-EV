@@ -1,4 +1,4 @@
-"""The automatic event sources (migration _210) and the rows they add to the Event log."""
+"""The automatic event sources (migration _209) and the rows they add to the Event log."""
 
 import json
 import time

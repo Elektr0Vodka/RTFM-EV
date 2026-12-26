@@ -413,17 +413,17 @@ class TestMigration:
                 await conn.execute("DROP TABLE event_sources")
             else:
                 await conn.execute("INSERT INTO event_sources (id, enabled) VALUES ('kept', 1)")
-            await set_version(conn, 209)
+            await set_version(conn, 208)
             await conn.commit()
 
             await run_migrations(conn)
             cursor = await conn.execute("SELECT id FROM event_sources")
             assert [row["id"] for row in await cursor.fetchall()] == (["kept"] if half_done else [])
-        assert latest_version() >= 210
+        assert latest_version() >= 209
 
     @pytest.mark.parametrize("stop", range(7))
     async def test_a_run_cut_off_at_any_step_finishes_the_next_time(self, tmp_path, stop):
-        migration = importlib.import_module("app.migrations._210_create_event_sources")
+        migration = importlib.import_module("app.migrations._209_create_event_sources")
         path = tmp_path / "old.db"
         async with aiosqlite.connect(path) as conn:
             conn.row_factory = aiosqlite.Row
@@ -433,7 +433,7 @@ class TestMigration:
             await conn.execute("DROP INDEX idx_event_marks_ongoing")
             for column in ("ongoing", "user_start", "user_end"):
                 await conn.execute(f"ALTER TABLE event_marks DROP COLUMN {column}")
-            await set_version(conn, 209)
+            await set_version(conn, 208)
             await conn.commit()
             with pytest.raises(_CutOff):
                 await migration.migrate(_Cutting(conn, stop))
