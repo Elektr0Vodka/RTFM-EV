@@ -30,7 +30,7 @@ from app.models import (
     ChannelSetEntry,
     Contact,
 )
-from app.services.channel_put_back import is_empty_slot, write_slot
+from app.services.channel_put_back import is_empty_slot, read_slot, write_slot
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +72,11 @@ async def apply_channel_set(
     slot_by_key: dict[str, int] = {}
     free_slots: list[int] = []
     for idx in range(first_slot, channel_limit):
-        result = await mc.commands.get_channel(idx)
+        if check_before_write:
+            # A late answer about another slot would shift every slot after it.
+            result = await read_slot(mc, idx)
+        else:
+            result = await mc.commands.get_channel(idx)
         if result is None or result.type != EventType.CHANNEL_INFO:
             # Unknown contents: neither free nor a match.
             continue

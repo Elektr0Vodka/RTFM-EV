@@ -602,6 +602,8 @@ class RadioManager:
         return await self.disconnect(
             put_back_seconds=put_back_seconds or channel_put_back.DISCONNECT_SECONDS,
             lock_seconds=lock_seconds,
+            # Someone who presses Disconnect can wait for a running operation.
+            wait_counts=put_back_seconds is not None,
         )
 
     def _reset_reconnect_error_broadcasts(self) -> None:
@@ -752,14 +754,15 @@ class RadioManager:
         *,
         put_back_seconds: float | None = None,
         lock_seconds: float | None = None,
+        wait_counts: bool = True,
     ) -> "ChannelPutBackResult | None":
         """Disconnect from the radio.
 
         ``put_back_seconds`` marks a planned disconnect: channels go back on the radio
         within that time, under the same lock as the closing, so nothing can use the slots
-        in between. ``lock_seconds`` limits the wait for a running radio operation
-        (``RadioOperationBusyError``) and takes that wait off ``put_back_seconds``; by
-        default there is no limit.
+        in between. The wait for a running radio operation is part of that time, unless
+        ``wait_counts`` is False. ``lock_seconds`` limits that wait
+        (``RadioOperationBusyError``); by default there is no limit.
         """
         from app.radio_sync import stop_background_contact_reconciliation
 
@@ -782,7 +785,7 @@ class RadioManager:
 
             put_back = None
             if put_back_seconds is not None:
-                if lock_seconds is not None:
+                if wait_counts:
                     put_back_seconds -= time.monotonic() - waiting_since
                 from app.radio_sync import get_radio_channel_limit
                 from app.services import channel_put_back

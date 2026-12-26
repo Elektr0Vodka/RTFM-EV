@@ -381,7 +381,8 @@ async def send_channel_message_with_effective_scope(
                     else ""
                 ),
             )
-            if not await channel_put_back.may_overwrite(mc, channel_slot):
+            claim = await channel_put_back.claim_slot(mc, channel_slot, channel_key)
+            if claim is None:
                 raise HTTPException(
                     status_code=422,
                     detail=f"Could not save the channel in the radio's slot before {action_label}",
@@ -395,10 +396,12 @@ async def send_channel_message_with_effective_scope(
             except Exception:
                 if evicted_channel_key is not None:
                     radio_manager.invalidate_cached_channel_slot(evicted_channel_key)
+                await claim.write_failed()
                 raise
             if set_result.type == EventType.ERROR:
                 if evicted_channel_key is not None:
                     radio_manager.invalidate_cached_channel_slot(evicted_channel_key)
+                await claim.write_failed()
                 logger.warning(
                     "Failed to set channel on radio slot %d before %s: %s",
                     channel_slot,
@@ -410,7 +413,6 @@ async def send_channel_message_with_effective_scope(
                     detail=f"Failed to configure channel on radio before {action_label}",
                 )
             radio_manager.note_channel_slot_loaded(channel_key, channel_slot)
-            await channel_put_back.note_filled(mc, channel_key, channel_slot)
         else:
             logger.debug(
                 "Reusing cached radio slot %d for channel %s before %s",

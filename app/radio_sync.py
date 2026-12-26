@@ -483,7 +483,7 @@ async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
         return
 
     kept = radio_manager.kept_slots is not None
-    put_back = (await AppSettingsRepository.get()).channels_put_back
+    put_back = await channel_put_back.is_on(mc)
     channel_key, channel_name = await _resolve_channel_for_pending_message(
         mc, normalized_channel_idx, check_slot=kept or put_back
     )
@@ -496,7 +496,10 @@ async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
         )
         return
 
-    if (kept or put_back) and await is_stored_elsewhere(channel_key, payload):
+    from_queue = channel_put_back.stored_from_queue(mc)
+    if (kept or put_back) and await is_stored_elsewhere(
+        channel_key, payload, from_queue=from_queue
+    ):
         # Left on the radio when the slots changed, so its slot now names another channel.
         return
 
@@ -505,7 +508,7 @@ async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
     sender_timestamp = ts if ts is not None else received_at
     sender_name, message_text = _split_channel_sender_and_text(payload.get("text", ""))
 
-    await create_fallback_channel_message(
+    stored = await create_fallback_channel_message(
         conversation_key=channel_key,
         message_text=message_text,
         sender_timestamp=sender_timestamp,
@@ -517,6 +520,8 @@ async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
         channel_name=channel_name,
         broadcast_fn=broadcast_event,
     )
+    if stored is not None:
+        from_queue.add(stored.id)
 
 
 async def ensure_default_channels() -> None:

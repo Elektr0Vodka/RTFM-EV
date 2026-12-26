@@ -41,6 +41,7 @@ def _manager(monkeypatch):
         radio_manager.reset_channel_send_cache()
         radio_manager.clear_pending_message_channel_slots()
         radio_manager._operation_lock = None
+        channel_put_back.forget_connection()
 
     reset()
     monkeypatch.setattr(radio_manager, "max_channels", 8)
@@ -252,6 +253,31 @@ async def test_what_rtfm_loaded_stays_its_own_after_a_reconnect(kept):
     await _connect(radio)
     await _send(radio, chan("#b"))
     assert radio.held == {0: FAMILY, 1: chan("#b")}
+
+
+@pytest.mark.parametrize("restarted", [False, True], ids=["same run", "after a restart"])
+async def test_what_a_send_loaded_before_the_option_was_on_is_rtfms(test_db, restarted):
+    radio = FakeChannelRadio()
+    await _connect(radio)
+    await _send(radio, chan("#old"))
+    if restarted:
+        await channel_put_back.put_back_at_shutdown(radio_manager)
+        channel_put_back.forget_connection()
+    await AppSettingsRepository.update(channels_kept=True)
+    await _connect(radio)
+    assert await RadioChannelRepository.filled_for_sends(RADIO) == {0: key_of("#old")}
+
+
+async def test_a_refused_write_leaves_what_was_there_rtfms(kept):
+    radio = FakeChannelRadio({i: chan(f"u{i}") for i in range(7)})
+    await _connect(radio)
+    await _send(radio, chan("#a"))
+    radio.refuse_writes_to = {7}
+    with pytest.raises(HTTPException):
+        await _send(radio, chan("#b"))
+    radio.refuse_writes_to = set()
+    await _send(radio, chan("#b"))
+    assert radio.names[7] == "#b"
 
 
 async def test_a_channel_the_user_put_back_is_no_longer_rtfms(kept):

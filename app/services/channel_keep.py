@@ -85,6 +85,7 @@ async def copy_to_database(event: Any) -> str | None:
 
 async def begin(mc: Any, radio_manager: Any, limit: int) -> dict:
     """In place of the clearing at connect: read every slot and copy its channel."""
+    await slots.save_loaded(mc)
     synced = await _read_all(mc, radio_manager.kept_slots, limit)
     radio = slots.radio_key_of(mc)
     if radio is not None:
@@ -181,6 +182,7 @@ class _SlotFinder:
         await slots.note_filled(self.mc, self.key, slot)
         event = await slots.write_slot(self.mc, slot, self.name, self.key)
         if event is None or event.type == EventType.ERROR:
+            await slots.SlotClaim(self.mc, slot, self.key, replaces).write_failed()
             logger.warning(
                 "Could not put the channel in radio slot %d before %s", slot, self.action
             )
