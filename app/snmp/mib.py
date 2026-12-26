@@ -15,6 +15,10 @@ The .9 and .10 groups come from the meshcomod companion firmware
 (Elektr0Vodka/meshcomod main 938352fa, ``docs/companion_snmp.md``), which
 serves the same tree as a companion: no .3.1-.3.3, .2.16, .6, .7 or .8.
 
+.7.57-.7.63 (made-up hops and airtime gate) are from the DMC v1.19.0.1 dev
+builds, ``docs/packet_filter_reference.md`` on ``dmc-observer-dev``. They carry
+value ranges: a number outside its range reads as not served.
+
 The first 22 numbers are INTEGER and the two names OCTET STRING. Those
 counters are uint32 cast to a signed int, so a counter past 2^31 reads
 negative. ``last_snr`` is sent as dB x 4; ``scale`` turns it back into dB.
@@ -62,6 +66,8 @@ class MibEntry:
     unit: str | None = None
     scale: float = 1.0
     sentinel: int | None = None
+    # Lowest and highest wire value accepted; None takes any number.
+    bounds: tuple[int, int] | None = None
 
     @property
     def oid(self) -> Oid:
@@ -130,6 +136,21 @@ ADDED_ENTRIES: tuple[MibEntry, ...] = (
     MibEntry("filter_text_drops", "filter", (7, 11), kind="counter"),
     MibEntry("filter_age_drops", "filter", (7, 12), kind="counter"),
     MibEntry("filter_air_saved_ms", "filter", (7, 13), kind="counter", unit="ms"),
+    MibEntry("filter_forged_listed", "filter", (7, 57), bounds=(0, 65535)),
+    MibEntry("filter_forged_run", "filter", (7, 58), bounds=(0, 255)),
+    MibEntry("filter_forged_drops", "filter", (7, 59), kind="counter", bounds=(0, 2**32 - 1)),
+    MibEntry("filter_air_gate_enabled", "filter", (7, 60), bounds=(0, 1)),
+    # Tenths of a percent of an hour on the wire; 0 = no limit.
+    MibEntry(
+        "filter_air_gate_limit_percent",
+        "filter",
+        (7, 61),
+        unit="%",
+        scale=0.1,
+        bounds=(0, 1000),
+    ),
+    MibEntry("filter_air_gate_drops", "filter", (7, 62), kind="counter", bounds=(0, 2**32 - 1)),
+    MibEntry("filter_air_gate_over", "filter", (7, 63), bounds=(0, 65535)),
     MibEntry("neighbour_count", "neighbours", (8, 1)),
     # meshcomod companion only.
     MibEntry("companion_tcp_clients", "companion", (9, 1)),
@@ -162,9 +183,12 @@ def decode_entry(entry: MibEntry, value: SnmpValue) -> MibValue:
         return value.value.split(b"\x00", 1)[0].decode("utf-8", errors="replace")
     if value.tag not in _NUMERIC_TAGS or not isinstance(value.value, int):
         return None
+    if entry.bounds is not None and not entry.bounds[0] <= value.value <= entry.bounds[1]:
+        return None
     if entry.scale == 1.0:
         return value.value
-    return value.value * entry.scale
+    # Rounded so that 3 tenths reads 0.3, not 0.30000000000000004.
+    return round(value.value * entry.scale, 4)
 
 
 def decode_varbinds(varbinds: list[tuple[Oid, SnmpValue]]) -> dict[str, MibValue]:

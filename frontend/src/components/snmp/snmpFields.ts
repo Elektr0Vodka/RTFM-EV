@@ -72,6 +72,17 @@ export const FILTER_DROP_KEYS = [
   'filter_sender_drops',
   'filter_text_drops',
   'filter_age_drops',
+  'filter_forged_drops',
+  'filter_air_gate_drops',
+];
+
+/** Settings and state of two filter rules, shown by `SnmpFilterRules`, not as plain rows. */
+export const FILTER_RULE_KEYS = [
+  'filter_forged_listed',
+  'filter_forged_run',
+  'filter_air_gate_enabled',
+  'filter_air_gate_limit_percent',
+  'filter_air_gate_over',
 ];
 
 /** meshcomod receive filter totals (.10.2-.10.6): messages kept from the user. */
@@ -137,6 +148,11 @@ export const SNMP_FIELDS: SnmpField[] = [
   added('filter_dry_run', 'filter', { format: 'yes_no' }),
   ...FILTER_DROP_KEYS.map((key) => added(key, 'filter', { counter: true })),
   added('filter_air_saved_ms', 'filter', { unit: 'milliseconds', counter: true }),
+  added('filter_forged_listed', 'filter'),
+  added('filter_forged_run', 'filter'),
+  added('filter_air_gate_enabled', 'filter', { format: 'yes_no' }),
+  added('filter_air_gate_limit_percent', 'filter', { unit: 'percent' }),
+  added('filter_air_gate_over', 'filter'),
   added('neighbour_count', 'neighbours'),
   added('companion_tcp_clients', 'companion'),
   added('companion_ws_clients', 'companion'),

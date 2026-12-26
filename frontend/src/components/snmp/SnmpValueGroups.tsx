@@ -1,6 +1,13 @@
 import { useT } from '../../i18n';
 import type { SnmpValues } from '../../types';
-import { SNMP_FIELDS, SNMP_GROUPS, formatSnmpValue, snmpValueServed } from './snmpFields';
+import { SnmpFilterRules, servesPacketFilter } from './SnmpFilterRules';
+import {
+  FILTER_RULE_KEYS,
+  SNMP_FIELDS,
+  SNMP_GROUPS,
+  formatSnmpValue,
+  snmpValueServed,
+} from './snmpFields';
 
 /**
  * The SNMP values of one poll, grouped as in `snmpFields.ts`. A field added
@@ -14,9 +21,12 @@ export function SnmpValueGroups({ values, className }: { values: SnmpValues; cla
     <div className={className} data-testid="snmp-values">
       {SNMP_GROUPS.map(({ group, labelKey }) => {
         const fields = SNMP_FIELDS.filter(
-          (field) => field.group === group && (!field.optional || snmpValueServed(field, values))
+          (field) =>
+            field.group === group &&
+            !FILTER_RULE_KEYS.includes(field.key) &&
+            (!field.optional || snmpValueServed(field, values))
         );
-        if (fields.length === 0) return null;
+        if (fields.length === 0 && !(group === 'filter' && servesPacketFilter(values))) return null;
         return (
           <div key={group} data-testid={`snmp-group-${group}`}>
             <div className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
@@ -30,6 +40,7 @@ export function SnmpValueGroups({ values, className }: { values: SnmpValues; cla
                 </div>
               ))}
             </dl>
+            {group === 'filter' && <SnmpFilterRules values={values} />}
           </div>
         );
       })}

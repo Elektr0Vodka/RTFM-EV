@@ -39,6 +39,10 @@ def _config(**overrides) -> dict:
     return cfg
 
 
+# Shown in RTFM-EV only: these never go to a broker.
+NOT_SENT = ("filter_forged", "filter_air_gate")
+
+
 def _module(**overrides) -> MqttHaModule:
     mod = MqttHaModule("test", _config(**overrides))
     mod._radio_key = RADIO
@@ -57,9 +61,14 @@ def _published(mod) -> list[tuple[str, dict, bool]]:
 
 
 class TestSnmpSensorTable:
+    def test_made_up_hop_and_airtime_gate_values_are_not_published(self):
+        values = {e.key: 1 for e in mib.ENTRIES}
+        assert not [k for k in _snmp_state_payload(values) if k.startswith(NOT_SENT)]
+
     def test_one_sensor_per_oid_table_entry(self):
-        assert [s["field"] for s in _SNMP_SENSORS] == [e.key for e in mib.ENTRIES]
-        assert len({s["object_id"] for s in _SNMP_SENSORS}) == len(mib.ENTRIES)
+        sent = [e for e in mib.ENTRIES if not e.key.startswith(NOT_SENT)]
+        assert [s["field"] for s in _SNMP_SENSORS] == [e.key for e in sent]
+        assert len({s["object_id"] for s in _SNMP_SENSORS}) == len(sent)
         assert all(s["object_id"].startswith("snmp_") for s in _SNMP_SENSORS)
         assert [s["field"] for s in _SNMP_SENSORS if s["always"]] == [
             e.key for e in mib.FIRST_RELEASE_ENTRIES

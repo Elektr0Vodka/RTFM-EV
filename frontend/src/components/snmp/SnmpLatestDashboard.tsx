@@ -10,6 +10,7 @@ import {
   snmpValueServed,
   type SnmpField,
 } from './snmpFields';
+import { SnmpFilterRules, servesPacketFilter } from './SnmpFilterRules';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Button } from '../ui/button';
 
@@ -340,9 +341,8 @@ function FilterCard({ values }: { values: SnmpValues }) {
   const t = useT();
   const enabled = shown('filter_enabled', values);
   const dryRun = shown('filter_dry_run', values);
-  const drops = shownAll(FILTER_DROP_KEYS, values);
   const saved = shownAll(['filter_air_saved_ms'], values);
-  if (!enabled && !dryRun && drops.length === 0 && saved.length === 0) return null;
+  if (!servesPacketFilter(values)) return null;
   return (
     <Card title={t('snmp_group_filter')} testId="snmp-group-filter">
       {(enabled || dryRun) && (
@@ -352,6 +352,7 @@ function FilterCard({ values }: { values: SnmpValues }) {
         </Chips>
       )}
       <DropBars keys={FILTER_DROP_KEYS} values={values} />
+      <SnmpFilterRules values={values} />
       {saved.length > 0 && (
         <div className="mt-2 border-t border-border pt-2">
           <FieldList fields={saved} values={values} />
