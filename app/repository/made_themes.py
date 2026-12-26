@@ -1,4 +1,4 @@
-"""Themes made in the theme editor (migration _212): one row each in ``made_themes``."""
+"""Themes made in the theme editor (migration _210): one row each in ``made_themes``."""
 
 import json
 import logging

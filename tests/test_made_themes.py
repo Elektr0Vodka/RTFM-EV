@@ -7,7 +7,7 @@ import aiosqlite
 import pytest
 
 from app import shared_look
-from app.migrations._212_create_made_themes import migrate
+from app.migrations._210_create_made_themes import migrate
 from app.models import InterfaceSettings
 from app.repository import AppSettingsRepository
 from app.repository.made_themes import MadeThemeRepository
