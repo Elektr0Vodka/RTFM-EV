@@ -128,6 +128,8 @@ function overview(overrides: Partial<LanObserverOverview> = {}): LanObserverOver
       packet_days: 3,
       packet_max_rows: 100_000,
       viewpoints: false,
+      add_contacts: false,
+      reply: false,
       password_set: true,
     },
     link: {
@@ -139,6 +141,7 @@ function overview(overrides: Partial<LanObserverOverview> = {}): LanObserverOver
     },
     observers: [observer()],
     unlisted: [],
+    own_keys: [],
     ignored: {},
     refusals: {},
     ...overrides,
@@ -284,6 +287,25 @@ describe('LanObserversView', () => {
     await waitFor(() => expect(viewpoint.current.available).toBe(true));
     expect(mocks.saveLanObserverSettings.mock.calls[0][0]).toMatchObject({ viewpoints: true });
     act(resetViewpointStore);
+  });
+
+  it('has a switch per thing a user may do with what only an observer heard, all off', async () => {
+    show();
+    mocks.saveLanObserverSettings.mockResolvedValue(overview());
+    fireEvent.click(await screen.findByRole('button', { name: 'Broker' }));
+    const action = (name: string) => screen.queryByRole('switch', { name });
+    fireEvent.click(screen.getByRole('switch', { name: 'Read packets' }));
+    expect(action('Reply to a message')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('switch', { name: 'Viewpoints' }));
+    expect(action('Add a node as contact')).not.toBeChecked();
+    expect(action('Reply to a message')).not.toBeChecked();
+    fireEvent.click(action('Reply to a message')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocks.saveLanObserverSettings).toHaveBeenCalledTimes(1));
+    expect(mocks.saveLanObserverSettings.mock.calls[0][0]).toMatchObject({
+      add_contacts: false,
+      reply: true,
+    });
   });
 
   it('leaves the password out unless it was typed, and never shows a stored one', async () => {

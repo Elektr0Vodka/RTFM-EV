@@ -60,6 +60,13 @@ describe('adverts', () => {
     });
   });
 
+  it('names who heard a node of ours of which they have nothing extra', () => {
+    const also = [HILL, LAKE].map((node_key) => ({ ...LAN, node_key, observers: [SHED] }));
+    const rows = mergeAdverts([], [ours(HILL)], also);
+    expect(rows).toHaveLength(1); // Lake is not in our own list: nothing to count, no row
+    expect(rows[0]).toMatchObject({ observers: [SHED], adverts: 8, own: true });
+  });
+
   it('does not take an unknown distance of ours for a direct one', () => {
     expect(mergeAdverts([], [ours(HILL, { min_path_len: null })])[0].hops).toBeNull();
     expect(mergeAdverts([], [ours(HILL, { flood_count: 3 })])[0].level).toBe('medium');
@@ -168,9 +175,10 @@ describe('one link', () => {
   });
 
   it('counts only what is about these two nodes for sure', () => {
-    const both = [lanLink('b1', 'c4'), lanLink(LAKE, 'b1b1'), lanLink('b1', 'c5')];
+    const both = [lanLink('b1', 'c4'), lanLink(LAKE, 'b1b1'), lanLink('b1', 'c5', { reports: 7 })];
     const { found, unsure } = onLink(both, HILL, LAKE, resolve);
-    expect([found.length, unsure]).toEqual([2, 1]);
+    expect([found.length, unsure]).toEqual([2, 7]);
+    expect(onLink([packet('x', { to_id: 'c5' })], HILL, LAKE, resolve).unsure).toBe(1);
     const twins = endResolver(
       mergeNodes([lanNode(HILL), lanNode(LAKE), lanNode('b1' + '00'.repeat(31))], [])
     );

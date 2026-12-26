@@ -32,6 +32,7 @@ import { isPlaced, type PlacedNode } from '../../utils/viewpointMesh';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
 import { PageBody, PageHeader, PageShell } from '../ui/page';
+import { AddNodeButton } from './AddNodeButton';
 import { ViewpointLinkDetail } from './ViewpointLinkDetail';
 import { useViewpointLinks, useViewpointNodes } from './useViewpointMesh';
 import { ViewpointHeardWithin } from './ViewpointHeardWithin';
@@ -56,7 +57,10 @@ export function ViewpointMap({ contacts, config, home, onOpenLinkWalk }: Viewpoi
   const t = useT();
   const { ownRadio, observers } = useViewpoint();
   const within = useHeardWithin();
-  const { nodes, resolve, loaded, error, more, filling } = useViewpointNodes(contacts, config);
+  const { nodes, resolve, ours, loaded, error, more, filling } = useViewpointNodes(
+    contacts,
+    config
+  );
   const found = useViewpointLinks(within.hours, resolve);
   const [showLinks, setShowLinks] = useState(true);
   const [picked, setPicked] = useState<Picked>(null);
@@ -264,17 +268,20 @@ export function ViewpointMap({ contacts, config, home, onOpenLinkWalk }: Viewpoi
                     {formatTime(node.heard_at)}
                   </p>
                   <ViewpointReports node={node} />
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    onClick={() => {
-                      setViewpointWalk(node.node_key);
-                      onOpenLinkWalk();
-                    }}
-                  >
-                    {t('viewpoint_show_links')}
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => {
+                        setViewpointWalk(node.node_key);
+                        onOpenLinkWalk();
+                      }}
+                    >
+                      {t('viewpoint_show_links')}
+                    </Button>
+                    <AddNodeButton node={node} ours={ours} />
+                  </div>
                 </>
               )}
               {link && (

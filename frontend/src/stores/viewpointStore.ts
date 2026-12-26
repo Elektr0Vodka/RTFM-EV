@@ -26,12 +26,23 @@ interface State {
   observers: ViewpointObserver[];
   /** How long the counts of observers are kept ("Keep history"). */
   historyDays: number;
+  actions: ViewpointActions;
+  /** Keys of our own radio, known without a connection too. */
+  ownKeys: string[];
   view: Viewpoint;
   /** Sources left out of Merged: observer keys, or OWN_SOURCE. */
   leftOut: ReadonlySet<string>;
   /** The node Link walk is at while the view is not our own radio, else null. */
   walkNode: string | null;
 }
+
+/** What the user may do with something only an observer heard. All off by default. */
+export interface ViewpointActions {
+  addContacts: boolean;
+  reply: boolean;
+}
+
+const NO_ACTIONS: ViewpointActions = { addContacts: false, reply: false };
 
 /** Our own radio in the list of sources of Merged. */
 export const OWN_SOURCE = 'own';
@@ -54,6 +65,8 @@ const initial = (): State => ({
   available: false,
   observers: [],
   historyDays: 1,
+  actions: NO_ACTIONS,
+  ownKeys: [],
   view: OWN,
   leftOut: loadLeftOut(),
   walkNode: null,
@@ -76,7 +89,11 @@ function subscribe(listener: () => void): () => void {
 }
 
 /** Take over what the LAN Observers settings say now. */
-export function applyViewpointOverview({ settings, observers }: LanObserverOverview): void {
+export function applyViewpointOverview({
+  settings,
+  observers,
+  own_keys,
+}: LanObserverOverview): void {
   const usable = observers
     .filter((o) => o.enabled && !o.own_radio)
     .map(({ public_key, name, color }) => ({ public_key, name, color }));
@@ -91,6 +108,8 @@ export function applyViewpointOverview({ settings, observers }: LanObserverOverv
     available,
     observers: available ? usable : [],
     historyDays: settings.history_days,
+    actions: available ? { addContacts: settings.add_contacts, reply: settings.reply } : NO_ACTIONS,
+    ownKeys: own_keys,
     view: gone ? OWN : view,
   };
   // This runs with every refresh of the LAN Observers page; mostly nothing changed.
@@ -98,6 +117,12 @@ export function applyViewpointOverview({ settings, observers }: LanObserverOverv
     (key) => JSON.stringify(next[key]) === JSON.stringify(state[key])
   );
   if (!same) update(next);
+}
+
+/** What the user allows now: another browser may have changed it since this page read it. */
+export async function currentActions(): Promise<ViewpointActions> {
+  applyViewpointOverview(await api.lanObservers());
+  return state.actions;
 }
 
 export async function loadViewpoints(): Promise<void> {
@@ -149,6 +174,8 @@ export interface ViewpointInfo {
   observers: ViewpointObserver[];
   /** How many days back the counts of observers go. */
   historyDays: number;
+  actions: ViewpointActions;
+  ownKeys: string[];
   view: Viewpoint;
   /** The pages show our own radio, as they do without viewpoints. */
   isOwn: boolean;
@@ -165,6 +192,8 @@ function describe({
   available,
   observers,
   historyDays,
+  actions,
+  ownKeys,
   view,
   leftOut,
   walkNode,
@@ -181,6 +210,8 @@ function describe({
     available,
     observers,
     historyDays,
+    actions,
+    ownKeys,
     view,
     isOwn: view.kind === 'own',
     ownRadio,

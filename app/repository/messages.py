@@ -104,6 +104,25 @@ class MessageRepository:
         return int(row["sender_timestamp"]), int(row["received_at"])
 
     @staticmethod
+    async def stored_channel_messages(
+        texts: list[tuple[str, str, int]],
+    ) -> set[tuple[str, str, int]]:
+        """Which of these ``(channel key, text, sender_timestamp)`` are stored."""
+        found: set[tuple[str, str, int]] = set()
+        for start in range(0, len(texts), 200):
+            part = texts[start : start + 200]
+            async with db.readonly() as conn:
+                async with conn.execute(
+                    f"WITH asked(k, t, s) AS (VALUES {','.join(['(?, ?, ?)'] * len(part))}) "
+                    "SELECT k, t, s FROM asked WHERE EXISTS (SELECT 1 FROM messages m "
+                    "WHERE m.type = 'CHAN' AND m.conversation_key = k AND m.text = t "
+                    "AND COALESCE(m.sender_timestamp, 0) = s)",
+                    [value for text in part for value in text],
+                ) as cursor:
+                    found.update((row["k"], row["t"], row["s"]) for row in await cursor.fetchall())
+        return found
+
+    @staticmethod
     async def create(
         msg_type: str,
         text: str,
