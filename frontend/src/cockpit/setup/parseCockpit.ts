@@ -65,8 +65,10 @@ const ID = new RegExp(schema.id);
 const NO_CHARACTER = /[\p{Cs}\p{Co}]/gu;
 // More accents on one letter than any language has: they run over other text.
 const STACKED = /(\p{M}{3})\p{M}+/gu;
-/** Something to see: more than spaces and loose accents. */
-const VISIBLE = /[^\p{M}\s]/u;
+// Something to see: more than spaces and loose accents. A character without a
+// category does not count either: the server's Unicode table is older than the
+// browser's, and what one knows as an accent the other does not know at all.
+const VISIBLE = /[^\p{M}\p{Cn}\s]/u;
 /** How many left-out names are listed, and how much of each. */
 const IGNORED_MAX = 20;
 const IGNORED_LENGTH = 60;

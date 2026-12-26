@@ -579,6 +579,20 @@
    "ignored": []
   },
   {
+   "name": "a character nobody has assigned stays in a text that shows something",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "a\u0378b"
+   },
+   "cockpit": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "a\u0378b"
+   },
+   "ignored": []
+  },
+  {
    "name": "whole numbers written with a fraction of zero",
    "doc": {
     "format": "rtfm-ev-cockpit",
@@ -886,6 +900,26 @@
     "format": "rtfm-ev-cockpit",
     "version": 1,
     "name": "\u0301\u0301"
+   }
+  },
+  {
+   "name": "a name of accents so new that only one side knows them",
+   "code": "bad-value",
+   "path": "name",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "\u1acf\u0897"
+   }
+  },
+  {
+   "name": "a name of characters nobody has assigned",
+   "code": "bad-value",
+   "path": "name",
+   "doc": {
+    "format": "rtfm-ev-cockpit",
+    "version": 1,
+    "name": "\u0378\u0379"
    }
   },
   {
