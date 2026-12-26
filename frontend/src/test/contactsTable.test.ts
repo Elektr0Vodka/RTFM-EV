@@ -5,6 +5,7 @@ import { runBulkInChunks } from '../utils/contactsBulk';
 import { contactMatchesQuery, getContactDisplayName } from '../utils/pubkey';
 import {
   buildContactRows,
+  unmatchedBlocks,
   contactExportRecords,
   contactsToCsv,
   contactsToJson,
@@ -88,6 +89,13 @@ describe('contacts table rows', () => {
 describe('contacts table filters', () => {
   const run = (over: Partial<typeof DEFAULT_CONTACT_FILTERS>) =>
     keys(filterContactRows(rows, { ...DEFAULT_CONTACT_FILTERS, ...over }));
+
+  it('knows a contact whose blocked name has nothing visible in it', () => {
+    const blank = contact({ public_key: 'ee'.repeat(32), name: '\u2800' });
+    const [row] = buildContactRows([blank], [], ['\u2800'], []);
+    expect(row.blocked).toBe(true);
+    expect(unmatchedBlocks([blank], [], ['\u2800', 'Nobody']).names).toEqual(['Nobody']);
+  });
 
   it('searches nickname, advertised name and key', () => {
     expect(run({ search: 'mum' })).toEqual([KEY_A]);

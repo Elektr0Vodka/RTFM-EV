@@ -121,6 +121,61 @@ export function sleepPose(t: number, carry: EvCarry, live: number): EvPose {
   return pose;
 }
 
+/**
+ * Sitting in a seat: thighs forward, shins down, hands on the armrests or the
+ * mug in his lap. For a host that puts him on a chair (the Cockpit); nothing in
+ * the animator uses it, so a buddy on the page never sits. What he carries on
+ * his free hand is put away while he sits.
+ */
+export function seatedPose(t: number, carry: EvCarry, live: number): EvPose {
+  const pose = standing(carry);
+  const breath = Math.sin((t * TAU) / 4.2) * live;
+  pose.breath = breath;
+  pose.hipA = 1.46;
+  pose.hipB = 1.46;
+  pose.kneeA = 1.42;
+  pose.kneeB = 1.42;
+  // Settled into the cushion, leaning back a little.
+  pose.rootY = -0.07;
+  pose.rootRx = -0.05;
+  pose.torsoRx = -0.02 + 0.006 * breath;
+  pose.torsoRz = 0.008 * Math.sin((t * TAU) / 8.1) * live;
+  pose.headRz = -0.012 * Math.sin((t * TAU) / 8.1 + 0.6) * live;
+  pose.headRx = 0.01 * breath;
+  pose.hairSway = 0.05 * Math.sin((t * TAU) / 5.1) * live;
+  pose.laptopHide = 1;
+  pose.handFx = 0.57;
+  pose.handFy = 0.13 + 0.006 * breath;
+  pose.handFz = 0.24;
+  if (carry.mug) {
+    pose.handMx = -0.34;
+    pose.handMy = 0.16 + 0.005 * breath;
+    pose.handMz = 0.34;
+  } else {
+    pose.handMx = -0.57;
+    pose.handMy = 0.13 + 0.006 * breath;
+    pose.handMz = 0.24;
+  }
+  return pose;
+}
+
+/** Nodded off in the seat: head forward and to one side, slow deep breaths. */
+export function seatedSleepPose(t: number, carry: EvCarry, live: number): EvPose {
+  const pose = seatedPose(0, carry, 0);
+  const breath = Math.sin((t * TAU) / 5.6) * live;
+  pose.breath = 1.5 * breath;
+  pose.headRx = 0.34 + 0.03 * breath;
+  pose.headRz = -0.2 - 0.01 * breath;
+  pose.headRy = 0.06;
+  pose.torsoRx = 0.06;
+  pose.torsoRz = -0.03;
+  pose.antennaRz = -0.26;
+  pose.hairSway = -0.2;
+  if (carry.mug) pose.mugTilt = 0.18;
+  pose.dim = 0.5;
+  return pose;
+}
+
 export interface EvClipParams {
   mug: boolean;
   /** Something is carried on the free hand. */
@@ -678,3 +733,46 @@ export const EV_ACTIONS = {
 
 export type EvActionName = keyof typeof EV_ACTIONS;
 export const EV_ACTION_NAMES = Object.keys(EV_ACTIONS) as EvActionName[];
+
+/**
+ * Movements for a seated character. Kept apart from `EV_ACTIONS`: habits,
+ * presets and the buddy player pick from that list, and none of these may
+ * ever play for a buddy that stands on the page.
+ */
+export const EV_SEATED_ACTIONS = {
+  /** Brace: both hands clamp the lower corners of his case and he ducks. */
+  brace: {
+    duration: 2.8,
+    fadeIn: 0.16,
+    fadeOut: 0.6,
+    sample(t) {
+      const grip = span(t, 0.04, 2.3, 0.14);
+      const settle = 0.03 * pulse(t, 0.28, 0.12);
+      return {
+        handFx: 0.82,
+        handFy: 0.94 + settle,
+        handFz: 0.04,
+        handFs: 1.12,
+        handMx: -0.82,
+        handMy: 0.94 + settle,
+        handMz: 0.04,
+        elbowF: 0.75,
+        elbowM: 0.75,
+        mugHide: 1,
+        laptopHide: 1,
+        headRx: 0.17 * grip,
+        torsoRx: -0.09 * grip,
+        rootY: -0.07 - 0.035 * grip,
+        squash: 0.05 * grip,
+        antennaRz: 0.3 * grip,
+        hairSway: -0.35 * grip,
+        bristle: 0.8 * grip,
+      };
+    },
+    face(t) {
+      return t < 2.3 ? { expr: 'startled' } : null;
+    },
+  },
+} satisfies Record<string, EvClip>;
+
+export type EvSeatedActionName = keyof typeof EV_SEATED_ACTIONS;

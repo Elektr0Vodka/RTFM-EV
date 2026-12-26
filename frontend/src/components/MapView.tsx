@@ -215,6 +215,8 @@ interface MapViewProps {
   mapHomeLat?: number | null;
   mapHomeLon?: number | null;
   mapHomeZoom?: number | null;
+  /** Settings > Map: tracker reports without a key are shown. */
+  keylessTrackers?: boolean;
   /** Open a chat message (shared-locations popup "Open in chat"). */
   onNavigateToMessage?: (target: SearchNavigateTarget) => void;
 }
@@ -270,6 +272,7 @@ export function MapView({
   mapHomeLat,
   mapHomeLon,
   mapHomeZoom,
+  keylessTrackers = false,
   onNavigateToMessage,
 }: MapViewProps) {
   const t = useT();
@@ -1777,6 +1780,7 @@ export function MapView({
     since: sinceCutoffSec,
     until: sinceUntilSec,
     coordinateFormat,
+    keyless: keylessTrackers,
   });
 
   const {

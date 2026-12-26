@@ -19,6 +19,7 @@ import { TIER_COLOR, lineStyle, nextTrail, snrText, snrTier } from '../linkWalk/
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Loading } from '../ui/loading';
+import { ViewpointLinkDetail } from './ViewpointLinkDetail';
 import { useViewpointNodes } from './useViewpointMesh';
 
 const DAYS = 7;
@@ -53,6 +54,8 @@ export function ViewpointLinkWalk({
   const centre = walkNode ?? node ?? self ?? shown[0]?.public_key ?? null;
   const [trail, setTrail] = useState<string[]>([]);
   const [text, setText] = useState('');
+  /** The other end of the link that is looked at; only here, never in the address. */
+  const [opened, setOpened] = useState<string | null>(null);
   useEffect(() => {
     if (centre) setTrail((before) => nextTrail(before, centre));
   }, [centre]);
@@ -131,6 +134,18 @@ export function ViewpointLinkWalk({
     : [];
   const failed = error ?? linksError;
 
+  if (centre && opened) {
+    return (
+      <ViewpointLinkDetail
+        a={centre}
+        b={opened}
+        contacts={contacts}
+        config={config}
+        refreshKey={refreshKey}
+        onBack={() => setOpened(null)}
+      />
+    );
+  }
   return (
     <div className="min-w-0 space-y-3" data-testid="viewpoint-link-walk">
       <p className="text-xs text-muted-foreground">{t('viewpoint_walk_caption', { days })}</p>
@@ -259,6 +274,17 @@ export function ViewpointLinkWalk({
                         : t('link_walk_db', { value: snrText(link.snr) })}
                     </span>
                   </div>
+                  {link.known && link.id !== centre && (
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="inline"
+                      className="ml-4 text-tiny pointer-coarse:min-h-10"
+                      onClick={() => setOpened(link.id)}
+                    >
+                      {t('viewpoint_link_open')}
+                    </Button>
+                  )}
                   <p className="pl-4 text-tiny text-muted-foreground">
                     {[
                       ...(link.own ? [t('viewpoint_own')] : []),

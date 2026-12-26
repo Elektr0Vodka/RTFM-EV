@@ -1,5 +1,6 @@
 import logging
 import sys
+import time
 
 # ---------------------------------------------------------------------------
 # Windows event-loop advisory for MQTT fanout
@@ -153,6 +154,7 @@ from app.security import (
     add_optional_worker_token_middleware,
 )
 from app.security_headers import NoSniffMiddleware
+from app.services import channel_put_back
 from app.services.antenna_register import stop_antenna_register_sync
 from app.services.backup_scheduler import start_backup_schedule, stop_backup_schedule
 from app.services.bot_list_refresh import start_bot_list_refresh, stop_bot_list_refresh
@@ -464,6 +466,9 @@ async def _services(app: FastAPI):
 
     yield
 
+    # First, while there is time left: a container is killed 10 s after the stop signal.
+    stopping_at = time.monotonic()
+    await channel_put_back.put_back_at_shutdown(radio_manager)
     await bridge_server.stop()
     await tak_stream_server.stop()
     await lan_observer_service.stop()
@@ -506,7 +511,7 @@ async def _services(app: FastAPI):
     await stop_telemetry_collect()
     if radio_manager.meshcore:
         await radio_manager.meshcore.stop_auto_message_fetching()
-    await radio_manager.disconnect()
+    await radio_manager.disconnect(put_back_seconds=channel_put_back.seconds_left(stopping_at))
     await perf_sampler.stop()
     await loop_watch.stop()
     logging.getLogger().removeHandler(log_tail)

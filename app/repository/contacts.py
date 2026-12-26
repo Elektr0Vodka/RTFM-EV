@@ -699,6 +699,42 @@ class ContactRepository:
         return [ContactRepository._row_to_contact(row) for row in rows]
 
     @staticmethod
+    async def get_dm_active_non_repeater_groups(
+        wrote_limit: int, incoming_limit: int, *, now: int | None = None
+    ) -> tuple[list[Contact], list[Contact]]:
+        """Both groups of ``get_recently_dm_active_non_repeaters`` from one read.
+
+        ``(contacts this app wrote to, contacts that only wrote to us)``, each
+        in that method's order. The pass over the direct messages is the
+        costly part, and the radio fill needs both groups.
+        """
+        cutoffs = _known_cutoffs(now)
+        rank = _KNOWN_RANK.format(c="c.")
+        async with db.readonly() as conn:
+            async with conn.execute(
+                f"""
+                SELECT c.*, m.we_wrote AS _we_wrote
+                FROM contacts c
+                INNER JOIN (
+                    SELECT conversation_key, MAX(received_at) AS last_dm,
+                           MAX(sent_here) AS we_wrote
+                    FROM messages
+                    WHERE type = 'PRIV'
+                    GROUP BY conversation_key
+                ) m ON c.public_key = m.conversation_key
+                WHERE c.type != 2 AND length(c.public_key) = 64
+                ORDER BY m.we_wrote DESC,
+                         CASE WHEN m.we_wrote = 1 THEN 2 ELSE {rank} END DESC,
+                         m.last_dm DESC
+                """,
+                cutoffs,
+            ) as cursor:
+                rows = await cursor.fetchall()
+        wrote = [ContactRepository._row_to_contact(r) for r in rows if r["_we_wrote"]]
+        incoming = [ContactRepository._row_to_contact(r) for r in rows if not r["_we_wrote"]]
+        return wrote[:wrote_limit], incoming[:incoming_limit]
+
+    @staticmethod
     async def get_recently_advertised_non_repeaters(
         limit: int = 200, *, now: int | None = None
     ) -> list[Contact]:
@@ -727,7 +763,8 @@ class ContactRepository:
     async def related_client_names(limit: int = 2000) -> list[tuple[str, str]]:
         """``(name, public key)`` of the people the user has a relationship with:
         favourites, contacts pinned on the radio, and contacts with whom direct
-        messages went both ways. Spam Guard counts these names as trusted.
+        messages went both ways: one this app sent (``messages.sent_here``) and
+        one received. Spam Guard counts these names as trusted.
 
         Having heard an advert is not a relationship, and neither is a direct
         message that was never answered. Favourites and pinned contacts come
@@ -740,7 +777,7 @@ class ContactRepository:
                 """
                 WITH dm AS (
                     SELECT conversation_key,
-                           MAX(CASE WHEN outgoing = 1 THEN received_at END) AS sent,
+                           MAX(CASE WHEN sent_here = 1 THEN received_at END) AS sent,
                            MAX(CASE WHEN outgoing = 0 THEN received_at END) AS heard
                     FROM messages
                     WHERE type = 'PRIV'

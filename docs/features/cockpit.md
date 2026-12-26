@@ -1,0 +1,83 @@
+# Cockpit
+
+A full-window scene for a screen nobody is using: your buddy flies a small ship, and everything that moves or lights up in the cockpit is what your own radio hears. Someone walking past can read the state of the mesh from across the room. It is a page under **Monitor** in the sidebar and, when you switch that on, the app's screensaver.
+
+It only shows. Nothing in the cockpit sends anything over the radio, and nothing is asked of the mesh: the jumps and the node facts read what RTFM-EV already stored.
+
+## What you see
+
+- **Outside the window:** one streak for every packet your radio hears, in the colour of its kind (advert, channel message, direct message, request, other) and brighter for a stronger signal. A quiet mesh drifts; a busy one is full warp. When very many packets arrive at once the streaks are sampled: the scene shows the rate and fills up slowly, it never flashes.
+- **Scope** (centre): every node heard in the last 24 hours as a mark, by its real direction from your own position (north is up) and on a ring for its hop count (0, 1, 2, 3 or more). The shape of a mark is the node's role. A hollow dashed mark is a direction from a guessed position; a halo is a node first seen in the last ten minutes. A node whose direction is unknown sits on the dashed arc under the rings. Without an own position every node sits on that arc.
+- **Radio** (left): noise floor, the last signal, airtime and the battery.
+- **Chat** (right): what you allow it to show, see below.
+- **Speed** (the strip overhead): packets a minute, divided by kind.
+- **Node facts** (small screen): the node the ship is heading for, stopped at or last left.
+- **Jumps:** now and then the ship heads for a node heard in the last six hours, drops out of warp, shows that node's stored facts and jumps on.
+- **Your buddy:** an own 3D buddy (ElektroVodka, Sarkasper, Richard or one you made) sits in the seat with his back to you. He looks at an instrument that changes, turns round with his seat on a mention or a direct message, braces on an alert and nods off after four minutes without a packet. A buddy that is a flat picture has no back view: the seat gets a high back and he shows on a small cabin screen instead. With the buddy switched off the seat is empty.
+
+## States
+
+| What happens | What the cockpit does |
+|---|---|
+| The connection to the radio is lost | The engines stop, the cabin lights dim, the radio screen says so and for how long |
+| Spam Guard goes into lockdown | A steady band on the chat screen and a steady colour on the cabin's light strips |
+| A node watch condition is raised | A steady band on the node facts screen, a steady frame round the scope |
+| A distress call nobody acknowledged | A steady band on the chat screen in the alert colour. The caller's name shows only at the chat level "Names and text" |
+
+Alerts are steady colours. Nothing on a screen changes more than three times a second.
+
+## Chat privacy
+
+A screensaver is seen by whoever walks past, so you choose what the chat screen shows:
+
+| Level | Shows |
+|---|---|
+| Off | Nothing |
+| Counts only (default) | Unread counts for channels and direct messages, whether you were mentioned, how long ago the last message came |
+| Names and text | The last lines of channel messages with their sender. A direct message shows its sender and a count; a second switch adds its text |
+
+At every level, and whatever the chat's own show or hide switches say: a message the server flagged (spam, name filter, malformed) never shows, and neither does one from a blocked contact or in a muted channel. These rules are applied each time the screen is drawn, so muting a channel or blocking a contact also takes away lines that were already there. Message text is only kept for the cockpit while the level is "Names and text".
+
+## Starting and stopping
+
+- **The page** (**Cockpit** under Monitor, or the command palette): the scene covers the window until you leave with Escape, the **Leave the cockpit** button or the browser's back. **Cockpit settings** opens the settings over the scene. The two buttons fade when the pointer rests.
+- **The screensaver:** Settings > Appearance and accessibility > **Cockpit and screensaver**, or the settings on the page. One choice for the app: **Off**, **Map camera** (the Node Map moves its camera, as before) or **Cockpit** (over any page), and the minutes without input before it starts. Any key, click, touch or real mouse move ends it. The page under it is not touched: the open chat, its scroll position and a half-written message are as you left them, and the key or click that woke the app is not also an action in it. That holds for as long as the key is held: Enter, Space, Backspace and Delete stay without effect until they are let go, however slowly the system repeats a held key, so a held Enter never sends the draft or presses a button. The layer itself is gone within a second (five at most, for somebody who keeps typing). The one cost: on a Mac, Enter let go while Cmd is still down does not report its release, so after waking with Cmd+Enter the next press of Enter within 30 seconds may do nothing.
+- It does not start by itself while a dialog, a sheet or a menu that waits for an answer is open (a card or panel that leaves the page usable, such as the buddy's tour offer, does not hold it back), while a part of the page is in full screen (the map, the visualizer, the soundscape: the cockpit would run behind it), while the map's own screensaver is running (an orbit or flyover started from a node), while the cursor is in a search or settings field (any field other than the message box: the screensaver takes the focus, and a settings field saves what is in it when it loses the focus), or while a distress call is open.
+- A distress call that comes in while it runs ends it, so the banner is seen and read out. The first key, click or mouse move after that is taken as waking the screen and does nothing else in the app, also a second or two later; with no input at all the app is usable again after four seconds. The call is announced to a screen reader at once, from the screensaver's own layer, because the banner in the app is only reachable when the app is back.
+- A new message in the chat that is open under the screensaver counts on the chat screen and, for a direct message or a mention, turns the buddy round, like a message in any other chat.
+- A fresh install and an upgrade start with the screensaver off. The switch in the Node Map's own settings keeps working: switching it on makes the map camera the screensaver.
+- The idle clock only runs while the tab is visible, and the scene stops drawing while the tab is hidden.
+
+## Settings
+
+All of these belong to the browser you set them in.
+
+| Setting | Choices |
+|---|---|
+| Screensaver | Off, Map camera, Cockpit |
+| Minutes idle | 1 to 120 (shared with the map camera) |
+| Chat on the instruments | Off, Counts only, Names and text; with the last one a switch for direct message text |
+| Motion | Full, Calm. Calm has no flying streaks and no camera movement; the instruments keep updating |
+| Quality | Normal, Low (fewer streaks, lower frame rate, no glow) |
+| Layout | Auto, Full, Compact. Auto picks by the size of the window: a narrow upright one (a phone) starts compact, with the scope, one screen that takes turns and the speed strip. Full and Compact hold on any size; the full set on a phone held upright is small, because the view steps back until every instrument fits |
+| Instruments shown | A switch for each of the five instruments. A place without an instrument folds its screen away |
+| Warp intensity | How much a packet moves the scene |
+
+Every size of screen has the same choices: nothing is fixed by the kind of device.
+
+**Less motion:** when your system asks for less motion the cockpit starts calm, and the screensaver does not start by itself until you have chosen a motion in the cockpit's settings.
+
+**Colours** follow the theme: a CRT theme gives a phosphor cockpit, an MCEU theme its own accent. With a colourblind mode on, the streak colours come from that palette.
+
+**No WebGL:** the page says so and the screensaver does not start.
+
+## For developers
+
+The scene is in `frontend/src/cockpit/` and is its own lazy-loaded chunk; `frontend/AGENTS.md` has the layout. A preview page with made-up data, for looking at the scene without a backend:
+
+```
+cd frontend
+npm run cockpit
+```
+
+Then open `http://localhost:5197/`. The address picks the state, for example `?theme=crt-green&buddy=clippy&scene=flood` (`scene`: `lost`, `alert`, `distress`, `flood`, `quiet`, `noposition`). `window.lab` in the console drives it (`lab.jump()`, `lab.mention()`, `lab.flood(true)`, `lab.stats()`).

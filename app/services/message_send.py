@@ -27,7 +27,7 @@ from app.repository import (
     ContactRepository,
     MessageRepository,
 )
-from app.services import dm_ack_tracker, dm_path_outcomes, kept_route, send_pacer
+from app.services import channel_put_back, dm_ack_tracker, dm_path_outcomes, kept_route, send_pacer
 from app.services.flood_scope import set_radio_flood_scope, temporary_flood_scope
 from app.services.messages import (
     BroadcastFn,
@@ -362,6 +362,12 @@ async def send_channel_message_with_effective_scope(
                     else ""
                 ),
             )
+            claim = await channel_put_back.claim_slot(mc, channel_slot, channel_key)
+            if claim is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Could not save the channel in the radio's slot before {action_label}",
+                )
             try:
                 set_result = await mc.commands.set_channel(
                     channel_idx=channel_slot,
@@ -371,10 +377,12 @@ async def send_channel_message_with_effective_scope(
             except Exception:
                 if evicted_channel_key is not None:
                     radio_manager.invalidate_cached_channel_slot(evicted_channel_key)
+                await claim.write_failed()
                 raise
             if set_result.type == EventType.ERROR:
                 if evicted_channel_key is not None:
                     radio_manager.invalidate_cached_channel_slot(evicted_channel_key)
+                await claim.write_failed()
                 logger.warning(
                     "Failed to set channel on radio slot %d before %s: %s",
                     channel_slot,

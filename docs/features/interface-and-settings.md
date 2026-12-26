@@ -23,6 +23,7 @@ Per-screen detail: User Guide sections The layout and Settings ([English source]
 Under **Settings > Appearance and accessibility**, or the sun or moon icon in the top bar. Theme and CRT effects are [the same on all your devices](#the-same-on-all-your-devices); font size and accessibility are per browser.
 
 - **Themes**, including DarkDutch, **MCEU Light** and **MCEU Dark** (the look of the EU MeshCore Analyzer, with its own shell on desktop and on phones, described below) and four CRT phosphor themes: CRT Green, CRT Amber, CRT White and CRT Blue.
+- **A new install starts with MCEU Light/Dark**, which is MCEU Light or MCEU Dark after the light or dark setting of your system, and follows it when it changes. An install that already existed keeps its theme, also when nobody ever picked one (that is **Original**). To switch there, pick **MCEU Light**, **MCEU Dark** or **MCEU Light/Dark** in the theme list.
 - **CRT screen effects:** scanlines, phosphor glow, screen curvature and flicker. They work on top of any theme, default on with a CRT theme, and flicker switches off when the system asks for reduced motion. An option tints the Nova Dark map to the CRT colour.
 - **Accessibility**, on top of every theme and per browser, because it depends on the screen: a **colourblind mode** per type (protan, deutan, tritan) for status, map and chart colours, and a **reading font** (OpenDyslexic, Atkinson Hyperlegible or Lexend). Code and packet data keep their fixed-width font.
 - **Relative font size** (per browser), **Date & time format** and the **Status bar** (battery display, status dot).
@@ -105,7 +106,7 @@ Open Settings with the button in the top bar. A search field at the top finds an
 | OpenHop | Only with an OpenHop node: its configuration, system, updates, policy and plugins |
 | Messages and chat | Chat display, Chat parsing, Replace as you type, Unread channel summaries and Translate (model provider) |
 | Notifications and sound | [Sounds per event](chat.md#sounds-per-event), Distress alerts, Node watch, New node notifications, Web Push notifications |
-| Contacts and channels | Tracked repeater telemetry, Tracked contact telemetry, Contact management (blocking new node types; the blocked list, bulk delete and name lookup are on the Contact Manager page), Loadouts |
+| Contacts and channels | Tracked repeater telemetry, Tracked contact telemetry, Contact management (blocking new node types; the blocked list, bulk delete and name lookup are on the Contact Manager page), Loadouts, Put channels back when disconnecting |
 | Protection | Spam Guard switch, Bot lists link, Hide by name pattern, Malformed: sender clock ahead |
 | Map and location | Map home view, Line of sight elevation, Map tile cache, Antenna register (Netherlands), External analyzer node overlay, Units and coordinates |
 | Appearance and accessibility | Language, The same on all your devices, themes, Branding, Local label, Date & time format, Status bar, Chat list (separate column, column only with chats, or in the sidebar), Collapsed sidebar (groups or every tool), Relative font size, Accessibility, Desktop buddy, Winter |

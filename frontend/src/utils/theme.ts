@@ -1,3 +1,6 @@
+import { getMadeTheme, isMadeThemeId } from '../lib/themes/madeThemes';
+import { paintMadeTheme } from '../lib/themes/paintTheme';
+import type { MadeTheme, ThemeVersion } from '../lib/themes/parseTheme';
 import { refreshCvdTokens } from './accessibility';
 import { applyCrt, CRT_CHANGE_EVENT, legacyCrtThemeId } from './crt';
 import {
@@ -25,6 +28,8 @@ export interface Theme {
 export const THEME_CHANGE_EVENT = 'remoteterm-theme-change';
 
 export const FOLLOW_OS_THEME_ID = 'follow-os';
+/** MCEU Light or MCEU Dark, following the system. */
+export const MCEU_FOLLOW_OS_THEME_ID = 'mceu-follow-os';
 
 export const THEMES: Theme[] = [
   {
@@ -129,6 +134,16 @@ export const THEMES: Theme[] = [
     metaThemeColor: '#121317',
     layout: 'atlas',
   },
+  // What a new install starts with: the server shares it when it creates its
+  // database (app/database.py). The system preference picks one of the two above.
+  {
+    id: MCEU_FOLLOW_OS_THEME_ID,
+    name: 'MCEU Light/Dark',
+    // Top row: MCEU light preview colors; bottom row: MCEU dark preview colors
+    swatches: ['#F5F3EE', '#FFFFFF', '#0D76AB', '#121317', '#1A1C22', '#11A3EE'],
+    metaThemeColor: '#121317',
+    layout: 'atlas',
+  },
   // CRT phosphor themes. Selecting one applies the monochrome palette (see
   // themes.css) and turns the CRT screen effects on by default; the effect
   // toggles beneath the theme picker then work on top of any theme.
@@ -162,14 +177,16 @@ export const THEMES: Theme[] = [
 export const THEME_KEY = OWN_KEYS.theme.theme;
 
 /**
- * The theme where neither this browser nor the server has one. The only place
- * that decides it; it is never stored by itself.
+ * The theme where neither this browser nor the server has one. It is never
+ * stored by itself. A new install does not get here: its server shares
+ * MCEU_FOLLOW_OS_THEME_ID. Changing this changes the look of existing installs
+ * where nobody chose.
  */
 export const DEFAULT_THEME_ID = 'original';
 
 /**
  * The theme chosen for this browser: its own, else the shared one, else the
- * default. May be 'follow-os', or an id this version does not know.
+ * default. May be a follow-the-system id, or one this version does not know.
  */
 export function getSavedTheme(): string {
   const raw = readSetting('theme', 'theme');
@@ -182,26 +199,72 @@ export function getSavedTheme(): string {
   return raw ?? DEFAULT_THEME_ID;
 }
 
-/** Resolves "Follow OS" to a concrete theme id by inspecting the OS color-scheme preference. */
-function resolveFollowOS(): 'original' | 'light' {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return 'original';
-  }
-  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'original';
+/** What the themes that follow the system stand for: [when light, when dark]. */
+const FOLLOW_OS_PAIRS: Record<string, readonly [light: string, dark: string]> = {
+  [FOLLOW_OS_THEME_ID]: ['light', 'original'],
+  [MCEU_FOLLOW_OS_THEME_ID]: ['mceu-light', 'mceu-dark'],
+};
+
+/** The version the operating system prefers; dark where it does not say. */
+function osTone(): 'light' | 'dark' {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'dark';
+  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
+
+/** What a theme choice puts on the page. */
+export interface ResolvedTheme {
+  /** The built-in theme whose rules apply; a made theme builds on one. */
+  base: string;
+  made: { theme: MadeTheme; version: ThemeVersion } | null;
 }
 
 /**
- * Returns the concrete theme id currently applied to the document.
- * Unlike getSavedTheme, this resolves 'follow-os' to 'original' or 'light'.
+ * The one place that knows what a theme choice means: a built-in id, one that
+ * follows the system, or a made theme (`made:<id>`). A made theme that is not
+ * known here (deleted, or not loaded yet) is DEFAULT_THEME_ID, also where the
+ * server shares another one; any other unknown id is passed on as it is.
  */
-export function getEffectiveTheme(): string {
-  const saved = getSavedTheme();
-  return saved === FOLLOW_OS_THEME_ID ? resolveFollowOS() : saved;
+export function resolveTheme(themeId: string): ResolvedTheme {
+  const pair = FOLLOW_OS_PAIRS[themeId];
+  if (pair) return { base: pair[osTone() === 'light' ? 0 : 1], made: null };
+  if (!isMadeThemeId(themeId)) return { base: themeId, made: null };
+  const theme = getMadeTheme(themeId);
+  const version =
+    theme && (theme.variants[osTone()] ?? theme.variants.light ?? theme.variants.dark);
+  if (!version) return { base: DEFAULT_THEME_ID, made: null };
+  return { base: version.base, made: { theme, version } };
 }
 
-/** The layout the given theme (default: the one on screen) asks the shell for. */
+/** Whether the choice looks different when the OS switches between light and dark. */
+function followsOS(themeId: string): boolean {
+  const variants = getMadeTheme(themeId)?.variants;
+  return themeId in FOLLOW_OS_PAIRS || !!(variants?.light && variants.dark);
+}
+
+/**
+ * The built-in theme whose rules are on the page. Unlike getSavedTheme, this
+ * resolves follow-the-system ids and made themes, so it can be compared with a built-in id.
+ */
+export function getEffectiveTheme(): string {
+  return resolveTheme(getSavedTheme()).base;
+}
+
+/** The entry of a built-in theme, or undefined for an id this version does not know. */
+function builtInTheme(themeId: string): Theme | undefined {
+  return THEMES.find((t) => t.id === themeId);
+}
+
+/** The layout the given built-in theme (default: the one on screen) asks the shell for. */
 export function getThemeLayout(themeId: string = getEffectiveTheme()): ThemeLayout {
-  return THEMES.find((t) => t.id === themeId)?.layout ?? 'classic';
+  return builtInTheme(themeId)?.layout ?? 'classic';
+}
+
+/** Put the theme on <html>: its rules and tokens, nothing that depends on them. */
+export function paintTheme({ base, made }: ResolvedTheme): void {
+  const root = document.documentElement;
+  if (base === 'original') delete root.dataset.theme;
+  else root.dataset.theme = base;
+  paintMadeTheme(made);
 }
 
 /**
@@ -229,13 +292,8 @@ export function isDarkTheme(): boolean {
 export function applyTheme(themeId: string): void {
   if (themeId !== getSavedTheme()) writeSetting('theme', { theme: themeId });
 
-  const effective = themeId === FOLLOW_OS_THEME_ID ? resolveFollowOS() : themeId;
-
-  if (effective === 'original') {
-    delete document.documentElement.dataset.theme;
-  } else {
-    document.documentElement.dataset.theme = effective;
-  }
+  const resolved = resolveTheme(themeId);
+  paintTheme(resolved);
 
   // Surface tone + colourblind status tokens follow the theme just applied.
   refreshCvdTokens();
@@ -266,16 +324,14 @@ export function applyTheme(themeId: string): void {
   }
 
   // Update PWA theme-color meta tag - reflect the effective (rendered) theme.
-  const theme = THEMES.find((t) => t.id === effective);
-  if (theme) {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      meta.setAttribute('content', theme.metaThemeColor);
-    }
+  const barColor =
+    resolved.made?.version.colors.background ?? builtInTheme(resolved.base)?.metaThemeColor;
+  if (barColor) {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', barColor);
   }
 
   if (typeof window !== 'undefined') {
-    // Detail is the saved theme id (including 'follow-os'); listeners that need
+    // Detail is the saved theme id (follow-the-system ids as is); listeners that need
     // the rendered appearance should call getEffectiveTheme().
     window.dispatchEvent(new CustomEvent(THEME_CHANGE_EVENT, { detail: themeId }));
   }
@@ -299,8 +355,8 @@ let followOSInitialized = false;
 
 /**
  * Installs a one-time listener on prefers-color-scheme so that when the user is
- * on "Follow OS", OS appearance changes re-apply the theme. Safe to call once
- * from app bootstrap.
+ * on a theme that follows the system, or on a made theme with a light and a dark
+ * version, OS appearance changes re-apply it. Safe to call once from app bootstrap.
  */
 export function initFollowOSListener(): void {
   if (followOSInitialized) return;
@@ -308,9 +364,8 @@ export function initFollowOSListener(): void {
   followOSInitialized = true;
   const mql = window.matchMedia('(prefers-color-scheme: light)');
   const handler = () => {
-    if (getSavedTheme() === FOLLOW_OS_THEME_ID) {
-      applyTheme(FOLLOW_OS_THEME_ID);
-    }
+    const saved = getSavedTheme();
+    if (followsOS(saved)) applyTheme(saved);
   };
   if (typeof mql.addEventListener === 'function') {
     mql.addEventListener('change', handler);

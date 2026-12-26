@@ -68,7 +68,7 @@ class Link:
     rssi: int | None = None
 
 
-def _path(head: bytes) -> list[str]:
+def path_of(head: bytes) -> list[str]:
     """The hops in the bytes before the payload, which were checked when they came in."""
     start = 6 if head[0] & 0x03 in (0, 3) else 2
     size = (head[start - 1] >> 6) + 1
@@ -82,13 +82,18 @@ def read_advert(payload: bytes) -> ParsedAdvertisement | None:
     return parse_advertisement(payload, warn=False)
 
 
+def says_who_was_heard(head: bytes) -> bool:
+    """Whether the path in these bytes is the way the packet came."""
+    route, kind, version = head[0] & 0x03, head[0] >> 2 & 0x0F, head[0] >> 6
+    return not version and route in FLOOD_ROUTES and kind != TRACE
+
+
 def links_of(row, origin: str | None) -> list[Link]:
     """The links one report proves, in the direction the packet went."""
     head = bytes(row["head"])
-    route, kind, version = head[0] & 0x03, head[0] >> 2 & 0x0F, head[0] >> 6
-    if row["direction"] != "rx" or version or route not in FLOOD_ROUTES or kind == TRACE:
+    if row["direction"] != "rx" or not says_who_was_heard(head):
         return []
-    ends = [*([origin] if origin else []), *_path(head)]
+    ends = [*([origin] if origin else []), *path_of(head)]
     if not ends:
         return []
     observer, at = row["public_key"], row["received_at"]
@@ -125,7 +130,7 @@ async def add_reports(conn, rows: Sequence) -> None:
                             lat=advert.lat,
                             lon=advert.lon,
                             advert_at=advert.timestamp,
-                            hops=None if own else len(_path(bytes(row["head"]))),
+                            hops=None if own else len(path_of(bytes(row["head"]))),
                             snr=None if own else row["snr"],
                             rssi=None if own else row["rssi"],
                             at=row["received_at"],
@@ -299,7 +304,7 @@ async def links(
     ``node``: only those with an end that can be this key, whole or its first bytes.
     """
     marks = ",".join("?" * len(observers))
-    ends = [node, *(node[:size] for size in (2, 4, 6))] if node else []
+    ends = _ends(node) if node else []
     only = "AND (from_id IN (?, ?, ?, ?) OR to_id IN (?, ?, ?, ?)) " if node else ""
     async with db.readonly() as conn:
         async with conn.execute(
@@ -307,6 +312,27 @@ async def links(
             f"last_seen, reports FROM lan_links WHERE public_key IN ({marks}) AND last_seen >= ? "
             f"{only}ORDER BY reports DESC, last_seen DESC, from_id, to_id LIMIT ?",
             [*observers, since, *ends, *ends, limit],
+        ) as cursor:
+            return [LanLink(**dict(row)) for row in await cursor.fetchall()]
+
+
+def _ends(key: str) -> list[str]:
+    """How a link can name this key: whole, or its first bytes."""
+    return [key, *(key[:size] for size in (2, 4, 6))]
+
+
+async def links_between(observers: list[str], a: str, b: str, *, since: int) -> list[LanLink]:
+    """The links that can be between these two, the most reported first."""
+    marks = ",".join("?" * len(observers))
+    x, y = _ends(a), _ends(b)
+    async with db.readonly() as conn:
+        async with conn.execute(
+            "SELECT public_key AS observer, kind, from_id, to_id, snr, rssi, first_seen, "
+            f"last_seen, reports FROM lan_links WHERE public_key IN ({marks}) AND last_seen >= ? "
+            "AND ((from_id IN (?, ?, ?, ?) AND to_id IN (?, ?, ?, ?)) "
+            "OR (from_id IN (?, ?, ?, ?) AND to_id IN (?, ?, ?, ?))) "
+            "ORDER BY reports DESC, last_seen DESC, from_id, to_id",
+            [*observers, since, *x, *y, *y, *x],
         ) as cursor:
             return [LanLink(**dict(row)) for row in await cursor.fetchall()]
 

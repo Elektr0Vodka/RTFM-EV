@@ -28,7 +28,7 @@ from app.bot_lists.format import (
     BotListFormatError,
     parse_bot_list,
 )
-from app.mesh_names import name_key, name_keys
+from app.mesh_names import name_key, name_keys, name_matcher
 from app.models import AppSettings
 from app.repository.bot_lists import BotListRepository
 from app.services.bot_list_fetch import BotListFetchError, check_subscription_url, fetch_bot_list
@@ -100,11 +100,11 @@ class BotListService:
         """
         async with self._refresh_lock:
             # "Never a bot" holds for every way of writing the name.
-            exceptions = name_keys(await BotListRepository.exceptions())
+            excepted = name_matcher(await BotListRepository.exceptions())
             names: set[str] = set()
             keys: set[str] = set()
             for name, key in await BotListRepository.enabled_entries():
-                if name_key(name) in exceptions:
+                if excepted(name):
                     continue
                 names.add(name)
                 if key:
@@ -113,9 +113,7 @@ class BotListService:
             self._name_keys = name_keys(names)
             self._keys = frozenset(keys)
             self._forward = tuple(
-                name
-                for name in await BotListRepository.forward_names()
-                if name_key(name) not in exceptions
+                name for name in await BotListRepository.forward_names() if not excepted(name)
             )
             self._loaded = True
             self._hand_over()
@@ -208,9 +206,9 @@ class BotListService:
         the new names, minus the exceptions. The names the list held before
         are not counted, or a file that swaps names would be refused.
         """
-        exceptions = name_keys(await BotListRepository.exceptions())
+        excepted = name_matcher(await BotListRepository.exceptions())
         others = {name for name, _key in await BotListRepository.enabled_entries(without=list_id)}
-        counted = {name for name in others | set(names) if name_key(name) not in exceptions}
+        counted = {name for name in others | set(names) if not excepted(name)}
         if len(counted) > MAX_EFFECTIVE:
             raise BotListLimit(
                 f"Enabled bot lists can hold {MAX_EFFECTIVE} names in total", code="over_limit"
@@ -415,12 +413,8 @@ class BotListService:
         """
         cleaned = sorted({n for n in names if n.strip()})
         await self.ensure_loaded()
-        kept = name_keys(cleaned)
-        would = {
-            name
-            for name, _key in await BotListRepository.enabled_entries()
-            if name_key(name) not in kept
-        }
+        kept = name_matcher(cleaned)
+        would = {name for name, _key in await BotListRepository.enabled_entries() if not kept(name)}
         if len(would) > max(MAX_EFFECTIVE, len(self._names)):
             raise BotListLimit(
                 f"Enabled bot lists can hold {MAX_EFFECTIVE} names in total", code="over_limit"

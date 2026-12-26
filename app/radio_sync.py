@@ -45,6 +45,7 @@ from app.repository.contact_snmp import ContactSnmpRepository
 from app.repository.contact_telemetry import ContactTelemetryRepository
 from app.repository.contacts import KNOWN_AFTER_SECONDS
 from app.repository.link_signal import LinkSignalRepository
+from app.services import channel_put_back
 from app.services.clock_drift import (
     CONSENSUS_KNOWN_SECONDS,
     CONSENSUS_WINDOW_SECONDS,
@@ -349,9 +350,13 @@ async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = Non
         radio_manager.reset_channel_send_cache()
         channel_limit = get_radio_channel_limit(max_channels)
 
+        # With "put channels back" on: read and store every slot before clearing any.
+        already_read = await channel_put_back.read_and_save(mc, channel_limit)
+        emptied: list[int] = []
+
         # Check all available channel slots for this firmware variant
         for idx in range(channel_limit):
-            result = await mc.commands.get_channel(idx)
+            result = already_read.get(idx) or await mc.commands.get_channel(idx)
 
             if result.type != EventType.CHANNEL_INFO:
                 continue
@@ -361,11 +366,15 @@ async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = Non
                 on_radio=False,  # We're about to clear it
             )
             if key_hex is None:
+                emptied.append(idx)
                 continue
 
             radio_manager.remember_pending_message_channel_slot(key_hex, idx)
             synced += 1
             logger.debug("Synced channel %s: %s", key_hex[:8], result.payload.get("channel_name"))
+
+            if already_read and not await channel_put_back.may_overwrite(mc, idx):
+                continue
 
             # Clear from radio (set empty name and zero key)
             try:
@@ -376,11 +385,13 @@ async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = Non
                 )
                 if clear_result.type == EventType.OK:
                     cleared += 1
+                    emptied.append(idx)
                 else:
                     logger.warning("Failed to clear channel %d: %s", idx, clear_result.payload)
             except Exception as e:
                 logger.warning("Error clearing channel %d: %s", idx, e)
 
+        await channel_put_back.note_cleared(mc, emptied)
         logger.debug("Synced %d channels, cleared %d from radio", synced, cleared)
 
     except Exception as e:
@@ -406,10 +417,18 @@ def _split_channel_sender_and_text(text: str) -> tuple[str | None, str]:
 async def _resolve_channel_for_pending_message(
     mc: MeshCore,
     channel_idx: int,
+    check_slot: bool = False,
 ) -> tuple[str | None, str | None]:
-    """Resolve a pending channel message's slot to a channel key and name."""
+    """Resolve a pending channel message's slot to a channel key and name.
+
+    ``check_slot``: the slots hold more than RTFM-EV's own channels, so a late answer about
+    another slot must not name the channel.
+    """
     try:
-        result = await mc.commands.get_channel(channel_idx)
+        if check_slot:
+            result = await channel_put_back.read_slot(mc, channel_idx)
+        else:
+            result = await mc.commands.get_channel(channel_idx)
     except Exception as exc:
         logger.debug("Failed to fetch channel slot %s for pending message: %s", channel_idx, exc)
     else:
@@ -440,6 +459,8 @@ async def _store_pending_direct_message(event) -> None:
 
 async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
     """Persist a CHANNEL_MSG_RECV event pulled via get_msg()."""
+    from app.services.queued_channel_ingest import is_stored_elsewhere
+
     channel_idx = payload.get("channel_idx")
     if channel_idx is None:
         logger.warning("Pending channel message missing channel_idx; dropping payload")
@@ -451,8 +472,9 @@ async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
         logger.warning("Pending channel message had invalid channel_idx=%r", channel_idx)
         return
 
+    put_back = await channel_put_back.is_on(mc)
     channel_key, channel_name = await _resolve_channel_for_pending_message(
-        mc, normalized_channel_idx
+        mc, normalized_channel_idx, check_slot=put_back
     )
     if channel_key is None:
         logger.warning(
@@ -461,12 +483,17 @@ async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
         )
         return
 
+    from_queue = channel_put_back.stored_from_queue(mc)
+    if put_back and await is_stored_elsewhere(channel_key, payload, from_queue=from_queue):
+        # Left on the radio when the slots changed, so its slot now names another channel.
+        return
+
     received_at = int(time.time())
     ts = payload.get("sender_timestamp")
     sender_timestamp = ts if ts is not None else received_at
     sender_name, message_text = _split_channel_sender_and_text(payload.get("text", ""))
 
-    await create_fallback_channel_message(
+    stored = await create_fallback_channel_message(
         conversation_key=channel_key,
         message_text=message_text,
         sender_timestamp=sender_timestamp,
@@ -478,6 +505,8 @@ async def _store_pending_channel_message(mc: MeshCore, payload: dict) -> None:
         channel_name=channel_name,
         broadcast_fn=broadcast_event,
     )
+    if stored is not None:
+        from_queue.add(stored.id)
 
 
 async def ensure_default_channels() -> None:
@@ -677,7 +706,7 @@ async def audit_channel_send_cache(mc: MeshCore) -> bool:
 
     mismatches: list[str] = []
     for channel_key, slot in cached_slots:
-        result = await mc.commands.get_channel(slot)
+        result = await channel_put_back.get_channel(mc, slot)
         if result.type != EventType.CHANNEL_INFO:
             mismatches.append(
                 f"slot {slot}: expected {channel_key[:8]} but radio returned {result.type}"
@@ -1826,10 +1855,14 @@ async def get_radio_residency() -> list[tuple[Contact, ResidencyReason]]:
     def full() -> bool:
         return len(selected) >= refill_target
 
+    # One read of the direct messages gives both groups.
+    wrote_to: list[Contact] = []
+    incoming_only: list[Contact] = []
     if not full():
-        for contact in await ContactRepository.get_recently_dm_active_non_repeaters(
-            limit=max_contacts, we_wrote=True
-        ):
+        wrote_to, incoming_only = await ContactRepository.get_dm_active_non_repeater_groups(
+            max_contacts, max_contacts * 2
+        )
+        for contact in wrote_to:
             if full():
                 break
             if fits(contact):
@@ -1838,9 +1871,7 @@ async def get_radio_residency() -> list[tuple[Contact, ResidencyReason]]:
     if not full():
         # People who wrote to us and never got an answer: half of what is left.
         incoming_left = (refill_target - len(selected) + 1) // INCOMING_ONLY_SHARE_DIVISOR
-        for contact in await ContactRepository.get_recently_dm_active_non_repeaters(
-            limit=max_contacts * 2, we_wrote=False
-        ):
+        for contact in incoming_only:
             if not fits(contact):
                 continue
             new = is_new(contact)

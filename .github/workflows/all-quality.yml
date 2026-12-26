@@ -72,6 +72,10 @@ jobs:
         run: npm run buddies:check
         working-directory: frontend
 
+      - name: Cockpit preview check
+        run: npm run cockpit:check
+        working-directory: frontend
+
       - name: Frontend tests
         # Takes about 3 minutes; a hung run must not sit out the job's 45.
         timeout-minutes: 12

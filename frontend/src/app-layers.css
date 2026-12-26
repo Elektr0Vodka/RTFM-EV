@@ -5,12 +5,13 @@
   specificity and source order, as they did under Tailwind 3.
   Imported from main.tsx (which also serves the chat pop-out) and from
   wardrive/main.tsx right after index.css, which declares the layer order.
-  The MCEU theme files come after themes.css and before styles.css; a new theme
-  file also goes into THEME_FILES in scripts/colour_tokens.py.
+  The MCEU theme files come after themes.css and before styles.css, and
+  themes-made.css (shape of made themes) after them; a new theme file also goes into THEME_FILES in scripts/colour_tokens.py.
 */
 @import './themes.css' layer(utilities);
 @import './themes-mceu.css' layer(utilities);
 @import './themes-mceu-shell.css' layer(utilities);
 @import './themes-mceu-map.css' layer(utilities);
+@import './themes-made.css' layer(utilities);
 @import './styles.css' layer(utilities);
 @import './popout/popout.css' layer(utilities);

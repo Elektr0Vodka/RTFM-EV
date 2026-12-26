@@ -63,10 +63,10 @@ interface PathModalProps {
   message?: MessageDetailsFields;
 }
 
-/** The message fields the Details block reads. */
 /** How many hidden characters of a sender name Details writes out. */
 const HIDDEN_LISTED = 12;
 
+/** The message fields the Details block reads. */
 export type MessageDetailsFields = Pick<
   Message,
   'sender_timestamp' | 'received_at' | 'outgoing' | 'transport_code' | 'region'
@@ -491,19 +491,20 @@ function MessageDetails({
       : null;
   const hidden = hiddenInName(shownSender);
   const listed = hidden.slice(0, HIDDEN_LISTED).join(' ');
-  const hiddenNote =
-    hidden.length > 0
-      ? t('message_details_sender_hidden', {
-          name: shownName(shownSender),
-          chars:
-            hidden.length > HIDDEN_LISTED
-              ? t('message_details_sender_hidden_more', {
-                  chars: listed,
-                  count: hidden.length - HIDDEN_LISTED,
-                })
-              : listed,
+  const hiddenChars =
+    hidden.length > HIDDEN_LISTED
+      ? t('message_details_sender_hidden_more', {
+          chars: listed,
+          count: hidden.length - HIDDEN_LISTED,
         })
-      : null;
+      : listed;
+  const shownAs = shownName(shownSender);
+  const hiddenNote =
+    hidden.length === 0
+      ? null
+      : shownAs
+        ? t('message_details_sender_hidden', { name: shownAs, chars: hiddenChars })
+        : t('message_details_sender_hidden_only', { chars: hiddenChars });
 
   let offsetNote: string | null = null;
   if (offset != null && Math.abs(offset) >= CLOCK_OFFSET_NOTE_SECONDS) {
