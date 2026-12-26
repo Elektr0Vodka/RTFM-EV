@@ -8,6 +8,7 @@ import { requestSettingsSection } from '../utils/settingsNavigation';
 import { findAnchorElement } from './buddyAnchors';
 import type { BuddyPage } from './buddyCatalog';
 import type { BuddyPlayer } from './buddyPlayer';
+import { getBuddyPosition } from './buddyPrefs';
 import {
   buddyTourStepIndex,
   endBuddyTour,
@@ -203,8 +204,10 @@ export function BuddyTourRunner({
   useEffect(() => {
     agent.hideBalloon();
     return () => {
-      if (summoned || !home || !agent.el.isConnected) return;
-      agent.goTo({ ...home, ms: agent.travelMs(home), target: null });
+      // Its own spot when it has one: the window may have changed since the start.
+      const back = getBuddyPosition() ?? home;
+      if (summoned || !back || !agent.el.isConnected) return;
+      agent.goTo({ ...back, ms: agent.travelMs(back), target: null });
     };
   }, [agent, home, summoned]);
 

@@ -586,3 +586,22 @@ describe('ElektroVodka looking with the user', () => {
     expect(animator.isAway).toBe(false);
   });
 });
+
+describe('a buddy that is asked to stay', () => {
+  it('does not wander off until it is let go', () => {
+    const animator = new EvAnimator({ heightPx: 150, fidgets: false, seed: 9 });
+    animator.place({ x: 600, y: 400 });
+    animator.setWander({
+      stage: { width: 1000, height: 600 },
+      home: { x: 600, y: 400 },
+      minSeconds: 4,
+      maxSeconds: 5,
+    });
+    animator.setStayPut(true);
+    for (let i = 0; i < 60 * 60; i += 1) animator.tick(DT);
+    expect(animator.isAway).toBe(false);
+    expect(animator.position).toEqual({ x: 600, y: 400 });
+    animator.setStayPut(false);
+    runUntil(animator, () => animator.isAway, 30);
+  });
+});

@@ -183,6 +183,7 @@ export class EvAnimator {
   private wander: EvWander | null = null;
   private presence: 'here' | 'leaving' | 'away' | 'returning' = 'here';
   private wanderIn = Infinity;
+  private stayPut = false;
   private tapSide: EvSide = 1;
 
   private clock = 0;
@@ -360,9 +361,26 @@ export class EvAnimator {
     if (!wander && this.presence !== 'here') this.presence = 'returning';
   }
 
+  /** While true he does not set off on a wander (something of his is open). */
+  setStayPut(stay: boolean): void {
+    this.stayPut = stay;
+  }
+
   /** Make the next wander start in `seconds` (a preview button, a test). */
   wanderSoon(seconds = 0): void {
     this.wanderIn = seconds;
+  }
+
+  /** Put him back at `point` at once, without a walk and without a `returned` event. */
+  recall(point: EvPoint): void {
+    this.presence = 'here';
+    this.script = [];
+    this.stepStarted = false;
+    this.held = null;
+    this.yaw = this.yawTarget = 0;
+    this.wanderIn = this.wanderGap();
+    this.place(point);
+    this.touch();
   }
 
   /** True while he is on his way out or gone. */
@@ -431,7 +449,7 @@ export class EvAnimator {
     }
     if (this.presence !== 'here' || this.asleep) return;
     // Not while busy, and not while he is looking at something with the user.
-    if (this.isBusy || this.expression || this.attention) {
+    if (this.stayPut || this.isBusy || this.expression || this.attention) {
       this.wanderIn = Math.max(this.wanderIn, 8);
       return;
     }

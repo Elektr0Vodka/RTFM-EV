@@ -31,7 +31,7 @@ export const IDLE_PAUSE_MAX_MS = 20 * 1000;
 const BLINK_CHANCE = 0.6;
 const BLINK: BuddyScene = { animation: 'Blink' };
 /** The buddy stays this far from the screen edge. */
-const SCREEN_EDGE_PX = 5;
+export const SCREEN_EDGE_PX = 5;
 
 /** The buddy on the page: where it stands, its balloon and what it looks like. */
 export interface BuddyBody {
@@ -53,6 +53,14 @@ export interface BuddyBody {
    * host can have it say why it was gone. Returns a function that stops that.
    */
   onBack?(handler: () => void): () => void;
+  /**
+   * The window changed: stand at (x, y) from now on, or with `onlyInside` this
+   * is just where it is now. For a figure that walks, which has a home and
+   * errands of its own to move along.
+   */
+  settleAt?(x: number, y: number, onlyInside: boolean): void;
+  /** A buddy that wanders off by itself does not set off while `held`. */
+  holdStill?(held: boolean): void;
   /** What the character does for a mood, a direction or a trip. */
   acting: BuddyActing;
   /** Bring the buddy and its balloon back on screen. */
@@ -137,6 +145,11 @@ export class BuddyPlayer {
     return this.body.onBack?.(handler) ?? (() => {});
   }
 
+  /** Keep a buddy that wanders off by itself where it is, or let it go again. */
+  holdStill(held: boolean): void {
+    this.body.holdStill?.(held);
+  }
+
   get size(): { width: number; height: number } {
     return this.figure.size;
   }
@@ -150,6 +163,27 @@ export class BuddyPlayer {
     const x = parseFloat(this.el.style.left);
     const y = parseFloat(this.el.style.top);
     return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+  }
+
+  /**
+   * Stand at this spot, or as near to it as the window allows. Null: it has no
+   * new spot and is only brought inside the window.
+   */
+  settleAt(spot: { x: number; y: number } | null): void {
+    const at = spot ?? this.spot();
+    if (!at) return;
+    const { x, y } = at;
+    const { width, height } = this.size;
+    const left = Math.max(SCREEN_EDGE_PX, Math.min(x, window.innerWidth - width - SCREEN_EDGE_PX));
+    const top = Math.max(SCREEN_EDGE_PX, Math.min(y, window.innerHeight - height - SCREEN_EDGE_PX));
+    if (this.body.settleAt) {
+      this.body.settleAt(left, top, spot === null);
+      return;
+    }
+    this.el.style.transition = '';
+    this.el.style.left = `${left}px`;
+    this.el.style.top = `${top}px`;
+    this.body.reposition();
   }
 
   show(): void {

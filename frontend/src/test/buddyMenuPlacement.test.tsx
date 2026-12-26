@@ -81,6 +81,23 @@ describe('placeMenu', () => {
     }
   });
 
+  it('stays on screen when the buddy is out of the window', () => {
+    const low = placeMenu(
+      { left: 100, top: 700, width: 111, height: 83 },
+      { width: 256, height: 320 },
+      { width: 1440, height: 600 },
+      NO_INSETS
+    );
+    expect(low.top + 320).toBeLessThanOrEqual(600 - 8);
+    const high = placeMenu(
+      { left: 100, top: -200, width: 111, height: 80 },
+      { width: 256, height: 300 },
+      PHONE,
+      NO_INSETS
+    );
+    expect(high.top).toBeGreaterThanOrEqual(8);
+  });
+
   it('narrows a menu that is wider than the screen (large text sizes)', () => {
     const box = placed(buddyAt(PHONE, 0, 1), PHONE, NO_INSETS, { width: 1024, height: 900 });
     expect(box.left).toBe(8);
