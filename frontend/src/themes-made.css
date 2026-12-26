@@ -43,7 +43,8 @@
   --secondary: 220 12% 30%;
   --accent: 220 12% 22%;
   --border: 220 10% 28%;
-  --input: 220 10% 34%;
+  /* The outline of a control: 3:1 on the panel and in a field. */
+  --input: 220 10% 50%;
   --primary: 210 90% 70%;
   --primary-foreground: 220 30% 10%;
   --ring: 210 90% 70%;
@@ -136,6 +137,9 @@
   & :is(input:not([type]), input[type='text'], select, textarea, option) {
     color: hsl(var(--foreground));
     background-color: hsl(var(--background));
+    border-color: hsl(var(--input));
+  }
+  & input[type='color'] {
     border-color: hsl(var(--input));
   }
   & :is([data-slot='button'], [role='tablist'], input, select, textarea) {

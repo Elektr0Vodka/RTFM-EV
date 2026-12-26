@@ -101,7 +101,8 @@ export function unreadableText(colors: ThemeColors, builtIn: ThemeColors): strin
       const written = pairContrast(text, ground, wrote) ?? SAFE_RATIO;
       return !tinted && written < Math.min(SAFE_RATIO, before);
     });
-    return unreadable ? [token] : [];
+    // The quiet area is in the list as what stands under the text.
+    return unreadable ? [token === 'muted' ? 'foreground' : token] : [];
   });
 }
 

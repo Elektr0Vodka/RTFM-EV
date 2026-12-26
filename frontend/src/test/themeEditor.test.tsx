@@ -124,7 +124,7 @@ beforeEach(() => {
   sessionStorage.clear();
   // What a stylesheet would say; only the colours these tests look at.
   document.head.innerHTML =
-    '<style>:root{--background:224 14% 8%;--foreground:0 0% 100%;--card:224 14% 12%;--primary:147 60% 39%;--primary-foreground:0 0% 100%;--radius:0.5rem}</style>';
+    '<style>:root{--background:224 14% 8%;--foreground:0 0% 100%;--card:224 14% 12%;--muted:224 12% 15%;--primary:147 60% 39%;--primary-foreground:0 0% 100%;--radius:0.5rem}</style>';
   resetSharedSettingsForTests();
   resetMadeThemesForTests();
   resetThemeDraftForTests();
@@ -321,6 +321,15 @@ describe('the theme editor', () => {
     expect(paintedColor('--background')).toBeUndefined();
   });
 
+  it('throws work away from the editor itself', async () => {
+    await begin();
+    press('Discard');
+    await waitFor(() => expect(screen.queryByLabelText('Background')).not.toBeInTheDocument());
+    expect(getThemeDraft().draft).toBeNull();
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+    expect(paintedColor('--background')).toBeUndefined();
+  });
+
   it('has nothing to keep of a new theme or a copy that was not changed', async () => {
     serve([{ id: 'a1', theme: theme() }]);
     show();
@@ -335,27 +344,91 @@ describe('the theme editor', () => {
     expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
   });
 
-  it('keeps the work of every tab', async () => {
-    const { unmount } = await begin();
-    press('Close');
-    unmount();
-    const firstTab = sessionStorage.getItem('rtfm-theme-draft-tab')!;
+  describe('with more than one tab', () => {
+    const TAB = 'rtfm-theme-draft-tab';
+    const kept = (tab: string, name: string) => ({
+      tab,
+      draft: { theme: theme({ name }), tone: 'dark' },
+    });
+    const inStorage = () =>
+      (JSON.parse(localStorage.getItem(DRAFT_KEY) || '[]') as { tab: string }[]).map((k) => k.tab);
+    let others: BroadcastChannel[] = [];
+    /** Another tab that is open: it answers when it is asked. */
+    function openTab(tab: string) {
+      const end = new BroadcastChannel('rtfm-ev-theme-drafts');
+      end.onmessage = ({ data }) => data.t === 'who' && end.postMessage({ t: 'here', tab });
+      others.push(end);
+    }
+    /** This tab, just opened, after the others had the time to answer. */
+    async function load(own?: string) {
+      resetThemeDraftForTests();
+      expect(getThemeDraft().draft?.theme.name).toBe(own);
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+    }
+    afterEach(() => {
+      others.forEach((end) => end.close());
+      others = [];
+    });
 
-    // Another tab that was open before that, with other work, which is thrown away.
-    const kept = localStorage.getItem(DRAFT_KEY)!;
-    localStorage.removeItem(DRAFT_KEY);
-    sessionStorage.clear();
-    resetThemeDraftForTests();
-    expect(getThemeDraft().draft).toBeNull();
-    localStorage.setItem(DRAFT_KEY, kept);
-    openThemeEditor({ theme: theme({ name: 'Other' }), tone: 'dark' });
-    openThemeEditor({ theme: theme({ name: 'Third' }), tone: 'dark' });
-    dropThemeDraft();
+    it('leaves the work of a tab that is open alone', async () => {
+      openTab('a');
+      localStorage.setItem(DRAFT_KEY, JSON.stringify([kept('a', 'Of A')]));
+      await load();
+      expect(getThemeDraft().draft).toBeNull();
+      act(() => openThemeEditor({ theme: theme({ name: 'Other' }), tone: 'dark' }));
+      expect(inStorage()).toHaveLength(2);
+      act(dropThemeDraft);
+      expect(inStorage()).toEqual(['a']);
+    });
 
-    // Back in the first one, after a reload.
-    sessionStorage.setItem('rtfm-theme-draft-tab', firstTab);
-    resetThemeDraftForTests();
-    expect(getThemeDraft().draft?.theme.variants.dark?.colors).toEqual({ background: '#112233' });
+    it('goes on with the last work of a closed tab, which is then its own', async () => {
+      openTab('a');
+      localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify([kept('a', 'Of A'), kept('b', 'Of B'), kept('c', 'Of C')])
+      );
+      show();
+      await load();
+      expect(getThemeDraft().draft?.theme.name).toBe('Of B');
+      expect(inStorage()).toEqual([sessionStorage.getItem(TAB), 'a', 'c']);
+      act(dropThemeDraft);
+      expect(inStorage()).toEqual(['a', 'c']);
+    });
+
+    it('puts its work back when another tab took it for closed', async () => {
+      const own = () => sessionStorage.getItem(TAB)!;
+      const heard: unknown[] = [];
+      openTab('a');
+      others[0].addEventListener('message', ({ data }) => heard.push(data));
+      localStorage.setItem(DRAFT_KEY, JSON.stringify([kept('b', 'Of B')]));
+      await load();
+      expect(heard).toContainEqual({ t: 'took', tab: 'b' });
+
+      // And the other way round.
+      localStorage.removeItem(DRAFT_KEY);
+      others[0].postMessage({ t: 'took', tab: 'c' });
+      others[0].postMessage({ t: 'took', tab: own() });
+      await waitFor(() => expect(inStorage()).toEqual([own()]));
+    });
+
+    it('does not put that in the place of what was begun meanwhile', async () => {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify([kept('b', 'Of B')]));
+      const loaded = load();
+      openThemeEditor({ theme: theme({ name: 'Begun' }), tone: 'dark' });
+      await loaded;
+      expect(getThemeDraft().draft?.theme.name).toBe('Begun');
+      expect(inStorage()).toContain('b');
+    });
+
+    it('is a tab of its own when the browser duplicated it', async () => {
+      openTab('a');
+      sessionStorage.setItem(TAB, 'a');
+      localStorage.setItem(DRAFT_KEY, JSON.stringify([kept('a', 'Mine')]));
+      await load('Mine');
+      expect(sessionStorage.getItem(TAB)).not.toBe('a');
+      act(dropThemeDraft);
+      expect(inStorage()).toEqual(['a']);
+    });
   });
 
   it('goes on with what is changed while it saves', async () => {
@@ -439,12 +512,12 @@ describe('the theme editor', () => {
     expect(screen.getByLabelText('Author').closest('details')).toHaveAttribute('open');
     expect(screen.getByLabelText('Description')).toHaveValue('For at <b>night</b>');
     fireEvent.change(screen.getByLabelText('Author'), { target: { value: '' } });
-    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'My ' } });
-    expect(screen.getByLabelText('Description')).toHaveValue('My ');
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'My\nown ' } });
+    expect(screen.getByLabelText('Description')).toHaveValue('My\nown ');
     press('Save and use');
     await waitFor(() => expect(stored).toHaveLength(2));
     expect(stored[1].theme).not.toHaveProperty('author');
-    expect(stored[1].theme?.description).toBe('My');
+    expect(stored[1].theme?.description).toBe('My own');
   });
 
   it('gives a copy of a theme with a long name another name', async () => {
@@ -487,9 +560,18 @@ describe('the theme editor', () => {
     await begin('#101018');
     fireEvent.change(screen.getByLabelText('Text'), { target: { value: '#141414' } });
     confirmMock.mockResolvedValue(false);
+    const said = vi.spyOn(toast, 'info');
     press('Save and use');
-    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1));
-    expect(confirmMock.mock.calls[0][0].description).toContain('Text');
+    await waitFor(() =>
+      expect(said).toHaveBeenCalledWith('Nothing was saved. Your changes are still in the editor.')
+    );
+    expect(confirmMock).toHaveBeenCalledTimes(1);
+    const { description, careful } = confirmMock.mock.calls[0][0];
+    // A held Enter must not answer it, and the quiet area is no text.
+    expect(careful).toBe(true);
+    expect(description).toContain('hard to read: Text.');
+    expect(description).toContain('Every browser that follows the shared theme');
+    expect(description).toContain('?theme=reset');
     expect(api.createMadeTheme).not.toHaveBeenCalled();
     confirmMock.mockResolvedValue(true);
     press('Save and use');
@@ -501,9 +583,27 @@ describe('the theme editor', () => {
     localStorage.setItem('rtfm-own-settings', '{"own":["theme"],"ask":false}');
     resetSharedSettingsForTests();
     await begin('#ffffff');
+    expect(screen.getByText(/^Only this browser changes to it/)).toBeInTheDocument();
     press('Save and use');
     await waitFor(() => expect(stored).toHaveLength(1));
     expect(confirmMock).not.toHaveBeenCalled();
+  });
+
+  it('asks it for a stored theme, which other browsers may use', async () => {
+    localStorage.setItem('rtfm-own-settings', '{"own":["theme"],"ask":false}');
+    resetSharedSettingsForTests();
+    serve([{ id: 'a1', theme: theme() }]);
+    confirmMock.mockResolvedValue(false);
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Night' }));
+    fireEvent.change(await screen.findByLabelText('Text'), { target: { value: '#141414' } });
+    const others = 'Every browser that uses this theme gets your changes.';
+    expect(screen.getByText(others)).toBeInTheDocument();
+    expect(screen.queryByText(/Only this browser/)).not.toBeInTheDocument();
+    press('Save and use');
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1));
+    expect(confirmMock.mock.calls[0][0].description).toContain(others);
+    expect(api.saveMadeTheme).not.toHaveBeenCalled();
   });
 
   it('counts only what the own colours made worse', async () => {

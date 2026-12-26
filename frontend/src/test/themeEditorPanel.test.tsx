@@ -68,6 +68,23 @@ function texts(element: Element, under: Rgb | null = null): Text[] {
   ];
 }
 
+/** The outlines of the controls in the panel: their contrast on what is around and in them. */
+function outlines(panel: Element): Text[] {
+  const controls = panel.querySelectorAll(
+    `${FIELDS}, input[type="color"], [data-variant="outline"]`
+  );
+  return [...controls].map((element) => {
+    const line = read(getComputedStyle(element).borderTopColor).rgb;
+    const around = [panel, element]
+      .map((on) => read(getComputedStyle(on).backgroundColor))
+      .filter(({ share }) => share === 1);
+    const contrast = Math.min(
+      ...around.map(({ rgb }) => luminanceContrast(rgbLuminance(line), rgbLuminance(rgb)))
+    );
+    return { what: element.outerHTML.slice(0, 80), look: `${line}`, contrast };
+  });
+}
+
 /** The panel with this built-in theme under a made one, one tab after the other. */
 async function measure(over: Partial<MadeTheme>, base: string) {
   const theme: MadeTheme = {
@@ -90,13 +107,15 @@ async function measure(over: Partial<MadeTheme>, base: string) {
   const panel = await screen.findByRole('dialog');
   expect(document.documentElement.dataset.theme ?? 'original').toBe(base);
   const found: Text[] = [];
+  const lines: Text[] = [];
   for (const tab of screen.getAllByRole('tab')) {
     fireEvent.mouseDown(tab);
     await waitFor(() => expect(tab).toHaveAttribute('data-state', 'active'));
     panel.querySelectorAll('details').forEach((group) => (group.open = true));
     found.push(...texts(panel));
+    lines.push(...outlines(panel));
   }
-  return found;
+  return { found, lines };
 }
 
 beforeAll(async () => {
@@ -129,9 +148,11 @@ describe.each([
     'can be read under %s with %j',
     async (base, over) => {
       screenSize.docked = docked;
-      const found = await measure(over, base);
+      const { found, lines } = await measure(over, base);
       expect(found.length).toBeGreaterThan(100);
       expect(found.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
+      expect(lines.length).toBeGreaterThan(20);
+      expect(lines.filter(({ contrast }) => contrast < 3)).toEqual([]);
       // And looks the same: nothing of the theme gets in.
       const looks = new Map(found.map(({ what, look }) => [what, look]));
       usual ??= looks;

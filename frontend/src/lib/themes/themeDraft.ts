@@ -4,7 +4,7 @@
 //
 // The draft is painted over the chosen theme on this page only (`previewTheme`).
 // It is kept in this browser until it is saved or thrown away, for every tab its
-// own; a new tab goes on with the last one.
+// own; a new tab goes on with the last one of a tab that was closed.
 
 import { useSyncExternalStore } from 'react';
 
@@ -87,12 +87,21 @@ function readKept(): Kept[] {
   }
 }
 
+/** What the tabs of this browser say to each other; it works over plain HTTP too. */
+type TabMessage = { t: 'who' } | { t: 'here' | 'took'; tab: string };
+const CHANNEL_NAME = 'rtfm-ev-theme-drafts';
+/** A tab that has not answered within this time is closed. */
+const ANSWER_MS = 1000;
+let channel: BroadcastChannel | null = null;
+let answers: ReturnType<typeof setTimeout> | undefined;
+
+const newTab = () => Math.random().toString(36).slice(2);
 let ownTab = '';
-function thisTab(): string {
-  if (ownTab) return ownTab;
-  ownTab = Math.random().toString(36).slice(2);
+function thisTab(tab?: string): string {
+  if (ownTab && !tab) return ownTab;
+  ownTab = tab ?? newTab();
   try {
-    ownTab = sessionStorage.getItem(TAB_KEY) || ownTab;
+    if (!tab) ownTab = sessionStorage.getItem(TAB_KEY) || ownTab;
     sessionStorage.setItem(TAB_KEY, ownTab);
   } catch {
     // sessionStorage may be unavailable: another tab after a reload, then
@@ -100,38 +109,69 @@ function thisTab(): string {
   return ownTab;
 }
 
-/** The tab that the draft in here comes from, until this one keeps it itself. */
-let takenFrom: string | null = null;
-
-/** The kept draft of this tab, else the last one of any. */
-function takeKept(): ThemeDraft | null {
-  const kept = readKept();
-  const own = kept.filter(({ tab }) => tab === thisTab());
-  for (const { tab, draft } of [...own, ...kept]) {
+/** The first of these drafts that is one. */
+function firstDraft(kept: Kept[]): Kept | null {
+  for (const { tab, draft } of kept) {
     const theme = tidy(draft.theme);
     if (!theme) continue;
-    takenFrom = tab;
     const { id, revision, leftOut } = draft;
     return {
-      id: typeof id === 'string' && isMadeThemeId(id) ? id : undefined,
-      revision: Number.isSafeInteger(revision) ? revision : undefined,
-      theme,
-      tone: theme.variants[draft.tone] ? draft.tone : firstTone(theme),
-      saved: tidy(draft.saved) ?? undefined,
-      start: tidy(draft.start) ?? undefined,
-      leftOut: Array.isArray(leftOut)
-        ? leftOut.filter((name) => typeof name === 'string')
-        : undefined,
+      tab,
+      draft: {
+        id: typeof id === 'string' && isMadeThemeId(id) ? id : undefined,
+        revision: Number.isSafeInteger(revision) ? revision : undefined,
+        theme,
+        tone: theme.variants[draft.tone] ? draft.tone : firstTone(theme),
+        saved: tidy(draft.saved) ?? undefined,
+        start: tidy(draft.start) ?? undefined,
+        leftOut: Array.isArray(leftOut)
+          ? leftOut.filter((name) => typeof name === 'string')
+          : undefined,
+      },
     };
   }
   return null;
 }
 
-function keep(draft: ThemeDraft | null): void {
+/**
+ * Meet the other tabs. One that is open keeps its own draft; the last one of a tab
+ * that was closed goes on in here.
+ */
+function meetTabs(): void {
+  channel?.close();
+  channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANNEL_NAME);
+  const alive = new Set<string>();
+  const say = (message: TabMessage) => channel?.postMessage(message);
+  if (channel) {
+    channel.onmessage = ({ data }: MessageEvent<TabMessage>) => {
+      if (data?.t === 'who') say({ t: 'here', tab: thisTab() });
+      if (data?.t === 'here') alive.add(data.tab);
+      // Taken for closed, on a slow machine: its draft is put back.
+      if (data?.t === 'took' && data.tab === thisTab()) keep(current().draft);
+    };
+  }
+  say({ t: 'who' });
+  answers = setTimeout(() => {
+    const { draft, open } = current();
+    if (alive.has(thisTab())) {
+      // Duplicated by the browser, with the number of the first one.
+      thisTab(newTab());
+      if (draft) keep(draft);
+    }
+    if (draft || open) return;
+    const left = firstDraft(readKept().filter(({ tab }) => !alive.has(tab)));
+    if (!left) return;
+    keep(left.draft, left.tab);
+    say({ t: 'took', tab: left.tab });
+    set({ draft: left.draft });
+  }, ANSWER_MS);
+}
+
+/** Keep the draft of this tab, or none; `from` is the closed tab that it was of. */
+function keep(draft: ThemeDraft | null, from?: string): void {
   try {
     const tab = thisTab();
-    const kept = readKept().filter((one) => one.tab !== tab && one.tab !== takenFrom);
-    takenFrom = null;
+    const kept = readKept().filter((one) => one.tab !== tab && one.tab !== from);
     if (draft && isChanged(draft)) kept.unshift({ tab, draft });
     if (kept.length === 0) localStorage.removeItem(DRAFT_KEY);
     else localStorage.setItem(DRAFT_KEY, JSON.stringify(kept.slice(0, DRAFTS_MAX)));
@@ -145,8 +185,13 @@ const listeners = new Set<() => void>();
 let frame = 0;
 let lastStep = { key: '', at: 0 };
 
-const current = (): State =>
-  (state ??= { open: false, draft: takeKept(), past: [], future: [], session: 0 });
+function current(): State {
+  if (state) return state;
+  const own = firstDraft(readKept().filter(({ tab }) => tab === thisTab()));
+  state = { open: false, draft: own?.draft ?? null, past: [], future: [], session: 0 };
+  meetTabs();
+  return state;
+}
 
 /** Paint and keep the draft: once per frame, however fast a colour is dragged. */
 function show(): void {
@@ -284,6 +329,8 @@ export function resetThemeDraftForTests(): void {
   frame = 0;
   state = null;
   ownTab = '';
-  takenFrom = null;
+  clearTimeout(answers);
+  channel?.close();
+  channel = null;
   listeners.clear();
 }

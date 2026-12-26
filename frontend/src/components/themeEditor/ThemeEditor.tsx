@@ -230,24 +230,37 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
   const removeTone = () =>
     changeTheme((now) => ({ ...now, variants: { ...now.variants, [tone]: undefined } }), 'remove');
 
-  /** Every browser gets it: ask once when text in it cannot be read as written. */
+  // A stored theme may be in use in other browsers, also when this one keeps its own.
+  const forOthers = !own ? t('theme_editor_save_shared') : draft.id && t('theme_editor_save_used');
+  const asking = useRef(false);
+
+  /** Other browsers get it: ask once when text in it cannot be read as written. */
   const sureToShare = async (): Promise<boolean> => {
-    if (own) return true;
+    if (!forOthers) return true;
     const names = Object.values(theme.variants).flatMap(({ base, colors }) =>
       unreadableText(colors, readBuiltInTheme(base, colors.card, paintThemeDraft).colors)
     );
     if (names.length === 0) return true;
-    return confirm({
-      description: t('theme_editor_save_weak_confirm', {
-        names: [...new Set(names)].map(nameOf).join(', '),
-      }),
-      confirmLabel: t('theme_editor_save'),
+    const weak = t('theme_editor_save_weak_confirm', {
+      names: [...new Set(names)].map(nameOf).join(', '),
     });
+    const sure = await confirm({
+      title: t('theme_editor_save_weak_title'),
+      description: [weak, forOthers, t('theme_editor_way_back')].join('\n\n'),
+      confirmLabel: t('theme_editor_save'),
+      careful: true,
+    });
+    // A click beside the question is a no as well.
+    if (!sure) toast.info(t('theme_editor_not_saved'));
+    return sure;
   };
 
   const save = async () => {
     const checked = checkTheme(theme);
-    if (!checked.ok || !(await sureToShare())) return;
+    if (!checked.ok || asking.current) return;
+    asking.current = true;
+    const sure = await sureToShare().finally(() => (asking.current = false));
+    if (!sure) return;
     setBusy(true);
     try {
       const { id, revision = 0 } = draft;
@@ -477,9 +490,7 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
             {t('theme_editor_discard')}
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {t(own ? 'theme_editor_save_own' : 'theme_editor_save_shared')}
-        </p>
+        <p className="text-xs text-muted-foreground">{forOthers || t('theme_editor_save_own')}</p>
       </div>
     </div>
   );
