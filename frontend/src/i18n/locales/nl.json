@@ -4974,6 +4974,7 @@
   "command_palette_title": "Opdrachtenpalet",
   "command_palette_description": "Zoek naar gesprekken, instellingen en hulpmiddelen",
   "command_jump_to_placeholder": "Ga naar...",
+  "command_blocked_contacts": "Geblokkeerde contacten ({count})",
   "command_no_results": "Geen resultaten gevonden.",
   "command_group_favorite_contacts": "Favoriete contacten",
   "command_group_favorite_repeaters": "Favoriete repeaters",

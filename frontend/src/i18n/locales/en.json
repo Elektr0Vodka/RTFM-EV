@@ -4972,6 +4972,7 @@
   "command_palette_title": "Command palette",
   "command_palette_description": "Search for conversations, settings, and tools",
   "command_jump_to_placeholder": "Jump to...",
+  "command_blocked_contacts": "Blocked contacts ({count})",
   "command_no_results": "No results found.",
   "command_group_favorite_contacts": "Favorite contacts",
   "command_group_favorite_repeaters": "Favorite repeaters",

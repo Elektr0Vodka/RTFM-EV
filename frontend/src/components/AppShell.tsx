@@ -67,6 +67,7 @@ import { pageConversation, supportsViewpoints } from '../navigation/pageRegistry
 import { closeSettingsThen } from '../utils/closeSettingsThen';
 import type { Contact, Conversation } from '../types';
 import { requestSpamGuardTab } from '../utils/spamGuardNavigation';
+import { requestBlockedView } from '../utils/blockedViewNavigation';
 import { useReportChatList, useSidebarWidth } from '../utils/sidebarWidth';
 import { cn } from '@/lib/utils';
 import { PageErrorBoundary } from './PageErrorBoundary';
@@ -339,6 +340,12 @@ function AppShellInner({
     selectLeavingSettings({ type: 'watches', id: 'watches', name: t('nav_watches') });
   }, [selectLeavingSettings, t]);
   const openContactsPage = useCallback(() => {
+    selectLeavingSettings(pageConversation('contacts', t));
+  }, [selectLeavingSettings, t]);
+
+  // "Blocked (n)" in the chat list column: the Contact Manager's blocked view.
+  const openBlockedContacts = useCallback(() => {
+    requestBlockedView();
     selectLeavingSettings(pageConversation('contacts', t));
   }, [selectLeavingSettings, t]);
 
@@ -725,6 +732,7 @@ function AppShellInner({
               blockedKeys={sidebarProps.blockedKeys}
               blockedNames={sidebarProps.blockedNames}
               contactGroups={sidebarProps.contactGroups}
+              onOpenBlocked={isOwnViewpoint ? openBlockedContacts : undefined}
             />
           </div>
         )}
@@ -933,6 +941,8 @@ function AppShellInner({
         onToggleCracker={sidebarProps.onToggleCracker}
         spamGuardEnabled={sidebarProps.spamGuardEnabled}
         sidebarToolOrder={sidebarProps.sidebarToolOrder}
+        blockedKeys={sidebarProps.blockedKeys}
+        blockedNames={sidebarProps.blockedNames}
         isOpenHop={statusProps.health?.radio_device_info?.is_openhop === true}
         isWardrive={statusProps.health?.wardrive_enabled === true}
       />

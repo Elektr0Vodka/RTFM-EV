@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Hash, MessageSquare, Star, User, Waypoints } from 'lucide-react';
+import { Hash, MessageSquare, ShieldBan, Star, User, Waypoints } from 'lucide-react';
 
 import {
   Command,
@@ -22,6 +22,10 @@ import { CONTACT_TYPE_REPEATER, CONTACT_TYPE_ROOM } from '../types';
 import { useT, type TFn } from '../i18n';
 import { COMMAND_PALETTE_OPEN_EVENT } from '../utils/commandPalette';
 import { resolveToolGroupOrder } from '../utils/sidebarLayout';
+import { useViewpoint } from '../stores/viewpointStore';
+import { blockedContactKeys } from '../utils/blockedContacts';
+import { requestBlockedView } from '../utils/blockedViewNavigation';
+import { cn } from '@/lib/utils';
 import {
   CHANNEL_FINDER_ENTRY,
   NAV_ENTRIES,
@@ -37,6 +41,9 @@ import {
 } from '../navigation/pageRegistry';
 
 const MAX_PER_GROUP = 8;
+// Letters needed before the Blocked view is offered: fewer match too much.
+const BLOCKED_MIN_QUERY = 3;
+const NO_STRINGS: string[] = [];
 
 interface CommandPaletteProps {
   contacts: Contact[];
@@ -51,6 +58,8 @@ interface CommandPaletteProps {
   spamGuardEnabled?: boolean;
   /** Stored `sidebar_tool_order`; its group order is followed here too. */
   sidebarToolOrder?: string[];
+  blockedKeys?: string[];
+  blockedNames?: string[];
 }
 
 interface Searchable {
@@ -148,8 +157,15 @@ export function CommandPalette({
   isWardrive = false,
   spamGuardEnabled = false,
   sidebarToolOrder,
+  blockedKeys = NO_STRINGS,
+  blockedNames = NO_STRINGS,
 }: CommandPaletteProps) {
   const t = useT();
+  const { isOwn: isOwnViewpoint } = useViewpoint();
+  const blocked = useMemo(
+    () => blockedContactKeys(contacts, blockedKeys, blockedNames),
+    [contacts, blockedKeys, blockedNames]
+  );
   const toolGroupOrder = useMemo(() => resolveToolGroupOrder(sidebarToolOrder), [sidebarToolOrder]);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -252,7 +268,16 @@ export function CommandPalette({
   const fRooms = filterList(rooms, lq);
   const fChannels = filterList(regularChannels, lq);
 
+  // "blocked" is found in every language of the app.
+  const blockedViewLabel = t('command_blocked_contacts', { count: blocked.size });
+  const offerBlockedView =
+    blocked.size > 0 &&
+    isOwnViewpoint &&
+    lq.length >= BLOCKED_MIN_QUERY &&
+    `blocked ${blockedViewLabel}`.toLowerCase().includes(lq);
+
   const totalResults =
+    (offerBlockedView ? 1 : 0) +
     fTools.length +
     fSettings.length +
     fFavContacts.length +
@@ -285,6 +310,22 @@ export function CommandPalette({
           />
           <CommandList>
             {totalResults === 0 && <CommandEmpty>{t('command_no_results')}</CommandEmpty>}
+
+            {offerBlockedView && (
+              <CommandGroup>
+                <CommandItem
+                  onSelect={() =>
+                    select(() => {
+                      requestBlockedView();
+                      onSelectConversation(pageConversation('contacts', t));
+                    })
+                  }
+                >
+                  <ShieldBan className="text-muted-foreground" />
+                  <span>{blockedViewLabel}</span>
+                </CommandItem>
+              </CommandGroup>
+            )}
 
             {groupToolKeys(
               fTools.map((tool) => tool.key),
@@ -332,6 +373,7 @@ export function CommandPalette({
                 icon={User}
                 onSelect={select}
                 onSelectConversation={onSelectConversation}
+                blocked={blocked}
                 showStar
               />
             )}
@@ -343,6 +385,7 @@ export function CommandPalette({
                 icon={Waypoints}
                 onSelect={select}
                 onSelectConversation={onSelectConversation}
+                blocked={blocked}
                 showStar
               />
             )}
@@ -354,6 +397,7 @@ export function CommandPalette({
                 icon={MessageSquare}
                 onSelect={select}
                 onSelectConversation={onSelectConversation}
+                blocked={blocked}
                 showStar
               />
             )}
@@ -384,6 +428,7 @@ export function CommandPalette({
                 icon={User}
                 onSelect={select}
                 onSelectConversation={onSelectConversation}
+                blocked={blocked}
               />
             )}
 
@@ -394,6 +439,7 @@ export function CommandPalette({
                 icon={Waypoints}
                 onSelect={select}
                 onSelectConversation={onSelectConversation}
+                blocked={blocked}
               />
             )}
 
@@ -404,6 +450,7 @@ export function CommandPalette({
                 icon={MessageSquare}
                 onSelect={select}
                 onSelectConversation={onSelectConversation}
+                blocked={blocked}
               />
             )}
 
@@ -438,6 +485,7 @@ function ContactGroup({
   showStar,
   onSelect,
   onSelectConversation,
+  blocked,
 }: {
   heading: string;
   items: SearchableContact[];
@@ -445,7 +493,10 @@ function ContactGroup({
   showStar?: boolean;
   onSelect: (action: () => void) => void;
   onSelectConversation: (conv: Conversation) => void;
+  /** Lower-case keys of the blocked contacts. */
+  blocked: Set<string>;
 }) {
+  const t = useT();
   return (
     <CommandGroup heading={heading}>
       {items.map(({ contact: c, displayName }) => (
@@ -459,7 +510,20 @@ function ContactGroup({
         >
           <Icon className="text-muted-foreground" />
           <span>{displayName}</span>
-          {showStar && <Star className="ml-auto h-3 w-3 text-favorite" />}
+          {blocked.has(c.public_key.toLowerCase()) && (
+            <span className="ml-auto flex shrink-0 items-center gap-1 rounded border border-border px-1.5 text-micro text-muted-foreground">
+              <ShieldBan className="h-3 w-3" aria-hidden="true" />
+              {t('contacts_page_col_blocked')}
+            </span>
+          )}
+          {showStar && (
+            <Star
+              className={cn(
+                'h-3 w-3 text-favorite',
+                !blocked.has(c.public_key.toLowerCase()) && 'ml-auto'
+              )}
+            />
+          )}
         </CommandItem>
       ))}
     </CommandGroup>
