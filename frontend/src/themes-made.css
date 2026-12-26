@@ -3,7 +3,7 @@
    custom properties that lib/themes/paintTheme.ts sets; what a property cannot
    say is a named choice here, switched on by a `data-made-*` attribute on <html>.
    A built-in theme sets none of them, so nothing in this file can touch one:
-   every selector starts from such an attribute (madeThemeStyles.test.ts). */
+   every selector starts from such an attribute (paintTheme.test.ts). */
 
 /* The editor stands beside the app: the page gives up the room (App shell and
    radios page fill #root). */

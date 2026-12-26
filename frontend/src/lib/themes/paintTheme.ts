@@ -11,8 +11,10 @@
 // Reading font: `html:root[data-reading-font]` (accessibility.css) outranks
 // FONT_RULE. Colourblind mode writes inline properties. The light-surface tokens
 // in index.css, `:root[data-tone='light']`, are outranked by COLOR_RULE.
+// One thing goes before what a made theme says: alarms, errors and dialogs stay
+// readable (safeColors.ts).
 
-import { hexToHsl } from '../../utils/cvd/colorMath';
+import { hexToHsl, hslTripletToHex } from '../../utils/cvd/colorMath';
 import {
   THEME_SCHEMA,
   type FontRole,
@@ -20,6 +22,7 @@ import {
   type ThemeColors,
   type ThemeVersion,
 } from './parseTheme';
+import { readableOn, safeColors, SAFE_TOKENS } from './safeColors';
 
 const FONT_RULE = ':root[data-made-theme]';
 const COLOR_RULE = ':root[data-made-theme][data-made-theme]';
@@ -68,19 +71,30 @@ export function tokenValue(token: string, hex: string): string {
   return WHOLE.has(token) ? `hsl(${value})` : value;
 }
 
+const LIT = 'mceu-selected';
+const LIT_TEXT = 'mceu-selected-foreground';
+
 /**
  * The MCEU themes have colours of their own beside the common tokens. They
  * follow the colour they were taken from when a made theme changes that one;
  * otherwise an old accent would stay on tinted text and the sidebar.
  */
-function mceuFollowers(base: string, colors: ThemeColors): [string, string][] {
+function mceuFollowers(
+  base: string,
+  colors: ThemeColors,
+  builtIn: ThemeColors
+): [string, string][] {
   if (!base.startsWith('mceu-')) return [];
   const out: [string, string][] = [];
   const dark = colors.card ? hexToHsl(colors.card)[2] < 50 : base === 'mceu-dark';
-  const shift = (name: string, source: string, change: (l: number) => number) => {
-    if (!colors[source]) return;
+  const shifted = (source: string, change: (l: number) => number): string | undefined => {
+    if (!colors[source]) return undefined;
     const [h, s, l] = hexToHsl(colors[source]);
-    out.push([name, triplet([h, s, Math.min(100, Math.max(0, change(l)))])]);
+    return triplet([h, s, Math.min(100, Math.max(0, change(l)))]);
+  };
+  const shift = (name: string, source: string, change: (l: number) => number) => {
+    const value = shifted(source, change);
+    if (value) out.push([name, value]);
   };
   const same = (l: number) => l;
   const ink = (l: number) => (dark ? l + (100 - l) * 0.5 : l * 0.72);
@@ -90,9 +104,21 @@ function mceuFollowers(base: string, colors: ThemeColors): [string, string][] {
   shift('--mceu-line-2', 'border', (l) => (dark ? l - 2 : l + 4));
   shift('--mceu-ok-ink', 'success', same);
   shift('--mceu-bad-ink', 'toast-error-foreground', same);
-  shift('--mceu-selected', dark ? 'msg-outgoing' : 'card', same);
-  if (dark) shift('--mceu-selected-foreground', 'primary', ink);
-  else shift('--mceu-selected-foreground', 'foreground', same);
+
+  // The lit tab: tinted on dark cards, white on light ones. A dark card on
+  // MCEU Light must not leave it white, so it goes along with the card then.
+  const lit = dark
+    ? (shifted('msg-outgoing', same) ?? (base === 'mceu-light' && shifted('card', (l) => l + 8)))
+    : shifted('card', same);
+  if (lit) out.push([`--${LIT}`, lit]);
+  const ground = lit ? hslTripletToHex(lit) : builtIn[LIT];
+  const litText = dark ? shifted('primary', ink) : shifted('foreground', same);
+  const wanted = litText ? hslTripletToHex(litText) : builtIn[LIT_TEXT];
+  if (wanted && ground && (lit || litText)) {
+    const text = readableOn([{ color: ground, min: 4.5 }], [wanted]) ?? wanted;
+    if (litText || text !== wanted) out.push([`--${LIT_TEXT}`, triplet(hexToHsl(text))]);
+  }
+
   for (const [token, source] of [
     ['sidebar-icon-color', 'secondary-foreground'],
     ['sidebar-icon-hover-color', 'foreground'],
@@ -105,15 +131,50 @@ function mceuFollowers(base: string, colors: ThemeColors): [string, string][] {
   return out;
 }
 
-/** Every colour property of one version of a theme. */
-export function colorProperties({ base, colors }: ThemeVersion): [string, string][] {
+/**
+ * Every colour property of one version of a theme. `builtIn`: the colours the
+ * built-in theme under it has for these names, as far as they are known.
+ */
+export function colorProperties(
+  { base, colors }: ThemeVersion,
+  builtIn: ThemeColors
+): [string, string][] {
+  const safe = safeColors(colors, builtIn);
   return [
-    ...mceuFollowers(base, colors),
-    ...Object.entries(colors).map(([token, hex]): [string, string] => [
+    ...mceuFollowers(base, safe, builtIn),
+    ...Object.entries(safe).map(([token, hex]): [string, string] => [
       `--${token}`,
       tokenValue(token, hex),
     ]),
   ];
+}
+
+const NEEDED = [...SAFE_TOKENS, LIT, LIT_TEXT];
+const TRIPLET = /^[\d.]+ [\d.]+% [\d.]+%$/;
+const read = new Map<string, ThemeColors>();
+
+/**
+ * The colours of the built-in theme in `data-theme` that safeColors and the lit
+ * tab need. Only while no made theme is painted. Kept: they do not change.
+ */
+function builtInColors(): ThemeColors {
+  const root = document.documentElement;
+  const key = root.dataset.theme ?? '';
+  const kept = read.get(key);
+  if (kept) return kept;
+  // The colourblind mode puts its own status colours over any theme, inline.
+  // They must not count: the mode can be switched off without a new painting.
+  const inline = NEEDED.map((token) => [`--${token}`, root.style.getPropertyValue(`--${token}`)]);
+  for (const [name] of inline) root.style.removeProperty(name);
+  const style = getComputedStyle(root);
+  const found: ThemeColors = {};
+  for (const token of NEEDED) {
+    const value = style.getPropertyValue(`--${token}`).trim();
+    if (TRIPLET.test(value)) found[token] = hslTripletToHex(value);
+  }
+  for (const [name, value] of inline) if (value) root.style.setProperty(name, value);
+  if (SAFE_TOKENS.every((token) => found[token])) read.set(key, found);
+  return found;
 }
 
 function fontProperties(theme: MadeTheme): [string, string][] {
@@ -137,9 +198,13 @@ function attributes(theme: MadeTheme | null): Record<string, string | null> {
     'data-made-border-width': shape?.borderWidth ? String(shape.borderWidth) : null,
     'data-made-border-style': shape?.borderStyle ?? null,
     'data-made-shadow': shape?.shadow ?? null,
-    // What the CRT switches show until the user sets one (utils/crt.ts).
+    // What the CRT switches show until the user sets one (utils/crt.ts): `glow`,
+    // `no-glow`, or nothing when the built-in theme decides.
     'data-made-effects': effects
-      ? THEME_SCHEMA.effects.filter((effect) => effects[effect]).join(' ')
+      ? THEME_SCHEMA.effects
+          .filter((effect) => effects[effect] !== undefined)
+          .map((effect) => (effects[effect] ? effect : `no-${effect}`))
+          .join(' ')
       : null,
   };
 }
@@ -178,6 +243,7 @@ export function paintMadeTheme(made: { theme: MadeTheme; version: ThemeVersion }
   const sheet = styleSheet();
   if (!sheet) return;
   while (sheet.cssRules.length > 0) sheet.deleteRule(0);
+  const colors = colorProperties(made.version, builtInColors());
   fill(sheet, FONT_RULE, fontProperties(made.theme));
-  fill(sheet, COLOR_RULE, colorProperties(made.version));
+  fill(sheet, COLOR_RULE, colors);
 }

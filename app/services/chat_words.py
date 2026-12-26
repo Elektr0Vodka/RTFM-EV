@@ -53,6 +53,9 @@ SETTLE_SECONDS = 150
 NEW_WORDS_PER_HOUR = 300
 NEW_MENTIONS_PER_HOUR = 300
 MAX_PENDING_WORDS = 5000
+# How many different ``#channel`` names are counted in all. Past it only the
+# names already there count on.
+MAX_MENTION_NAMES = 5000
 _HOUR_SECONDS = 3600
 
 
@@ -358,14 +361,17 @@ class ChatWordLearner:
             if not rows:
                 break
             found: dict[str, tuple[int, int, str | None, str]] = {}
-            first_seen: dict[str, int] = {}
+            # When each name came by, one time per hour of arrival, oldest first.
+            seen_at: dict[str, list[int]] = {}
             for row in rows:
                 body = message_body(row.text, row.sender_name)
                 for name in extract_channel_mentions(body):
                     count = found[name][0] + 1 if name in found else 1
                     found[name] = (count, row.received_at, row.channel_name, body[:MESSAGE_CLIP])
-                    first_seen.setdefault(name, row.received_at)
-            found = await self._within_mention_budget(found, first_seen)
+                    times = seen_at.setdefault(name, [])
+                    if not times or times[-1] // _HOUR_SECONDS != row.received_at // _HOUR_SECONDS:
+                        times.append(row.received_at)
+            found = await self._within_mention_budget(found, seen_at)
             await ChatWordsRepository.record_mentions(found)
             recorded += sum(v[0] for v in found.values())
             config.mentions_cursor_id = rows[-1].id
@@ -375,17 +381,26 @@ class ChatWordLearner:
         return recorded
 
     async def _within_mention_budget(
-        self, found: dict[str, tuple[int, int, str | None, str]], first_seen: dict[str, int]
+        self, found: dict[str, tuple[int, int, str | None, str]], seen_at: dict[str, list[int]]
     ) -> dict[str, tuple[int, int, str | None, str]]:
-        """Names already counted, plus the new ones their hour of arrival still takes.
+        """Names already counted, plus the new ones there is room for.
 
+        A new name fits when one of the hours it came by in still takes one,
+        and while fewer than ``MAX_MENTION_NAMES`` names are counted in all.
         The names used most in these messages go first.
         """
         if not found:
             return found
         known = await ChatWordsRepository.known_mention_names(list(found))
         fresh = sorted((n for n in found if n not in known), key=lambda n: (-found[n][0], n))
-        keep = known | {name for name in fresh if self._mention_budget.take(first_seen[name])}
+        room = max(0, MAX_MENTION_NAMES - await ChatWordsRepository.mention_name_count())
+        keep = set(known)
+        for name in fresh:
+            if room <= 0:
+                break
+            if any(self._mention_budget.take(at) for at in seen_at[name]):
+                keep.add(name)
+                room -= 1
         return {name: value for name, value in found.items() if name in keep}
 
     async def _learn(self, config: LearnerConfig) -> int:

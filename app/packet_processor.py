@@ -73,6 +73,7 @@ from app.repository import (
     MessageRepository,
     RawPacketRepository,
 )
+from app.services.clock_drift import CONSENSUS_KNOWN_SECONDS
 from app.services.contact_reconciliation import (
     promote_prefix_contacts_for_contact,
     record_contact_location,
@@ -635,6 +636,15 @@ async def _check_advertisement(
             if noted is not None:
                 broadcast_event("contact", noted.model_dump())
     return _AdvertCheck(advert, "older", existing)
+
+
+def _known_for_a_day(existing: Contact | None, now: int) -> bool:
+    """Whether this contact was first heard more than a day ago."""
+    return (
+        existing is not None
+        and existing.first_seen is not None
+        and existing.first_seen <= now - CONSENSUS_KNOWN_SECONDS
+    )
 
 
 def _stored_time_is_ahead(stored: int, advert_time: int, now: int) -> bool:
@@ -1271,7 +1281,12 @@ async def _process_advertisement(
     await ContactRepository.upsert(contact_upsert)
     # The clock of this advert: one that is not newer changes nothing from here on.
     await ContactRepository.record_advert_taken(advert.public_key, advert.timestamp)
-    ingest_guard.note_advert_clock(advert.public_key.lower(), advert.timestamp, timestamp)
+    ingest_guard.note_advert_clock(
+        advert.public_key.lower(),
+        advert.timestamp,
+        timestamp,
+        known=_known_for_a_day(existing, timestamp),
+    )
     await record_contact_sighting(advert.public_key.lower(), timestamp)
 
     if existing is None:

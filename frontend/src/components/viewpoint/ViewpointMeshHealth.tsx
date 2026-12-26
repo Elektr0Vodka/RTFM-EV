@@ -7,13 +7,19 @@ import { HOUR } from '../../utils/viewpointTraffic';
 import { PageBody } from '../ui/page';
 import { SegmentedControl } from '../ui/segmented';
 import { OwnRadioOnly } from './OwnRadioOnly';
+import { ViewpointAdverts } from './ViewpointAdverts';
+import { ViewpointClocks } from './ViewpointClocks';
 import { ViewpointLinkWalk } from './ViewpointLinkWalk';
 import { ViewpointPacketTypes } from './ViewpointPacketTypes';
+import { ViewpointPrefixes } from './ViewpointPrefixes';
+import { ViewpointRelays } from './ViewpointRelays';
 import { ViewpointTrends } from './ViewpointTrends';
 
 // Observers are counted per hour: a shorter window would have too few points.
 const RANGES = BASE_TIME_RANGES.filter((range) => (range.seconds ?? 0) >= 6 * HOUR);
 const DAY = 24 * HOUR;
+/** The tabs over a time window that is chosen here. */
+const WINDOWED: MeshHealthTab[] = ['packet-types', 'adverts', 'relay-reception'];
 
 /** The body of Mesh Health while the viewpoint is not our own radio. */
 export function ViewpointMeshHealth({
@@ -56,7 +62,15 @@ export function ViewpointMeshHealth({
       </PageBody>
     );
   }
-  if (tab !== 'packet-types') {
+  if (tab === 'clocks' || tab === 'prefix-collisions') {
+    const Panel = tab === 'clocks' ? ViewpointClocks : ViewpointPrefixes;
+    return (
+      <PageBody className="space-y-4">
+        <Panel refreshKey={refreshKey} contacts={contacts} config={config} />
+      </PageBody>
+    );
+  }
+  if (!WINDOWED.includes(tab)) {
     return (
       <PageBody className="flex flex-col">
         <OwnRadioOnly>{null}</OwnRadioOnly>
@@ -68,6 +82,8 @@ export function ViewpointMeshHealth({
   const ranges = RANGES.filter(({ seconds }) => (seconds ?? 0) <= historyDays * DAY);
   const tooLong = RANGES.some(({ id }) => id === windowId);
   const range = ranges.find(({ id }) => id === windowId) ?? ranges[tooLong ? ranges.length - 1 : 0];
+  const hours = (range.seconds ?? 0) / HOUR;
+  const panel = { hours, refreshKey, contacts, config };
   return (
     <PageBody className="space-y-4">
       <SegmentedControl
@@ -78,11 +94,15 @@ export function ViewpointMeshHealth({
         onValueChange={onWindow}
         options={ranges.map(({ id, labelKey }) => ({ value: id, label: t(labelKey) }))}
       />
-      <ViewpointPacketTypes
-        hours={(range.seconds ?? 0) / HOUR}
-        refreshKey={refreshKey}
-        onLoadingChange={onLoadingChange}
-      />
+      {tab === 'packet-types' && (
+        <ViewpointPacketTypes
+          hours={hours}
+          refreshKey={refreshKey}
+          onLoadingChange={onLoadingChange}
+        />
+      )}
+      {tab === 'adverts' && <ViewpointAdverts {...panel} />}
+      {tab === 'relay-reception' && <ViewpointRelays {...panel} />}
     </PageBody>
   );
 }

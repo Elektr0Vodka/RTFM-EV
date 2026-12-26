@@ -60,6 +60,7 @@ CI runs:
 npm run lint
 npm run format:check
 npm run buddies:check   # type-check, lint and format of frontend/harness/buddies
+npm run cockpit:check   # the same for frontend/harness/cockpit
 npm run test:run
 npm run build
 ```

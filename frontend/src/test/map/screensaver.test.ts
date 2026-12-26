@@ -10,6 +10,7 @@ import {
   SCREENSAVER_PITCH,
   type LngLat,
 } from '../../map/screensaver';
+import { isMapScreensaverRunning } from '../../map/screensaverRunning';
 import { useMapScreensaver } from '../../map/useMapScreensaver';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -293,6 +294,25 @@ describe('useMapScreensaver', () => {
     });
     expect(hook.result.current.active).toBe(false);
     expect(m.jumpTo).toHaveBeenCalledWith({ center: [5, 52], zoom: 9, bearing: 10, pitch: 0 });
+  });
+
+  it('says while a run is going, so no second screensaver starts on top of it', () => {
+    const { hook } = setup({ enabled: false });
+    expect(isMapScreensaverRunning()).toBe(false);
+    // Started by hand from a node.
+    act(() => hook.result.current.startAt('orbit', [4.4, 51.9]));
+    expect(isMapScreensaverRunning()).toBe(true);
+    act(() => {
+      window.dispatchEvent(new Event('pointerdown'));
+    });
+    expect(isMapScreensaverRunning()).toBe(false);
+    // An idle run, and leaving the map in the middle of it.
+    const idle = setup();
+    act(() => vi.advanceTimersByTime(6 * 60_000));
+    expect(idle.hook.result.current.active).toBe(true);
+    expect(isMapScreensaverRunning()).toBe(true);
+    idle.hook.unmount();
+    expect(isMapScreensaverRunning()).toBe(false);
   });
 
   it('does nothing while disabled', () => {

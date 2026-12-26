@@ -16,12 +16,13 @@
  * Rendered inside the MeshHealthView shell; returns only its content blocks.
  */
 
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, X } from 'lucide-react';
 import { api, apiFetch } from '../api';
 import { useT } from '../i18n';
 import { formatCoordinates, useCoordinateFormat } from '../utils/coordinateFormat';
 import { StatTile } from './meshHealthShared';
+import { AssessmentPill, PrefixMatrix, byteHex } from './PrefixMatrix';
 import { Table, TableBody, TableCell, TableRow } from './ui/table';
 import { SegmentedControl } from './ui/segmented';
 
@@ -68,52 +69,6 @@ const WIDTH_OPTIONS: { width: number; labelKey: string }[] = [
   { width: 2, labelKey: 'mesh_health_pc_width_2b' },
   { width: 3, labelKey: 'mesh_health_pc_width_3b' },
 ];
-
-const HEX = '0123456789ABCDEF';
-
-// Cell colour by severity (worst collision count within the first-byte cell):
-// 0 = available, 1 = one node, 2 = possible conflict, 3+ = collision.
-function cellStyle(sev: number): CSSProperties {
-  if (sev >= 3)
-    return {
-      backgroundColor: 'hsl(var(--destructive) / 0.85)',
-      color: 'hsl(var(--destructive-foreground))',
-    };
-  if (sev === 2)
-    return { backgroundColor: 'hsl(var(--warning) / 0.85)', color: 'hsl(var(--background))' };
-  if (sev === 1)
-    return { backgroundColor: 'hsl(var(--success) / 0.35)', color: 'hsl(var(--foreground))' };
-  return { backgroundColor: 'hsl(var(--muted))', color: 'hsl(var(--muted-foreground) / 0.6)' };
-}
-
-function AssessmentPill({ group }: { group: PrefixCollisionGroup }) {
-  const t = useT();
-  if (group.assessment === 'unknown' || group.max_distance_km === null) return null;
-  const local = group.assessment === 'local';
-  return (
-    <span
-      className={`rounded px-1.5 py-0.5 text-micro font-medium ${
-        local ? 'bg-warning/20 text-warning' : 'bg-muted text-muted-foreground'
-      }`}
-      title={t('mesh_health_pc_distance_km', { km: group.max_distance_km })}
-    >
-      {local ? t('mesh_health_pc_assess_local') : t('mesh_health_pc_assess_regional')} ·{' '}
-      {t('mesh_health_pc_distance_km', { km: group.max_distance_km })}
-    </span>
-  );
-}
-
-function LegendSwatch({ sev, label }: { sev: number; label: string }) {
-  return (
-    <span className="flex items-center gap-1 text-micro text-muted-foreground">
-      <span
-        className="inline-block h-2.5 w-2.5 rounded-sm border border-border"
-        style={cellStyle(sev)}
-      />
-      {label}
-    </span>
-  );
-}
 
 export function MeshPrefixCollisionsPanel({ refreshKey, onLoadingChange, onOpenNode }: Props) {
   const t = useT();
@@ -203,8 +158,6 @@ export function MeshPrefixCollisionsPanel({ refreshKey, onLoadingChange, onOpenN
     return active.groups.filter((g) => parseInt(g.prefix.slice(0, 2), 16) === selectedByte);
   }, [active, selectedByte]);
 
-  const byteHex = (b: number) => b.toString(16).padStart(2, '0');
-
   return (
     <>
       <p className="text-xs text-muted-foreground">{t('mesh_health_pc_caption')}</p>
@@ -256,43 +209,7 @@ export function MeshPrefixCollisionsPanel({ refreshKey, onLoadingChange, onOpenN
 
       {/* First-byte usage matrix */}
       {active && (
-        <div className="rounded-lg border border-border bg-card p-2.5">
-          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-micro font-medium uppercase tracking-wide text-muted-foreground">
-              {t('mesh_health_pc_matrix_heading')}
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <LegendSwatch sev={0} label={t('mesh_health_pc_legend_available')} />
-              <LegendSwatch sev={1} label={t('mesh_health_pc_legend_one')} />
-              <LegendSwatch sev={2} label={t('mesh_health_pc_legend_possible')} />
-              <LegendSwatch sev={3} label={t('mesh_health_pc_legend_collision')} />
-            </div>
-          </div>
-          <p className="mb-2 text-micro text-muted-foreground">{t('mesh_health_pc_matrix_note')}</p>
-          <div
-            className="grid gap-0.5"
-            style={{ gridTemplateColumns: 'repeat(16, minmax(0, 1fr))' }}
-          >
-            {active.matrix.map((sev, b) => {
-              const selected = selectedByte === b;
-              return (
-                <button
-                  key={b}
-                  onClick={() => setSelectedByte(selected ? null : b)}
-                  title={`${byteHex(b).toUpperCase()}: ${sev} ${t('mesh_health_pc_col_nodes')}`}
-                  aria-label={`${byteHex(b).toUpperCase()}: ${sev}`}
-                  className={`flex aspect-square items-center justify-center rounded-[2px] font-mono text-[8px] leading-none transition-shadow ${
-                    selected ? 'ring-2 ring-primary ring-offset-1 ring-offset-card' : ''
-                  }`}
-                  style={cellStyle(sev)}
-                >
-                  {HEX[Math.floor(b / 16)]}
-                  {HEX[b % 16]}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <PrefixMatrix matrix={active.matrix} selected={selectedByte} onSelect={setSelectedByte} />
       )}
 
       {/* Active first-byte filter chip */}

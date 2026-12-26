@@ -68,7 +68,7 @@ interface ReachabilityRing {
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-interface MeshHealthContact {
+export interface MeshHealthContact {
   public_key: string;
   name: string | null;
   advert_count: number;
@@ -91,7 +91,7 @@ interface MeshHealthAlert {
   adverts_per_hour: number;
 }
 
-interface MeshHealthResponse {
+export interface MeshHealthResponse {
   start_ts: number;
   end_ts: number;
   window_hours: number;
