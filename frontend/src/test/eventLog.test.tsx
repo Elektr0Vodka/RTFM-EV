@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,6 +6,7 @@ import { api } from '../api';
 import { EventLogView, type EventLogTab } from '../components/eventLog/EventLogView';
 import { ConfirmProvider } from '../components/ui/confirm-dialog';
 import { resetEventStoreForTests } from '../eventMarks/store';
+import { eventMarksChanged } from '../utils/eventMarkEvents';
 import { I18nProvider } from '../i18n/I18nProvider';
 import type { EventCategory, EventMark } from '../types';
 import { readSetting } from '../utils/sharedSettings';
@@ -227,5 +228,195 @@ describe('categories and marks', () => {
     expect(all).not.toBeChecked();
     fireEvent.click(all);
     expect(readSetting('event_marks', 'all_graphs')).toBe('1');
+  });
+});
+
+describe('a long note', () => {
+  const table = '  SG1 - Channel messages               : 1448\n'.repeat(12).trimEnd();
+
+  it('is shown whole on request, with its spaces and line breaks', async () => {
+    events = [mark(1, { note: table })];
+    render(<Page />);
+    const note = await screen.findByTestId('event-note');
+    expect(note.textContent).toBe(table);
+    expect(note).toHaveClass('whitespace-pre-wrap', 'font-mono', 'line-clamp-6');
+    fireEvent.click(screen.getByRole('button', { name: 'Show the whole note' }));
+    expect(note).not.toHaveClass('line-clamp-6');
+    fireEvent.click(screen.getByRole('button', { name: 'Show less' }));
+    expect(note).toHaveClass('line-clamp-6');
+  });
+
+  it('has no button when the note is short', async () => {
+    events = [mark(1, { note: 'Short <b>note</b>' })];
+    render(<Page />);
+    const note = await screen.findByTestId('event-note');
+    expect(note.textContent).toBe('Short <b>note</b>');
+    expect(note).not.toHaveClass('line-clamp-6');
+    expect(screen.queryByRole('button', { name: 'Show the whole note' })).toBeNull();
+  });
+
+  it('is saved as typed from the edit dialog', async () => {
+    const update = vi.spyOn(api, 'updateEventMark').mockResolvedValue(mark(1));
+    vi.spyOn(api, 'getContacts').mockResolvedValue([]);
+    events = [mark(1)];
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Event 1' }));
+    const dialog = await screen.findByTestId('event-dialog');
+    const field = within(dialog).getByLabelText('Note');
+    expect(field).toHaveAttribute('maxlength', '10000');
+    fireEvent.change(field, { target: { value: '\n  a    b\n  c \n\n' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.lastCall![1]).toMatchObject({ note: '  a    b\n  c' });
+  });
+});
+
+describe('the order of the list', () => {
+  it('is newest first until another is chosen, and remembers the choice', async () => {
+    events = [mark(1)];
+    const first = render(<Page />);
+    const order = await screen.findByLabelText('Order');
+    expect(order).toHaveValue('desc');
+    fireEvent.change(order, { target: { value: 'asc' } });
+    await waitFor(() =>
+      expect(vi.mocked(api.getEventMarks).mock.lastCall![0]).toMatchObject({ order: 'asc' })
+    );
+    first.unmount();
+    render(<Page />);
+    expect(await screen.findByLabelText('Order')).toHaveValue('asc');
+  });
+});
+
+describe('categories from the event form', () => {
+  it('can be added without losing what was typed or saving the event', async () => {
+    vi.spyOn(api, 'getContacts').mockResolvedValue([]);
+    const createCategory = vi.spyOn(api, 'createEventCategory').mockResolvedValue(category(4));
+    const create = vi.spyOn(api, 'createEventMark').mockResolvedValue(mark(1));
+    render(<Page />);
+    await screen.findByText('No events yet');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add event' })[0]);
+    const dialog = await screen.findByTestId('event-dialog');
+    fireEvent.change(within(dialog).getByLabelText('Title'), { target: { value: 'Counts' } });
+    expect(within(dialog).getByLabelText('Note')).toHaveClass('resize-y');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Manage categories' }));
+    const manage = await screen.findByRole('dialog', { name: 'Categories and marks' });
+    fireEvent.click(within(manage).getByRole('button', { name: 'Add category' }));
+    fireEvent.change(within(manage).getByLabelText('Name'), { target: { value: 'Solar' } });
+    fireEvent.click(within(manage).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(createCategory).toHaveBeenCalled());
+    fireEvent.keyDown(manage, { key: 'Escape' });
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Categories and marks' })).toBeNull()
+    );
+    expect(create).not.toHaveBeenCalled();
+    expect(within(dialog).getByLabelText('Title')).toHaveValue('Counts');
+  });
+});
+
+describe('the lines of an event', () => {
+  it('are category and time, then the title, then what it is about, then the note', async () => {
+    events = [mark(1, { title: 'Counts', note: 'Line', hidden: true })];
+    render(<Page />);
+    const row = await screen.findByTestId('event-row');
+    const [meta, title, about] = Array.from(within(row).getByTestId('event-lines').children);
+    const note = within(row).getByTestId('event-note');
+    expect(meta).toHaveTextContent(/Firmware.*2025/);
+    expect(meta).not.toHaveTextContent('Whole install');
+    expect(title).toHaveTextContent('Counts');
+    expect(title).toHaveTextContent('Hidden on graphs');
+    expect(about).toHaveTextContent('About: Whole install');
+    expect(note).toHaveTextContent('Line');
+    // Under the buttons, over the whole row: lined-up columns need the width on a phone.
+    expect(note.parentElement).toHaveClass('col-span-2');
+    expect(note.parentElement!.parentElement).toBe(row);
+  });
+});
+
+describe('the export', () => {
+  const hrefs = () =>
+    ['Export CSV', 'Export JSON', 'Export Markdown'].map(
+      (name) => new URL(screen.getByRole('link', { name }).getAttribute('href')!, 'http://x')
+    );
+
+  it('takes every event, or what the filter shows', async () => {
+    events = [mark(1)];
+    render(<Page />);
+    await screen.findByTestId('event-row');
+    expect(screen.queryByLabelText('Export which events')).toBeNull();
+    for (const url of hrefs()) {
+      expect(url.searchParams.get('tz')).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+      expect(url.searchParams.get('order')).toBe('desc');
+    }
+    fireEvent.change(screen.getByLabelText('Category'), { target: { value: '1' } });
+    const scope = await screen.findByLabelText('Export which events');
+    expect(hrefs()[0].searchParams.get('category_id')).toBeNull();
+    fireEvent.change(scope, { target: { value: 'filtered' } });
+    for (const url of hrefs()) expect(url.searchParams.get('category_id')).toBe('1');
+  });
+});
+
+describe('the export separator and the import result', () => {
+  it('writes CSV with commas in English, or with semicolons on request', async () => {
+    render(<Page />);
+    const sep = async () =>
+      new URL(
+        (await screen.findByRole('link', { name: 'Export CSV' })).getAttribute('href')!,
+        'http://x'
+      ).searchParams.get('sep');
+    expect(await sep()).toBe('comma');
+    fireEvent.change(screen.getByLabelText('CSV separator'), { target: { value: 'semicolon' } });
+    expect(await sep()).toBe('semicolon');
+  });
+
+  it('starts with semicolons in Dutch', async () => {
+    localStorage.setItem('locale', 'nl');
+    render(<Page />);
+    const link = await screen.findByRole('link', { name: 'Exporteren als CSV' });
+    expect(link.getAttribute('href')).toContain('sep=semicolon');
+  });
+
+  it('says what was created, moved to Note and not read', async () => {
+    vi.spyOn(api, 'importEvents').mockResolvedValue({
+      added: 3,
+      skipped: 0,
+      categories_added: 2,
+      moved_to_note: 17,
+      moved_categories: ['Extra'],
+      errors: ['row 1: title: empty'],
+      errors_total: 25,
+    });
+    render(<Page />);
+    fireEvent.change(await screen.findByTestId('event-import-file'), {
+      target: { files: [new File(['x'], 'log.json')] },
+    });
+    const report = await screen.findByTestId('event-import-report');
+    expect(report).toHaveTextContent('Categories created: 2');
+    expect(report).toHaveTextContent('17');
+    expect(report).toHaveTextContent('Extra');
+    expect(report).toHaveTextContent('24 more');
+  });
+});
+
+describe('the event form', () => {
+  it('falls back to Note when the chosen category is deleted meanwhile', async () => {
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add event' }));
+    const dialog = await screen.findByTestId('event-dialog');
+    const select = within(dialog).getByLabelText('Category') as HTMLSelectElement;
+    await waitFor(() => expect(select.value).toBe('2'));
+    fireEvent.change(select, { target: { value: '3' } });
+    vi.mocked(api.getEventCategories).mockResolvedValue(CATEGORIES.slice(0, 2));
+    act(() => eventMarksChanged());
+    await waitFor(() => expect(select.value).toBe('2'));
+  });
+
+  it('reads the whole note before a cut one can be changed', async () => {
+    const whole = 'n'.repeat(500);
+    events = [mark(1, { note: 'nnn\u2026', note_truncated: true })];
+    vi.spyOn(api, 'getEventMark').mockResolvedValue(mark(1, { note: whole }));
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Edit.*Event 1/ }));
+    const dialog = await screen.findByTestId('event-dialog');
+    await waitFor(() => expect(within(dialog).getByLabelText('Note')).toHaveValue(whole));
   });
 });

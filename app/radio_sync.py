@@ -45,6 +45,7 @@ from app.repository.contact_snmp import ContactSnmpRepository
 from app.repository.contact_telemetry import ContactTelemetryRepository
 from app.repository.link_signal import LinkSignalRepository
 from app.services.clock_drift import (
+    CONSENSUS_KNOWN_SECONDS,
     CONSENSUS_WINDOW_SECONDS,
     clock_set_confirmed,
     plan_clock_sync,
@@ -2121,7 +2122,7 @@ async def _maybe_sync_repeater_clock(mc: MeshCore, contact: Contact) -> str:
             reading=await AdvertEventRepository.latest_clock_reading(key),
             last_sync_at=_clock_sync_attempted_at.get(key),
             mesh_readings=await AdvertEventRepository.latest_clock_readings_since(
-                now - CONSENSUS_WINDOW_SECONDS
+                now - CONSENSUS_WINDOW_SECONDS, known_before=now - CONSENSUS_KNOWN_SECONDS
             ),
             public_key=key,
         )

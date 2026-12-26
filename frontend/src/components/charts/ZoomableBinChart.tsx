@@ -131,12 +131,12 @@ export function ZoomableBinChart<T>({
         {panel && !expanded && (
           <ChartExpandButton onOpen={() => setOpen(true)} offsetTop={marks.strip} />
         )}
-        {marksInfo && timeOf && marks.offered && (
+        {marksInfo && timeOf && (marks.offered || marks.picking) && (
           <ChartMarksOverlay
             info={marksInfo}
             marks={marks}
             scale={
-              marks.on
+              marks.on || marks.picking
                 ? binScale(
                     { starts: visible.map(timeOf), seconds: marksInfo.binSeconds },
                     marksInfo.align ?? 'band'
@@ -163,7 +163,7 @@ export function ZoomableBinChart<T>({
             plotLeftPx={plotLeftPx}
             timeOf={timeOf}
             initialView={view}
-            marks={null}
+            marks={marksInfo}
           >
             {children}
           </ZoomableBinChart>

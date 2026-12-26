@@ -144,6 +144,7 @@ import type {
   DistressEvent,
   DistressSettings,
   EventCategory,
+  EventImportResult,
   EventCategoryInput,
   EventMark,
   EventMarkInput,
@@ -479,6 +480,30 @@ interface BackupSaveResult {
   path: string;
   size_bytes: number;
   timestamp: string;
+}
+
+/** Which events of the Event log, and in which order. */
+export interface EventQuery {
+  startTs?: number;
+  endTs?: number;
+  categoryId?: number;
+  subjectType?: string;
+  subjectKey?: string;
+  includeHidden?: boolean;
+  /** By start time; the list's default is newest first. */
+  order?: 'asc' | 'desc';
+}
+
+function eventQuery(params: EventQuery): URLSearchParams {
+  const query = new URLSearchParams();
+  if (params.startTs != null) query.set('start_ts', String(params.startTs));
+  if (params.endTs != null) query.set('end_ts', String(params.endTs));
+  if (params.categoryId != null) query.set('category_id', String(params.categoryId));
+  if (params.subjectType) query.set('subject_type', params.subjectType);
+  if (params.subjectKey) query.set('subject_key', params.subjectKey);
+  if (params.includeHidden === false) query.set('include_hidden', 'false');
+  if (params.order) query.set('order', params.order);
+  return query;
 }
 
 export const api = {
@@ -1362,27 +1387,18 @@ export const api = {
   // Node watch (passive: watching and checking never transmit)
   /** Events of the Event log, the latest first. A period counts when it touches the range. */
   getEventMarks: (
-    params: {
-      startTs?: number;
-      endTs?: number;
-      categoryId?: number;
-      subjectType?: string;
-      subjectKey?: string;
-      includeHidden?: boolean;
+    params: EventQuery & {
       limit?: number;
       offset?: number;
+      /** Cut longer notes to this length. */
+      noteMax?: number;
     },
     signal?: AbortSignal
   ) => {
-    const query = new URLSearchParams();
-    if (params.startTs != null) query.set('start_ts', String(params.startTs));
-    if (params.endTs != null) query.set('end_ts', String(params.endTs));
-    if (params.categoryId != null) query.set('category_id', String(params.categoryId));
-    if (params.subjectType) query.set('subject_type', params.subjectType);
-    if (params.subjectKey) query.set('subject_key', params.subjectKey);
-    if (params.includeHidden === false) query.set('include_hidden', 'false');
+    const query = eventQuery(params);
     if (params.limit != null) query.set('limit', String(params.limit));
     if (params.offset) query.set('offset', String(params.offset));
+    if (params.noteMax != null) query.set('note_max', String(params.noteMax));
     return fetchJson<EventMarkPage>(`/event-marks?${query}`, { signal });
   },
   getEventMark: (id: number) => fetchJson<EventMark>(`/event-marks/${id}`),
@@ -1392,6 +1408,23 @@ export const api = {
     fetchJson<EventMark>(`/event-marks/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   deleteEventMark: (id: number) =>
     fetchJson<{ deleted: boolean }>(`/event-marks/${id}`, { method: 'DELETE' }),
+  /** A download of the events `params` leaves; without any, of every one. */
+  eventExportUrl: (
+    format: 'json' | 'csv' | 'md',
+    params: EventQuery,
+    separator: 'comma' | 'semicolon' = 'comma'
+  ) => {
+    const query = eventQuery(params);
+    query.set('format', format);
+    if (format === 'csv') query.set('sep', separator);
+    query.set('tz', Intl.DateTimeFormat().resolvedOptions().timeZone);
+    return `${API_BASE}/event-marks/export?${query}`;
+  },
+  importEvents: (format: 'json' | 'csv', content: string) =>
+    fetchJson<EventImportResult>('/event-marks/import', {
+      method: 'POST',
+      body: JSON.stringify({ format, content }),
+    }),
   getEventCategories: () => fetchJson<EventCategory[]>('/event-marks/categories'),
   createEventCategory: (category: EventCategoryInput) =>
     fetchJson<EventCategory>('/event-marks/categories', {

@@ -7,6 +7,7 @@ import type { MarkSubject } from '../../eventMarks/subject';
 import { useT } from '../../i18n';
 import type { EventCategory, EventMark } from '../../types';
 import { AnchoredPanel } from './AnchoredPanel';
+import { useChartExpanded, useChartPanelMarks } from './ChartExpand';
 import { layoutMarks, type MarkFlag } from './markLayout';
 import { usePlotBox, type PlotPads, type PlotStore } from './markPlot';
 import type { MarkScale } from './markScale';
@@ -15,6 +16,8 @@ import { useEventMarks } from './useEventMarks';
 /** Height of the strip above the plot that holds the flags. */
 export const MARK_STRIP = 20;
 
+/** Room a title needs beside its flag in the large panel. */
+const MIN_TITLE = 40;
 /** Time to move the pointer from one flag to the next without a flicker. */
 const HOVER_OUT_MS = 80;
 
@@ -81,6 +84,7 @@ export function EventMarksLayer({
   onOpenEvent,
 }: EventMarksLayerProps) {
   const t = useT();
+  const expanded = useChartExpanded();
   const events = useEventMarks({ from: scale.from, to: scale.to, subject, categories: shown });
   const box = usePlotBox(container, plot, MARK_STRIP, plotLeft, pads);
   const { flags, bands } = useMemo(
@@ -93,6 +97,24 @@ export function EventMarksLayer({
     const category = byId.get(event.category_id);
     return category ? markColour(category) : 'var(--cat-slate)';
   };
+
+  // The share image of the large panel draws the same marks.
+  useChartPanelMarks({
+    flags: flags.map((flag) => ({
+      x: flag.x / box.width,
+      colour: colourOf(flag.events[0]),
+      shape: byId.get(flag.events[0].category_id)?.shape ?? 'flag',
+      label:
+        flag.events.length === 1
+          ? flag.events[0].title
+          : `${flag.events[0].title} (+${flag.events.length - 1})`,
+    })),
+    bands: bands.map((band) => ({
+      x: band.x / box.width,
+      width: band.width / box.width,
+      colour: colourOf(band.event),
+    })),
+  });
 
   const flagRefs = useRef(new Map<number, HTMLElement>());
   const listRefs = useRef(new Map<number, HTMLElement>());
@@ -172,8 +194,10 @@ export function EventMarksLayer({
             }}
           />
         ))}
-        {flags.map((flag) => {
+        {flags.map((flag, index) => {
           const [first] = flag.events;
+          // Room up to the next flag, or the right edge of the plot.
+          const room = (flags[index + 1]?.x ?? box.width) - flag.x - 20;
           const count = flag.events.length;
           const colour = colourOf(first);
           const oneKind = flag.events.every((e) => e.category_id === first.category_id);
@@ -221,6 +245,15 @@ export function EventMarksLayer({
                   <MarkShape shape={byId.get(first.category_id)?.shape ?? 'flag'} colour={colour} />
                 )}
               </button>
+              {expanded && count === 1 && room >= MIN_TITLE && (
+                <span
+                  data-testid="event-mark-title"
+                  className="absolute top-0.5 truncate rounded bg-background/80 text-micro leading-4 text-foreground"
+                  style={{ left: 10, maxWidth: room }}
+                >
+                  {first.title}
+                </span>
+              )}
             </span>
           );
         })}

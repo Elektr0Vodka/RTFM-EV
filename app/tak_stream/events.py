@@ -5,10 +5,13 @@ plain TCP "network input". Pure functions; ``None`` means "do not send" (no
 position, or already stale).
 """
 
+import hashlib
+import math
 import re
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 
+from app.atak_payloads import MAX_STALE_AHEAD_S
 from app.contact_location import shown_latlon
 from app.models import (
     CONTACT_TYPE_REPEATER,
@@ -33,10 +36,27 @@ _NODE_TYPES = {
     CONTACT_TYPE_SENSOR: "a-f-G-E-S",  # ground equipment, sensor
 }
 _PERSON_TYPE = "a-f-G-U-C"  # friendly ground unit
+_UNKNOWN_TYPE = "a-u-G"  # unknown ground item
+
+# Every uid this stream makes up itself starts with this, and only those do.
+_OWN_UID_PREFIX = "RTFM-EV-"
+_MAX_UID_LENGTH = 128
+# A CoT type as ATAK writes them: "a-f-G-U-C", "b-m-p-s-m", "u-d-f".
+_COT_TYPE = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+){0,15}")
+_MAX_TYPE_LENGTH = 64
+
+
+# Times are written within these: 1970 to the last second of 9999 (UTC).
+_MAX_EPOCH = 253402300799
 
 
 def _stamp(epoch: int) -> str:
+    epoch = min(max(int(epoch), 0), _MAX_EPOCH)
     return datetime.fromtimestamp(epoch, UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+def _finite(value: float | None) -> float:
+    return float(value) if value is not None and math.isfinite(value) else 0.0
 
 
 def _clean(text: str) -> str:
@@ -90,11 +110,43 @@ def cot_event_xml(
         ET.SubElement(
             detail,
             "track",
-            {"speed": repr(float(speed_mps or 0.0)), "course": repr(float(course_deg or 0.0))},
+            {"speed": repr(_finite(speed_mps)), "course": repr(_finite(course_deg))},
         )
     if remarks:
         ET.SubElement(detail, "remarks").text = remarks
     return ET.tostring(event, encoding="utf-8", xml_declaration=False) + b"\n"
+
+
+def _plain(text: str) -> bool:
+    """Not empty, no white space but the plain space, none of it at an end."""
+    return bool(text) and text == text.strip() and not any(c.isspace() and c != " " for c in text)
+
+
+def _sender_uid(uid: str | None) -> str | None:
+    """A uid that came over the mesh when it can go out as it is, else None.
+
+    A plain space is kept: the ATAK plugin names a peer ``ANDROID-<CALLSIGN>``
+    and a callsign may hold one.
+    """
+    cleaned = _clean(uid or "")
+    if len(cleaned) > _MAX_UID_LENGTH or not _plain(cleaned):
+        return None
+    if cleaned.upper().startswith(_OWN_UID_PREFIX):
+        return None
+    return cleaned
+
+
+def _own_uid(kind: str, identity: str) -> str:
+    """A uid of our own for ``identity``; a steady digest when it cannot be used as it is."""
+    uid = f"{_OWN_UID_PREFIX}{kind}-{_clean(identity)}"
+    if len(uid) <= _MAX_UID_LENGTH and _plain(_clean(identity)):
+        return uid
+    return f"{_OWN_UID_PREFIX}{kind}-{hashlib.sha256(identity.encode()).hexdigest()[:12]}"
+
+
+def is_keyless(p: TrackerPosition) -> bool:
+    """A report that came without a channel key: nothing says who sent it."""
+    return p.source == "meshcoreng" and p.channel_key is None
 
 
 def _valid(lat: float | None, lon: float | None) -> bool:
@@ -130,16 +182,13 @@ def contact_event(c: Contact, now: int, manual_first: bool = False) -> bytes | N
 
 def tracker_event(p: TrackerPosition, now: int) -> bytes | None:
     stale = p.received_at + TRACKER_STALE_S
-    if stale < now:
+    if stale < now or is_keyless(p):
         return None
-    if p.cot_uid:
-        uid = p.cot_uid
-    elif p.source == "atak":
-        uid = f"RTFM-EV-ATAK-{p.identity}"
-    elif p.source == "meshcoreng":
-        uid = f"RTFM-EV-NG-{p.identity}"
+    if sender_uid := _sender_uid(p.cot_uid):
+        uid = sender_uid
     else:
-        uid = f"RTFM-EV-SAR-{p.identity}"
+        kind = {"atak": "ATAK", "meshcoreng": "NG"}.get(p.source, "SAR")
+        uid = _own_uid(kind, p.identity)
     return cot_event_xml(
         uid=uid,
         cot_type=_PERSON_TYPE,
@@ -158,9 +207,22 @@ def object_event(o: TrackerObject, now: int) -> bytes | None:
     stale = o.stale_at if o.stale_at is not None else o.received_at + TRACKER_STALE_S
     if stale < now:
         return None
+    # Tasking types ("t-...") are messages to a client, not items on a map.
+    if o.cot_type.lower().startswith("t-"):
+        return None
+    # Also for rows stored before the decoder bounded it.
+    stale = min(stale, o.received_at + MAX_STALE_AHEAD_S)
+    # An object keeps the uid it was shared with, so ATAK updates it in place.
+    # One that cannot go out as it is gets a steady uid of our own instead.
+    uid = _sender_uid(o.uid) or (
+        f"{_OWN_UID_PREFIX}OBJ-{hashlib.sha256(o.uid.encode()).hexdigest()[:12]}"
+    )
+    cot_type = o.cot_type
+    if len(cot_type) > _MAX_TYPE_LENGTH or not _COT_TYPE.fullmatch(cot_type):
+        cot_type = _UNKNOWN_TYPE
     return cot_event_xml(
-        uid=o.uid,
-        cot_type=o.cot_type,
+        uid=uid,
+        cot_type=cot_type,
         lat=o.lat,
         lon=o.lon,
         callsign=o.callsign or o.uid,

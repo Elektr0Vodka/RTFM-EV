@@ -183,6 +183,24 @@ class TestAdvertClockStorage:
 
         assert readings == [(KEY, NOW - 12, NOW - 10)]
 
+    @pytest.mark.asyncio
+    async def test_readings_can_be_limited_to_nodes_known_before_a_time(self, test_db):
+        old, new, bare = "c1" * 32, "c2" * 32, "c3" * 32
+        for key, first_seen in ((old, NOW - 5 * 86400), (new, NOW - 600)):
+            await ContactRepository.upsert(
+                {"public_key": key, "name": key[:4], "type": 2, "first_seen": first_seen}
+            )
+        for tx, key in enumerate((old, new, bare), start=1):
+            await AdvertEventRepository.record(tx, key, NOW - 10, 0, "", sender_timestamp=NOW - 12)
+
+        everyone = await AdvertEventRepository.latest_clock_readings_since(NOW - 1000)
+        known = await AdvertEventRepository.latest_clock_readings_since(
+            NOW - 1000, known_before=NOW - 86400
+        )
+
+        assert sorted(key for key, _, _ in everyone) == [old, new, bare]
+        assert known == [(old, NOW - 12, NOW - 10)]
+
 
 class TestClockSyncSetting:
     @pytest.mark.asyncio

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { api } from '../../api';
 import { categoryName } from '../../eventMarks/labels';
@@ -34,10 +34,16 @@ import { Label } from '../ui/label';
 import { Select } from '../ui/select';
 import { toast } from '../ui/sonner';
 import { Textarea } from '../ui/textarea';
+import { EventMarksSettings } from './EventMarksSettings';
+
+export type EventDraft = Pick<
+  EventMarkInput,
+  'starts_at' | 'ends_at' | 'subject_type' | 'subject_key'
+>;
 
 /** The server's limits (app/models.py). */
 export const EVENT_TITLE_MAX_LENGTH = 120;
-export const EVENT_NOTE_MAX_LENGTH = 2000;
+export const EVENT_NOTE_MAX_LENGTH = 10_000;
 
 /** What an event can be about today; the server also knows `region`. */
 export const EVENT_SUBJECT_TYPES = ['install', 'contact', 'channel', 'radio'] as const;
@@ -69,7 +75,16 @@ const readRadios = (): Promise<RadioIdentity[]> => api.getRadioIdentities().then
  * Add an event (`event` null) or look at one and change it. Opens over a page,
  * a sheet or a map popup, so it needs nothing from around it.
  */
-export function EventDialog({ event, onClose }: { event: EventMark | null; onClose: () => void }) {
+export function EventDialog({
+  event,
+  initial,
+  onClose,
+}: {
+  event: EventMark | null;
+  /** What a new event starts with ("Mark this moment" on a graph). */
+  initial?: EventDraft;
+  onClose: () => void;
+}) {
   const t = useT();
   const id = useId();
   // Opened without a trigger of its own, so it gives the focus back itself.
@@ -77,20 +92,42 @@ export function EventDialog({ event, onClose }: { event: EventMark | null; onClo
   const categories = useEventCategories();
   const markColour = useMarkColour();
   const [title, setTitle] = useState(event?.title ?? '');
-  const [note, setNote] = useState(event?.note ?? '');
+  // A graph hands over a short note; the whole one is read before it can change.
+  const cut = event?.note_truncated === true;
+  const [note, setNote] = useState(cut ? '' : (event?.note ?? ''));
+  const [noteMissing, setNoteMissing] = useState(cut);
+  const [managing, setManaging] = useState(false);
   const [categoryId, setCategoryId] = useState<number | null>(event?.category_id ?? null);
   const [now] = useState(() => Math.floor(Date.now() / 1000));
-  const [start, setStart] = useState(toLocalInput(event?.starts_at ?? now));
-  const [end, setEnd] = useState(toLocalInput(event?.ends_at ?? null));
-  const [isPeriod, setIsPeriod] = useState(event?.ends_at != null);
+  const given = event ?? initial;
+  const [start, setStart] = useState(toLocalInput(given?.starts_at ?? now));
+  const [end, setEnd] = useState(toLocalInput(given?.ends_at ?? null));
+  const [isPeriod, setIsPeriod] = useState(given?.ends_at != null);
   const [subjectType, setSubjectType] = useState<EventSubjectType>(
-    event?.subject_type ?? 'install'
+    given?.subject_type ?? 'install'
   );
-  const [subjectKey, setSubjectKey] = useState<string | null>(event?.subject_key ?? null);
+  const [subjectKey, setSubjectKey] = useState<string | null>(given?.subject_key ?? null);
   const [hidden, setHidden] = useState(event?.hidden ?? false);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+
+  const cutId = cut ? event.id : null;
+  useEffect(() => {
+    if (cutId === null) return;
+    let gone = false;
+    api.getEventMark(cutId).then(
+      (whole) => {
+        if (gone) return;
+        setNote(whole.note ?? '');
+        setNoteMissing(false);
+      },
+      (err) => !gone && setProblem(messageOf(err))
+    );
+    return () => {
+      gone = true;
+    };
+  }, [cutId]);
 
   const contacts = useList<Contact>(subjectType === 'contact', fetchAllContacts);
   const channels = useList<Channel>(subjectType === 'channel', readChannels);
@@ -102,6 +139,13 @@ export function EventDialog({ event, onClose }: { event: EventMark | null; onClo
     () => (categories ?? []).filter((c) => !c.hidden || c.id === categoryId),
     [categories, categoryId]
   );
+  // A category deleted from "Manage categories" leaves the form without one.
+  const listed = useRef(new Set<number>());
+  useEffect(() => {
+    if (!categories || categoryId === null) return;
+    if (categories.some((c) => c.id === categoryId)) listed.current.add(categoryId);
+    else if (listed.current.has(categoryId)) setCategoryId(null);
+  }, [categoryId, categories]);
   useEffect(() => {
     if (categoryId !== null || !categories) return;
     const note = categories.find((c) => c.builtin === 'note' && !c.hidden) ?? offered[0];
@@ -113,19 +157,20 @@ export function EventDialog({ event, onClose }: { event: EventMark | null; onClo
     before != null && value === toLocalInput(before) ? before : fromLocalInput(value);
 
   const save = async () => {
-    const startsAt = seconds(start, event?.starts_at ?? now);
-    const endsAt = isPeriod ? seconds(end, event?.ends_at) : null;
+    const startsAt = seconds(start, given?.starts_at ?? now);
+    const endsAt = isPeriod ? seconds(end, given?.ends_at) : null;
     if (!title.trim()) return setProblem(t('event_error_title'));
     if (startsAt === null) return setProblem(t('event_error_start'));
     if (isPeriod && (endsAt === null || endsAt <= startsAt)) {
       return setProblem(t('event_error_end'));
     }
     if (subjectType !== 'install' && !subjectKey) return setProblem(t('event_error_subject'));
-    if (categoryId === null) return;
+    if (categoryId === null || noteMissing) return;
     const fields: EventMarkInput = {
       category_id: categoryId,
       title,
-      note: note.trim() || null,
+      // Blank lines around the note go; the indentation of a table stays.
+      note: note.trim() ? note.trimEnd().replace(/^[\r\n]+/, '') : null,
       starts_at: startsAt,
       ends_at: endsAt,
       subject_type: subjectType,
@@ -210,6 +255,15 @@ export function EventDialog({ event, onClose }: { event: EventMark | null; onClo
                 ))}
               </Select>
             </div>
+            <Button
+              type="button"
+              variant="link"
+              size="inline"
+              className="text-xs"
+              onClick={() => setManaging(true)}
+            >
+              {t('event_categories_manage')}
+            </Button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
@@ -309,8 +363,11 @@ export function EventDialog({ event, onClose }: { event: EventMark | null; onClo
             <Label htmlFor={`${id}-note`}>{t('event_note')}</Label>
             <Textarea
               id={`${id}-note`}
-              rows={3}
+              rows={8}
+              // Monospace, so columns lined up with spaces stay lined up.
+              className="resize-y font-mono text-xs"
               value={note}
+              disabled={noteMissing}
               maxLength={EVENT_NOTE_MAX_LENGTH}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -339,11 +396,21 @@ export function EventDialog({ event, onClose }: { event: EventMark | null; onClo
             <Button type="button" variant="outline" onClick={onClose}>
               {t('common_cancel')}
             </Button>
-            <Button type="submit" disabled={busy || categoryId === null}>
+            <Button type="submit" disabled={busy || noteMissing || categoryId === null}>
               {t('common_save')}
             </Button>
           </DialogFooter>
         </form>
+        {/* Outside the form: a submit in here must not save the event. */}
+        <Dialog open={managing} onOpenChange={setManaging}>
+          <DialogContent size="lg">
+            <DialogHeader>
+              <DialogTitle>{t('event_log_tab_categories')}</DialogTitle>
+              <DialogDescription className="text-xs">{t('event_dialog_hint')}</DialogDescription>
+            </DialogHeader>
+            <EventMarksSettings />
+          </DialogContent>
+        </Dialog>
         <ConfirmDialog
           open={asking}
           destructive
