@@ -283,12 +283,11 @@ async def run_historical_dm_decryption_batch(
             our_first_byte = format(our_public_key_bytes[0], "02x").lower()
 
             if src_hash == our_first_byte and dest_hash != our_first_byte:
-                outgoing = True
-            else:
-                # Incoming, ambiguous (both match), or neither matches.
-                # Default to incoming - outgoing DMs are stored by the send
-                # endpoint, so historical decryption only recovers incoming.
-                outgoing = False
+                # Reads as sent by us. What we send is stored when it is sent;
+                # a packet found later is no proof that we wrote it.
+                break
+            # Incoming, ambiguous (both match), or neither matches: incoming.
+            outgoing = False
 
             # Extract path from the raw packet for storage
             packet_info = parse_packet(packet_data)

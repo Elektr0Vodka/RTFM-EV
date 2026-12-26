@@ -30,6 +30,8 @@ import { formatTime } from '../utils/messageParser';
 
 /** How many recent alerts the tab loads (open ones plus the badges in chat). */
 const LOAD_LIMIT = 500;
+/** How many held alarms the banner lists. */
+const HELD_LIST_LIMIT = 50;
 
 interface Props {
   onOpenMessage: (event: DistressEvent) => void;
@@ -100,7 +102,10 @@ export function DistressBanner({ onOpenMessage, onShowOnMap }: Props) {
   );
 
   if (open.length === 0) return null;
-  const [latest] = open;
+  // Kept without siren or push: over a limit when they came in.
+  const held = open.filter((event) => event.throttled);
+  // The newest alarm that sounded goes first: a held one must not hide it.
+  const latest = open.find((event) => !event.throttled) ?? open[0];
   const headline = distressHeadline(t, latest);
   const label = `${headline} ${who(latest)}`;
 
@@ -114,6 +119,14 @@ export function DistressBanner({ onOpenMessage, onShowOnMap }: Props) {
       <Siren className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="font-bold uppercase tracking-wide">{headline}</span>
       {latest.codes.length > 0 && <span className="font-mono">{latest.codes.join(' ')}</span>}
+      {latest.throttled && (
+        <span
+          className="rounded border border-current/40 px-1.5 text-xs"
+          data-testid="distress-held-mark"
+        >
+          {t('distress_held_mark')}
+        </span>
+      )}
       <span className="min-w-0">
         {latest.msg_type === 'CHAN' && latest.conversation_name
           ? t('distress_banner_from_in', {
@@ -170,6 +183,24 @@ export function DistressBanner({ onOpenMessage, onShowOnMap }: Props) {
           </button>
         )}
       </div>
+      {held.length > 0 && (
+        <details className="basis-full text-xs" data-testid="distress-held">
+          <summary className="cursor-pointer">
+            {t('distress_held_summary', { count: held.length })}
+          </summary>
+          <ul className="mt-1 space-y-0.5">
+            {held.slice(0, HELD_LIST_LIMIT).map((event) => (
+              <li key={event.id}>
+                {distressHeadline(t, event)} · {who(event)}
+                {event.msg_type === 'CHAN' && event.conversation_name
+                  ? ` · ${event.conversation_name}`
+                  : ''}{' '}
+                · {formatTime(event.received_at)}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

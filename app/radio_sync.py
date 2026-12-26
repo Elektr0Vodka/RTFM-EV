@@ -43,6 +43,7 @@ from app.repository import (
 )
 from app.repository.contact_snmp import ContactSnmpRepository
 from app.repository.contact_telemetry import ContactTelemetryRepository
+from app.repository.contacts import KNOWN_AFTER_SECONDS
 from app.repository.link_signal import LinkSignalRepository
 from app.services.clock_drift import (
     CONSENSUS_KNOWN_SECONDS,
@@ -262,6 +263,13 @@ SYNC_INTERVAL = 300
 
 # Reload non-favorite contacts up to 80% of configured radio capacity after offload.
 RADIO_CONTACT_REFILL_RATIO = 0.80
+# Shares of the automatic places (the ones after pinned, loadout, favorite and
+# outbox contacts). Contacts first heard in the last day and never written to
+# get at most a quarter. Contacts that wrote to us and never got an answer get
+# at most half of what the ones we wrote to leave. A place nobody else wants
+# is still given to them.
+NEW_CONTACT_SHARE_DIVISOR = 4
+INCOMING_ONLY_SHARE_DIVISOR = 2
 
 # Trigger a full offload/reload once occupancy reaches 95% of configured capacity.
 RADIO_CONTACT_FULL_SYNC_RATIO = 0.95
@@ -1724,8 +1732,14 @@ async def get_radio_residency() -> list[tuple[Contact, ResidencyReason]]:
     1. Pinned, then contacts loaded by a loadout since the last connect, then
        favorites (``radio_policy == 'pinned'`` first), then contacts with a
        message waiting in the DM outbox, always loaded up to full capacity.
-    2. Most recently DM-active non-repeaters (sent or received, up to 80% refill target)
-    3. Most recently advertised non-repeaters (up to 80% refill target)
+    2. Non-repeaters we wrote a direct message to, by the most recent message
+       (up to the 80% refill target, like the next two)
+    3. Non-repeaters that wrote to us without an answer: at most half of the
+       places left, the best known first (``contacts._KNOWN_RANK``)
+    4. Advertised non-repeaters, the best known first
+    Contacts of 3 and 4 first heard in the last day, or held by the radio and
+    not heard by the app yet, share at most a quarter of the places after 1.
+    Whoever was passed over fills places that stay free.
 
     Contacts with ``radio_policy == 'excluded'`` are never selected, even when
     favorited or recently active (exclude wins over favorite). ``reason`` is one
@@ -1785,37 +1799,79 @@ async def get_radio_residency() -> list[tuple[Contact, ResidencyReason]]:
         if len(selected) >= max_contacts:
             break
 
-    if len(selected) < refill_target:
-        for contact in await ContactRepository.get_recently_dm_active_non_repeaters(
-            limit=max_contacts
-        ):
-            key = contact.public_key.lower()
-            if (
-                contact.radio_policy == "excluded"
-                or key in selected_keys
-                or is_meshcomod_command_contact(key)
-            ):
-                continue
-            selected_keys.add(key)
-            selected.append((contact, RESIDENCY_RECENT_DM))
-            if len(selected) >= refill_target:
-                break
+    # The automatic places. Contacts the user never wrote to get them by
+    # shares, so a run of new keys cannot take them all; see the constants.
+    places = max(0, refill_target - len(selected))
+    new_left = places // NEW_CONTACT_SHARE_DIVISOR
+    day_cut = int(time.time()) - KNOWN_AFTER_SECONDS
+    passed_over: list[tuple[Contact, ResidencyReason]] = []
 
-    if len(selected) < refill_target:
-        for contact in await ContactRepository.get_recently_advertised_non_repeaters(
-            limit=max_contacts
+    def is_new(contact: Contact) -> bool:
+        # No first_seen: read from the radio's own list, which also holds
+        # every node the radio added by itself. It shares the places of new ones.
+        return contact.first_seen is None or contact.first_seen > day_cut
+
+    def fits(contact: Contact) -> bool:
+        key = contact.public_key.lower()
+        return not (
+            contact.radio_policy == "excluded"
+            or key in selected_keys
+            or is_meshcomod_command_contact(key)
+        )
+
+    def take(contact: Contact, reason: ResidencyReason) -> None:
+        selected_keys.add(contact.public_key.lower())
+        selected.append((contact, reason))
+
+    def full() -> bool:
+        return len(selected) >= refill_target
+
+    if not full():
+        for contact in await ContactRepository.get_recently_dm_active_non_repeaters(
+            limit=max_contacts, we_wrote=True
         ):
-            key = contact.public_key.lower()
-            if (
-                contact.radio_policy == "excluded"
-                or key in selected_keys
-                or is_meshcomod_command_contact(key)
-            ):
-                continue
-            selected_keys.add(key)
-            selected.append((contact, RESIDENCY_RECENT_ADVERT))
-            if len(selected) >= refill_target:
+            if full():
                 break
+            if fits(contact):
+                take(contact, RESIDENCY_RECENT_DM)
+
+    if not full():
+        # People who wrote to us and never got an answer: half of what is left.
+        incoming_left = (refill_target - len(selected) + 1) // INCOMING_ONLY_SHARE_DIVISOR
+        for contact in await ContactRepository.get_recently_dm_active_non_repeaters(
+            limit=max_contacts * 2, we_wrote=False
+        ):
+            if not fits(contact):
+                continue
+            new = is_new(contact)
+            if incoming_left <= 0 or (new and new_left <= 0):
+                passed_over.append((contact, RESIDENCY_RECENT_DM))
+                continue
+            take(contact, RESIDENCY_RECENT_DM)
+            incoming_left -= 1
+            new_left -= 1 if new else 0
+
+    if not full():
+        for contact in await ContactRepository.get_recently_advertised_non_repeaters(
+            limit=max_contacts * 2
+        ):
+            if full():
+                break
+            if not fits(contact):
+                continue
+            new = is_new(contact)
+            if new and new_left <= 0:
+                passed_over.append((contact, RESIDENCY_RECENT_ADVERT))
+                continue
+            take(contact, RESIDENCY_RECENT_ADVERT)
+            new_left -= 1 if new else 0
+
+    # No place stays empty because of a share: the ones passed over fill the rest.
+    for contact, reason in passed_over:
+        if full():
+            break
+        if fits(contact):
+            take(contact, reason)
 
     logger.debug(
         "Selected %d contacts to sync (refill_target=%d, capacity=%d)",
@@ -1863,8 +1919,10 @@ async def _sync_contacts_to_radio_inner(mc: MeshCore) -> dict:
 
     Fill order is:
     1. Favorite contacts
-    2. Most recently DM-active non-repeaters (sent or received)
-    3. Most recently advert-heard non-repeaters
+    2. Non-repeaters we wrote a direct message to
+    3. Non-repeaters that only wrote to us, the longest known first (a share)
+    4. Advert-heard non-repeaters, the longest known first
+    See ``get_radio_residency`` for the shares.
 
     Favorite contacts are always reloaded first, up to the configured capacity.
     Additional non-favorite fill stops at the refill target (80% of capacity).
@@ -2000,10 +2058,10 @@ async def sync_recent_contacts_to_radio(force: bool = False, mc: MeshCore | None
     """
     Load contacts to the radio for DM ACK support.
 
-    Fill order is favorites, then recently DM-active non-repeaters (sent or
-    received), then recently advert-heard non-repeaters. Favorites are always reloaded
-    up to the configured capacity; additional non-favorite fill stops at the
-    80% refill target.
+    Fill order is favorites, then non-repeaters we wrote to, then ones that
+    only wrote to us, then advert-heard ones (shares and order in
+    ``get_radio_residency``). Favorites are always reloaded up to the configured
+    capacity; additional non-favorite fill stops at the 80% refill target.
     Only runs at most once every CONTACT_SYNC_THROTTLE_SECONDS unless forced.
 
     Args:
