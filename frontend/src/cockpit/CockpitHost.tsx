@@ -13,6 +13,7 @@ import { setCockpitChatLog } from './chatLog';
 import type { CockpitAppData } from './cockpitAppData';
 import { canIdleStart, useCockpitPrefs, useIdleMinutes } from './cockpitSettings';
 import { CockpitSettingsPanel } from './CockpitSettingsPanel';
+import { boundText, CHAT_NAME_MAX } from './data/chatModel';
 import { IdleTracker } from './idleTracker';
 import { idleStartBlocked, installWakeGuard, type WakeGuard } from './wakeGuard';
 import './cockpit.css';
@@ -24,6 +25,16 @@ const CockpitEditor = lazy(() => import('./CockpitEditor'));
 const IDLE_CHECK_MS = 1000;
 /** The Cockpit page's buttons fade after this long without a pointer move. */
 const BAR_HIDE_MS = 3500;
+
+/** Whether two nodes are in the same layer on the body (the app, or one dialog). */
+function sameLayer(a: Node, b: Node): boolean {
+  const top = (node: Node) => {
+    let at: Node = node;
+    while (at.parentNode && at.parentNode !== document.body) at = at.parentNode;
+    return at;
+  };
+  return top(a) === top(b);
+}
 
 export interface CockpitHostProps {
   data: CockpitAppData;
@@ -61,6 +72,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   const [barShown, setBarShown] = useState(true);
   const layerRef = useRef<HTMLDivElement>(null);
   const saverLayerRef = useRef<HTMLDivElement>(null);
+  const announceRef = useRef<HTMLDivElement>(null);
   const saverRef = useRef(saver);
   saverRef.current = saver;
   /** What had the focus when the screensaver started, and the selection in it. */
@@ -71,7 +83,9 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   const guardRef = useRef<WakeGuard | null>(null);
   // A distress call nobody acknowledged: its banner must be seen and read out,
   // and the app is inert under the screensaver.
-  const alarmOpen = useOpenDistressAlarms().length > 0;
+  const alarms = useOpenDistressAlarms();
+  const alarmOpen = alarms.length > 0;
+  const alarmFrom = alarmOpen ? boundText(alarms[0].sender_name, CHAT_NAME_MAX) : '';
   const alarmOpenRef = useRef(alarmOpen);
   alarmOpenRef.current = alarmOpen;
 
@@ -149,7 +163,8 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
     // Everything beside the layer: the app, and what it has put on the body.
     const switchedOff: Element[] = [];
     for (const element of Array.from(document.body.children)) {
-      if (element === layer || element.hasAttribute('inert')) continue;
+      if (element === layer || element === announceRef.current) continue;
+      if (element.hasAttribute('inert')) continue;
       element.setAttribute('inert', '');
       switchedOff.push(element);
     }
@@ -165,8 +180,6 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       },
     });
     guardRef.current = guard;
-    // An alarm that was open before the layer was up.
-    if (alarmOpenRef.current) guard.wake();
     return () => {
       guardRef.current = null;
       guard.stop();
@@ -188,24 +201,50 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
         page.focus({ preventScroll: true });
         return;
       }
-      if (!free || !before?.isConnected) return;
-      before.focus({ preventScroll: true });
-      if (
-        selection &&
-        (before instanceof HTMLTextAreaElement || before instanceof HTMLInputElement)
-      ) {
-        try {
-          before.setSelectionRange(selection.start, selection.end);
-        } catch {
-          /* an input type without a selection */
+      if (!before?.isConnected) return;
+      const giveBack = () => {
+        before.focus({ preventScroll: true });
+        if (
+          selection &&
+          (before instanceof HTMLTextAreaElement || before instanceof HTMLInputElement)
+        ) {
+          try {
+            before.setSelectionRange(selection.start, selection.end);
+          } catch {
+            /* an input type without a selection */
+          }
         }
+      };
+      if (free) {
+        giveBack();
+        return;
       }
+      // Something that came up while the screensaver ran has the focus (a
+      // dialog). What it took the focus from was the layer, which is gone, so
+      // when it closes the focus would be left on nothing: it goes back then.
+      const taker = active;
+      const watch = new MutationObserver(() => {
+        if (taker.isConnected) return;
+        stopWatching();
+        if (document.activeElement === document.body && before.isConnected) giveBack();
+      });
+      const onFocus = (event: FocusEvent) => {
+        // The focus went somewhere else by itself: nothing to put right.
+        if (event.target instanceof Node && !sameLayer(taker, event.target)) stopWatching();
+      };
+      function stopWatching() {
+        watch.disconnect();
+        document.removeEventListener('focusin', onFocus, true);
+      }
+      watch.observe(document.body, { childList: true, subtree: true });
+      document.addEventListener('focusin', onFocus, true);
     };
   }, [guarding]);
-  // An alarm ends the screensaver, as an input would: the guard stays until it has settled.
+  // An alarm ends the screensaver: the guard stays until the first input after
+  // it has settled. Also for an alarm that opened just as the layer came up.
   useEffect(() => {
-    if (alarmOpen) guardRef.current?.wake();
-  }, [alarmOpen]);
+    if (alarmOpen && guarding) guardRef.current?.wake();
+  }, [alarmOpen, guarding]);
   // Switched off, or the page opened, while it runs.
   useEffect(() => {
     if (saver === 'on' && (!prefs.screensaver || pageOpen)) setSaver('off');
@@ -292,25 +331,40 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
     // On the body, beside the app: the app can then be switched off as a whole
     // while this layer keeps the focus. It is named for as long as it has it.
     return createPortal(
-      <div
-        ref={saverLayerRef}
-        tabIndex={-1}
-        data-testid="cockpit-screensaver"
-        data-state={saver}
-        role="img"
-        aria-label={t('cockpit_overlay_label')}
-        className={cn(
-          // Presses land on the layer, also while a modal layer has switched the page off.
-          'pointer-events-auto fixed inset-0 z-screensaver outline-hidden',
-          saver === 'on' ? 'cockpit-layer cursor-none' : 'bg-transparent'
-        )}
-      >
-        {saver === 'on' && (
-          <Suspense fallback={null}>
-            <CockpitStage data={data} onLost={onLost} />
-          </Suspense>
-        )}
-      </div>,
+      <>
+        {/* The app, and the distress banner in it, is inert until the wake has
+            settled. A call that comes in meanwhile is said from here, at once. */}
+        <div
+          ref={announceRef}
+          role="alert"
+          className="sr-only"
+          data-testid="cockpit-alarm-announce"
+        >
+          {alarmOpen &&
+            (alarmFrom
+              ? t('cockpit_alarm_announce', { name: alarmFrom })
+              : t('cockpit_alarm_announce_unknown'))}
+        </div>
+        <div
+          ref={saverLayerRef}
+          tabIndex={-1}
+          data-testid="cockpit-screensaver"
+          data-state={saver}
+          role="img"
+          aria-label={t('cockpit_overlay_label')}
+          className={cn(
+            // Presses land on the layer, also while a modal layer has switched the page off.
+            'pointer-events-auto fixed inset-0 z-screensaver outline-hidden',
+            saver === 'on' ? 'cockpit-layer cursor-none' : 'bg-transparent'
+          )}
+        >
+          {saver === 'on' && (
+            <Suspense fallback={null}>
+              <CockpitStage data={data} onLost={onLost} />
+            </Suspense>
+          )}
+        </div>
+      </>,
       document.body
     );
   }

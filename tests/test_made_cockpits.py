@@ -92,10 +92,34 @@ class TestFile:
         for example in FIXTURES["accepted"]:
             walk(example["cockpit"])
 
-    def test_deep_nesting_is_not_json_not_a_crash(self):
-        with pytest.raises(CockpitError) as refused:
-            parse_cockpit(b"[" * 4000 + b"]" * 4000)
-        assert refused.value.code in {"not-json", "not-a-cockpit"}
+    def test_deep_nesting_is_refused_before_it_is_read(self):
+        for depth in (9, 400, 4000):
+            with pytest.raises(CockpitError) as refused:
+                parse_cockpit(b"[" * depth + b"]" * depth)
+            assert refused.value.code == "too-deep"
+        # Brackets inside a text are text.
+        text = json.dumps({**COCKPIT, "description": "[" * 150}).encode()
+        assert parse_cockpit(text)["description"] == "[" * 150
+
+    @pytest.mark.parametrize("number", ["1e999", "-1e999", "9" * 5000, "1e400", "Infinity", "NaN"])
+    def test_no_number_crashes_the_reader(self, number):
+        for field in ('"version":%s', '"version":1,"warp":{"intensity":%s}', '"version":1,"x":%s'):
+            raw = ('{"format":"rtfm-ev-cockpit","name":"n",' + field % number + "}").encode()
+            try:
+                parse_cockpit(raw)
+            except CockpitError as refused:
+                assert refused.code in {"bad-value", "not-json"}
+
+    def test_a_file_is_written_with_the_lowest_version_that_covers_it(self, monkeypatch):
+        doc = {**COCKPIT, "hull": "pod", "warp": {"style": "field"}}
+        assert check_cockpit(doc)["version"] == 1
+        # A later app: version 3 exists, and one hull and one warp style came with 2 and 3.
+        monkeypatch.setitem(SCHEMA, "version", 3)
+        monkeypatch.setitem(SCHEMA, "newIn", {"hull.pod": 2, "warp.field": 3})
+        assert check_cockpit({**COCKPIT, "version": 3})["version"] == 1
+        assert check_cockpit({**COCKPIT, "version": 3, "hull": "pod"})["version"] == 2
+        assert check_cockpit({**doc, "version": 1})["version"] == 3
+        assert check_cockpit({**COCKPIT, "version": 3, "hull": "dart"})["version"] == 1
 
     def test_bytes_that_are_not_text(self):
         with pytest.raises(CockpitError) as refused:
@@ -152,13 +176,57 @@ class TestRepository:
                     ),
                 ],
             )
-        listed = await MadeCockpitRepository.list()
+        listed = {c.id: c.cockpit for c in await MadeCockpitRepository.list()}
         assert kept is not None
-        assert sorted(c.id for c in listed) == sorted([kept.id, "extra"])
+        # Every row is listed; one that does not read as a cockpit has none, so it can be deleted.
+        assert sorted(listed) == sorted([kept.id, "not-json", "not-a-cockpit", "markup", "extra"])
+        assert listed[kept.id] == COCKPIT
+        assert listed["not-json"] is None
+        assert listed["not-a-cockpit"] is None
+        assert listed["markup"] is None
         # What it does not know is not passed on.
-        extra = next(c for c in listed if c.id == "extra")
-        assert extra.cockpit == {**COCKPIT, "name": "Extra"}
-        assert await MadeCockpitRepository.get("markup") is None
+        assert listed["extra"] == {**COCKPIT, "name": "Extra"}
+        made = await MadeCockpitRepository.get("markup")
+        assert made is not None and made.cockpit is None
+        assert await MadeCockpitRepository.delete("markup") is True
+
+    @pytest.mark.asyncio
+    async def test_no_stored_row_can_break_the_list(self, test_db):
+        rows = [
+            ("huge-version", '{"format":"rtfm-ev-cockpit","version":1e999,"name":"n"}'),
+            ("infinity", '{"format":"rtfm-ev-cockpit","version":Infinity,"name":"n"}'),
+            ("digits", '{"format":"rtfm-ev-cockpit","version":' + "9" * 5000 + ',"name":"n"}'),
+            ("deep", "[" * 5000 + "]" * 5000),
+            ("empty", ""),
+            ("long", json.dumps({**COCKPIT, "description": "d" * 20_000})),
+        ]
+        async with test_db.tx() as conn:
+            await conn.executemany(
+                "INSERT INTO made_cockpits (id, cockpit, created_at, updated_at) VALUES (?, ?, 5, 5)",
+                rows,
+            )
+        listed = await MadeCockpitRepository.list()
+        assert [c.id for c in listed] == [row[0] for row in rows]
+        assert all(c.cockpit is None for c in listed)
+
+    @pytest.mark.asyncio
+    async def test_a_cockpit_full_of_text_outside_ascii_reads_back(self, test_db):
+        rocket = "\U0001f680"
+        full = {
+            **COCKPIT,
+            "name": rocket * 40,
+            "author": rocket * 40,
+            "description": rocket * 200,
+            "slots": {
+                name: {"instruments": ["text"], "text": rocket * 48} for name in SCHEMA["slots"]
+            },
+            "trinkets": [{"kind": "note", "zone": "shelf", "text": rocket * 60}] * 8,
+        }
+        assert len(json.dumps(full, ensure_ascii=False).encode()) <= COCKPIT_BYTES_MAX
+        made = await MadeCockpitRepository.create(check_cockpit(full), 40)
+        assert made is not None
+        again = await MadeCockpitRepository.get(made.id)
+        assert again is not None and again.cockpit == full
 
 
 class TestRouter:
@@ -195,7 +263,7 @@ class TestRouter:
         async with client:
             for example in FIXTURES["refused"]:
                 if example["code"] == "too-large":
-                    continue
+                    continue  # 413, in the test below
                 resp = await client.post(
                     "/api/cockpits/made",
                     content=_raw(example),
@@ -220,6 +288,62 @@ class TestRouter:
             )
             assert resp.status_code == 413
             assert (await client.get("/api/cockpits/made")).json() == []
+
+    @pytest.mark.asyncio
+    async def test_a_version_beyond_every_number_is_422_not_a_crash(self, test_db, client):
+        async with client:
+            for version in ("1e999", "-1e999", "Infinity", "9" * 5000):
+                resp = await client.post(
+                    "/api/cockpits/made",
+                    content=f'{{"format":"rtfm-ev-cockpit","version":{version},"name":"n"}}'.encode(),
+                    headers={"content-type": "application/json"},
+                )
+                assert resp.status_code == 422, version
+            assert (await client.get("/api/cockpits/made")).json() == []
+
+    @pytest.mark.asyncio
+    async def test_only_json_is_taken(self, test_db, client):
+        body = json.dumps(COCKPIT).encode()
+        async with client:
+            for kind in (
+                "text/plain",
+                "application/x-www-form-urlencoded",
+                "multipart/form-data",
+                "",
+            ):
+                headers = {"content-type": kind, "origin": "https://example.invalid"}
+                resp = await client.post("/api/cockpits/made", content=body, headers=headers)
+                assert resp.status_code == 415, kind
+            assert (await client.get("/api/cockpits/made")).json() == []
+            resp = await client.post(
+                "/api/cockpits/made",
+                content=body,
+                headers={"content-type": "application/json; charset=utf-8"},
+            )
+            assert resp.status_code == 200
+            made = resp.json()
+            resp = await client.put(
+                f"/api/cockpits/made/{made['id']}",
+                content=body,
+                headers={"content-type": "text/plain"},
+            )
+            assert resp.status_code == 415
+
+    @pytest.mark.asyncio
+    async def test_rows_that_cannot_be_read_are_listed_and_can_be_deleted(self, test_db, client):
+        async with test_db.tx() as conn:
+            await conn.executemany(
+                "INSERT INTO made_cockpits (id, cockpit, created_at, updated_at) VALUES (?, ?, 5, 5)",
+                [(f"bad{i}", "{not json") for i in range(MADE_COCKPIT_MAX)],
+            )
+        async with client:
+            listed = (await client.get("/api/cockpits/made")).json()
+            assert len(listed) == MADE_COCKPIT_MAX
+            assert all(each["cockpit"] is None for each in listed)
+            # Full of rows nobody can use: saving says so, and deleting one makes room.
+            assert (await client.post("/api/cockpits/made", json=COCKPIT)).status_code == 409
+            assert (await client.delete("/api/cockpits/made/bad0")).json() == {"deleted": True}
+            assert (await client.post("/api/cockpits/made", json=COCKPIT)).status_code == 200
 
     @pytest.mark.asyncio
     async def test_limit_is_409(self, test_db, client):

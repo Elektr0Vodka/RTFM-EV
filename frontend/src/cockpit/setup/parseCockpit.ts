@@ -1,17 +1,20 @@
 // The cockpit file: reading and checking it. A shared cockpit comes from a
 // stranger, so everything is rebuilt from typed values: a colour is six hex
-// digits, a choice is a name from a list, a number is inside a range, a text is
-// short and has no invisible characters. Nothing in a file is ever used as
-// HTML, CSS or an address, and nothing in it can make the browser ask another
-// host for anything. A cockpit holds a layout and a look; it never holds a
-// message, a node name or a position.
+// digits, a choice is a name from a list, a number is a whole one inside a
+// range, a text is short and reads as what it shows. Nothing in a file is ever
+// used as HTML, CSS or an address, and nothing in it can make the browser ask
+// another host for anything. A cockpit holds a layout and a look; it never
+// holds a message, a node name or a position.
 //
-// What is not known is left out and listed: a field of a newer app, and an
-// instrument or a trinket this version does not have (its place stays empty).
-// What is known but wrong refuses the whole file. app/cockpit_documents.py
+// What is not known is left out and listed, a key as well as the name of a
+// hull, a warp style, an instrument or a trinket, and a number outside its
+// range: a newer app may write more, and the place it had stays as the app
+// starts with it (or empty). What is of the wrong kind refuses the whole file.
+// The rules are written out in the schema's `_comment`. app/cockpit_documents.py
 // keeps the same rules; tests/fixtures/cockpit_documents.json holds the
 // examples both must agree on.
 
+import { shownName } from '../../utils/meshNames';
 import schema from './cockpitSchema.json';
 
 export const COCKPIT_SCHEMA = schema;
@@ -50,7 +53,7 @@ export interface CockpitDocument {
 }
 
 export type CockpitErrorCode =
-  'too-large' | 'not-json' | 'not-a-cockpit' | 'newer-version' | 'bad-value';
+  'too-large' | 'too-deep' | 'not-json' | 'not-a-cockpit' | 'newer-version' | 'bad-value';
 
 export type CockpitResult =
   | { ok: true; cockpit: CockpitDocument; ignored: string[] }
@@ -58,9 +61,12 @@ export type CockpitResult =
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const ID = new RegExp(schema.id);
-// Control, format (text direction, zero width), lone surrogates, private use and
-// line separators: what a name could use to look like another one.
-const INVISIBLE = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}]/gu;
+// Lone surrogates and private use: nothing says how they look.
+const NO_CHARACTER = /[\p{Cs}\p{Co}]/gu;
+// More accents on one letter than any language has: they run over other text.
+const STACKED = /(\p{M}{3})\p{M}+/gu;
+/** Something to see: more than spaces and loose accents. */
+const VISIBLE = /[^\p{M}\s]/u;
 /** How many left-out names are listed, and how much of each. */
 const IGNORED_MAX = 20;
 const IGNORED_LENGTH = 60;
@@ -82,8 +88,11 @@ const isObject = (value: unknown): value is Fields =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const has = (fields: Fields, key: string) => Object.prototype.hasOwnProperty.call(fields, key);
 
+/** Text of a stranger as a person reads it: nothing hidden, nothing piled up. */
 export function cleanCockpitText(text: string): string {
-  return text.replace(INVISIBLE, '').trim();
+  // A tab or a line break is a space to whoever typed it.
+  const spaced = text.replace(/[\t\n\v\f\r]/g, ' ');
+  return shownName(spaced.replace(NO_CHARACTER, '')).replace(STACKED, '$1');
 }
 
 /** What was left out, for the person who imports the file. */
@@ -108,33 +117,40 @@ function text(fields: Fields, path: string, key: string, max: number): string | 
   if (typeof value !== 'string') throw bad(`${path}${key}`);
   const clean = cleanCockpitText(value);
   if ([...clean].length > max) throw bad(`${path}${key}`);
-  return clean;
+  // A text that shows nothing is no text.
+  return VISIBLE.test(clean) ? clean : undefined;
 }
 
+/** A name of the list; undefined when it is not there, or is a name this version does not have. */
 function choice(
   fields: Fields,
   path: string,
   key: string,
-  names: readonly string[]
+  names: readonly string[],
+  ignored: Ignored
 ): string | undefined {
   if (!has(fields, key)) return undefined;
   const value = fields[key];
-  if (typeof value !== 'string' || !names.includes(value)) throw bad(`${path}${key}`);
-  return value;
+  if (typeof value !== 'string' || !ID.test(value)) throw bad(`${path}${key}`);
+  if (names.includes(value)) return value;
+  ignored.add(`${path}${key}: ${value}`);
+  return undefined;
 }
 
+/** A whole number in its range; undefined when it is not there, or is outside the range. */
 function integer(
   fields: Fields,
   path: string,
   key: string,
-  [min, max]: readonly number[]
+  [min, max]: readonly number[],
+  ignored: Ignored
 ): number | undefined {
   if (!has(fields, key)) return undefined;
   const value = fields[key];
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
-    throw bad(`${path}${key}`);
-  }
-  return value;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value)) throw bad(`${path}${key}`);
+  if (value >= min && value <= max) return value;
+  ignored.add(`${path}${key}: ${value}`);
+  return undefined;
 }
 
 function object(fields: Fields, path: string, key: string): Fields | undefined {
@@ -164,7 +180,7 @@ function readSlot(fields: Fields, path: string, ignored: Ignored): CockpitSlot {
     else if (!known.includes(name)) known.push(name);
   }
   const slot: CockpitSlot = { instruments: known.slice(0, schema.limits.perSlot) };
-  const turn = integer(fields, path, 'turnSeconds', schema.turnSeconds);
+  const turn = integer(fields, path, 'turnSeconds', schema.turnSeconds, ignored);
   if (turn !== undefined) slot.turnSeconds = turn;
   const line = text(fields, path, 'text', schema.limits.text);
   if (line) slot.text = line;
@@ -174,19 +190,20 @@ function readSlot(fields: Fields, path: string, ignored: Ignored): CockpitSlot {
 /** One trinket, or undefined for a kind or a zone this version does not have. */
 function readTrinket(fields: unknown, path: string, ignored: Ignored): CockpitTrinket | undefined {
   if (!isObject(fields)) throw bad(path.replace(/\.$/, ''));
-  ignored.unknownKeys(fields, path, ['kind', 'zone', 'x', 'text']);
   for (const key of ['kind', 'zone']) {
     const value = fields[key];
     if (typeof value !== 'string' || !ID.test(value)) throw bad(`${path}${key}`);
   }
-  const place = integer(fields, path, 'x', schema.place);
-  const note = text(fields, path, 'text', schema.limits.note);
   const kind = fields.kind as string;
   const zone = fields.zone as string;
+  // A kind of a newer app may come with fields this version cannot judge: nothing of it is read.
   if (!schema.trinkets.includes(kind) || !schema.zones.includes(zone)) {
     ignored.add(`${path}kind: ${kind}, ${zone}`);
     return undefined;
   }
+  ignored.unknownKeys(fields, path, ['kind', 'zone', 'x', 'text']);
+  const place = integer(fields, path, 'x', schema.place, ignored);
+  const note = text(fields, path, 'text', schema.limits.note);
   const trinket: CockpitTrinket = { kind, zone };
   if (place !== undefined) trinket.x = place;
   if (note) trinket.text = note;
@@ -208,20 +225,20 @@ function read(value: unknown, ignored: Ignored): CockpitDocument {
     'trinkets',
   ]);
   const version = value.version;
-  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1 || version >= 1e9) {
+  if (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1) {
     throw bad('version');
   }
   if (version > schema.version) throw new Refused('newer-version');
 
   const name = text(value, '', 'name', schema.limits.name);
   if (!name) throw bad('name');
-  const cockpit: CockpitDocument = { format: schema.format, version: schema.version, name };
+  const cockpit: CockpitDocument = { format: schema.format, version: 1, name };
   const author = text(value, '', 'author', schema.limits.author);
   if (author) cockpit.author = author;
   const description = text(value, '', 'description', schema.limits.description);
   if (description) cockpit.description = description;
 
-  const hull = choice(value, '', 'hull', schema.hulls);
+  const hull = choice(value, '', 'hull', schema.hulls, ignored);
   if (hull) cockpit.hull = hull;
 
   const slots = object(value, '', 'slots');
@@ -250,9 +267,9 @@ function read(value: unknown, ignored: Ignored): CockpitDocument {
   if (warp) {
     ignored.unknownKeys(warp, 'warp.', ['style', 'intensity']);
     const part: NonNullable<CockpitDocument['warp']> = {};
-    const style = choice(warp, 'warp.', 'style', schema.warp.styles);
+    const style = choice(warp, 'warp.', 'style', schema.warp.styles, ignored);
     if (style) part.style = style;
-    const intensity = integer(warp, 'warp.', 'intensity', schema.warp.intensity);
+    const intensity = integer(warp, 'warp.', 'intensity', schema.warp.intensity, ignored);
     if (intensity !== undefined) part.intensity = intensity;
     if (Object.keys(part).length > 0) cockpit.warp = part;
   }
@@ -268,7 +285,43 @@ function read(value: unknown, ignored: Ignored): CockpitDocument {
     });
     cockpit.trinkets = kept.slice(0, schema.limits.trinkets);
   }
+  cockpit.version = lowestVersion(cockpit);
   return cockpit;
+}
+
+/** The lowest version of the format that has everything in this cockpit. */
+export function lowestVersion(cockpit: CockpitDocument): number {
+  const newIn = schema.newIn as Record<string, number>;
+  const names: string[] = [];
+  if (cockpit.hull) names.push(`hull.${cockpit.hull}`);
+  for (const slot of Object.values(cockpit.slots ?? {})) {
+    for (const name of slot?.instruments ?? []) names.push(`instruments.${name}`);
+  }
+  for (const token of Object.keys(cockpit.colors ?? {})) names.push(`colors.${token}`);
+  if (cockpit.warp?.style) names.push(`warp.${cockpit.warp.style}`);
+  for (const trinket of cockpit.trinkets ?? []) {
+    names.push(`trinkets.${trinket.kind}`, `zones.${trinket.zone}`);
+  }
+  return Math.max(1, ...names.map((name) => newIn[name] ?? 1));
+}
+
+/** How deep the lists and objects of a JSON text go, without reading it as JSON. */
+export function nesting(source: string): number {
+  let depth = 0;
+  let deepest = 0;
+  let inText = false;
+  let escaped = false;
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (inText) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inText = false;
+    } else if (ch === '"') inText = true;
+    else if (ch === '[' || ch === '{') deepest = Math.max(deepest, ++depth);
+    else if (ch === ']' || ch === '}') depth -= 1;
+  }
+  return deepest;
 }
 
 /** Check a value that is already parsed (what the server sent, what the editor made). */
@@ -282,11 +335,12 @@ export function checkCockpit(value: unknown): CockpitResult {
   }
 }
 
-/** Read the text of a cockpit file or a share code. The size is checked before anything is parsed. */
+/** Read the text of a cockpit file. Size and nesting are checked before anything is parsed. */
 export function parseCockpit(source: string): CockpitResult {
   if (new TextEncoder().encode(source).length > COCKPIT_BYTES_MAX) {
     return { ok: false, code: 'too-large', path: '' };
   }
+  if (nesting(source) > schema.limits.depth) return { ok: false, code: 'too-deep', path: '' };
   let value: unknown;
   try {
     value = JSON.parse(source);

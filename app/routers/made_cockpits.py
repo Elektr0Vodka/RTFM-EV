@@ -28,7 +28,14 @@ _BODY = {
 
 
 async def _cockpit_in_body(request: Request) -> dict[str, Any]:
-    """The checked cockpit file in the body. Reading stops at the size limit."""
+    """The checked cockpit file in the body. Reading stops at the size limit.
+
+    JSON only: a request that says it carries something else is one a page of
+    another site can send without asking first.
+    """
+    kind = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if kind != "application/json":
+        raise HTTPException(status_code=415, detail="The cockpit file is sent as application/json")
     raw = bytearray()
     async for chunk in request.stream():
         raw += chunk
@@ -55,7 +62,10 @@ async def list_made_cockpits() -> list[MadeCockpit]:
 
 @router.post("", response_model=MadeCockpit, openapi_extra=_BODY)
 async def create_made_cockpit(cockpit: CockpitBody) -> MadeCockpit:
-    """Store a cockpit file. 409 at the limit, 413 too large, 422 not a usable cockpit."""
+    """Store a cockpit file.
+
+    409 at the limit, 413 too large, 415 not sent as JSON, 422 not a usable cockpit.
+    """
     made = await MadeCockpitRepository.create(cockpit, MADE_COCKPIT_MAX)
     if made is None:
         raise HTTPException(status_code=409, detail=f"At most {MADE_COCKPIT_MAX} cockpits")

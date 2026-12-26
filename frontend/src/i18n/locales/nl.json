@@ -10505,6 +10505,8 @@
   "cockpit_settings": "Cockpit-instellingen",
   "cockpit_no_webgl": "Deze browser heeft geen WebGL, dus de cockpit kan niet worden getekend. De cockpit-schermbeveiliging start ook niet.",
   "cockpit_overlay_label": "Cockpit-schermbeveiliging. Druk op een toets om terug te gaan.",
+  "cockpit_alarm_announce": "Noodoproep van {name}. De schermbeveiliging is gestopt.",
+  "cockpit_alarm_announce_unknown": "Noodoproep. De schermbeveiliging is gestopt.",
   "cockpit_scene_label": "Cockpit: je buddy vliegt een schip door het verkeer dat je radio hoort.",
   "cockpit_set_heading": "Cockpit en schermbeveiliging",
   "cockpit_set_per_browser": "Deze instellingen horen bij deze browser.",

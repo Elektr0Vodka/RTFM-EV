@@ -4781,10 +4781,14 @@ class MadeBuddy(BaseModel):
 
 
 class MadeCockpit(BaseModel):
-    """A cockpit saved from the cockpit editor: the cockpit file, rebuilt from checked values."""
+    """A cockpit saved from the cockpit editor: the cockpit file, rebuilt from checked values.
+
+    ``cockpit`` is None for a stored row that no longer reads as a cockpit
+    file: it is listed so it can be deleted.
+    """
 
     id: str
-    cockpit: dict[str, Any]
+    cockpit: dict[str, Any] | None
     updated_at: int
 
 

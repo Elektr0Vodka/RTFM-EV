@@ -26,6 +26,7 @@ const ALLOWED_IMPORTS = new Set([
   '../stores/rawPacketStore',
   '../stores/distressStore',
   '../utils/messageEvents',
+  '../utils/meshNames',
   '../utils/spamGuardEvents',
   '../map/useAdvertPathSummaries',
   // the buddy as a pilot

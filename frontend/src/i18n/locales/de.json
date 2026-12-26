@@ -10505,6 +10505,8 @@
   "cockpit_settings": "Cockpit-Einstellungen",
   "cockpit_no_webgl": "Dieser Browser hat kein WebGL, daher kann das Cockpit nicht gezeichnet werden. Der Cockpit-Bildschirmschoner startet auch nicht.",
   "cockpit_overlay_label": "Cockpit-Bildschirmschoner. Drücke eine Taste, um zurückzukehren.",
+  "cockpit_alarm_announce": "Notruf von {name}. Der Bildschirmschoner wurde beendet.",
+  "cockpit_alarm_announce_unknown": "Notruf. Der Bildschirmschoner wurde beendet.",
   "cockpit_scene_label": "Cockpit: dein Buddy fliegt ein Schiff durch den Verkehr, den dein Funkgerät hört.",
   "cockpit_set_heading": "Cockpit und Bildschirmschoner",
   "cockpit_set_per_browser": "Diese Einstellungen gehören zu diesem Browser.",
