@@ -5615,6 +5615,7 @@
   "message_details_sender": "Sender",
   "message_details_sender_name_match": "{name}, by name only. A channel message carries no proof of who sent it; this is the contact with that name.",
   "message_details_sender_signed": "{name}, signed with the key of this contact",
+  "message_details_sender_hidden": "Shown as {name}. The name as sent also holds characters that are not shown: {chars}",
   "message_details_sent": "Sent",
   "message_details_sent_title": "The sender's own clock, shown as stamped. RTFM-EV does not correct it.",
   "message_details_received": "Received",

@@ -2,146 +2,217 @@
  {
   "case": "plain",
   "name": "Alice",
-  "key": "Alice"
+  "key": "Alice",
+  "shown": "Alice"
  },
  {
   "case": "zero width space",
   "name": "Al\u200bice",
-  "key": "Alice"
+  "key": "Alice",
+  "shown": "Alice"
  },
  {
   "case": "direction override",
   "name": "\u202eAlice\u202c",
-  "key": "Alice"
+  "key": "Alice",
+  "shown": "Alice"
  },
  {
   "case": "byte order mark inside",
   "name": "Al\ufeffice",
-  "key": "Alice"
+  "key": "Alice",
+  "shown": "Alice"
  },
  {
   "case": "soft hyphen",
   "name": "Al\u00adice",
-  "key": "Alice"
+  "key": "Alice",
+  "shown": "Alice"
  },
  {
   "case": "combining grapheme joiner",
   "name": "Al\u034fice",
-  "key": "Alice"
+  "key": "Alice",
+  "shown": "Alice"
  },
  {
   "case": "variation selector on a letter",
   "name": "A\ufe0flice",
-  "key": "Alice"
+  "key": "Alice",
+  "shown": "Alice"
  },
  {
   "case": "variation selector supplement on a letter",
   "name": "A\udb40\udd00lice",
-  "key": "Alice"
+  "key": "Alice",
+  "shown": "Alice"
  },
  {
   "case": "khmer inherent vowels",
   "name": "Al\u17b4\u17b5ice",
-  "key": "Alice"
+  "key": "Alice",
+  "shown": "Alice"
  },
  {
   "case": "mongolian selectors",
   "name": "Al\u180b\u180c\u180dice",
-  "key": "Alice"
+  "key": "Alice",
+  "shown": "Alice"
  },
  {
   "case": "hangul filler",
   "name": "Al\u3164ice",
-  "key": "Alice"
+  "key": "Alice",
+  "shown": "Alice"
  },
  {
   "case": "blank braille",
   "name": "Al\u2800ice",
-  "key": "Alice"
+  "key": "Alice",
+  "shown": "Alice"
+ },
+ {
+  "case": "annotation marks",
+  "name": "Bo\ufff9b\ufffb",
+  "key": "Bob",
+  "shown": "Bob"
+ },
+ {
+  "case": "musical and script fillers",
+  "name": "Bo\ud834\udd59\ud81b\udfe4b",
+  "key": "Bob",
+  "shown": "Bob"
  },
  {
   "case": "two spaces",
   "name": "Bot  1",
-  "key": "Bot 1"
+  "key": "Bot 1",
+  "shown": "Bot 1"
  },
  {
   "case": "no-break space",
   "name": "Bot\u00a01",
-  "key": "Bot 1"
+  "key": "Bot 1",
+  "shown": "Bot 1"
  },
  {
   "case": "wide space and ends",
   "name": "\u3000Bot\u20031 ",
-  "key": "Bot 1"
+  "key": "Bot 1",
+  "shown": "Bot 1"
  },
  {
   "case": "line separator",
   "name": "Bot\u20281",
-  "key": "Bot 1"
+  "key": "Bot 1",
+  "shown": "Bot 1"
  },
  {
   "case": "control character",
   "name": "Al\u0007ice",
-  "key": "Alice"
+  "key": "Alice",
+  "shown": "Alice"
  },
  {
   "case": "decomposed accent",
   "name": "Cafe\u0301",
-  "key": "Caf\u00e9"
+  "key": "Caf\u00e9",
+  "shown": "Caf\u00e9"
+ },
+ {
+  "case": "accent behind something invisible",
+  "name": "Cafe\u200b\u0301",
+  "key": "Caf\u00e9",
+  "shown": "Caf\u00e9"
  },
  {
   "case": "only invisible",
   "name": "\u200b\u200d\ufeff",
-  "key": ""
+  "key": "",
+  "shown": ""
  },
  {
-  "case": "emoji with variation selector",
+  "case": "emoji with selector",
   "name": "\u2764\ufe0f Bob",
-  "key": "\u2764\ufe0f Bob"
+  "key": "\u2764 Bob",
+  "shown": "\u2764\ufe0f Bob"
+ },
+ {
+  "case": "emoji without selector",
+  "name": "\u2764 Bob",
+  "key": "\u2764 Bob",
+  "shown": "\u2764 Bob"
  },
  {
   "case": "emoji joined",
   "name": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67",
-  "key": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67"
+  "key": "\ud83d\udc68\ud83d\udc69\ud83d\udc67",
+  "shown": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67"
  },
  {
   "case": "heart on fire",
   "name": "\u2764\ufe0f\u200d\ud83d\udd25",
-  "key": "\u2764\ufe0f\u200d\ud83d\udd25"
+  "key": "\u2764\ud83d\udd25",
+  "shown": "\u2764\ufe0f\u200d\ud83d\udd25"
  },
  {
   "case": "joiner between letters",
   "name": "Al\u200dice",
-  "key": "Alice"
+  "key": "Alice",
+  "shown": "Alice"
+ },
+ {
+  "case": "selector on an ascii sign",
+  "name": "Bot~\ufe0f1",
+  "key": "Bot~1",
+  "shown": "Bot~1"
  },
  {
   "case": "keycap",
   "name": "1\ufe0f\u20e3 Bob",
-  "key": "1\ufe0f\u20e3 Bob"
+  "key": "1\u20e3 Bob",
+  "shown": "1\ufe0f\u20e3 Bob"
+ },
+ {
+  "case": "information sign",
+  "name": "\u2139\ufe0f Bob",
+  "key": "\u2139 Bob",
+  "shown": "\u2139\ufe0f Bob"
  },
  {
   "case": "flag of a region",
   "name": "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc73\udb40\udc63\udb40\udc74\udb40\udc7f",
-  "key": "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc73\udb40\udc63\udb40\udc74\udb40\udc7f"
+  "key": "\ud83c\udff4",
+  "shown": "\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc73\udb40\udc63\udb40\udc74\udb40\udc7f"
  },
  {
   "case": "tag characters on a letter",
   "name": "A\udb40\udc41lice",
-  "key": "Alice"
+  "key": "Alice",
+  "shown": "Alice"
+ },
+ {
+  "case": "selector twice",
+  "name": "\ud83d\ude00\ufe0f\ufe0f Bot",
+  "key": "\ud83d\ude00 Bot",
+  "shown": "\ud83d\ude00\ufe0f Bot"
  },
  {
   "case": "brackets and symbols stay",
   "name": "[NL] Bob-1 #2",
-  "key": "[NL] Bob-1 #2"
+  "key": "[NL] Bob-1 #2",
+  "shown": "[NL] Bob-1 #2"
  },
  {
   "case": "other alphabets stay",
   "name": "\u0410lice \u65e5\u672c",
-  "key": "\u0410lice \u65e5\u672c"
+  "key": "\u0410lice \u65e5\u672c",
+  "shown": "\u0410lice \u65e5\u672c"
  },
  {
   "case": "private use stays",
   "name": "A\ue000B",
-  "key": "A\ue000B"
+  "key": "A\ue000B",
+  "shown": "A\ue000B"
  }
 ]

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from app.mesh_names import name_key, name_keys, name_listed, sql_name_key
+from app.mesh_names import name_key, name_keys, name_listed, shown_name, sql_name_key
 
 # The same cases run against the browser's version in meshNames.test.ts.
 CASES = json.loads((Path(__file__).parent / "data" / "mesh_name_cases.json").read_text("utf-8"))
@@ -17,8 +17,10 @@ def test_name_key(case):
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["case"] for c in CASES])
-def test_a_key_is_its_own_key(case):
-    assert name_key(case["key"]) == case["key"]
+def test_shown_name(case):
+    assert shown_name(case["name"]) == case["shown"]
+    # What is shown compares like what was sent.
+    assert name_key(case["shown"]) == case["key"]
 
 
 def test_nothing_reads_as_nothing():
@@ -59,3 +61,25 @@ def test_the_sql_form_gives_the_same_key_as_the_function():
     # A plain name never reaches the function.
     assert not {"Alice", "Bob~1", "plain name 42", "[NL] Bob-1 #2"} & set(calls)
     assert conn.execute(f"SELECT {sql_name_key_expr('NULL')}").fetchone() == (None,)
+
+
+def _random_names(count: int) -> list[str]:
+    import random
+
+    rng = random.Random(623)
+    pool = (
+        "AbZ 9~+<=>|^`[]#\u00e9e\u0301\u0308\u200b\u200d\ufe0f\ufe0e\u00ad\u00a0\u3000\u2800\u3164"
+        "\u2764\u2139\u203c\u3030\u303d\u20e3\U0001f600\U0001f468\U0001f3f4\U000e0067\U000e007f"
+        "\U000e0100\ufff9\ufffb\U0001d159\U00016fe4\u034f\u17b4\u180b\u202e\u2066\ufeff\u0410"
+    )
+    return ["".join(rng.choice(pool) for _ in range(rng.randint(1, 12))) for _ in range(count)]
+
+
+def test_a_key_is_its_own_key_for_any_name():
+    for name in _random_names(20000):
+        key = name_key(name)
+        assert name_key(key) == key, repr(name)
+        shown = shown_name(name)
+        assert shown_name(shown) == shown, repr(name)
+        # What is shown never compares differently from what was sent.
+        assert name_key(shown) == key, repr(name)

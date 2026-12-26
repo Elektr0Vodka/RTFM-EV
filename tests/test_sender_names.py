@@ -268,3 +268,75 @@ async def test_a_reply_still_finds_a_message_from_a_name_with_two_spaces(test_db
     anchor = await resolve_reply_anchor(CHAN, "Bob  1", NOW - 60)
 
     assert anchor is not None and anchor[0] == msg_id
+
+
+# --- second review round ----------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("sent", "blocked"),
+    [
+        ("Cafe\u200b\u0301", "Caf\u00e9"),  # an accent behind something invisible
+        ("\U0001f600\ufe0f Bot", "\U0001f600 Bot"),  # a selector on an emoji
+        ("\u2764 Bob", "\u2764\ufe0f Bob"),
+        ("Bot~\ufe0f1", "Bot~1"),
+        ("\U0001f3f4\U000e0067\U000e0062 Bob", "\U0001f3f4 Bob"),  # tags after a flag
+        ("\U0001f600\u200d\U0001f600", "\U0001f600\U0001f600"),  # a joiner between symbols
+        ("Bo\ufff9b", "Bob"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_more_ways_of_writing_a_blocked_name(test_db, alice, sent, blocked):
+    await _channel_message(sent)
+
+    assert await _shown([blocked]) == []
+
+
+@pytest.mark.asyncio
+async def test_unblocking_a_name_lifts_the_block_however_it_was_saved(test_db):
+    from app.repository import AppSettingsRepository
+
+    await AppSettingsRepository.update(blocked_names=["Spammer", "Other"])
+
+    settings = await AppSettingsRepository.toggle_blocked_name("Spam\u200bmer")
+    assert settings.blocked_names == ["Other"]
+
+    settings = await AppSettingsRepository.toggle_blocked_name("Spam\u200bmer")
+    assert settings.blocked_names == ["Other", "Spam\u200bmer"]
+
+
+@pytest.mark.asyncio
+async def test_never_a_bot_holds_however_the_list_writes_the_name(test_db, monkeypatch):
+    from app.repository.bot_lists import BotListRepository
+    from app.services.bot_lists import bot_lists
+
+    async def exceptions():
+        return ["Weather Bot"]
+
+    async def entries():
+        return [("Weather  Bot", None), ("Other Bot", None)]
+
+    async def forward():
+        return ["Weather\u00a0Bot", "Other Bot"]
+
+    monkeypatch.setattr(BotListRepository, "exceptions", exceptions)
+    monkeypatch.setattr(BotListRepository, "enabled_entries", entries)
+    monkeypatch.setattr(BotListRepository, "forward_names", forward)
+    monkeypatch.setattr(bot_lists, "_hand_over", lambda: None)
+    await bot_lists.refresh()
+
+    assert not bot_lists.is_bot("Weather Bot", None)
+    assert not bot_lists.is_bot("Weather  Bot", None)
+    assert bot_lists.is_bot("Other Bot", None)
+    assert bot_lists.forward_names() == ["Other Bot"]
+    bot_lists.reset()
+
+
+def test_a_blocked_sender_raises_no_alarm_however_the_name_is_written():
+    from app.services.distress import is_blocked_sender
+
+    message = {"type": "CHAN", "sender_name": "Mal\u200blory", "text": "Mal\u200blory: SOS"}
+    assert is_blocked_sender(message, [], ["Mallory"])
+    bracketed = {"type": "CHAN", "sender_name": None, "text": "[NL] B\u200bob: SOS"}
+    assert is_blocked_sender(bracketed, [], ["[NL] Bob"])
+    assert not is_blocked_sender(message, [], ["Alice"])

@@ -1,17 +1,20 @@
-"""Names as they arrive over the mesh, in the form a person reads.
+"""Names as they arrive over the mesh, in the forms a person reads.
 
 A node name or a channel sender name is whatever its sender typed. Some
 characters in it cannot be seen, or change the order in which the text around
 them is drawn: two names can then look the same and still differ.
 
-Names are stored as they were sent. ``name_key`` gives the form that is shown
-and that the user's lists are compared with: both sides of a comparison go
-through it, so a name on a block list, in a name pattern or on a bot list
-matches every way of writing the same visible name, and entries saved before
-this existed keep working.
+Names are stored as they were sent. Two forms are made from a stored name:
 
-It does not make two different letters that look alike (Latin "a" and Cyrillic
-"а") the same: that needs a judgement per script, which this does not make.
+* ``name_key``: what the user's lists are compared with. Both sides of a
+  comparison go through it, so a name on a block list, in a name pattern or on
+  a bot list matches every way of writing the same visible name, and entries
+  saved before this existed keep working. Nothing that cannot be seen is left
+  in it, also not the parts that only shape an emoji.
+* ``shown_name``: what chat shows. The same, but the parts of an emoji stay,
+  so a heart is still drawn in colour.
+
+Neither makes two different letters that look alike the same.
 
 ``frontend/src/utils/meshNames.ts`` is the same rule for the browser; the two
 are held together by the shared cases in ``tests/data/mesh_name_cases.json``.
@@ -21,15 +24,16 @@ import unicodedata
 from collections.abc import Iterable
 from functools import lru_cache
 
-_ZWJ = 0x200D  # joins emoji such as families; dropped anywhere else
+_ZWJ = 0x200D  # joins emoji such as families
 _KEYCAP = 0x20E3
 _BLACK_FLAG = 0x1F3F4  # followed by tag characters in the flags of regions
-# The blank braille cell draws nothing and is not on the list below.
-_BLANK = frozenset({0x2800})
+_EMOJI_SELECTORS = (0xFE0E, 0xFE0F)
 
 # Default_Ignorable_Code_Point of the Unicode Character Database, as fixed
-# ranges, so the result does not depend on the Python version.
-_IGNORABLE: tuple[tuple[int, int], ...] = (
+# ranges, so the result does not depend on the Python version; with them a few
+# more that draw nothing: the blank braille cell, the interlinear annotation
+# marks, two musical and one script filler.
+_INVISIBLE: tuple[tuple[int, int], ...] = (
     (0x00AD, 0x00AD),
     (0x034F, 0x034F),
     (0x061C, 0x061C),
@@ -39,16 +43,18 @@ _IGNORABLE: tuple[tuple[int, int], ...] = (
     (0x200B, 0x200F),
     (0x202A, 0x202E),
     (0x2060, 0x206F),
+    (0x2800, 0x2800),
     (0x3164, 0x3164),
     (0xFE00, 0xFE0F),
     (0xFEFF, 0xFEFF),
     (0xFFA0, 0xFFA0),
-    (0xFFF0, 0xFFF8),
+    (0xFFF0, 0xFFFB),
+    (0x16FE4, 0x16FE4),
     (0x1BCA0, 0x1BCA3),
+    (0x1D159, 0x1D159),
     (0x1D173, 0x1D17A),
     (0xE0000, 0xE0FFF),
 )
-_VARIATION = ((0xFE00, 0xFE0F), (0xE0100, 0xE01EF))
 _TAGS = (0xE0020, 0xE007F)
 # Spaces of every width (category Zs), and the line and paragraph separators.
 _SPACES = frozenset(
@@ -60,34 +66,17 @@ def _in(code: int, ranges: Iterable[tuple[int, int]]) -> bool:
     return any(low <= code <= high for low, high in ranges)
 
 
-def _is_symbol(ch: str) -> bool:
-    """An emoji or other symbol: what a variation selector or a joiner may follow."""
-    return unicodedata.category(ch) in ("So", "Sk", "Sm")
+def _is_pictograph(ch: str) -> bool:
+    """A symbol outside ASCII: what a joiner may stand between."""
+    return ord(ch) > 0x7F and unicodedata.category(ch) in ("So", "Sk")
 
 
-def _after_symbol(kept: list[str]) -> bool:
-    """Whether the last thing kept is a symbol, with or without its variation selector."""
+def _last_visible(kept: list[str]) -> str:
+    """The last thing kept that is not an emoji selector, or ''."""
     for ch in reversed(kept):
-        if not _in(ord(ch), _VARIATION):
-            return _is_symbol(ch)
-    return False
-
-
-def name_key(name: str | None) -> str:
-    """``name`` as a person reads it: the form that is shown and compared.
-
-    Composed (NFC) first. Dropped: control characters, everything Unicode
-    lists as ignorable by default (zero-width spaces and joiners, direction
-    marks and overrides, the byte order mark, soft hyphens, invisible
-    combining marks, Hangul fillers, tag characters), and the blank braille
-    cell. Kept where they belong to an emoji: a variation selector after a
-    symbol or before a keycap, a joiner between two symbols, and the tag
-    characters of a flag. Every kind of space becomes one ordinary space; ends
-    are trimmed. Characters Unicode has not assigned are left alone.
-    """
-    if not name:
-        return ""
-    return _name_key(name)
+        if ord(ch) not in _EMOJI_SELECTORS:
+            return ch
+    return ""
 
 
 def _is_plain(name: str) -> bool:
@@ -101,39 +90,90 @@ def _is_plain(name: str) -> bool:
     )
 
 
-# The same few thousand names come by again and again (every stored row of a
-# list query, every incoming message).
-@lru_cache(maxsize=16384)
-def _name_key(name: str) -> str:
-    if _is_plain(name):
-        return name
+def _clean(name: str, keep_emoji_parts: bool) -> str:
     text = unicodedata.normalize("NFC", name)
     kept: list[str] = []
     in_flag = False
     for index, ch in enumerate(text):
         code = ord(ch)
         following = ord(text[index + 1]) if index + 1 < len(text) else 0
+        if code in _SPACES:
+            in_flag = False
+            if kept and kept[-1] != " ":
+                kept.append(" ")
+            continue
+        if code < 0x20 or 0x7F <= code <= 0x9F:
+            continue
+        if not _in(code, _INVISIBLE):
+            in_flag = code == _BLACK_FLAG
+            kept.append(ch)
+            continue
+        if not keep_emoji_parts:
+            continue
         if _TAGS[0] <= code <= _TAGS[1]:
             if in_flag:
                 kept.append(ch)
             continue
-        in_flag = code == _BLACK_FLAG
-        if code in _SPACES:
-            if kept and kept[-1] != " ":
-                kept.append(" ")
-            continue
         if code == _ZWJ:
-            if _after_symbol(kept) and following and _is_symbol(chr(following)):
+            last = _last_visible(kept)
+            if last and _is_pictograph(last) and following and _is_pictograph(chr(following)):
                 kept.append(ch)
             continue
-        if _in(code, _VARIATION):
-            if kept and (_is_symbol(kept[-1]) or following == _KEYCAP):
+        if code in _EMOJI_SELECTORS:
+            # After anything outside ASCII that is not a selector itself, and
+            # on the digit or sign of a keycap.
+            last = kept[-1] if kept else ""
+            if (
+                last
+                and ord(last) not in _EMOJI_SELECTORS
+                and ((ord(last) > 0x7F and last != " ") or following == _KEYCAP)
+            ):
                 kept.append(ch)
             continue
-        if code in _BLANK or _in(code, _IGNORABLE) or code < 0x20 or 0x7F <= code <= 0x9F:
-            continue
-        kept.append(ch)
-    return "".join(kept).strip(" ")
+    # Taking something out can leave a letter next to its accent: compose again.
+    return unicodedata.normalize("NFC", "".join(kept).strip(" "))
+
+
+# The same few thousand names come by again and again (every stored row of a
+# list query, every incoming message).
+@lru_cache(maxsize=65536)
+def _name_key(name: str) -> str:
+    if _is_plain(name):
+        return name
+    key = _clean(name, keep_emoji_parts=False)
+    # Until nothing changes: composing can bring a new character into reach.
+    return key if _is_plain(key) or _clean(key, keep_emoji_parts=False) == key else _name_key(key)
+
+
+@lru_cache(maxsize=16384)
+def _shown_name(name: str) -> str:
+    if _is_plain(name):
+        return name
+    shown = _clean(name, keep_emoji_parts=True)
+    return shown if _clean(shown, keep_emoji_parts=True) == shown else _shown_name(shown)
+
+
+def name_key(name: str | None) -> str:
+    """``name`` as it is compared: nothing in it that cannot be seen.
+
+    Composed (NFC), without control characters, without everything Unicode
+    lists as ignorable by default (zero-width spaces and joiners, direction
+    marks and overrides, the byte order mark, soft hyphens, invisible combining
+    marks, variation selectors, tag characters, Hangul fillers) and a few more
+    that draw nothing, every kind of space one ordinary space, ends trimmed,
+    and composed again. Characters Unicode has not assigned are left alone.
+    """
+    return _name_key(name) if name else ""
+
+
+def shown_name(name: str | None) -> str:
+    """``name`` as chat shows it: like ``name_key``, with emoji left whole.
+
+    Kept where they belong to an emoji: the emoji selector after a character
+    outside ASCII or on a keycap, a joiner between two pictographs, and the
+    tag characters of a flag. ``name_key(shown_name(x)) == name_key(x)``.
+    """
+    return _shown_name(name) if name else ""
 
 
 def name_keys(names: Iterable[str] | None) -> frozenset[str]:

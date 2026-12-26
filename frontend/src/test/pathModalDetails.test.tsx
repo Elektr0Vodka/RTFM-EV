@@ -153,6 +153,21 @@ describe('sender line in Details', () => {
     cleanup();
   });
 
+  it('says which hidden characters a name holds, also without a contact', () => {
+    const details = renderModal(chan({ sender_name: 'Al\u200bice\u3164', sender_key: null }), []);
+    expect(details.queryByTestId('message-details-sender')).toBeNull();
+    expect(details.getByTestId('message-details-sender-hidden')).toHaveTextContent(
+      'Shown as Alice. The name as sent also holds characters that are not shown: U+200B U+3164'
+    );
+    cleanup();
+  });
+
+  it('has no such line for a name that is shown as sent', () => {
+    const details = renderModal(chan({ sender_name: '\u2764\ufe0f Bob' }), []);
+    expect(details.queryByTestId('message-details-sender-hidden')).toBeNull();
+    cleanup();
+  });
+
   it('has no sender line without a contact, for a direct message or for our own', () => {
     for (const message of [
       chan({ sender_key: null }),

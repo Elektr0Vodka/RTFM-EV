@@ -99,11 +99,12 @@ class BotListService:
         marks and what Spam Guard keeps off the air.
         """
         async with self._refresh_lock:
-            exceptions = set(await BotListRepository.exceptions())
+            # "Never a bot" holds for every way of writing the name.
+            exceptions = name_keys(await BotListRepository.exceptions())
             names: set[str] = set()
             keys: set[str] = set()
             for name, key in await BotListRepository.enabled_entries():
-                if name in exceptions:
+                if name_key(name) in exceptions:
                     continue
                 names.add(name)
                 if key:
@@ -112,7 +113,9 @@ class BotListService:
             self._name_keys = name_keys(names)
             self._keys = frozenset(keys)
             self._forward = tuple(
-                name for name in await BotListRepository.forward_names() if name not in exceptions
+                name
+                for name in await BotListRepository.forward_names()
+                if name_key(name) not in exceptions
             )
             self._loaded = True
             self._hand_over()
@@ -205,9 +208,10 @@ class BotListService:
         the new names, minus the exceptions. The names the list held before
         are not counted, or a file that swaps names would be refused.
         """
-        exceptions = set(await BotListRepository.exceptions())
+        exceptions = name_keys(await BotListRepository.exceptions())
         others = {name for name, _key in await BotListRepository.enabled_entries(without=list_id)}
-        if len((others | set(names)) - exceptions) > MAX_EFFECTIVE:
+        counted = {name for name in others | set(names) if name_key(name) not in exceptions}
+        if len(counted) > MAX_EFFECTIVE:
             raise BotListLimit(
                 f"Enabled bot lists can hold {MAX_EFFECTIVE} names in total", code="over_limit"
             )

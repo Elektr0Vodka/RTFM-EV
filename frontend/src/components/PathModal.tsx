@@ -37,7 +37,7 @@ import type { LosEndpoint } from '../los/LineOfSightPanel';
 import { api } from '../api';
 import { routeFromPath } from './routeWatch/routeWatchShared';
 import { emitRouteWatchEvent } from '../utils/routeWatchEvents';
-import { nameKey } from '../utils/meshNames';
+import { hiddenInName, shownName } from '../utils/meshNames';
 
 const PathRouteMap = lazy(() =>
   import('./PathRouteMap').then((m) => ({ default: m.PathRouteMap }))
@@ -466,9 +466,20 @@ function MessageDetails({
       message.signer_key.toLowerCase() === message.sender_key.toLowerCase();
     senderNote = t(
       signedByThisContact ? 'message_details_sender_signed' : 'message_details_sender_name_match',
-      { name: nameKey(message.sender_name) || message.sender_name }
+      { name: shownName(message.sender_name) || message.sender_name }
     );
   }
+  // A name is shown without what cannot be seen. Say what was left out, so a
+  // name that only looks like another one can be told apart.
+  const hidden =
+    incoming && message.type === 'CHAN' ? hiddenInName(message.sender_name).slice(0, 12) : [];
+  const hiddenNote =
+    hidden.length > 0
+      ? t('message_details_sender_hidden', {
+          name: shownName(message.sender_name),
+          chars: hidden.join(' '),
+        })
+      : null;
 
   let offsetNote: string | null = null;
   if (offset != null && Math.abs(offset) >= CLOCK_OFFSET_NOTE_SECONDS) {
@@ -486,9 +497,14 @@ function MessageDetails({
     >
       <h3 className="text-foreground/70 font-semibold mb-1">{t('message_details_title')}</h3>
       <dl className="space-y-0.5">
-        {senderNote && (
+        {(senderNote || hiddenNote) && (
           <DetailRow label={t('message_details_sender')}>
-            <span data-testid="message-details-sender">{senderNote}</span>
+            {senderNote && <span data-testid="message-details-sender">{senderNote}</span>}
+            {hiddenNote && (
+              <span className="block" data-testid="message-details-sender-hidden">
+                {hiddenNote}
+              </span>
+            )}
           </DetailRow>
         )}
         {sentAt != null && (

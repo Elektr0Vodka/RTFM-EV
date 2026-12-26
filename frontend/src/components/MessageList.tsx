@@ -93,7 +93,7 @@ import {
 } from './messageList/messageContent';
 import { ReplyQuote, replyAnchorOf } from './messageList/messageReply';
 import { DirectBadge, HopCountBadge, ScopeBadge } from './messageList/messageBadges';
-import { nameKey } from '../utils/meshNames';
+import { shownName } from '../utils/meshNames';
 export type { HashtagRenderCtx } from './messageList/messageContent';
 export type { MessageCardBodyProps } from './messageList/MessageCardBody';
 export { MessageCardBody } from './messageList/MessageCardBody';
@@ -1980,7 +1980,7 @@ export const MessageList = memo(function MessageList({
             );
             // Shown as it reads; a click still mentions the name as it was sent.
             const renderSender = (rawLabel: string) => {
-              const label = nameKey(rawLabel) || rawLabel;
+              const label = shownName(rawLabel) || rawLabel;
               return canClickSender ? (
                 <span
                   className="cursor-pointer hover:text-primary transition-colors"
