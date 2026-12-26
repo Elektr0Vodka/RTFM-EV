@@ -4,7 +4,8 @@ A category travels by its name, so a file from another install fits this one.
 An imported event is an event of the user (``manual``), also when the app had
 found it where it came from. An event that is already here (same time, title,
 category, subject and note) is left out, so importing a file again adds
-nothing. A note changed since the export makes it another event.
+nothing. A note changed since the export makes it another event, except for a
+period that was still going on: that one is matched by its start.
 """
 
 import csv
@@ -42,6 +43,7 @@ CSV_COLUMNS = [
     "shown_on_graphs",
     "subject_type",
     "subject_key",
+    "ongoing",
 ]
 FileFormat = Literal["json", "csv"]
 ExportFormat = Literal["json", "csv", "md"]
@@ -63,6 +65,12 @@ _DELIMITERS: dict[str, str] = {"comma": ",", "semicolon": ";"}
 
 def _guard(value: str) -> str:
     return _GUARD.sub(r"\1'", value)
+
+
+class ImportedEvent(EventMarkInput):
+    """An event of a file; ``was_ongoing`` when it had not ended yet."""
+
+    was_ongoing: bool = False
 
 
 class ImportRefused(ValueError):
@@ -105,6 +113,7 @@ def export_json(categories: list[EventCategory], events: list[EventMark]) -> str
                     "note": e.note,
                     "starts_at": e.starts_at,
                     "ends_at": e.ends_at,
+                    "ongoing": e.ongoing,
                     "subject_type": e.subject_type,
                     "subject_key": e.subject_key,
                     "hidden": e.hidden,
@@ -143,6 +152,7 @@ def export_csv(
                 "no" if e.hidden else "yes",
                 e.subject_type,
                 _guard(e.subject_key or ""),
+                "yes" if e.ongoing else "no",
             ]
         )
     return "\ufeff" + out.getvalue()
@@ -164,6 +174,8 @@ def export_markdown(
     lines = ["# RTFM-EV event log", "", f"{len(events)} event(s). Times in {zone_name}."]
     for e in events:
         period = when(e.starts_at) + (f" to {when(e.ends_at)}" if e.ends_at is not None else "")
+        if e.ongoing:
+            period += ", still going on"
         lines += [
             "",
             f"## {_md(e.title)}",
@@ -267,14 +279,15 @@ def new_category(name: str, definitions: list[dict]) -> EventCategoryInput:
     return EventCategoryInput(name=name, colour="slate", shape="flag")
 
 
-def event_of(row: dict, category_id: int) -> EventMarkInput:
+def event_of(row: dict, category_id: int) -> ImportedEvent:
     """One row as an event. ValueError with a short reason when it is not one."""
     subject_type = row.get("subject_type") or "install"
     if subject_type == "region":
         raise ValueError("an event cannot be about a region yet")
     hidden = row.get("hidden")
+    ongoing = row.get("ongoing")
     try:
-        return EventMarkInput.model_validate(
+        return ImportedEvent.model_validate(
             {
                 "category_id": category_id,
                 "title": row.get("title"),
@@ -286,6 +299,7 @@ def event_of(row: dict, category_id: int) -> EventMarkInput:
                 "hidden": hidden.strip().lower() == "true"
                 if isinstance(hidden, str)
                 else bool(hidden),
+                "was_ongoing": str(ongoing).strip().lower() in ("true", "yes"),
             }
         )
     except ValidationError as exc:

@@ -47,8 +47,21 @@
             var light = matchMedia('(prefers-color-scheme: light)').matches;
             theme = light ? 'mceu-light' : 'mceu-dark';
           }
-          // A made theme: the bundle knows what it looks like.
-          if (/^made:/.test(theme)) theme = null;
+          if (/^made:/.test(theme)) {
+            // A made theme (src/lib/themes): the built-in one under it and its
+            // background, as this browser kept them. The bundle does the rest.
+            var made = JSON.parse(localStorage.getItem('rtfm-made-theme') || 'null');
+            var known = made && made.id === theme;
+            theme = known ? made.base : null;
+            if (known && /^[\d.]+ [\d.]+% [\d.]+%$/.test(made.background)) {
+              var style = document.createElement('style');
+              style.id = 'rtfm-made-theme';
+              document.head.appendChild(style);
+              style.sheet.insertRule(':root[data-made-theme] {}', 0);
+              style.sheet.cssRules[0].style.setProperty('--background', made.background);
+              document.documentElement.setAttribute('data-made-theme', '');
+            }
+          }
           if (theme && theme !== 'original') document.documentElement.dataset.theme = theme;
         } catch (e) {
           // The bundle sets it a moment later.
