@@ -9,7 +9,7 @@ import { useSyncExternalStore } from 'react';
 
 import { previewTheme } from '../../utils/theme';
 import { isMadeThemeId } from './madeThemes';
-import { checkTheme, type MadeTheme, type ThemeTone } from './parseTheme';
+import { checkTheme, THEME_SCHEMA, type MadeTheme, type ThemeTone } from './parseTheme';
 
 export const DRAFT_KEY = 'rtfm-theme-draft';
 const STEPS_MAX = 200;
@@ -22,6 +22,8 @@ export interface ThemeDraft {
   theme: MadeTheme;
   /** The version being edited, which is the one on the page. */
   tone: ThemeTone;
+  /** Which save of it this is; the server refuses to go over a newer one. */
+  revision?: number;
   /** The theme as it was stored; none for a new one. */
   saved?: MadeTheme;
   /** From a file: what this version of the app does not know and left out. */
@@ -46,6 +48,7 @@ function readKept(): ThemeDraft | null {
     const tone = theme.theme.variants[kept.tone] ? kept.tone : firstTone(theme.theme);
     return {
       id: typeof kept.id === 'string' && isMadeThemeId(kept.id) ? kept.id : undefined,
+      revision: Number.isSafeInteger(kept.revision) ? kept.revision : undefined,
       theme: theme.theme,
       tone,
       saved: saved.ok ? saved.theme : undefined,
@@ -98,6 +101,10 @@ function set(next: Partial<State>): void {
 }
 
 export const firstTone = (theme: MadeTheme): ThemeTone => (theme.variants.dark ? 'dark' : 'light');
+
+/** `name` cut off where a theme name has to end. */
+export const shortName = (name: string): string =>
+  [...name].slice(0, THEME_SCHEMA.limits.name).join('').trim();
 
 /** Whether the draft holds something that is not stored. */
 export const isChanged = (draft: ThemeDraft): boolean => !same(draft.theme, draft.saved);

@@ -70,20 +70,23 @@ const theme = (over: Partial<MadeTheme> = {}): MadeTheme => ({
 });
 
 /** The server, as far as these calls go. */
-let stored: { id: string; theme: MadeTheme }[] = [];
+let stored: { id: string; theme: MadeTheme | null; revision: number }[] = [];
 
-function serve(rows: typeof stored): void {
-  stored = rows;
+function serve(rows: { id: string; theme: MadeTheme | null }[]): void {
+  stored = rows.map((row) => ({ ...row, revision: 1 }));
   api.listMadeThemes.mockImplementation(async () => structuredClone(stored));
   api.createMadeTheme.mockImplementation(async (value: MadeTheme) => {
-    const row = { id: `new${stored.length}`, theme: value };
+    const row = { id: `new${stored.length}`, theme: value, revision: 1 };
     stored = [...stored, row];
     return row;
   });
-  api.saveMadeTheme.mockImplementation(async (id: string, value: MadeTheme) => {
-    if (!stored.some((row) => row.id === id)) throw new ApiError('Not found', 404);
-    stored = stored.map((row) => (row.id === id ? { id, theme: value } : row));
-    return { id, theme: value };
+  api.saveMadeTheme.mockImplementation(async (id: string, value: MadeTheme, revision: number) => {
+    const before = stored.find((row) => row.id === id);
+    if (!before) throw new ApiError('Not found', 404);
+    if (before.revision !== revision) throw new ApiError('Changed somewhere else', 409);
+    const after = { id, theme: value, revision: revision + 1 };
+    stored = stored.map((row) => (row.id === id ? after : row));
+    return after;
   });
   api.deleteMadeTheme.mockImplementation(async (id: string) => {
     stored = stored.filter((row) => row.id !== id);
@@ -187,6 +190,63 @@ describe('the theme editor', () => {
     stored = [];
     fireEvent.click(screen.getByRole('button', { name: 'Save and use' }));
     await waitFor(() => expect(getSavedTheme()).toBe('made:new0'));
+  });
+
+  it('keeps both when another browser saved the theme meanwhile', async () => {
+    serve([{ id: 'a1', theme: theme() }]);
+    const { unmount } = show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Night' }));
+    fireEvent.change(await screen.findByLabelText('Background'), { target: { value: '#000000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    unmount();
+    // Also when the work waited in this browser over a reload.
+    resetThemeDraftForTests();
+    const theirs = theme({ variants: { dark: { base: 'light', colors: {} } } });
+    stored = [{ id: 'a1', theme: theirs, revision: 2 }];
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save and use' }));
+    await waitFor(() => expect(getSavedTheme()).toBe('made:new1'));
+    expect(stored[0].theme).toEqual(theirs);
+    expect(stored[1].theme?.name).toBe('Night (copy)');
+    expect(stored[1].theme?.variants.dark?.colors).toEqual({ background: '#000000' });
+  });
+
+  it('saves the same theme twice in a row', async () => {
+    serve([{ id: 'a1', theme: theme() }]);
+    show();
+    for (const color of ['#000000', '#111111']) {
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit Night' }));
+      fireEvent.change(await screen.findByLabelText('Background'), { target: { value: color } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save and use' }));
+      await waitFor(() => expect(screen.queryByLabelText('Background')).not.toBeInTheDocument());
+    }
+    expect(stored).toHaveLength(1);
+    expect(stored[0].theme?.variants.dark?.colors.background).toBe('#111111');
+  });
+
+  it('shows a theme that it cannot read, to be deleted', async () => {
+    serve([{ id: 'a1', theme: null }]);
+    show();
+    await screen.findByText('A theme that this version of the app cannot read');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the theme that cannot be read' }));
+    await waitFor(() => expect(stored).toHaveLength(0));
+    await waitFor(() =>
+      expect(screen.queryByText(/this version of the app cannot read/)).not.toBeInTheDocument()
+    );
+  });
+
+  it.each([
+    ['original', 'light', 'follow-os'],
+    ['mceu-dark', 'mceu-light', 'mceu-follow-os'],
+    ['original', 'original', 'original'],
+  ])('goes on following the system without a theme on %s and %s', async (dark, light, after) => {
+    const variants = { light: { base: light, colors: {} }, dark: { base: dark, colors: {} } };
+    serve([{ id: 'a1', theme: theme({ variants }) }]);
+    show();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Night' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Night' }));
+    await waitFor(() => expect(getSavedTheme()).toBe(after));
   });
 
   it('stays open with the work when saving fails', async () => {

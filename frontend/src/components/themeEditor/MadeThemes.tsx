@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Copy, FolderOpen, Pencil, Plus, Trash2 } from 'lucide-react';
 
 import { useT } from '../../i18n';
-import type { MadeThemeEntry } from '../../lib/themes/madeThemes';
+import type { ListedTheme, MadeThemeEntry } from '../../lib/themes/madeThemes';
 import { deleteMadeTheme, useMadeThemes } from '../../lib/themes/madeThemeSync';
 import {
   THEME_SCHEMA,
@@ -15,15 +15,19 @@ import {
   firstTone,
   isChanged,
   openThemeEditor,
+  shortName,
   useThemeDraft,
   type ThemeDraft,
 } from '../../lib/themes/themeDraft';
 import { openThemeFile } from '../../lib/themes/themeFile';
 import {
   applyTheme,
+  DEFAULT_THEME_ID,
+  FOLLOW_OS_THEME_ID,
   getEffectiveTheme,
   getSavedTheme,
   isDarkTheme,
+  MCEU_FOLLOW_OS_THEME_ID,
   resolveTheme,
   THEME_CHANGE_EVENT,
   THEMES,
@@ -45,6 +49,7 @@ function swatches(theme: MadeTheme): string[] {
 const FILE_ERRORS: Record<ThemeErrorCode, string> = {
   'too-large': 'theme_file_too_large',
   'not-json': 'theme_file_not_a_theme',
+  'too-deep': 'theme_file_not_a_theme',
   'not-a-theme': 'theme_file_not_a_theme',
   'no-version': 'theme_file_not_a_theme',
   'newer-version': 'theme_file_newer',
@@ -52,21 +57,26 @@ const FILE_ERRORS: Record<ThemeErrorCode, string> = {
   'bad-value': 'theme_file_bad_value',
 };
 
-function shorten(name: string): string {
-  return [...name].slice(0, THEME_SCHEMA.limits.name).join('').trim();
-}
-
 /** The version of `theme` that is on the page when it is chosen. */
 function toneShown(id: string, theme: MadeTheme): ThemeTone {
   const shown = resolveTheme(id).made?.version;
   return shown && shown === theme.variants.light ? 'light' : firstTone(theme);
 }
 
+/** What this browser gets when its theme is deleted: as the server does for the shared one. */
+function themeAfter({ variants }: MadeTheme): string {
+  const bases = [...new Set(Object.values(variants).map((version) => version.base))];
+  if (bases.length === 1) return bases[0];
+  return bases.every((base) => base.startsWith('mceu-'))
+    ? MCEU_FOLLOW_OS_THEME_ID
+    : FOLLOW_OS_THEME_ID;
+}
+
 /** The themes made here, below the built-in ones: pick, make, change, delete. */
 export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
   const t = useT();
   const confirm = useConfirm();
-  const themes = useMadeThemes();
+  const { themes, unreadable } = useMadeThemes();
   const { open, draft } = useThemeDraft();
   const [current, setCurrent] = useState(getSavedTheme);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -118,13 +128,16 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
   };
 
   const copy = ({ id, theme }: MadeThemeEntry) => {
-    const name = shorten(t('theme_editor_copy_name', { name: theme.name }));
+    const name = shortName(t('theme_editor_copy_name', { name: theme.name }));
     void edit({ theme: { ...theme, name }, tone: toneShown(id, theme) });
   };
 
-  const remove = async ({ id, theme }: MadeThemeEntry) => {
+  /** Delete a theme; one that this version cannot read has none. */
+  const remove = async (id: string, theme?: MadeTheme) => {
     const sure = await confirm({
-      description: t('theme_editor_delete_confirm', { name: theme.name }),
+      description: theme
+        ? t('theme_editor_delete_confirm', { name: theme.name })
+        : t('theme_editor_delete_unreadable_confirm'),
       confirmLabel: t('common_delete'),
       destructive: true,
     });
@@ -132,7 +145,9 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
     try {
       await deleteMadeTheme(id);
       // The shared choice is put right by the server; a choice of this browser here.
-      if (getSavedTheme() === id) applyTheme(theme.variants[toneShown(id, theme)]!.base);
+      if (getSavedTheme() === id) {
+        applyTheme(theme ? themeAfter(theme) : DEFAULT_THEME_ID);
+      }
       if (draft?.id === id) dropThemeDraft();
     } catch (error) {
       toast.error(t('theme_editor_delete_failed'), {
@@ -142,12 +157,16 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
   };
 
   const actions = [
-    { key: 'theme_editor_edit', Icon: Pencil, run: (e: MadeThemeEntry) => void editEntry(e) },
+    { key: 'theme_editor_edit', Icon: Pencil, run: (e: ListedTheme) => void editEntry(e) },
     { key: 'theme_editor_duplicate', Icon: Copy, run: copy },
-    { key: 'theme_editor_delete', Icon: Trash2, run: (e: MadeThemeEntry) => void remove(e) },
+    {
+      key: 'theme_editor_delete',
+      Icon: Trash2,
+      run: (e: ListedTheme) => void remove(e.id, e.theme),
+    },
   ];
-  const editEntry = ({ id, theme }: MadeThemeEntry) =>
-    edit({ id, theme, saved: theme, tone: toneShown(id, theme) });
+  const editEntry = ({ id, revision, theme }: ListedTheme) =>
+    edit({ id, revision, theme, saved: theme, tone: toneShown(id, theme) });
 
   return (
     <section className="space-y-2 pt-3 pb-4" aria-label={t('theme_editor_yours')}>
@@ -204,7 +223,7 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
           </Button>
         </div>
       )}
-      {themes.length === 0 ? (
+      {themes.length + unreadable.length === 0 ? (
         <p className="text-xs text-muted-foreground">{t('theme_editor_none')}</p>
       ) : (
         <ul className="space-y-1">
@@ -242,6 +261,23 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
                   <Icon size={14} aria-hidden />
                 </Button>
               ))}
+            </li>
+          ))}
+          {unreadable.map((id) => (
+            <li key={id} className="flex items-center gap-1 pl-2">
+              <span className="min-w-0 flex-1 text-xs break-words text-muted-foreground">
+                {t('theme_editor_unreadable')}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="shrink-0 text-muted-foreground pointer-coarse:h-9 pointer-coarse:w-9"
+                aria-label={t('theme_editor_delete_unreadable')}
+                title={t('theme_editor_delete_unreadable')}
+                onClick={() => void remove(id)}
+              >
+                <Trash2 size={14} aria-hidden />
+              </Button>
             </li>
           ))}
         </ul>

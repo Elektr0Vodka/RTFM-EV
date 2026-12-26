@@ -28,6 +28,7 @@ import {
   paintThemeDraft,
   redoTheme,
   setDraftTone,
+  shortName,
   undoTheme,
   useThemeDraft,
   type ThemeDraft,
@@ -176,16 +177,36 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
     if (!checked.ok) return;
     setBusy(true);
     try {
-      const saved = await saveMadeTheme(checked.theme, draft.id).catch((error) => {
-        // Deleted in another browser meanwhile: keep the work as a new theme.
-        if (draft.id && error instanceof ApiError && error.status === 404) {
-          return saveMadeTheme(checked.theme);
+      const { id, revision = 0 } = draft;
+      let stored = checked.theme;
+      let changedElsewhere = false;
+      const saved = await saveMadeTheme(stored, id ? { id, revision } : undefined).catch(
+        (error) => {
+          // Another browser deleted or saved it meanwhile: this work becomes a new
+          // theme, so that neither is lost.
+          const status = id && error instanceof ApiError ? error.status : 0;
+          if (status !== 404 && status !== 409) throw error;
+          changedElsewhere = status === 409;
+          if (changedElsewhere) {
+            stored = {
+              ...stored,
+              name: shortName(t('theme_editor_copy_name', { name: stored.name })),
+            };
+          }
+          return saveMadeTheme(stored);
         }
-        throw error;
-      });
+      );
       applyTheme(saved);
       dropThemeDraft();
-      toast.success(t('theme_editor_saved', { name: checked.theme.name }));
+      toast.success(
+        t('theme_editor_saved', { name: stored.name }),
+        changedElsewhere
+          ? {
+              description: t('theme_editor_changed_elsewhere', { name: checked.theme.name }),
+              duration: 15_000,
+            }
+          : undefined
+      );
     } catch (error) {
       setBusy(false);
       toast.error(t('theme_editor_save_failed'), {

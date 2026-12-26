@@ -19,9 +19,9 @@ Colorblind mode and the reading font always go before a theme.
 
 The editor measures the text colors against the colors they are on (WCAG 2) and warns below 4.5:1, or 3:1 for the focus ring and the status dot. It warns only: a theme with a lower contrast can be saved. Built-in themes have pairs below 4.5:1 too, Original for example, so a new theme can start with warnings.
 
-Some text stays readable whatever a theme says, because one shared theme is what every browser shows: the text of pages, windows and chat messages, error and warning text, and the text on the distress banner, on main and delete buttons and in error messages. Below 3:1 the app shows the shade that is easiest to read there, at 4.5:1 where one exists. Text that can be read is left as it is. The theme itself is not changed, and the **Contrast** tab names the colors this happens to. The same goes for status text, packet badges and chat markup, which are mixed from other colors, and for the colors of colorblind mode on the cards of the theme.
+Some text stays readable whatever a theme says, because one shared theme is what every browser shows: the text of pages, windows and chat messages, error and warning text, and the text on the distress banner, in error messages and on buttons, also while the pointer is on one. Below 3:1 the app shows the shade that is easiest to read there, at 4.5:1 where one exists. Text that can be read is left as it is, and so is a weak color pair of the built-in theme that yours does not touch (white on the green Send button of Paper Grove is 3.3:1, for example). The theme itself is not changed, and the **Contrast** tab names the colors this happens to. The same goes for status text, packet badges and chat markup, which are mixed from other colors, and for the colors of colorblind mode on the cards of the theme.
 
-Cards have the text color of the page. A dark page with white cards therefore ends with one shade that can be read on both, about 4:1. For the best contrast, keep the page, the cards and the menus of one version all dark or all light.
+Cards have the text color of the page. A dark page with white cards therefore ends with one shade that can be read on both, about 4:1. The app does not look at text in see-through boxes, such as notes, the boxes in Path Discovery and in the routing window, labels and rows under the pointer; of the red ones only the notice on a blocked contact is certain. When a theme mixes dark and light colors, also when only **Quiet area** differs, such text can become unreadable. For the best contrast, keep the page, the cards and the menus of one version all dark or all light.
 
 ## Opening a theme file
 
@@ -32,6 +32,9 @@ Cards have the text color of the page. A dark page with white cards therefore en
 - On the server, in the database of the radio, at most 40. Every browser of the install can pick them.
 - Which theme is shown is a [shared setting](interface-and-settings.md#the-same-on-all-your-devices) with **This device only**, as for the built-in themes.
 - Unsaved work stays in the browser it was made in.
+- Two browsers can change the same theme. The second one to save gets a new theme with "(copy)" behind its name, so no work is lost.
+- Deleting a theme gives everybody who uses it the built-in theme it builds on. One with a light and a dark version on different themes leaves **OS Light/Dark Mode**, or **MCEU Light/Dark** when both are MCEU themes, so nobody goes from light to dark.
+- A stored theme that this version of the app cannot read, for example after going back to an older version, stays in the list and can be deleted.
 
 There are no user accounts, so everybody who can open the app can change and delete these themes.
 
@@ -41,4 +44,4 @@ Open the app with `?theme=reset` before the `#`, for example `http://<server>:80
 
 ## What a theme cannot do
 
-A theme is data, not CSS. It holds colors as `#rrggbb`, numbers within limits and names from fixed lists, at most 32 KB. The browser and the server check every value before it is used. A value of the wrong kind refuses the theme; a name or number that this version does not know is left out, so a theme from a newer version still opens. A theme cannot have the name of a built-in one; a name that only looks like one is possible, so a name says nothing about where a theme comes from. A theme cannot hold CSS, an address, a font or a picture, so it cannot make the app ask another server for anything.
+A theme is data, not CSS. It holds colors as `#rrggbb`, numbers within limits and names from fixed lists, at most 32 KB and eight levels deep. The browser and the server check every value before it is used, by the same rules. A value of the wrong kind refuses the theme; a name or number that this version does not know is left out, so a theme from a newer version still opens. A theme cannot have the name of a built-in one; a name that only looks like one is possible, so a name says nothing about where a theme comes from. A theme cannot hold CSS, an address, a font or a picture, so it cannot make the app ask another server for anything.
