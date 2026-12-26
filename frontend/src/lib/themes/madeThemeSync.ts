@@ -65,7 +65,8 @@ export async function deleteMadeTheme(themeId: string): Promise<void> {
 
 /**
  * Keeps this window up to date: at the start, when the server says that a theme
- * changed or was out of reach for a while, and when a theme was chosen elsewhere that this window has never seen.
+ * changed or was out of reach for a while, and when a theme was chosen elsewhere
+ * that this window has never seen.
  * Asks nothing while no made theme is in use. Returns a function that stops it.
  */
 export function followMadeThemes(): () => void {

@@ -39,11 +39,11 @@ function builtIn(base: string): ThemeColors {
 const PAIRS = `
   destructive on background, card, popover
   warning on background, card, popover
-  foreground on background, card, popover, msg-incoming, msg-outgoing
+  foreground on background, card, popover, msg-incoming, msg-outgoing, destructive/10 card
   muted on foreground
   card-foreground on card
   popover-foreground on popover
-  muted-foreground on background, card, popover, muted
+  muted-foreground on background, card, popover, muted, destructive/10 card
   destructive-foreground on destructive, white/15 destructive, white/30 destructive
   destructive-foreground on destructive/90 background, destructive/90 card, destructive/90 popover
   destructive-foreground/80 on destructive

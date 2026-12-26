@@ -170,11 +170,18 @@
     "text": {
       "destructive": ["background", "card", "popover"],
       "warning": ["background", "card", "popover"],
-      "foreground": ["background", "card", "popover", "msg-incoming", "msg-outgoing"],
+      "foreground": [
+        "background",
+        "card",
+        "popover",
+        "msg-incoming",
+        "msg-outgoing",
+        "destructive/10 card"
+      ],
       "muted": ["foreground"],
       "card-foreground": ["card"],
       "popover-foreground": ["popover"],
-      "muted-foreground": ["background", "card", "popover", "muted"],
+      "muted-foreground": ["background", "card", "popover", "muted", "destructive/10 card"],
       "destructive-foreground": [
         "destructive",
         "white/15 destructive",
