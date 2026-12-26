@@ -402,6 +402,12 @@ def broadcasts(monkeypatch):
     return seen
 
 
+@pytest.fixture(autouse=True)
+def _forget_hours():
+    """The collector remembers hours for the process; each test has its own data."""
+    event_collector._hours.clear()
+
+
 def _count_writes(monkeypatch) -> list:
     writes: list = []
     original = type(database).tx
@@ -557,6 +563,17 @@ class TestWavePeaks:
             await event_collector.run_once(now=NOW + step * 600)
         assert [(e.note, e.starts_at, e.ends_at) for e in await _events()] == [(note, start, end)]
         assert broadcasts == []
+
+    async def test_a_wave_in_the_running_hour_has_no_end_yet(self, test_db, radio):
+        await _quiet_history(test_db)
+        await _enable("spam_packet_flood", now=_hour(1), lang="en")
+        await _packets(test_db, _hour(0), 900)
+        await event_collector.run_once(now=NOW)
+        (event,) = await _events()
+        assert (event.starts_at, event.ends_at) == (_hour(0), None)
+        await event_collector.run_once(now=_hour(0) + HOUR + 60)
+        (event,) = await _events()
+        assert (event.starts_at, event.ends_at) == (_hour(0), _hour(0) + HOUR)
 
 
 class TestOldWaves:

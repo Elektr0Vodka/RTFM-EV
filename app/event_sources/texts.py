@@ -45,7 +45,7 @@ _TEXTS: dict[str, tuple[str, str, str]] = {
         "Golf van nieuwe nodes gezien",
         "Welle neuer Nodes gesehen",
     ),
-    "spam_packet_flood": ("Packet flood seen", "Pakketvloed gezien", "Paketflut gesehen"),
+    "spam_packet_flood": ("Packet spike seen", "Piek in pakketten gezien", "Paketspitze gesehen"),
     "spam_direct_flood": (
         "Direct message flood seen",
         "Vloed van directe berichten gezien",
@@ -67,6 +67,11 @@ _TEXTS: dict[str, tuple[str, str, str]] = {
         "Peak {peak} packets in an hour; marked from {level}.",
         "Piek {peak} pakketten in een uur; gemarkeerd vanaf {level}.",
         "Spitze {peak} Pakete in einer Stunde; markiert ab {level}.",
+    ),
+    "peak_spike": (
+        "Peak {peak} packets in an hour; marked from {level}. Request polling counts too.",
+        "Piek {peak} pakketten in een uur; gemarkeerd vanaf {level}. Request-polling telt mee.",
+        "Spitze {peak} Pakete in einer Stunde; markiert ab {level}. Request-Polling zählt mit.",
     ),
     "peak_nodes": (
         "Peak {peak} new nodes in an hour; marked from {level}.",

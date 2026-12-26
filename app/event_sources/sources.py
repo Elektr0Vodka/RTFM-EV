@@ -4,6 +4,7 @@ No source reads message text into an event, and none reads the LAN observer
 tables: what LAN observers heard stays on their own screens.
 """
 
+import asyncio
 import re
 from typing import Any
 
@@ -217,7 +218,8 @@ async def _lockdown(ctx: RunContext) -> list[Candidate]:
             kind="lockdown",
             title=text("lockdown", ctx.lang),
             starts_at=int(start),
-            ends_at=max(int(start), min(int(end), ctx.now)),
+            ends_at=None if end > ctx.now else int(end),
+            open=end > ctx.now,
             merge_gap=1800,
         )
         for start, end in sorted(spans)
@@ -236,7 +238,7 @@ async def _host_repeater(ctx: RunContext) -> list[Candidate]:
             category="radio",
             title=text("host_repeater", ctx.lang),
             starts_at=start,
-            ends_at=max(start, ctx.now),
+            open=True,
             merge_gap=600,
         )
     ]
@@ -263,15 +265,22 @@ _FIRST_MESSAGE = "SELECT MIN(received_at) FROM messages WHERE type = 'CHAN'"
 def _wave_events(
     ctx: RunContext, source_id: str, series: dict[int, int], needed: int, note: str
 ) -> list[Candidate]:
+    def note_for(peak: int, level: int) -> str:
+        return text(note, ctx.lang, peak=peak, level=level)
+
     return [
         Candidate(
             ref=str(wave.start),
             category="spam",
             kind=source_id.removeprefix("spam_"),
             title=text(source_id, ctx.lang),
-            note=text(note, ctx.lang, peak=wave.peak, level=needed),
             starts_at=wave.start,
-            ends_at=wave.end,
+            # A wave that reaches the running hour is still going on.
+            ends_at=None if wave.end >= ctx.now else wave.end,
+            open=wave.end >= ctx.now,
+            peak=wave.peak,
+            level=needed,
+            note_for=note_for,
             merge_gap=waves.QUIET_HOURS * HOUR,
         )
         for wave in waves.periods(series, level=needed, now=ctx.now)
@@ -305,28 +314,37 @@ async def _packet_flood(ctx: RunContext) -> list[Candidate]:
         (_from_hour(ctx),),
     )
     needed = await _level(ctx, series, _FIRST_PACKET)
-    return _wave_events(ctx, "spam_packet_flood", series, needed, "peak_packets")
+    return _wave_events(ctx, "spam_packet_flood", series, needed, "peak_spike")
 
 
 # A flood "hits nearly every destination": at least this many of the 256 bytes.
 _MANY_DESTINATIONS = 100
-_PACKETS_READ_PER_HOUR = 20_000
+_PACKET_BATCH = 5_000
+
+
+def _add_destinations(seen: set[int], packets: list[bytes]) -> None:
+    for data in packets:
+        packet = parse_packet(data)
+        if packet is not None and packet.payload:
+            seen.add(packet.payload[0])
 
 
 async def _many_destinations(hour: int) -> bool:
-    rows = await _rows(
-        "SELECT data FROM raw_packets WHERE timestamp >= ? AND timestamp < ? "
-        "AND payload_type IN ('TEXT_MESSAGE', 'REQUEST') "
-        "AND route_type IN ('Flood', 'TransportFlood') LIMIT ?",
-        (hour, hour + HOUR, _PACKETS_READ_PER_HOUR),
-    )
+    """Read the hour's flood packets in batches, parsed off the event loop."""
     seen: set[int] = set()
-    for row in rows:
-        packet = parse_packet(bytes(row["data"]))
-        if packet is not None and packet.payload:
-            seen.add(packet.payload[0])
-            if len(seen) >= _MANY_DESTINATIONS:
-                return True
+    async with db.readonly() as conn:
+        async with conn.execute(
+            "SELECT data FROM raw_packets WHERE timestamp >= ? AND timestamp < ? "
+            "AND payload_type IN ('TEXT_MESSAGE', 'REQUEST') "
+            "AND route_type IN ('Flood', 'TransportFlood')",
+            (hour, hour + HOUR),
+        ) as cursor:
+            while rows := await cursor.fetchmany(_PACKET_BATCH):
+                await asyncio.to_thread(
+                    _add_destinations, seen, [bytes(row["data"]) for row in rows]
+                )
+                if len(seen) >= _MANY_DESTINATIONS:
+                    return True
     return False
 
 
@@ -339,14 +357,18 @@ async def _direct_flood(ctx: RunContext) -> list[Candidate]:
     )
     needed = await _level(ctx, series, _FIRST_PACKET)
     # Reading packets is the dear part: only for hours over the level, once each.
-    checked: dict[str, bool] = ctx.state.get("hours", {})
+    # The running hour's "no" can still change, so it is not remembered.
+    known: dict[str, bool] = ctx.state.get("hours", {})
     kept: dict[str, bool] = {}
     for hour, count in series.items():
         if count < needed:
             series[hour] = 0
             continue
-        many = checked.get(str(hour)) or await _many_destinations(hour)
-        kept[str(hour)] = many
+        many = ctx.cache.get(hour, known.get(str(hour)))
+        if many is None:
+            many = await _many_destinations(hour)
+        if many or hour + HOUR <= ctx.now:
+            ctx.cache[hour] = kept[str(hour)] = many
         if not many:
             series[hour] = 0
     ctx.state["hours"] = kept
