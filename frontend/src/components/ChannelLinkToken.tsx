@@ -61,7 +61,8 @@ export function ChannelLinkToken({ share }: { share: ChannelShare }) {
     if (!ok) return;
     setAdding(true);
     try {
-      const { channel, added } = await addSharedChannel(share);
+      // The question above named a clash when there is one, and the user said yes.
+      const { channel, added } = await addSharedChannel(share, { allowNameClash: true });
       toast.success(
         added
           ? t('channel_link_added', { name: channel.name })

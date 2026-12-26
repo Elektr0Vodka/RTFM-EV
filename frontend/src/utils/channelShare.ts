@@ -25,10 +25,18 @@ export interface ChannelShare {
   key: string;
   /** Region without a leading '#', or null when the link names none. */
   regionScope: string | null;
+  /**
+   * The name exactly as the link carries it, when that differs from `name`.
+   * The key of a '#' channel comes from its exact name, so such a channel is
+   * checked and created under this one; `name` is what is shown and compared.
+   */
+  wireName?: string;
 }
 
 /** Thrown when a link names a hashtag channel but carries another key. */
 export const HASHTAG_KEY_MISMATCH = 'hashtag-key-mismatch';
+/** Thrown when the user has a channel of that name with another key and has not said yes. */
+export const NAME_CLASH = 'name-clash';
 
 export function channelShareName(channel: Pick<Channel, 'name' | 'is_hashtag'>): string {
   return channel.is_hashtag && !channel.name.startsWith('#') ? `#${channel.name}` : channel.name;
@@ -63,7 +71,13 @@ export function parseChannelShareLink(text: string): ChannelShare | null {
   if (!name) return null;
   if (new TextEncoder().encode(name).length > MAX_NAME_BYTES) return null;
   if (!/^[0-9a-f]{32}$/i.test(secret)) return null;
-  return { name, key: secret.toUpperCase(), regionScope: regionScope || null };
+  const wireName = rawName.trim();
+  return {
+    name,
+    key: secret.toUpperCase(),
+    regionScope: regionScope || null,
+    ...(wireName !== name ? { wireName } : {}),
+  };
 }
 
 /**
@@ -98,23 +112,37 @@ export function findNameClash(
 /**
  * Add the channel from a share link. A channel with the same key is returned
  * as it is, so a link never renames or rescopes one you already have.
+ *
+ * The name check is in here, so no way in can skip it: when the user has a
+ * channel of that name with another key, this throws `NAME_CLASH` unless the
+ * caller passes `allowNameClash`, which it does only after the user said yes
+ * to the warning. When the channels cannot be read, nothing is added.
  */
 export async function addSharedChannel(
-  share: ChannelShare
+  share: ChannelShare,
+  options: { allowNameClash?: boolean } = {}
 ): Promise<{ channel: Channel; added: boolean }> {
-  const existing = (await api.getChannels()).find((c) => c.key.toUpperCase() === share.key);
+  const channels = await api.getChannels();
+  const existing = channels.find((c) => c.key.toUpperCase() === share.key);
   if (existing) return { channel: existing, added: false };
+  if (!options.allowNameClash && findNameClash(share, channels)) throw new Error(NAME_CLASH);
 
-  const name = isPublicChannelKey(share.key) ? PUBLIC_CHANNEL_NAME : share.name;
+  let name = isPublicChannelKey(share.key) ? PUBLIC_CHANNEL_NAME : share.name;
   // The server derives a '#' channel's key from its name and ignores the one
-  // sent, so a different key would be replaced without a word. Check first.
+  // sent, so a different key would be replaced without a word. Check first,
+  // with the exact name of the link and with the name as shown.
   if (name.startsWith('#')) {
     // Loaded on demand; SHA-256 in plain JS also works on http installs, where
     // crypto.subtle is missing.
     const { deriveKeyFromRoomName } = await import('meshcore-hashtag-cracker');
-    if (deriveKeyFromRoomName(name).toUpperCase() !== share.key) {
-      throw new Error(HASHTAG_KEY_MISMATCH);
-    }
+    const fits = [share.wireName, share.name].find(
+      (candidate) =>
+        !!candidate &&
+        candidate.startsWith('#') &&
+        deriveKeyFromRoomName(candidate).toUpperCase() === share.key
+    );
+    if (!fits) throw new Error(HASHTAG_KEY_MISMATCH);
+    name = fits;
   }
 
   let channel = await api.createChannel(name, share.key);

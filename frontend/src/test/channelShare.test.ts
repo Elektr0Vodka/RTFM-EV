@@ -197,6 +197,45 @@ describe('addSharedChannel', () => {
     expect(api.createChannel).not.toHaveBeenCalled();
   });
 
+  it('adds no second channel of a name the user has, unless that was confirmed', async () => {
+    vi.mocked(api.getChannels).mockResolvedValue([channel({ name: 'team', key: 'AB'.repeat(16) })]);
+    const share = { name: 'Team', key: PRIVATE_KEY, regionScope: null };
+
+    await expect(addSharedChannel(share)).rejects.toThrow('name-clash');
+    expect(api.createChannel).not.toHaveBeenCalled();
+
+    await addSharedChannel(share, { allowNameClash: true });
+    expect(api.createChannel).toHaveBeenCalledWith('Team', PRIVATE_KEY);
+  });
+
+  it('adds nothing when the channels cannot be read', async () => {
+    vi.mocked(api.getChannels).mockRejectedValue(new Error('offline'));
+
+    await expect(
+      addSharedChannel({ name: 'Team', key: PRIVATE_KEY, regionScope: null })
+    ).rejects.toThrow('offline');
+    expect(api.createChannel).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a zero-width non-joiner', '#\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645'],
+    ['a zero-width joiner', '#\u0dc1\u0dca\u200d\u0dbb\u0dd3'],
+    ['a decomposed letter', '#zu\u0308rich'],
+  ])('reads back the link it makes for a # channel with %s', async (_what, name) => {
+    const { deriveKeyFromRoomName } = await import('meshcore-hashtag-cracker');
+    const key = deriveKeyFromRoomName(name).toUpperCase();
+    const link = buildChannelShareLink(
+      channel({ name, key, is_hashtag: true, flood_scope_override: null })
+    );
+    const share = parseChannelShareLink(link);
+    expect(share).not.toBeNull();
+
+    await addSharedChannel(share!);
+
+    // Created under the exact name: the key of a # channel comes from it.
+    expect(api.createChannel).toHaveBeenCalledWith(name, key);
+  });
+
   it('stores the Public channel under its own name', async () => {
     await addSharedChannel({ name: 'public chat', key: PUBLIC_CHANNEL_KEY, regionScope: null });
 

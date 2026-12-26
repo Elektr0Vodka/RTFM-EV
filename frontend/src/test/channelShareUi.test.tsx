@@ -145,6 +145,79 @@ describe('importing a channel link in the new conversation dialog', () => {
     expect(screen.queryByTestId('channel-link-clash')).toBeNull();
   });
 
+  it('does not add a clashing channel when Create is clicked before the check is back', async () => {
+    let answer: (channels: Channel[]) => void = () => {};
+    vi.mocked(api.getChannels).mockImplementation(
+      () => new Promise<Channel[]>((resolve) => (answer = resolve))
+    );
+    const user = await openPrivateTab();
+    await user.click(screen.getByLabelText('Channel link'));
+    await user.paste(LINK);
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    expect(onImportChannelLink).not.toHaveBeenCalled();
+
+    vi.mocked(api.getChannels).mockResolvedValue([{ ...channel, key: 'AB'.repeat(16) }]);
+    answer([{ ...channel, key: 'AB'.repeat(16) }]);
+
+    expect(await screen.findByTestId('channel-link-clash')).toHaveTextContent(
+      'You already have a channel named Team, with another key'
+    );
+    expect(onImportChannelLink).not.toHaveBeenCalled();
+
+    // The second click is the answer to the warning.
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await waitFor(() =>
+      expect(onImportChannelLink).toHaveBeenCalledWith(
+        { name: 'Team', key: KEY, regionScope: null },
+        true,
+        true
+      )
+    );
+  });
+
+  it('checks again on Create after a check that failed', async () => {
+    vi.mocked(api.getChannels).mockRejectedValueOnce(new Error('offline'));
+    const user = await openPrivateTab();
+    await user.click(screen.getByLabelText('Channel link'));
+    await user.paste(LINK);
+    await screen.findByTestId('channel-link-clash');
+
+    vi.mocked(api.getChannels).mockResolvedValue([{ ...channel, key: 'AB'.repeat(16) }]);
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+
+    expect(await screen.findByTestId('channel-link-clash')).toHaveTextContent(
+      'You already have a channel named Team, with another key'
+    );
+    expect(onImportChannelLink).not.toHaveBeenCalled();
+  });
+
+  it('adds nothing on Create while the channels cannot be read', async () => {
+    vi.mocked(api.getChannels).mockRejectedValue(new Error('offline'));
+    const user = await openPrivateTab();
+    await user.click(screen.getByLabelText('Channel link'));
+    await user.paste(LINK);
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+
+    await waitFor(() => expect(api.getChannels).toHaveBeenCalledTimes(2));
+    expect(onImportChannelLink).not.toHaveBeenCalled();
+    expect(onCreateChannel).not.toHaveBeenCalled();
+  });
+
+  it('still warns after the filled name got a space and Create trims it back', async () => {
+    vi.mocked(api.getChannels).mockResolvedValue([{ ...channel, key: 'AB'.repeat(16) }]);
+    const user = await openPrivateTab();
+    await user.click(screen.getByLabelText('Channel link'));
+    await user.paste(LINK);
+    await user.type(screen.getByLabelText('Channel name'), ' ');
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+
+    expect(await screen.findByTestId('channel-link-clash')).toHaveTextContent(
+      'You already have a channel named Team, with another key'
+    );
+    expect(onCreateChannel).not.toHaveBeenCalled();
+    expect(onImportChannelLink).not.toHaveBeenCalled();
+  });
+
   it('falls back to a normal create once the filled name is edited', async () => {
     const user = await openPrivateTab();
     await user.click(screen.getByLabelText('Channel link'));

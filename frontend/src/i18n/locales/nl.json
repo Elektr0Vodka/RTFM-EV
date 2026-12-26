@@ -2080,6 +2080,7 @@
   "channel_link_confirm_region": "Kanaal {name} toevoegen met de sleutel uit deze link, en er in regio {region} op verzenden. Er wordt nu niets verzonden.",
   "channel_link_fingerprint": "De sleutel begint met {fingerprint}.",
   "channel_link_check_failed": "Je kanalen konden niet worden gecontroleerd, dus er is niets toegevoegd. Probeer het opnieuw.",
+  "channel_link_clash_again": "Klik nogmaals op Aanmaken om het toch toe te voegen.",
   "channel_link_added": "{name} toegevoegd",
   "channel_link_exists": "Je hebt dit kanaal al als {name}. Er is niets gewijzigd.",
   "channel_link_failed": "Kanaal toevoegen is mislukt",
