@@ -118,6 +118,7 @@ export type KnownWsEvent =
   | { type: 'node_watch'; data: NodeWatchEventPayload }
   | { type: 'event_marks'; data: Record<string, never> }
   | { type: 'made_cockpits'; data: Record<string, never> }
+  | { type: 'made_themes'; data: Record<string, never> }
   | { type: 'dm_outbox'; data: { items: DmOutboxItem[] } }
   | { type: 'route_watch'; data: RouteWatchEventPayload }
   | { type: 'lan_observer'; data: LanObserverEventPayload }
@@ -185,6 +186,7 @@ export function parseWsEvent(raw: string): ParsedWsEvent {
     case 'node_watch':
     case 'event_marks':
     case 'made_cockpits':
+    case 'made_themes':
     case 'dm_outbox':
     case 'route_watch':
     case 'lan_observer':

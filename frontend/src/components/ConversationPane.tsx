@@ -630,7 +630,11 @@ export function ConversationPane({
     return (
       <Suspense fallback={<LoadingPane label={t('common_loading_event_log')} />}>
         <EventLogView
-          tab={activeConversation.id === 'categories' ? 'categories' : 'event-log'}
+          tab={
+            activeConversation.id === 'categories' || activeConversation.id === 'sources'
+              ? activeConversation.id
+              : 'event-log'
+          }
           onTabChange={(tab) =>
             onSelectConversation({ type: 'event-log', id: tab, name: t('nav_event_log') })
           }

@@ -50,6 +50,7 @@ def _event(row: aiosqlite.Row) -> EventMark:
         note=row["note"],
         starts_at=row["starts_at"],
         ends_at=row["ends_at"],
+        ongoing=bool(row["ongoing"]),
         subject_type=row["subject_type"],
         subject_key=row["subject_key"],
         subject_name=row["subject_name"],
@@ -79,16 +80,17 @@ def _category(row: aiosqlite.Row, event_count: int = 0) -> EventCategory:
 def time_range_filter(start_ts: int | None, end_ts: int | None) -> tuple[str, list[int]]:
     """SQL condition for events that touch ``start_ts`` to ``end_ts``, and its values.
 
-    Two index ranges: what starts inside, and periods that began earlier and
-    still run at ``start_ts``.
+    Three index ranges: what starts inside, periods that began earlier and still
+    run at ``start_ts``, and periods that have not ended yet.
     """
     if start_ts is None:
         return ("e.starts_at <= ?", [end_ts]) if end_ts is not None else ("1", [])
     if end_ts is None:
-        return "(e.starts_at >= ? OR e.ends_at >= ?)", [start_ts, start_ts]
+        return "(e.starts_at >= ? OR e.ends_at >= ? OR e.ongoing = 1)", [start_ts, start_ts]
     return (
-        "(e.starts_at BETWEEN ? AND ? OR (e.ends_at >= ? AND e.starts_at < ?))",
-        [start_ts, end_ts, start_ts, start_ts],
+        "(e.starts_at BETWEEN ? AND ? OR (e.ends_at >= ? AND e.starts_at < ?) "
+        "OR (e.ongoing = 1 AND e.starts_at < ?))",
+        [start_ts, end_ts, start_ts, start_ts, start_ts],
     )
 
 
@@ -194,7 +196,11 @@ class EventMarkRepository:
 
     @staticmethod
     async def create_new(events: Sequence[EventMarkInput]) -> int:
-        """Store the events that are not there yet, in one transaction; how many."""
+        """Store the events that are not there yet, in one transaction; how many.
+
+        A period that was still going on when it was exported may have an end and
+        another note by now, so it is matched without those.
+        """
         now = int(time.time())
         added = 0
         async with db.tx() as conn:
@@ -202,7 +208,12 @@ class EventMarkRepository:
                 "SELECT category_id, title, starts_at, ends_at, subject_type, subject_key, note "
                 "FROM event_marks WHERE deleted = 0"
             ) as cursor:
-                known = {_same(*row) for row in await cursor.fetchall()}
+                rows = await cursor.fetchall()
+            known = {_same(*row) for row in rows}
+            started = {
+                (r["category_id"], r["title"], r["starts_at"], r["subject_type"], r["subject_key"])
+                for r in rows
+            }
             for event in events:
                 key = _same(
                     event.category_id,
@@ -214,6 +225,18 @@ class EventMarkRepository:
                     event.note,
                 )
                 if key in known:
+                    continue
+                if (
+                    getattr(event, "was_ongoing", False)
+                    and (
+                        event.category_id,
+                        event.title,
+                        event.starts_at,
+                        event.subject_type,
+                        event.subject_key,
+                    )
+                    in started
+                ):
                     continue
                 known.add(key)
                 async with conn.execute(_INSERT, _values(event, now)):
@@ -246,7 +269,8 @@ class EventMarkRepository:
         both stay. IntegrityError when the category does not exist.
 
         A change of an event the app found marks it as edited, so its source
-        keeps the user's values. Hiding or showing it is not such a change.
+        keeps the user's title and note, and each time the user changed. Hiding
+        or showing it is not such a change.
         """
         async with db.tx() as conn:
             current = await _read_event(conn, event_id)
@@ -255,6 +279,13 @@ class EventMarkRepository:
             values = _changes(current, change(current))
             if current.source != MANUAL and values.keys() - {"hidden"}:
                 values["edited"] = True
+                if "starts_at" in values:
+                    values["user_start"] = True
+                if "ends_at" in values:
+                    values["user_end"] = True
+            # An end the user gives ends the period.
+            if values.get("ends_at") is not None:
+                values["ongoing"] = False
             values["updated_at"] = int(time.time())
             async with conn.execute(
                 f"UPDATE event_marks SET {', '.join(f'{name} = ?' for name in values)} "
@@ -276,7 +307,7 @@ class EventMarkRepository:
             async with conn.execute(
                 """
                 UPDATE event_marks
-                SET deleted = 1, title = '', note = NULL, ends_at = NULL, kind = NULL,
+                SET deleted = 1, title = '', note = NULL, ends_at = NULL, ongoing = 0, kind = NULL,
                     subject_type = 'install', subject_key = NULL, updated_at = ?
                 WHERE id = ? AND deleted = 0
                 """,

@@ -175,6 +175,7 @@
   },
   "fileExceptions": {
     "src/utils/theme.ts": "Theme definitions: the swatches of the theme picker.",
+    "src/lib/themes/derivedText.ts": "The category colours of index.css, to calculate contrast with; derivedText.test.ts compares the two.",
     "src/utils/cvd/palettes.ts": "Theme definitions: the colourblind palettes.",
     "src/utils/cvd/colorMath.ts": "Colour maths for the colourblind palettes.",
     "src/utils/contactAvatar.ts": "Avatar colour generator: the colour is derived from the contact.",

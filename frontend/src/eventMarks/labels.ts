@@ -16,8 +16,12 @@ const formatWhen = (seconds: number): string =>
     minute: '2-digit',
   });
 
-/** "25 Dec 2026, 10:00", or both ends of a period. */
-export function eventWhen(event: Pick<EventMark, 'starts_at' | 'ends_at'>, t: TFn): string {
+/** "25 Dec 2026, 10:00", both ends of a period, or "since" for one still going on. */
+export function eventWhen(
+  event: Pick<EventMark, 'starts_at' | 'ends_at' | 'ongoing'>,
+  t: TFn
+): string {
+  if (event.ongoing) return t('event_ongoing', { start: formatWhen(event.starts_at) });
   return event.ends_at === null
     ? formatWhen(event.starts_at)
     : t('event_period', { start: formatWhen(event.starts_at), end: formatWhen(event.ends_at) });
