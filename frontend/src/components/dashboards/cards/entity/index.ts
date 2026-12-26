@@ -77,6 +77,7 @@ export const CARDS: CardDefinition[] = [
     defaultConfig: () => defaultEntityConfig('graph'),
     Render: EntityGraphCard,
     Settings: EntityGraphSettings,
+    marks: true,
   }),
   defineCard<Record<string, unknown>>({
     type: 'entity.status',

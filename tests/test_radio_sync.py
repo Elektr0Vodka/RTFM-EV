@@ -5,6 +5,8 @@ contact/channel sync operations, and default channel management.
 """
 
 import asyncio
+import itertools
+import time
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, call, patch
 
@@ -253,10 +255,15 @@ class TestSyncRadioTime:
         )
         mock_mc.commands.reboot = AsyncMock()
 
+        # Only for this module: patching time.monotonic itself changes it for the whole
+        # process, and any other thread reading it would use up a value meant for this test.
+        clock = MagicMock(wraps=time)
+        clock.time.return_value = 1000
+        clock.monotonic.side_effect = itertools.count()
+
         with (
             patch("app.radio_sync.asyncio.sleep", new=AsyncMock()),
-            patch("app.radio_sync.time.time", return_value=1000),
-            patch("app.radio_sync.time.monotonic", side_effect=[0.0, 0.0]),
+            patch("app.radio_sync.time", clock),
         ):
             result = await sync_radio_time(mock_mc)
 

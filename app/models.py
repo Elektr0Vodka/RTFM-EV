@@ -1324,7 +1324,7 @@ class MeshDeckState(BaseModel):
 # ---------------------------------------------------------------------------
 
 EVENT_TITLE_MAX_LENGTH = 120
-EVENT_NOTE_MAX_LENGTH = 2000
+EVENT_NOTE_MAX_LENGTH = 10_000
 EVENT_CATEGORY_NAME_MAX_LENGTH = 40
 # The built-in categories count too.
 EVENT_CATEGORY_MAX = 50
@@ -1392,7 +1392,9 @@ class EventMarkInput(BaseModel):
     @field_validator("note")
     @classmethod
     def _check_note(cls, value: str | None) -> str | None:
-        return (value or "").strip() or None
+        # Blank lines around the note go; the indentation of a table stays.
+        text = (value or "").rstrip()
+        return text.lstrip("\r\n") or None
 
     @model_validator(mode="after")
     def _check_time_and_subject(self) -> EventMarkInput:
@@ -1441,6 +1443,7 @@ class EventMark(BaseModel):
     kind: str | None = Field(default=None, description="Tag inside a category")
     source: str = Field(description="'manual', or 'auto:<source>' for an event the app found")
     edited: bool = Field(description="Found by the app and changed by the user since")
+    note_truncated: bool = Field(default=False, description="The note was cut (note_max)")
     hidden: bool
     created_at: int
     updated_at: int
@@ -1449,6 +1452,25 @@ class EventMark(BaseModel):
 class EventMarkPage(BaseModel):
     items: list[EventMark]
     total: int = Field(description="Events that match, also the ones not on this page")
+
+
+class EventImportRequest(BaseModel):
+    """A file of the event log export, as text."""
+
+    format: Literal["json", "csv"]
+    content: str = Field(description="The file as text; its size is checked by the route")
+
+
+class EventImportResult(BaseModel):
+    added: int
+    skipped: int = Field(description="Events that were already there")
+    categories_added: int
+    moved_to_note: int = Field(
+        description="Rows whose category could not be created, imported as Note"
+    )
+    moved_categories: list[str] = Field(description="Those category names, at most 20")
+    errors: list[str] = Field(description="Rows that were not imported, at most 20")
+    errors_total: int = Field(description="Rows that were not imported, all of them")
 
 
 class EventCategoryInput(BaseModel):
@@ -4012,6 +4034,13 @@ class AppSettings(BaseModel):
     channels_put_back_set: str = Field(
         default="",
         description="Id of the default loadout for 'loadout' and 'both' ('' = none)",
+    )
+    keyless_tracker_reports: bool = Field(
+        default=False,
+        description=(
+            "Store MeshCoreNG Location packets (payload type 0x0D) as tracker positions. "
+            "They carry no key and no signature, so nothing says who sent one"
+        ),
     )
     los_elevation_source: Literal["global", "ahn_dtm", "ahn_dsm", "ahn_dtm_3dbag", "custom"] = (
         Field(

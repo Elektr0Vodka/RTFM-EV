@@ -643,6 +643,18 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
     ],
   },
   {
+    id: 'keyless-trackers',
+    section: 'map',
+    host: 'map',
+    titleKey: 'settings_keyless_trackers_heading',
+    scopes: ['server'],
+    searchKeys: [
+      'settings_keyless_trackers_heading',
+      'settings_keyless_trackers_label',
+      'settings_keyless_trackers_desc',
+    ],
+  },
+  {
     id: 'los-elevation',
     section: 'map',
     host: 'map',

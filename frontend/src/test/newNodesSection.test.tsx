@@ -7,7 +7,10 @@ const { getNewNodes, getNewNodeList } = vi.hoisted(() => ({
   getNewNodes: vi.fn(),
   getNewNodeList: vi.fn(),
 }));
-vi.mock('../api', () => ({ api: { getNewNodes, getNewNodeList } }));
+vi.mock('../api', () => ({
+  // The bars ask for event categories to know whether marks can be offered.
+  api: { getNewNodes, getNewNodeList, getEventCategories: async () => [] },
+}));
 
 import { NewNodesSection } from '../components/NewNodesSection';
 
