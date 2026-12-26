@@ -1,53 +1,131 @@
-"""Names as they arrive over the mesh, made safe to show and to compare.
+"""Names as they arrive over the mesh, in the form a person reads.
 
 A node name or a channel sender name is whatever its sender typed. Some
 characters in it cannot be seen, or change the order in which the text around
-them is drawn: two names can then look the same and still differ, and a name
-can look like something it is not. ``clean_mesh_name`` takes those out, so the
-name that is stored, shown and compared with the user's lists is the name a
-person reads.
+them is drawn: two names can then look the same and still differ.
+
+Names are stored as they were sent. ``name_key`` gives the form that is shown
+and that the user's lists are compared with: both sides of a comparison go
+through it, so a name on a block list, in a name pattern or on a bot list
+matches every way of writing the same visible name, and entries saved before
+this existed keep working.
 
 It does not make two different letters that look alike (Latin "a" and Cyrillic
 "а") the same: that needs a judgement per script, which this does not make.
+
+``frontend/src/utils/meshNames.ts`` is the same rule for the browser; the two
+are held together by the shared cases in ``tests/data/mesh_name_cases.json``.
 """
 
 import unicodedata
+from collections.abc import Iterable
 
-_ZWJ = "\u200d"  # joins emoji such as families; dropped anywhere else
-# Letters and symbols that draw nothing: Hangul fillers and the blank braille cell.
-_BLANK = frozenset("\u115f\u1160\u3164\uffa0\u2800")
+_ZWJ = 0x200D  # joins emoji such as families; dropped anywhere else
+_KEYCAP = 0x20E3
+_BLACK_FLAG = 0x1F3F4  # followed by tag characters in the flags of regions
+# The blank braille cell draws nothing and is not on the list below.
+_BLANK = frozenset({0x2800})
+
+# Default_Ignorable_Code_Point of the Unicode Character Database, as fixed
+# ranges, so the result does not depend on the Python version.
+_IGNORABLE: tuple[tuple[int, int], ...] = (
+    (0x00AD, 0x00AD),
+    (0x034F, 0x034F),
+    (0x061C, 0x061C),
+    (0x115F, 0x1160),
+    (0x17B4, 0x17B5),
+    (0x180B, 0x180F),
+    (0x200B, 0x200F),
+    (0x202A, 0x202E),
+    (0x2060, 0x206F),
+    (0x3164, 0x3164),
+    (0xFE00, 0xFE0F),
+    (0xFEFF, 0xFEFF),
+    (0xFFA0, 0xFFA0),
+    (0xFFF0, 0xFFF8),
+    (0x1BCA0, 0x1BCA3),
+    (0x1D173, 0x1D17A),
+    (0xE0000, 0xE0FFF),
+)
+_VARIATION = ((0xFE00, 0xFE0F), (0xE0100, 0xE01EF))
+_TAGS = (0xE0020, 0xE007F)
+# Spaces of every width (category Zs), and the line and paragraph separators.
+_SPACES = frozenset(
+    {0x20, 0xA0, 0x1680, 0x202F, 0x205F, 0x3000, 0x2028, 0x2029, *range(0x2000, 0x200B)}
+)
 
 
-def _joins_emoji(kept: list[str]) -> bool:
-    """Whether a joiner here follows something that is not plain text."""
-    return bool(kept) and not kept[-1].isascii() and not kept[-1].isalnum()
+def _in(code: int, ranges: Iterable[tuple[int, int]]) -> bool:
+    return any(low <= code <= high for low, high in ranges)
 
 
-def clean_mesh_name(name: str | None) -> str:
-    """``name`` without invisible and direction characters, spaces made plain.
+def _is_symbol(ch: str) -> bool:
+    """An emoji or other symbol: what a variation selector or a joiner may follow."""
+    return unicodedata.category(ch) in ("So", "Sk", "Sm")
 
-    Dropped: control and format characters (zero-width spaces, direction marks
-    and overrides, the byte order mark, soft hyphens, tag characters), line and
-    paragraph separators, private-use and unassigned code points, and letters
-    that draw nothing. A zero-width joiner stays between the parts of an emoji.
-    Every kind of space becomes one ordinary space; ends are trimmed.
+
+def _after_symbol(kept: list[str]) -> bool:
+    """Whether the last thing kept is a symbol, with or without its variation selector."""
+    for ch in reversed(kept):
+        if not _in(ord(ch), _VARIATION):
+            return _is_symbol(ch)
+    return False
+
+
+def name_key(name: str | None) -> str:
+    """``name`` as a person reads it: the form that is shown and compared.
+
+    Composed (NFC) first. Dropped: control characters, everything Unicode
+    lists as ignorable by default (zero-width spaces and joiners, direction
+    marks and overrides, the byte order mark, soft hyphens, invisible
+    combining marks, Hangul fillers, tag characters), and the blank braille
+    cell. Kept where they belong to an emoji: a variation selector after a
+    symbol or before a keycap, a joiner between two symbols, and the tag
+    characters of a flag. Every kind of space becomes one ordinary space; ends
+    are trimmed. Characters Unicode has not assigned are left alone.
     """
     if not name:
         return ""
+    text = unicodedata.normalize("NFC", name)
     kept: list[str] = []
-    for ch in name:
-        if ch == _ZWJ:
-            if _joins_emoji(kept):
+    in_flag = False
+    for index, ch in enumerate(text):
+        code = ord(ch)
+        following = ord(text[index + 1]) if index + 1 < len(text) else 0
+        if _TAGS[0] <= code <= _TAGS[1]:
+            if in_flag:
                 kept.append(ch)
             continue
-        if ch in _BLANK:
-            continue
-        category = unicodedata.category(ch)
-        if category[0] == "C" or category in ("Zl", "Zp"):
-            continue
-        if category == "Zs":
+        in_flag = code == _BLACK_FLAG
+        if code in _SPACES:
             if kept and kept[-1] != " ":
                 kept.append(" ")
             continue
+        if code == _ZWJ:
+            if _after_symbol(kept) and following and _is_symbol(chr(following)):
+                kept.append(ch)
+            continue
+        if _in(code, _VARIATION):
+            if kept and (_is_symbol(kept[-1]) or following == _KEYCAP):
+                kept.append(ch)
+            continue
+        if code in _BLANK or _in(code, _IGNORABLE) or code < 0x20 or 0x7F <= code <= 0x9F:
+            continue
         kept.append(ch)
-    return "".join(kept).strip(" " + _ZWJ)
+    return "".join(kept).strip(" ")
+
+
+def name_keys(names: Iterable[str] | None) -> frozenset[str]:
+    """The keys of a list of names, without the ones that read as nothing."""
+    return frozenset(key for key in map(name_key, names or ()) if key)
+
+
+def name_listed(name: str | None, names: Iterable[str] | None) -> bool:
+    """Whether ``name`` reads like one of ``names``."""
+    key = name_key(name)
+    return bool(key) and key in name_keys(names)
+
+
+def sql_name_key(value: object) -> str | None:
+    """``name_key`` as an SQLite function: NULL stays NULL."""
+    return name_key(value) if isinstance(value, str) else None

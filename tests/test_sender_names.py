@@ -62,27 +62,117 @@ async def _channel_message(sender: str | None, text: str = "hello", **extra) -> 
     return await create_message_from_decrypted(**args)
 
 
-def test_advert_name_loses_invisible_characters():
-    advert = parse_advertisement(_advert(INVISIBLE))
+def test_advert_name_is_kept_as_it_was_sent():
+    advert = parse_advertisement(_advert("Al\u200bice"))
     assert advert is not None
-    assert advert.name == "Alice"
-
-
-def test_advert_name_of_only_invisible_characters_is_no_name():
-    advert = parse_advertisement(_advert("\u200b\u202e"))
-    assert advert is not None
-    assert advert.name is None
+    assert advert.name == "Al\u200bice"
 
 
 @pytest.mark.asyncio
-async def test_sender_name_is_stored_as_it_reads(test_db, alice):
+async def test_sender_name_is_stored_as_it_was_sent(test_db, alice):
     msg_id = await _channel_message(INVISIBLE)
 
     message = await MessageRepository.get_by_id(msg_id)
-    assert message.sender_name == "Alice"
-    # The text keeps what was sent: a repeat of this packet has to find this row.
+    # The stored name is the prefix of the text, as everywhere else in the app.
+    assert message.sender_name == INVISIBLE
     assert message.text == f"{INVISIBLE}: hello"
     assert await _channel_message(INVISIBLE, path="bb") is None
+
+
+async def _shown(blocked_names: list[str]) -> list[str]:
+    rows = await MessageRepository.get_all(
+        msg_type="CHAN", conversation_key=CHAN, blocked_names=blocked_names
+    )
+    return sorted(row.text for row in rows)
+
+
+@pytest.mark.parametrize(
+    ("sent", "blocked"),
+    [
+        ("Spam\u200bmer", "Spam\u200bmer"),  # an entry saved as it was sent
+        ("Spam\u200bmer", "Spammer"),  # an entry typed as it reads
+        ("Spammer", "Spam\u200bmer"),
+        ("Bot  1", "Bot  1"),
+        ("Bot  1", "Bot 1"),
+        ("Bot\u00a01", "Bot  1"),
+        ("Al\u034fice", "Alice"),  # an invisible combining mark
+        ("A\ufe0flice", "Alice"),  # a variation selector on a letter
+        ("Al\u17b4ice", "Alice"),
+        ("A\U000e0100lice", "Alice"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_a_blocked_name_hides_every_way_of_writing_it(test_db, alice, sent, blocked):
+    await _channel_message(sent)
+    await _channel_message("Carol", packet_id=2)
+
+    assert await _shown([blocked]) == ["Carol: hello"]
+    assert len(await _shown([])) == 2
+
+
+@pytest.mark.parametrize(
+    ("sent", "blocked"),
+    [("[NL] B\u200bob", "[NL] Bob"), ("[NL] Bob", "[NL] Bob"), ("[NL] Bob", "[NL] B\u200bob")],
+)
+@pytest.mark.asyncio
+async def test_a_blocked_name_with_brackets_is_hidden_too(test_db, alice, sent, blocked):
+    # The decoder gives such a name no sender; chat shows the prefix of the text.
+    await create_fallback_channel_message(
+        conversation_key=CHAN,
+        message_text=f"{sent}: hello",
+        sender_timestamp=NOW,
+        received_at=NOW,
+        path=None,
+        path_len=None,
+        txt_type=0,
+        sender_name=None,
+        channel_name="Team",
+        broadcast_fn=_noop,
+    )
+
+    assert await _shown([blocked]) == []
+    assert len(await _shown(["Somebody else"])) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_name_pattern_sees_the_name_as_it_reads_and_as_it_was_sent(test_db, alice):
+    from app.name_filter import name_matches
+
+    assert name_matches("Bot\u200b257", [r"Bot\d+"])
+    assert name_matches("Bot  1", [r"Bot  1"])  # a pattern saved for the name as sent
+    assert name_matches("Bot  1", [r"Bot 1"])
+    assert not name_matches("Robot 1", [r"Bot 1"])
+
+
+@pytest.mark.asyncio
+async def test_a_listed_bot_is_found_however_its_name_is_written(test_db, alice, monkeypatch):
+    from app.services.bot_lists import bot_lists
+
+    monkeypatch.setattr(bot_lists, "_names", frozenset({"Weather Bot"}))
+    monkeypatch.setattr(bot_lists, "_name_keys", frozenset({"Weather Bot"}))
+
+    assert bot_lists.is_bot("Weather\u00a0Bot", None)
+    assert bot_lists.is_bot("Weather Bot", None)
+    assert not bot_lists.is_bot("Weather Bot 2", None)
+
+
+@pytest.mark.asyncio
+async def test_push_is_held_back_for_a_blocked_name_however_written(test_db):
+    from app.push.manager import _is_blocked
+
+    message = {"type": "CHAN", "sender_name": "Spam\u200bmer", "text": "Spam\u200bmer: hi"}
+    assert _is_blocked(message, None, ["Spammer"])
+    assert not _is_blocked(message, None, ["Somebody"])
+
+
+@pytest.mark.asyncio
+async def test_fanout_text_still_has_its_prefix_taken_off_once(test_db, alice):
+    from app.fanout.base import get_fanout_message_text
+
+    msg_id = await _channel_message("Bob  1")
+    message = await MessageRepository.get_by_id(msg_id)
+
+    assert get_fanout_message_text(message.model_dump()) == "hello"
 
 
 @pytest.mark.asyncio
@@ -125,8 +215,6 @@ async def test_fallback_message_is_no_sighting_either(test_db, alice, sightings)
     )
 
     assert message is not None
-    assert message.sender_name == "Alice"
-    assert message.sender_key == ALICE
     assert sightings == []
 
 
@@ -169,3 +257,14 @@ async def test_copy_through_a_repeater_is_an_echo(test_db, alice):
     assert await _channel_message("Me", "on my way", path="bb", path_len=1) is None
 
     assert await _acked(message_id) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_reply_still_finds_a_message_from_a_name_with_two_spaces(test_db, alice):
+    from app.services.messages import resolve_reply_anchor
+
+    msg_id = await _channel_message("Bob  1", timestamp=NOW - 60)
+
+    anchor = await resolve_reply_anchor(CHAN, "Bob  1", NOW - 60)
+
+    assert anchor is not None and anchor[0] == msg_id

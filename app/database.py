@@ -10,6 +10,7 @@ import aiosqlite
 
 from app.config import settings
 from app.location_payloads import may_contain_location
+from app.mesh_names import sql_name_key
 from app.perf.recorders import db_calls
 from app.reaction_payloads import is_reaction_text
 
@@ -729,6 +730,8 @@ class Database:
         await conn.create_function(
             "may_contain_location", 1, may_contain_location, deterministic=True
         )
+        # A name as a person reads it, for comparing with the user's lists.
+        await conn.create_function("mesh_name_key", 1, sql_name_key, deterministic=True)
 
     async def _open_reader(self, cache_kb: int) -> aiosqlite.Connection:
         # Opened after migrations, so readers always see the final schema.

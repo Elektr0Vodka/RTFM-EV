@@ -129,8 +129,27 @@ describe('sender line in Details', () => {
   });
 
   it("says so when the message is signed with that contact's key", () => {
-    const details = renderModal(chan({ signature_status: 'valid' }), []);
+    const details = renderModal(
+      chan({ signature_status: 'valid', signer_key: 'AB'.repeat(32) }),
+      []
+    );
     expect(details.getByTestId('message-details-sender')).toHaveTextContent(/Alice, signed/);
+    cleanup();
+  });
+
+  it('does not say signed when another key signed, or no key is known', () => {
+    for (const signer_key of ['cd'.repeat(32), null, undefined]) {
+      const details = renderModal(chan({ signature_status: 'valid', signer_key }), []);
+      expect(details.getByTestId('message-details-sender')).toHaveTextContent(
+        /Alice, by name only/
+      );
+      cleanup();
+    }
+  });
+
+  it('shows the name as it reads', () => {
+    const details = renderModal(chan({ sender_name: 'Al\u200bice\u202e' }), []);
+    expect(details.getByTestId('message-details-sender').textContent).toMatch(/^Alice, by name/);
     cleanup();
   });
 

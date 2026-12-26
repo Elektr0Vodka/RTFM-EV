@@ -37,6 +37,7 @@ import type { LosEndpoint } from '../los/LineOfSightPanel';
 import { api } from '../api';
 import { routeFromPath } from './routeWatch/routeWatchShared';
 import { emitRouteWatchEvent } from '../utils/routeWatchEvents';
+import { nameKey } from '../utils/meshNames';
 
 const PathRouteMap = lazy(() =>
   import('./PathRouteMap').then((m) => ({ default: m.PathRouteMap }))
@@ -66,7 +67,7 @@ export type MessageDetailsFields = Pick<
   Message,
   'sender_timestamp' | 'received_at' | 'outgoing' | 'transport_code' | 'region'
 > &
-  Partial<Pick<Message, 'type' | 'sender_name' | 'sender_key' | 'signature_status'>>;
+  Partial<Pick<Message, 'type' | 'sender_name' | 'sender_key' | 'signature_status' | 'signer_key'>>;
 
 export function PathModal({
   open,
@@ -458,11 +459,14 @@ function MessageDetails({
   // is tied to one of the user's contacts; a valid signature is the exception.
   let senderNote: string | null = null;
   if (incoming && message.type === 'CHAN' && message.sender_name && message.sender_key) {
+    // "Signed" only when the key that signed is the key of the contact named here.
+    const signedByThisContact =
+      message.signature_status === 'valid' &&
+      !!message.signer_key &&
+      message.signer_key.toLowerCase() === message.sender_key.toLowerCase();
     senderNote = t(
-      message.signature_status === 'valid'
-        ? 'message_details_sender_signed'
-        : 'message_details_sender_name_match',
-      { name: message.sender_name }
+      signedByThisContact ? 'message_details_sender_signed' : 'message_details_sender_name_match',
+      { name: nameKey(message.sender_name) || message.sender_name }
     );
   }
 

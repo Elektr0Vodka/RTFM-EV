@@ -171,15 +171,9 @@ def test_the_packet_functions_stay_in_pure_modules():
                 libraries.add(target.split(".")[0])
             elif target not in seen:
                 to_read.append(target)
-    assert seen <= {
-        "app.path_utils",
-        "app.meshcoreng",
-        "app.decoder",
-        "app.log_throttle",
-        "app.mesh_names",
-    }
+    assert seen <= {"app.path_utils", "app.meshcoreng", "app.decoder", "app.log_throttle"}
     standard = {"__future__", "collections", "dataclasses", "enum", "hashlib", "hmac", "typing"}
-    assert libraries <= standard | {"logging", "time", "unicodedata", "Crypto", "nacl"}
+    assert libraries <= standard | {"logging", "time", "Crypto", "nacl"}
 
 
 def test_nobody_else_reads_lan_observer_data():

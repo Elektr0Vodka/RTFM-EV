@@ -28,6 +28,7 @@ from app.bot_lists.format import (
     BotListFormatError,
     parse_bot_list,
 )
+from app.mesh_names import name_key, name_keys
 from app.models import AppSettings
 from app.repository.bot_lists import BotListRepository
 from app.services.bot_list_fetch import BotListFetchError, check_subscription_url, fetch_bot_list
@@ -72,6 +73,8 @@ class BotListLimit(BotListError):
 class BotListService:
     def __init__(self) -> None:
         self._names: frozenset[str] = frozenset()
+        # The same names as they read (``name_key``), for ``is_bot``.
+        self._name_keys: frozenset[str] = frozenset()
         self._keys: frozenset[str] = frozenset()
         self._forward: tuple[str, ...] = ()
         self._loaded = False
@@ -81,6 +84,7 @@ class BotListService:
     def reset(self) -> None:
         """Forget the cached effective set (tests, or a replaced database)."""
         self._names = frozenset()
+        self._name_keys = frozenset()
         self._keys = frozenset()
         self._forward = ()
         self._loaded = False
@@ -105,6 +109,7 @@ class BotListService:
                 if key:
                     keys.add(key)
             self._names = frozenset(names)
+            self._name_keys = name_keys(names)
             self._keys = frozenset(keys)
             self._forward = tuple(
                 name for name in await BotListRepository.forward_names() if name not in exceptions
@@ -130,9 +135,10 @@ class BotListService:
     def is_bot(self, name: str | None, key: str | None) -> bool:
         """Whether this sender is in the effective set, as of the last refresh.
 
-        Exact name, or public key. Call ``ensure_loaded`` first.
+        The name as it reads (``name_key``), or the public key. Call
+        ``ensure_loaded`` first.
         """
-        if name and name in self._names:
+        if name and (name in self._names or name_key(name) in self._name_keys):
             return True
         return bool(key) and key.lower() in self._keys
 

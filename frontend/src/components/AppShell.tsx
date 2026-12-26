@@ -77,6 +77,7 @@ import { QuickSwitchButton, QuickSwitcherSheet } from './QuickSwitcher';
 import { getStateKey } from '../utils/conversationState';
 import { summarizeChatsUnread } from '../utils/chatsUnread';
 import { Button } from './ui/button';
+import { nameListed } from '../utils/meshNames';
 
 const SettingsModal = lazy(() =>
   import('./SettingsModal').then((m) => ({ default: m.SettingsModal }))
@@ -445,7 +446,7 @@ function AppShellInner({
             mentions: chatMentions,
             isContactBlocked: (c: Contact) =>
               blockedKeys?.includes(c.public_key.toLowerCase()) === true ||
-              (c.name != null && blockedNames?.includes(c.name) === true),
+              nameListed(blockedNames, c.name),
           })
         : undefined,
     [

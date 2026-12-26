@@ -42,6 +42,7 @@ import type {
 import { TXT_TYPE_CLI_COMMAND } from '../types';
 import type { NewNodePayload, ReadStatePayload } from '../wsEvents';
 import { useT } from '../i18n';
+import { nameListed } from '../utils/meshNames';
 
 interface UseRealtimeAppStateArgs {
   prevHealthRef: MutableRefObject<HealthStatus | null>;
@@ -138,7 +139,7 @@ function isMessageBlocked(msg: Message, blockedKeys: string[], blockedNames: str
     }
   }
 
-  return blockedNames.length > 0 && !!msg.sender_name && blockedNames.includes(msg.sender_name);
+  return nameListed(blockedNames, msg.sender_name);
 }
 
 export function useRealtimeAppState({

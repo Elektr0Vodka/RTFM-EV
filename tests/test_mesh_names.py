@@ -1,57 +1,39 @@
-"""Names from the mesh: what is taken out before they are stored and compared."""
+"""A name as a person reads it: the form that is shown and compared."""
+
+import json
+from pathlib import Path
 
 import pytest
 
-from app.mesh_names import clean_mesh_name
+from app.mesh_names import name_key, name_keys, name_listed, sql_name_key
+
+# The same cases run against the browser's version in meshNames.test.ts.
+CASES = json.loads((Path(__file__).parent / "data" / "mesh_name_cases.json").read_text("utf-8"))
 
 
-@pytest.mark.parametrize(
-    ("raw", "cleaned"),
-    [
-        ("Alice", "Alice"),
-        ("Al\u200bice", "Alice"),  # zero-width space
-        ("Al\u200cice", "Alice"),  # zero-width non-joiner
-        ("Al\u200dice", "Alice"),  # a joiner between letters joins nothing
-        ("\u202eecilA", "ecilA"),  # right-to-left override
-        ("\u2066Alice\u2069", "Alice"),  # isolates
-        ("Ali\u00adce", "Alice"),  # soft hyphen
-        ("\ufeffAlice", "Alice"),  # byte order mark
-        ("Alice\x7f\x1b[2J", "Alice[2J"),
-        ("Alice\u3164", "Alice"),  # Hangul filler
-        ("Alice\u2800", "Alice"),  # blank braille cell
-        ("Alice\u2028Bob", "AliceBob"),  # line separator
-        ("Alice\u00a0\u2003 Bob", "Alice Bob"),  # other spaces become one space
-        ("  Alice  ", "Alice"),
-        ("\U000e0041lice", "lice"),  # tag characters
-        ("\ue000Alice", "Alice"),  # private use
-    ],
-)
-def test_invisible_characters_are_removed(raw, cleaned):
-    assert clean_mesh_name(raw) == cleaned
+@pytest.mark.parametrize("case", CASES, ids=[c["case"] for c in CASES])
+def test_name_key(case):
+    assert name_key(case["name"]) == case["key"]
 
 
-@pytest.mark.parametrize(
-    "name",
-    [
-        "PA3XYZ-1",
-        "Jos\u00e9 de Vries",
-        "\u0410\u043b\u0438\u0441\u0430",  # Cyrillic
-        "\u5c71\u7530",  # CJK
-        "Station \U0001f4e1",  # emoji
-        "\U0001f468\u200d\U0001f469\u200d\U0001f467",  # family: joiners between emoji stay
-        "\u2764\ufe0f Mesh",  # heart with a variation selector
-        "e\u0301cole",  # combining accent
-    ],
-)
-def test_ordinary_names_are_kept(name):
-    assert clean_mesh_name(name) == name
+@pytest.mark.parametrize("case", CASES, ids=[c["case"] for c in CASES])
+def test_a_key_is_its_own_key(case):
+    assert name_key(case["key"]) == case["key"]
 
 
-def test_empty_and_none():
-    assert clean_mesh_name(None) == ""
-    assert clean_mesh_name("") == ""
-    assert clean_mesh_name("\u200b\u200e") == ""
+def test_nothing_reads_as_nothing():
+    assert name_key(None) == "" and name_key("") == ""
+    assert sql_name_key(None) is None and sql_name_key(5) is None
 
 
-def test_a_joiner_at_the_end_is_dropped():
-    assert clean_mesh_name("\U0001f468\u200d") == "\U0001f468"
+def test_a_list_matches_every_way_of_writing_a_name():
+    assert name_listed("Al\u200bice", ["Bob", "Alice"])
+    assert name_listed("Alice", ["Al\u200bice"])  # an entry saved as it was sent
+    assert name_listed("Bot 1", ["Bot  1"])
+    assert not name_listed("Alicia", ["Alice"])
+    assert not name_listed("\u200b", ["\u200d", ""])
+    assert name_keys(["Bot  1", "Bot\u00a01", "\ufeff"]) == {"Bot 1"}
+
+
+def test_look_alike_letters_stay_different():
+    assert name_key("\u0410lice") != name_key("Alice")

@@ -93,6 +93,7 @@ import {
 } from './messageList/messageContent';
 import { ReplyQuote, replyAnchorOf } from './messageList/messageReply';
 import { DirectBadge, HopCountBadge, ScopeBadge } from './messageList/messageBadges';
+import { nameKey } from '../utils/meshNames';
 export type { HashtagRenderCtx } from './messageList/messageContent';
 export type { MessageCardBodyProps } from './messageList/MessageCardBody';
 export { MessageCardBody } from './messageList/MessageCardBody';
@@ -1977,8 +1978,10 @@ export const MessageList = memo(function MessageList({
                 )}
               </>
             );
-            const renderSender = (label: string) =>
-              canClickSender ? (
+            // Shown as it reads; a click still mentions the name as it was sent.
+            const renderSender = (rawLabel: string) => {
+              const label = nameKey(rawLabel) || rawLabel;
+              return canClickSender ? (
                 <span
                   className="cursor-pointer hover:text-primary transition-colors"
                   role="button"
@@ -1992,6 +1995,7 @@ export const MessageList = memo(function MessageList({
               ) : (
                 label
               );
+            };
             const quote = !richPayload ? rowQuote : null;
             const body = (
               <>
