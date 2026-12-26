@@ -157,8 +157,9 @@ class DistressService:
 
         Matched on the key the message was decrypted with, never on a name. A
         post in a room is stored under the room's key and can be from anybody
-        in it, so a room is never one. False when it cannot be looked up: the
-        alarm is then counted like any other.
+        in it, so a room is never one. When the lookup fails, a direct message
+        counts as known: a favourite's alarm must not be held because of an
+        error here.
         """
         if msg_type != "PRIV":
             return False
@@ -173,7 +174,7 @@ class DistressService:
             return bool(contact.favorite) or await DistressRepository.wrote_to(contact.public_key)
         except Exception:
             logger.warning("Could not look up the sender of a distress alert", exc_info=True)
-            return False
+            return True
 
     async def _seed(self) -> None:
         """Once after a start: count the alarms that sounded in the last hour.

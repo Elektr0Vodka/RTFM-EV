@@ -158,8 +158,8 @@ class DistressRepository:
     async def wrote_to(public_key: str) -> bool:
         """Whether this app sent this contact a direct message.
 
-        ``sent_here`` is what counts: ``outgoing`` alone is also set for our
-        own messages heard on air, which a received packet decides.
+        ``sent_here`` is what counts: it is set only by the app's own send
+        path, which ``outgoing`` alone does not say for every stored row.
         """
         async with db.readonly() as conn:
             async with conn.execute(

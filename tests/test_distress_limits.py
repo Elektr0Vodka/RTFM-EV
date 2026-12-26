@@ -300,3 +300,22 @@ async def test_an_ack_cannot_be_given_to_a_message_the_app_did_not_send(test_db)
     assert await apply_dm_ack_code("deadbeef", broadcast_fn=lambda *_a, **_k: None) is False
     acked, _paths = await MessageRepository.get_ack_and_paths(msg_id)
     assert acked == 0
+
+
+@pytest.mark.asyncio
+async def test_a_failed_lookup_does_not_hold_a_direct_message_when_the_hour_is_full(
+    test_db, clock, push, monkeypatch
+):
+    await _friend()
+    await _run_of_alarms(clock, HOUR_MAX + 2)
+
+    async def broken(_key):
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(DistressRepository, "wrote_to", broken)
+    await ContactRepository.set_favorite(FRIEND, False)
+
+    clock.now += 30
+    event = await _alarm(sender="Friend", key=FRIEND, msg_type="PRIV")
+
+    assert event is not None and not event.throttled

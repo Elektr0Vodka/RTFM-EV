@@ -37,18 +37,34 @@ async def test_only_an_acknowledged_direct_message_of_ours_is_marked():
         }
 
 
-async def test_a_second_run_changes_nothing():
+async def test_a_run_that_stopped_after_adding_the_column_is_finished_by_the_next():
     async with aiosqlite.connect(":memory:") as conn:
         await conn.execute(_TABLE)
-        await conn.execute(
+        await conn.executemany(
             "INSERT INTO messages (type, conversation_key, text, outgoing, acked) "
-            "VALUES ('PRIV', 'k', 'sent', 1, 1)"
+            "VALUES ('PRIV', 'k', ?, 1, ?)",
+            [("acknowledged", 1), ("never acknowledged", 0)],
+        )
+        # What a stop between the two steps leaves: the column, and no marks.
+        await conn.execute("ALTER TABLE messages ADD COLUMN sent_here INTEGER NOT NULL DEFAULT 0")
+        await conn.commit()
+
+        await migrate(conn)
+
+        assert await _rows(conn) == {"acknowledged": 1, "never acknowledged": 0}
+
+
+async def test_a_second_run_gives_the_same_result():
+    async with aiosqlite.connect(":memory:") as conn:
+        await conn.execute(_TABLE)
+        await conn.executemany(
+            "INSERT INTO messages (type, conversation_key, text, outgoing, acked) "
+            "VALUES ('PRIV', 'k', ?, 1, ?)",
+            [("acknowledged", 1), ("never acknowledged", 0)],
         )
         await migrate(conn)
-        # Acknowledged later, and marked by hand as not sent here.
-        await conn.execute("UPDATE messages SET sent_here = 0")
         await migrate(conn)
-        assert await _rows(conn) == {"sent": 0}
+        assert await _rows(conn) == {"acknowledged": 1, "never acknowledged": 0}
 
 
 async def test_without_the_table_nothing_happens():

@@ -666,11 +666,11 @@ class ContactRepository:
         """Non-repeater contacts with direct messages.
 
         ``we_wrote`` True: only contacts this app sent a message to
-        (``messages.sent_here``; an ``outgoing`` row alone can come from a
-        received packet), the most recent conversation first. False: only contacts that wrote to us and
-        never got an answer, the best known first (``_KNOWN_RANK``), each by
-        the most recent message. None: both,
-        the first group before the second.
+        (``messages.sent_here``, set only by the app's own send path), the
+        most recent conversation first. False: only contacts that wrote to us
+        and never got an answer, the best known first (``_KNOWN_RANK``), each
+        by the most recent message. None: both, the first group before the
+        second.
         """
         cutoffs = _known_cutoffs(now)
         rank = _KNOWN_RANK.format(c="c.")
