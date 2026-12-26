@@ -342,8 +342,8 @@ class TestLifecycle:
 
         # The added OIDs answer noSuchObject, which the client reads as "not supported".
         assert values == {**SAMPLE, **{entry.key: None for entry in mib.ADDED_ENTRIES}}
-        # The client reads the table in three GETs (22, 22 and 19 OIDs).
-        assert agent_service.get_snmp_agent_state(settings).requests == 3
+        # The client reads the table in four GETs (22, 22, 22 and 4 OIDs).
+        assert agent_service.get_snmp_agent_state(settings).requests == 4
 
     @pytest.mark.asyncio
     async def test_wrong_community_times_out_and_is_counted(self):
