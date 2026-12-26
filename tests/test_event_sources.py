@@ -2,6 +2,7 @@
 wave or change, and every event stays the user's to change."""
 
 import contextlib
+import importlib
 import sqlite3
 import time
 from types import SimpleNamespace
@@ -377,6 +378,30 @@ class TestFailures:
         assert len(await _events()) == 1
 
 
+class _CutOff(Exception):
+    pass
+
+
+class _Cutting:
+    """A connection that stops after ``steps`` statements or commits."""
+
+    def __init__(self, conn, steps: int) -> None:
+        self._conn, self._steps = conn, steps
+
+    def _step(self) -> None:
+        if self._steps == 0:
+            raise _CutOff
+        self._steps -= 1
+
+    def execute(self, *args):
+        self._step()
+        return self._conn.execute(*args)
+
+    async def commit(self) -> None:
+        self._step()
+        await self._conn.commit()
+
+
 class TestMigration:
     @pytest.mark.parametrize("half_done", [False, True])
     async def test_upgrade_and_a_run_that_stopped_halfway(self, tmp_path, half_done):
@@ -395,6 +420,34 @@ class TestMigration:
             cursor = await conn.execute("SELECT id FROM event_sources")
             assert [row["id"] for row in await cursor.fetchall()] == (["kept"] if half_done else [])
         assert latest_version() >= 210
+
+    @pytest.mark.parametrize("stop", range(7))
+    async def test_a_run_cut_off_at_any_step_finishes_the_next_time(self, tmp_path, stop):
+        migration = importlib.import_module("app.migrations._210_create_event_sources")
+        path = tmp_path / "old.db"
+        async with aiosqlite.connect(path) as conn:
+            conn.row_factory = aiosqlite.Row
+            await conn.executescript(SCHEMA_TABLES)
+            await run_migrations(conn)
+            await conn.execute("DROP TABLE event_sources")
+            await conn.execute("DROP INDEX idx_event_marks_ongoing")
+            for column in ("ongoing", "user_start", "user_end"):
+                await conn.execute(f"ALTER TABLE event_marks DROP COLUMN {column}")
+            await set_version(conn, 209)
+            await conn.commit()
+            with pytest.raises(_CutOff):
+                await migration.migrate(_Cutting(conn, stop))
+        async with aiosqlite.connect(path) as conn:
+            conn.row_factory = aiosqlite.Row
+            await run_migrations(conn)
+            cursor = await conn.execute("PRAGMA table_info(event_marks)")
+            columns = {row["name"] for row in await cursor.fetchall()}
+            assert {"ongoing", "user_start", "user_end"} <= columns
+            cursor = await conn.execute(
+                "SELECT COUNT(*) FROM sqlite_master "
+                "WHERE name IN ('event_sources', 'idx_event_marks_ongoing')"
+            )
+            assert (await cursor.fetchone())[0] == 2
 
 
 @pytest.fixture
