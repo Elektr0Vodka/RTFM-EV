@@ -41,10 +41,13 @@ class FakeChannelRadio:
         self.unreadable: set[int] = set()
         # Called with ("get" | "set", slot) before a command is handled: another client acting.
         self.before = None
+        self._on_slot: list = []
 
     # -- the library's side --
     def subscribe(self, event_type, callback, attribute_filters=None):
-        """Only answers that come at another moment need this; see ``LateRadio``."""
+        """Only for slot reads; ``LateRadio`` has the library's own."""
+        assert event_type == EventType.CHANNEL_INFO
+        self._on_slot.append(callback)
         return SimpleNamespace(unsubscribe=lambda: None)
 
     async def get_channel(self, idx):
@@ -52,10 +55,13 @@ class FakeChannelRadio:
         if idx >= len(self.slots) or idx in self.unreadable:
             return _event(EventType.ERROR, {"error_code": 2})
         name, secret = self.slots[idx]
-        return _event(
+        answer = _event(
             EventType.CHANNEL_INFO,
             {"channel_idx": idx, "channel_name": name, "channel_secret": secret},
         )
+        for callback in self._on_slot:
+            callback(answer)
+        return answer
 
     async def set_channel(self, channel_idx, channel_name, channel_secret=None):
         if channel_name.startswith("#") or channel_secret is None:
@@ -71,6 +77,11 @@ class FakeChannelRadio:
         self.log.append(("send", chan))
         self.sent_on.append(self.slots[chan][1].hex().upper())
         return _event(EventType.OK)
+
+    async def get_time(self):
+        if self.silent:
+            await asyncio.sleep(3600)
+        return _event(EventType.CURRENT_TIME, {"time": 1_700_000_000})
 
     async def get_msg(self, timeout=None):
         await self._arrive("msg", None)
@@ -156,6 +167,8 @@ class LateRadio(FakeChannelRadio):
                 answer = await super().send(data)
             elif what == "text":
                 answer = await self.send_chan_msg(slot, data[7:], data[3:7])
+            elif data[0] == 5:
+                answer = await super().get_time()
             else:
                 answer = _event(EventType.NO_MORE_MSGS)
             await self.dispatcher.dispatch(Event(answer.type, answer.payload, answer.payload))
@@ -197,6 +210,8 @@ class HeldLink(LateRadio):
                     answer = await FakeChannelRadio.send(self, data)
                 elif data[0] == 3:
                     answer = await self.send_chan_msg(data[2], data[7:], data[3:7])
+                elif data[0] == 5:
+                    answer = await FakeChannelRadio.get_time(self)
                 else:
                     answer = _event(EventType.NO_MORE_MSGS)
                 self._number += 1

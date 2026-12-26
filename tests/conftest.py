@@ -67,6 +67,26 @@ def _fresh_radio_operation_lock():
 
 
 @pytest.fixture(autouse=True)
+def _reset_channel_option_state():
+    """Start each test without the choice of an earlier connection.
+
+    Whether the radio keeps its channels is chosen once per connection and kept on the
+    global ``radio_manager``. When a test without a database makes that choice, it is
+    "keep", and the next test on the same worker would run with it.
+    """
+    from app.radio import radio_manager
+    from app.services import channel_put_back
+
+    def _reset() -> None:
+        radio_manager.forget_kept_slots()
+        channel_put_back.forget_connection()
+
+    _reset()
+    yield
+    _reset()
+
+
+@pytest.fixture(autouse=True)
 def _reset_new_node_notify_state():
     """Reset new-node notification batching/warm-up state between tests.
 

@@ -561,6 +561,8 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'channel_sets_name_label',
       'channel_sets_channels_label',
       'channel_sets_contacts_label',
+      'channels_kept_label',
+      'channels_kept_desc',
       'channels_put_back_label',
       'channels_put_back_desc',
       'channels_put_back_set_label',
@@ -754,6 +756,9 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
     // The theme, the effects and the buddy; what the buddy says is per browser.
     scopes: ['server', 'browser'],
     searchKeys: [
+      'theme_editor_title',
+      'theme_editor_yours',
+      'theme_editor_none',
       'settings_buddy_label',
       'settings_buddy_description',
       'settings_buddy_size_label',

@@ -4,7 +4,7 @@ import { useT } from '../../i18n';
 import { ThisDeviceOnly } from './ThisDeviceOnly';
 
 /** 3x2 grid of colored dots previewing a theme's palette. */
-function ThemeSwatch({ colors }: { colors: readonly string[] }) {
+export function ThemeSwatch({ colors }: { colors: readonly string[] }) {
   return (
     <div className="grid shrink-0 grid-cols-3 gap-[3px]" aria-hidden="true">
       {colors.map((c, i) => (

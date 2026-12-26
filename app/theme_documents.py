@@ -65,6 +65,8 @@ def _is_visible(ch: str) -> bool:
 
 def _clean(text: str) -> str:
     """Text of a stranger as a person reads it: nothing hidden, nothing piled up."""
+    # A line break or a tab is no character to see, but it keeps words apart.
+    text = re.sub(r"[\t-\r\x85]", " ", text)
     # Lone surrogates and private use: nothing says how they look.
     known = "".join(ch for ch in text if unicodedata.category(ch) not in ("Cs", "Co"))
     kept: list[str] = []

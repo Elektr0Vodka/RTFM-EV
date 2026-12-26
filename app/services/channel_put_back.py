@@ -70,22 +70,37 @@ class _Connection:
 
     def __init__(self, mc: Any):
         self.mc = mc
-        # The option as it was at the last channel sync; None before that.
-        self.is_on: bool | None = None
-        # Slot reads without an answer so far, each with the subscription that waits for it.
-        self.open_reads: dict[int, Any] = {}
+        # The slot reads whose answer can still come, in the order in which they were asked.
+        # A read stays here after giving up on it. The radio answers in order, so an answer
+        # belongs to the first read of its slot or to a later one: that read and everything
+        # before it is over.
+        self.open_reads: list[int] = []
+        self._subscription: Any = None
+        self._wanted: tuple[int, asyncio.Future[Any]] | None = None
         # Messages stored from the radio's queue, so without a raw packet of their own.
         self.from_queue: set[int] = set()
 
-    def close_reads(self) -> None:
-        for subscription in self.open_reads.values():
-            subscription.unsubscribe()
-        self.open_reads.clear()
+    def ask(self, slot: int) -> asyncio.Future[Any]:
+        """Call right before a read. The result is the next answer about this slot."""
+        if self._subscription is None:
+            self._subscription = self.mc.subscribe(EventType.CHANNEL_INFO, self._on_answer)
+        self.open_reads.append(slot)
+        self._wanted = slot, asyncio.get_running_loop().create_future()
+        return self._wanted[1]
+
+    def _on_answer(self, event: Any) -> None:
+        slot = event.payload.get("channel_idx")
+        if slot not in self.open_reads:
+            return
+        del self.open_reads[: self.open_reads.index(slot) + 1]
+        if self._wanted is not None and self._wanted[0] == slot and not self._wanted[1].done():
+            self._wanted[1].set_result(event)
 
 
 _connection: _Connection | None = None
-# Per radio: slot to key of what was loaded with the option off, not in the database yet.
-_loaded: dict[str, dict[int, str]] = {}
+# Per radio: slot to ``(key, by_hand)`` of what was loaded with both options off, not in the
+# database yet.
+_loaded: dict[str, dict[int, tuple[str, bool]]] = {}
 
 
 def _connection_of(mc: Any) -> _Connection:
@@ -104,10 +119,10 @@ def forget_connection() -> None:
 
 async def is_on(mc: Any) -> bool:
     """The option for this connection. Turning it on or off counts from the next connect."""
-    connection = _connection_of(mc)
-    if connection.is_on is None:
-        connection.is_on = (await AppSettingsRepository.get()).channels_put_back is True
-    return connection.is_on
+    if radio_manager.puts_channels_back is None:
+        settings = await AppSettingsRepository.get()
+        radio_manager.puts_channels_back = settings.channels_put_back is True
+    return radio_manager.puts_channels_back
 
 
 def stored_from_queue(mc: Any) -> set[int]:
@@ -123,61 +138,50 @@ def radio_key_of(mc: Any) -> str | None:
 async def read_slot(mc: Any, slot: int, seconds: float | None = None) -> Any:
     """The radio's current answer about this slot; an error event with a reason when none came.
 
-    While an answer to an earlier read of this slot can still come, a new one could not be
-    told from it. The radio answers in order, so another slot is read first: when that
-    answer is in, everything before it has come or never will.
+    ``seconds`` counts per command. While an answer to an earlier read of this slot can still
+    come, a new one could not be told from it. An answer about another slot rules that out,
+    see ``_Connection``: best one that is not waited for, else the one asked for last. That
+    needs a radio with at least two slots.
     """
-    connection = _connection_of(mc)
-    if slot in connection.open_reads:
-        slots = range(radio_manager.max_channels)
-        other = next((i for i in slots if i not in connection.open_reads), None)
-        if other is None or not _is_about(await _ask_slot(mc, other, seconds), other):
+    open_reads = _connection_of(mc).open_reads
+    slots = range(radio_manager.max_channels)
+    while slot in open_reads:
+        other = next((i for i in slots if i not in open_reads), None)
+        if other is None and len(slots) > 1:
+            other = max(slots, key=open_reads.index)
+        if other is None or not _is_answer(await _ask_slot(mc, other, seconds)):
             return Event(EventType.ERROR, {"reason": "timeout"})
-        connection.close_reads()
     return await _ask_slot(mc, slot, seconds)
 
 
-def _is_about(event: Any, slot: int) -> bool:
-    return (
-        event is not None
-        and event.type == EventType.CHANNEL_INFO
-        and event.payload.get("channel_idx") == slot
-    )
+def _is_answer(event: Any) -> bool:
+    return event is not None and event.type == EventType.CHANNEL_INFO
 
 
 async def _ask_slot(mc: Any, slot: int, seconds: float | None) -> Any:
-    """One read. It stays in ``open_reads`` until its answer comes, also after giving up
-    or being cancelled. An answer about another slot is from such an earlier read."""
-    open_reads = _connection_of(mc).open_reads
-    answer: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
-
-    def take(event: Any) -> None:
-        if not answer.done():
-            answer.set_result(event)
-        subscription.unsubscribe()
-        if open_reads.get(slot) is subscription:
-            del open_reads[slot]
-
-    # Before asking, so an answer right behind a late one is not missed.
-    subscription = mc.subscribe(EventType.CHANNEL_INFO, take, {"channel_idx": slot})
-    open_reads[slot] = subscription
+    """Ask for a slot and wait for the next answer about it, which can be one to an earlier read.
+    The library returns the next answer about any slot."""
+    answer = _connection_of(mc).ask(slot)
     try:
         async with asyncio.timeout(seconds or COMMAND_SECONDS):
             event = await mc.commands.get_channel(slot)
-            if event is not None and event.type == EventType.CHANNEL_INFO:
-                if not _is_about(event, slot):
-                    event = await answer
-                subscription.unsubscribe()
-                open_reads.pop(slot, None)
-            return event
+            return await answer if _is_answer(event) else event
     except TimeoutError:
         return Event(EventType.ERROR, {"reason": "timeout"})
 
 
 async def get_channel(mc: Any, slot: int) -> Any:
-    """For reads elsewhere in the app: the library's own read, unless the option is on."""
-    if _connection_of(mc).is_on:
+    """For reads elsewhere in the app: the library's own read when both options are off."""
+    try:
+        matters = radio_manager.kept_slots is not None or await is_on(mc)
+    except Exception as exc:
+        logger.warning("Could not read the settings before reading a radio slot: %s", exc)
+        matters = True
+    if matters:
         return await read_slot(mc, slot, SEND_SECONDS)
+    if radio_manager.kept_slots_decided is False:
+        # The next send can still choose to keep the channels, and an answer can be late.
+        _connection_of(mc).ask(slot)
     return await mc.commands.get_channel(slot)
 
 
@@ -248,8 +252,6 @@ async def read_and_save(mc: Any, channel_limit: int) -> dict[int, Any]:
 
     Raises when the list cannot be stored: the caller must then clear nothing.
     """
-    connection = _connection_of(mc)
-    connection.is_on = None
     try:
         wanted = await is_on(mc)
     except Exception as exc:
@@ -300,7 +302,7 @@ class SlotClaim:
         """The write was refused or not confirmed: note what is in the slot. Never raises."""
         try:
             radio = radio_key_of(self.mc)
-            if radio is None or not await is_on(self.mc):
+            if radio is None or not await _is_stored(self.mc):
                 return
             content = content_of(await read_slot(self.mc, self.slot))
             # Unreadable: the write is on its way or lost. The note stays, it only counts
@@ -359,6 +361,7 @@ async def claim_slot(mc: Any, slot: int, channel_key: str) -> SlotClaim | None:
             return SlotClaim(mc, slot, key, None)
         own = await _save_what_is_there(mc, slot, SEND_SECONDS)
         if own is None:
+            logger.warning("Radio slot %d could not be read, so nothing is sent with it", slot)
             return None
         radio = radio_key_of(mc)
         # Over TCP every send loads its channel again.
@@ -370,10 +373,15 @@ async def claim_slot(mc: Any, slot: int, channel_key: str) -> SlotClaim | None:
         return None
 
 
-def _note_loaded(mc: Any, channel_key: str, slot: int) -> None:
+async def _is_stored(mc: Any) -> bool:
+    """Whether it matters now what RTFM-EV loaded: one of the two options is on."""
+    return radio_manager.kept_slots is not None or await is_on(mc)
+
+
+def _note_loaded(mc: Any, channel_key: str, slot: int, by_hand: bool = False) -> None:
     radio = radio_key_of(mc)
     if radio is not None:
-        _loaded.setdefault(radio, {})[slot] = channel_key.upper()
+        _loaded.setdefault(radio, {})[slot] = (channel_key.upper(), by_hand)
 
 
 async def save_loaded(mc: Any) -> None:
@@ -381,23 +389,31 @@ async def save_loaded(mc: Any) -> None:
     radio = radio_key_of(mc)
     try:
         if radio is not None:
-            for slot, key in _loaded.get(radio, {}).items():
-                await RadioChannelRepository.set_filled(radio, slot, key)
+            for slot, (key, by_hand) in _loaded.get(radio, {}).items():
+                await RadioChannelRepository.set_filled(radio, slot, key, by_hand=by_hand)
             _loaded.pop(radio, None)
     except Exception as exc:
         logger.warning("Could not record the channels loaded on the radio: %s", exc)
 
 
-async def note_filled(mc: Any, channel_key: str, slot: int) -> None:
-    """Record that RTFM-EV wrote a channel into a slot. Never raises."""
+async def note_filled(mc: Any, channel_key: str, slot: int, *, by_hand: bool = False) -> None:
+    """Record that RTFM-EV wrote a channel into a slot. Never raises.
+
+    ``by_hand``: from a loadout, so it is the user's once the channels are kept.
+    """
     radio = radio_key_of(mc)
     if radio is None:
         return
     try:
-        if not await is_on(mc):
-            _note_loaded(mc, channel_key, slot)
+        if not await _is_stored(mc):
+            _note_loaded(mc, channel_key, slot, by_hand)
             return
-        await RadioChannelRepository.set_filled(radio, slot, channel_key)
+        if (
+            not by_hand
+            and (await RadioChannelRepository.filled(radio)).get(slot) == channel_key.upper()
+        ):
+            return
+        await RadioChannelRepository.set_filled(radio, slot, channel_key, by_hand=by_hand)
     except Exception as exc:
         logger.warning("Could not record the channel in radio slot %d: %s", slot, exc)
 
@@ -435,11 +451,15 @@ class _Wanted:
     """From the default loadout only: still RTFM-EV's after going back."""
 
 
-async def _wanted_channels(radio: str) -> list[_Wanted]:
-    """What should be on the radio, in the order in which it gets a slot."""
+async def _wanted_channels(radio: str, kept: bool) -> list[_Wanted]:
+    """What should be on the radio, in the order in which it gets a slot.
+
+    With the channels ``kept`` the radio already has what the user wants on it. Only
+    channels cleared before that option was on, and never put back, are left to do.
+    """
     settings = await AppSettingsRepository.get()
     default = None
-    if settings.channels_put_back_what != "original":
+    if settings.channels_put_back_what != "original" and not kept:
         for channel_set in await AppSettingsRepository.get_channel_sets():
             if channel_set.id == settings.channels_put_back_set:
                 default = channel_set
@@ -525,7 +545,7 @@ class _PutBack:
             return False
         if item.ours:
             # Before writing: a lost confirmation must not make it the user's.
-            await RadioChannelRepository.set_filled(self.radio, slot, item.key)
+            await RadioChannelRepository.set_filled(self.radio, slot, item.key, by_hand=True)
         if await self._write(slot, item.name, item.key):
             await self._is_back(item, slot)
             return True
@@ -597,7 +617,9 @@ async def _fetch_waiting_messages(mc: Any) -> None:
         logger.warning("The radio's waiting messages were not all fetched before disconnecting")
 
 
-async def put_back(mc: Any, channel_limit: int, seconds: float) -> ChannelPutBackResult | None:
+async def put_back(
+    mc: Any, channel_limit: int, seconds: float, *, kept: bool = False
+) -> ChannelPutBackResult | None:
     """Put the channels back; None when the option is off or the radio is gone.
 
     Never raises. The caller holds the radio operation lock and closes the connection next.
@@ -612,7 +634,7 @@ async def put_back(mc: Any, channel_limit: int, seconds: float) -> ChannelPutBac
         if not await is_on(mc):
             return None
         await save_loaded(mc)
-        wanted = await _wanted_channels(radio)
+        wanted = await _wanted_channels(radio, kept)
         filled = await RadioChannelRepository.filled(radio)
         work = _PutBack(mc, radio, channel_limit, wanted, filled)
         async with asyncio.timeout(seconds):
