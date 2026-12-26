@@ -271,7 +271,7 @@ frontend/src/
 │   ├── ContactAvatar.tsx
 │   ├── ContactInfoPane.tsx     # Contact detail sheet (mobile; wraps ContactInfoBody)
 │   ├── ContactInfoBody.tsx     # Shared contact-info section stack (region-aware: Sheet + full page); the larger sections live in contactInfo/ and are re-exported from here
-│   ├── contactInfo/            # ContactInfoBody sections: ContactTelemetrySection (+ GPS mini-map), ContactAnnotations, ContactActivitySections (message stats, most active channels, activity charts), ContactLocationSections (positions, beacon history, tracker fixes), ContactGroupsSection, ContactBlockedNotice, NearbyRepeatersSection, ContactInfoParts (SectionLabel, InfoItem)
+│   ├── contactInfo/            # ContactInfoBody sections: ContactTelemetrySection (+ GPS mini-map), ContactAnnotations, ContactActivitySections (message stats, most active channels, activity charts), ContactLocationSections (positions, beacon history, tracker fixes), ContactGroupsSection, ContactBlockedNotice (contact info, a blocked chat and the phone repeater page; the way back to blocked contacts is `sidebar/BlockedContactsEntry` + `utils/blockedContacts.ts` for the count + `utils/blockedViewNavigation.ts` to open the Contact Manager view), NearbyRepeatersSection, ContactInfoParts (SectionLabel, InfoItem)
 │   ├── ContactInfoView.tsx     # Desktop full-page contact info (3 columns + minimizable repeater/room login)
 │   ├── ContactStatusInfo.tsx   # Contact status info component
 │   ├── ContactPathDiscoveryModal.tsx # Forward/return path discovery dialog

@@ -47,6 +47,7 @@ import {
   type ContactTypeFilter,
   type SortDir,
 } from '../../utils/contactsTable';
+import { BLOCKED_VIEW_EVENT, takeBlockedViewRequest } from '../../utils/blockedViewNavigation';
 import { downloadBlob } from '../../utils/download';
 import { formatTime } from '../../utils/messageParser';
 import { fileStamp } from '../../utils/timeStamp';
@@ -226,6 +227,17 @@ export function ContactsView({
         : { ...prev, group: 'all' }
     );
   }, [groupNames]);
+
+  // "Blocked (n)" elsewhere in the app leads here: the blocked list, with no
+  // other filter narrowing what the count named.
+  useEffect(() => {
+    const showBlocked = () => {
+      if (takeBlockedViewRequest()) setFilters({ ...DEFAULT_CONTACT_FILTERS, state: 'blocked' });
+    };
+    showBlocked();
+    window.addEventListener(BLOCKED_VIEW_EVENT, showBlocked);
+    return () => window.removeEventListener(BLOCKED_VIEW_EVENT, showBlocked);
+  }, []);
 
   const selectedKeys = useMemo(() => [...selected], [selected]);
   const visibleSelected = rows.reduce((n, r) => n + (selected.has(r.key) ? 1 : 0), 0);

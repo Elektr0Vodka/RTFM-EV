@@ -38,7 +38,9 @@ vi.mock('../components/RawPacketList', () => ({
 }));
 
 vi.mock('../components/RepeaterDashboard', () => ({
-  RepeaterDashboard: () => <div data-testid="repeater-dashboard" />,
+  RepeaterDashboard: ({ notice }: { notice?: React.ReactNode }) => (
+    <div data-testid="repeater-dashboard">{notice}</div>
+  ),
 }));
 
 vi.mock('../components/ContactInfoView', () => ({
@@ -880,5 +882,26 @@ describe('ConversationPane', () => {
       screen.getByText(/Sending is disabled until their identity is confirmed/i)
     ).toBeInTheDocument();
     expect(screen.queryByTestId('message-input')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['companion chat', 1, 'message-list'],
+    ['repeater page on a phone', 2, 'repeater-dashboard'],
+  ])('says on a blocked %s that it is blocked, with Unblock', async (_label, type, pane) => {
+    const publicKey = 'ab'.repeat(32);
+    const contact = { public_key: publicKey, name: 'Noisy', type } as Contact;
+    const onToggleBlockedKey = vi.fn();
+    const props = createProps({
+      activeConversation: { type: 'contact', id: publicKey, name: 'Noisy' },
+      contacts: [contact],
+      blockedKeys: [publicKey],
+      contactInfoViewProps: { onToggleBlockedKey },
+    });
+    render(<ConversationPane {...props} />);
+
+    expect(await screen.findByTestId(pane)).toBeInTheDocument();
+    expect(screen.getByTestId('contact-blocked-notice')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Unblock' }));
+    expect(onToggleBlockedKey).toHaveBeenCalledWith(publicKey);
   });
 });

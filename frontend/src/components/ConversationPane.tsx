@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import { ChatHeader } from './ChatHeader';
+import { ContactBlockedNotice } from './contactInfo/ContactBlockedNotice';
 import { ChannelUnreadSummaryBanner } from './ChannelUnreadSummaryBanner';
 import { MessageInput, type MessageInputHandle } from './MessageInput';
 import { DmOutboxStrip } from './DmOutbox';
@@ -1102,6 +1103,19 @@ export function ConversationPane({
     return null;
   }
 
+  // A blocked contact is gone from the lists; its own page says why.
+  const blockedNotice = activeConversation.type === 'contact' && activeContact && (
+    <ContactBlockedNotice
+      key={`blocked-notice-${activeContact.public_key}`}
+      contact={activeContact}
+      blockedKeys={blockedKeys ?? []}
+      blockedNames={blockedNames ?? []}
+      onToggleBlockedKey={contactInfoViewProps?.onToggleBlockedKey}
+      onToggleBlockedName={contactInfoViewProps?.onToggleBlockedName}
+      className="mx-4 mt-3"
+    />
+  );
+
   if (activeContactIsRepeater) {
     return (
       <Suspense fallback={<LoadingPane label={t('common_loading_dashboard')} />}>
@@ -1124,6 +1138,7 @@ export function ConversationPane({
           trackedTelemetryRepeaters={trackedTelemetryRepeaters}
           onToggleTrackedTelemetry={onToggleTrackedTelemetry}
           onSeedKnownRegions={onSeedKnownRegions}
+          notice={blockedNotice}
         />
       </Suspense>
     );
@@ -1179,6 +1194,7 @@ export function ConversationPane({
         cliConsoleOpen={cliConsoleOpen}
         onToggleCliConsole={toggleCliConsole}
       />
+      {blockedNotice}
       {activeConversation.type === 'contact' && isPrefixOnlyActiveContact && (
         <ContactResolutionBanner variant="prefix-only" />
       )}
