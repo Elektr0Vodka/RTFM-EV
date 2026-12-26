@@ -21,7 +21,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 
-from app.services.url_safety import UnsafeUrlError, resolve_public_ip
+from app.services.url_safety import UnsafeUrlError, no_cookie_jar, resolve_public_ip
 from app.version_info import user_agent
 
 logger = logging.getLogger(__name__)
@@ -226,7 +226,10 @@ async def _fetch_once(
 async def _fetch_preview(url: str, transport: httpx.AsyncBaseTransport | None) -> LinkPreview:
     current = url
     async with httpx.AsyncClient(
-        timeout=_FETCH_TIMEOUT, follow_redirects=False, transport=transport
+        timeout=_FETCH_TIMEOUT,
+        follow_redirects=False,
+        transport=transport,
+        cookies=no_cookie_jar(),
     ) as client:
         for _ in range(_MAX_REDIRECTS + 1):
             location, charset, body = await _fetch_once(client, current)
@@ -263,7 +266,10 @@ async def _fetch_image(url: str, transport: httpx.AsyncBaseTransport | None) -> 
     try:
         async with asyncio.timeout(_IMAGE_DEADLINE):
             async with httpx.AsyncClient(
-                timeout=_FETCH_TIMEOUT, follow_redirects=False, transport=transport
+                timeout=_FETCH_TIMEOUT,
+                follow_redirects=False,
+                transport=transport,
+                cookies=no_cookie_jar(),
             ) as client:
                 for _ in range(_MAX_REDIRECTS + 1):
                     location, _charset, body = await _fetch_once(
