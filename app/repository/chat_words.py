@@ -9,6 +9,7 @@ from typing import Literal
 
 from app.chat_words import DEFAULT_EXCLUDE_CHANNELS
 from app.database import db
+from app.repository.messages import MessageRepository
 
 LearnMode = Literal["review", "auto"]
 
@@ -104,18 +105,35 @@ class ChatWordsRepository:
 
     @staticmethod
     async def channel_messages(
-        *, after_id: int, limit: int, since: int | None = None
+        *,
+        after_id: int,
+        limit: int,
+        since: int | None = None,
+        blocked_keys: list[str] | None = None,
+        blocked_names: list[str] | None = None,
     ) -> list[ChannelMessageRow]:
         """Received channel messages after ``after_id``, oldest first.
 
         Own messages and rows with a decoded picture or app payload are left out.
+        So are messages a filter flagged (spam, repeats, malformed, a hidden
+        name, a listed bot) and messages of the blocked senders given here
+        (the chat's own rule, ``_build_blocked_incoming_clause``): what is kept
+        out of chat teaches no words either.
         """
         sql = (
             "SELECT m.id, m.text, m.sender_name, m.received_at, c.name AS channel_name "
             "FROM messages m LEFT JOIN channels c ON c.key = m.conversation_key "
-            "WHERE m.type = 'CHAN' AND m.outgoing = 0 AND m.app_payload IS NULL AND m.id > ?"
+            "WHERE m.type = 'CHAN' AND m.outgoing = 0 AND m.app_payload IS NULL AND m.id > ? "
+            "AND m.spam = 0 AND m.duplicate = 0 AND m.malformed = 0 "
+            "AND m.name_filtered = 0 AND m.bot = 0"
         )
         params: list[object] = [after_id]
+        blocked_sql, blocked_params = MessageRepository._build_blocked_incoming_clause(
+            "m", blocked_keys, blocked_names
+        )
+        if blocked_sql:
+            sql += f" AND {blocked_sql}"
+            params.extend(blocked_params)
         if since is not None:
             sql += " AND m.received_at >= ?"
             params.append(since)
@@ -188,6 +206,20 @@ class ChatWordsRepository:
             ) as cursor:
                 row = await cursor.fetchone()
         return int(row[0]) if row else 0
+
+    @staticmethod
+    async def known_mention_names(names: list[str]) -> set[str]:
+        """Which of these ``#channel`` names already have a row."""
+        known: set[str] = set()
+        async with db.readonly() as conn:
+            for start in range(0, len(names), 500):
+                chunk = names[start : start + 500]
+                marks = ", ".join("?" * len(chunk))
+                async with conn.execute(
+                    f"SELECT name FROM chat_channel_mentions WHERE name IN ({marks})", chunk
+                ) as cursor:
+                    known.update(r["name"] for r in await cursor.fetchall())
+        return known
 
     @staticmethod
     async def forget(words: list[str]) -> None:
