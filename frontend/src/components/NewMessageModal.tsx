@@ -20,7 +20,8 @@ import { parseContactPaste, type ContactPasteResult } from '../utils/analyzerLin
 import type { AnalyzerSite, Contact } from '../types';
 import { parseLatLon } from '../utils/latLon';
 import { isValidLocation } from '../utils/pathUtils';
-import { parseChannelShareLink, type ChannelShare } from '../utils/channelShare';
+import { api } from '../api';
+import { findNameClash, parseChannelShareLink, type ChannelShare } from '../utils/channelShare';
 import { cn } from '@/lib/utils';
 import { Select } from './ui/select';
 import { Textarea } from './ui/textarea';
@@ -91,7 +92,12 @@ interface NewMessageModalProps {
   /** Import a contact from a meshcore:// link. The tab is hidden when omitted. */
   onImportContactUri?: (uri: string) => Promise<void>;
   /** Add a channel from a share link. The link field is hidden when omitted. */
-  onImportChannelLink?: (share: ChannelShare, tryHistorical: boolean) => Promise<void>;
+  /** `allowNameClash`: the user was warned about a channel of the same name and clicked again. */
+  onImportChannelLink?: (
+    share: ChannelShare,
+    tryHistorical: boolean,
+    allowNameClash?: boolean
+  ) => Promise<void>;
 }
 
 function validateHashtagName(channelName: string, permitExtended: boolean, t: TFn): string | null {
@@ -176,6 +182,12 @@ export function NewMessageModal({
   const [prefilledFromLink, setPrefilledFromLink] = useState(false);
   const [channelKey, setChannelKey] = useState('');
   const [channelLink, setChannelLink] = useState('');
+  // What to say under the link field about a channel of the same name; the
+  // counter drops the answer to an earlier paste.
+  const [linkClash, setLinkClash] = useState<string | null>(null);
+  const linkCheckRef = useRef(0);
+  // The name and key the user was warned about: a second Create adds them.
+  const clashWarnedRef = useRef<string | null>(null);
   // Set while the name and key fields still hold what a pasted link filled in.
   const [linkedShare, setLinkedShare] = useState<ChannelShare | null>(null);
   const [bulkChannelText, setBulkChannelText] = useState('');
@@ -294,9 +306,24 @@ export function NewMessageModal({
     setError('');
     const share = parseChannelShareLink(value);
     setLinkedShare(share);
+    setLinkClash(null);
+    clashWarnedRef.current = null;
     if (!share) return;
     setName(share.name);
     setChannelKey(share.key);
+    // Say at once when the user already has a channel of that name with
+    // another key: Create would add a second one.
+    const checked = ++linkCheckRef.current;
+    api
+      .getChannels()
+      .then((channels) => {
+        if (checked !== linkCheckRef.current) return;
+        const clash = findNameClash(share, channels);
+        setLinkClash(clash ? t('channel_link_confirm_clash', { name: clash.name }) : null);
+      })
+      .catch(() => {
+        if (checked === linkCheckRef.current) setLinkClash(t('channel_link_check_failed'));
+      });
   };
 
   const fillLocation = (lat: number, lon: number) => {
@@ -367,8 +394,38 @@ export function NewMessageModal({
           setError(t('chat_channel_name_and_key_required'));
           return;
         }
+        // With a link in the field, Create checks the channels afresh: the
+        // check on paste may not be back yet, may have failed, or the fields
+        // may have been edited since.
+        let allowNameClash = false;
+        if (onImportChannelLink && parseChannelShareLink(channelLink)) {
+          const candidate: ChannelShare = linkedShare ?? {
+            name: name.trim(),
+            key: channelKey.trim().toUpperCase(),
+            regionScope: null,
+          };
+          linkCheckRef.current += 1; // an answer to the check on paste is out of date now
+          let channels: Awaited<ReturnType<typeof api.getChannels>>;
+          try {
+            channels = await api.getChannels();
+          } catch {
+            setLinkClash(t('channel_link_check_failed'));
+            return;
+          }
+          const known = channels.some((c) => c.key.toUpperCase() === candidate.key);
+          const clash = known ? null : findNameClash(candidate, channels);
+          const warned = `${candidate.name}\n${candidate.key}`;
+          if (clash && clashWarnedRef.current !== warned) {
+            clashWarnedRef.current = warned;
+            setLinkClash(
+              `${t('channel_link_confirm_clash', { name: clash.name })} ${t('channel_link_clash_again')}`
+            );
+            return;
+          }
+          allowNameClash = clash !== null;
+        }
         if (linkedShare && onImportChannelLink) {
-          await onImportChannelLink(linkedShare, tryHistorical);
+          await onImportChannelLink(linkedShare, tryHistorical, ...(allowNameClash ? [true] : []));
         } else {
           await onCreateChannel(name.trim(), channelKey.trim(), tryHistorical);
         }
@@ -626,6 +683,15 @@ export function NewMessageModal({
                           ? t('channel_link_filled')
                           : t('channel_link_edited')}
                 </p>
+                {linkClash && (
+                  <p
+                    className="text-xs text-destructive"
+                    role="alert"
+                    data-testid="channel-link-clash"
+                  >
+                    {linkClash}
+                  </p>
+                )}
               </div>
             )}
             <div className="space-y-2">

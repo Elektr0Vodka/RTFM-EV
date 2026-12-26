@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -32,6 +32,9 @@
           }
           if (theme === 'follow-os') {
             theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : null;
+          } else if (theme === 'mceu-follow-os') {
+            var light = matchMedia('(prefers-color-scheme: light)').matches;
+            theme = light ? 'mceu-light' : 'mceu-dark';
           }
           // A made theme: the bundle knows what it looks like.
           if (/^made:/.test(theme)) theme = null;

@@ -45,6 +45,14 @@ const CASES: [string, { stored?: Record<string, string>; page?: string; popout?:
   ['follow the OS', { page: '{"theme":"follow-os"}' }],
   ['a theme this build does not know', { page: '{"theme":"made:7f3a"}' }],
   ['the default theme', { page: '{"theme":"original"}' }],
+  ['a new install', { page: '{"theme":"mceu-follow-os"}' }],
+  [
+    'a deleted made theme of this browser on a new install',
+    {
+      stored: { 'remoteterm-theme': 'made:7f3a', 'rtfm-own-settings': own(['theme']) },
+      page: '{"theme":"mceu-follow-os"}',
+    },
+  ],
   ['chat window, its own skin', { page: '{"theme":"ios"}', popout: true }],
   [
     'chat window with the app theme',
