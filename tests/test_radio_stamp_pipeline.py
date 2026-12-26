@@ -147,7 +147,7 @@ class TestMessageSightings:
         assert [s.sf for s in (await ContactRadioSightingsRepository.get_all())[key]] == [8]
 
     @pytest.mark.asyncio
-    async def test_channel_message_with_resolved_sender_records_sighting(self, test_db):
+    async def test_channel_message_matched_by_name_only_records_no_sighting(self, test_db):
         from unittest.mock import MagicMock
 
         from app.models import ContactUpsert
@@ -167,4 +167,6 @@ class TestMessageSightings:
                 broadcast_fn=MagicMock(),
             )
         assert msg_id is not None
-        assert [s.sf for s in (await ContactRadioSightingsRepository.get_all())[key]] == [7]
+        # A name alone does not say which contact sent it; a message with a
+        # valid signature is covered in tests/test_sender_names.py.
+        assert key not in await ContactRadioSightingsRepository.get_all()

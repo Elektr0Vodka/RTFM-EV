@@ -114,7 +114,7 @@ A profile never holds the protected channels, channel keys, the exception lists,
 
 A bot list names known bots: an exact sender name, with an optional public key and note. Lists live on the **Bot lists** tab of the Spam Guard page. They work without Spam Guard: with it switched off the page shows only that tab, reached through **Settings > Protection**, Bot lists, **Open bot lists**.
 
-- **Enable a list** and its senders get a Bot marker in chat. Names are matched exactly and case-sensitively, so a person who uses the same name is marked too. **Never a bot** excepts a name on every list.
+- **Enable a list** and its senders get a Bot marker in chat. Names are matched as they read (without characters that are not shown) and case-sensitively, so a person who uses the same name is marked too. **Never a bot** excepts a name on every list. **Block forwards** compares the name as it was sent.
 - **Hide bots** (chat filter menu or the Bot lists tab) hides listed senders in chat and keeps them out of unread counts, mentions and notifications. Search still shows them.
 - **Block forwards** (per list, off by default) stops this repeater relaying channel messages from the list's names. It works through Spam Guard in Protect mode, on protected channels that have **Block listed bots here** ticked (on by default). The line under the switch says whether it is active or what it waits for. Other repeaters still relay those messages, and they still arrive here.
 - **Share a list** with **Export** (a JSON file). **Import file** stores such a file as a new list of your own, switched off, so you can read it first.

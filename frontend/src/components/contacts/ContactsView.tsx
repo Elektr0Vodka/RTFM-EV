@@ -64,6 +64,7 @@ import { toast } from '../ui/sonner';
 import { ContactGroupsDialog } from './ContactGroupsDialog';
 import { ContactsMaintenanceDialog } from './ContactsMaintenance';
 import { ContactRenameDialog } from './ContactRename';
+import { withoutName } from '../../utils/meshNames';
 
 const EMPTY_LIST: string[] = [];
 const EMPTY_GROUPS: ContactGroup[] = [];
@@ -378,9 +379,11 @@ export function ContactsView({
       : {
           blocked_keys: blockedKeys.filter((k) => !keySet.has(k.toLowerCase())),
           // A contact can also be blocked by its advertised name.
-          blocked_names: blockedNames.filter(
-            (name) => !keys.some((k) => rowByKey.get(k)?.advertisedName === name)
-          ),
+          // However the entry was saved: every entry that reads like the name.
+          blocked_names: keys.reduce((names, k) => {
+            const advertised = rowByKey.get(k)?.advertisedName;
+            return advertised ? withoutName(names, advertised) : names;
+          }, blockedNames),
         };
     await runSingle(label, keys, async () => {
       await onSaveAppSettings(update);
