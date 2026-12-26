@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import frontend_static, shared_look
+from app.database import FRESH_INSTALL_THEME
 from app.migrations._202_add_interface_settings import migrate
 from app.models import InterfaceSettings
 from app.repository import AppSettingsRepository
@@ -19,10 +20,9 @@ from app.wardrive.static import register_wardrive_page_routes
 PLACEHOLDER = '<meta name="rtfm-shared-settings" content="" />'
 
 
-async def test_starts_with_nothing_chosen(test_db):
+async def test_a_new_install_has_only_the_theme_chosen(test_db):
     settings = (await AppSettingsRepository.get()).interface_settings
-    assert settings == InterfaceSettings()
-    assert settings.theme is None
+    assert settings == InterfaceSettings(theme=FRESH_INSTALL_THEME)
     assert settings.winter.winter is None
 
 
