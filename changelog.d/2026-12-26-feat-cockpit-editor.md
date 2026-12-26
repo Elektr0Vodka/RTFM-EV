@@ -15,4 +15,9 @@ Branch: `feat/cockpit-editor`. No migration of its own (it uses the table of par
 - The cockpit settings show a switch for each instrument your cockpit has.
 - Own colours can never hide an alert: where the instruments or an alert colour would be too close to the screen colour, the cockpit shows another shade of it, and the editor says so.
 - The Text instrument always shows that it is your own text, so a typed line cannot pass for a reading or an alarm.
+- The editor holds the layout choice and marks the places the current window has no screen for. In the compact layout (a phone held upright) the instruments of those places take turns on the right screen, so nothing placed is left out.
+- On a phone the editor is a sheet over the lower half with the scene above it, and can be moved aside.
+- Who calls in distress shows on Watches only at the chat level "Names and text". Node names are not covered by the chat level; the docs say so.
+- Watches says "All quiet" only when the node watch state could be read.
+- A cockpit deleted in another browser is reported on Save and can be saved as a new one.
 - Nothing in the editor sends over the radio. Trinkets and a share code follow in part 3.
