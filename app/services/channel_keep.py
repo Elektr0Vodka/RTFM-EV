@@ -109,13 +109,6 @@ async def _drop_replaced(radio: str, kept: KeptSlots) -> None:
         await RadioChannelRepository.clear_filled(radio, gone)
 
 
-async def _drop_if_replaced(mc: Any, slot: int, key: str) -> None:
-    """The same for one slot that was just read."""
-    radio = slots.radio_key_of(mc)
-    if radio and (await RadioChannelRepository.filled(radio)).get(slot, key) != key:
-        await slots.note_cleared(mc, [slot])
-
-
 async def refresh(mc: Any, kept: KeptSlots, limit: int) -> None:
     """The hourly check: take over what other clients changed on the radio."""
     if time.time() - kept.read_at >= REFRESH_SECONDS:
@@ -188,7 +181,6 @@ class _SlotFinder:
             self.kept.held.pop(slot, None)
         else:
             self.kept.held[slot] = _held(content)
-            await _drop_if_replaced(self.mc, slot, content[1])
         return content
 
     def _is_ours(self, content: tuple[str, str] | None) -> bool:
@@ -250,7 +242,7 @@ class _SlotFinder:
             raise HTTPException(
                 status_code=409,
                 detail=(
-                    f"No free channel slot found: the radio gave no answer about {unread} of "
+                    f"No free channel slot found: the radio gave no usable answer about {unread} of "
                     f"{limit} channel slots. Try again in a moment. If this keeps happening, "
                     "disconnect the radio and connect it again."
                 ),
@@ -304,7 +296,6 @@ async def channel_in_slot(slot: object, expected: str, arrived_at: float | None)
         if content is None or not content[0]:
             return expected
         kept.held[slot] = _held(content)
-        await _drop_if_replaced(mc, slot, content[1])
         return await copy_to_database(event) or expected
     except Exception as exc:
         logger.debug("Could not check channel slot %d: %s", slot, exc)
