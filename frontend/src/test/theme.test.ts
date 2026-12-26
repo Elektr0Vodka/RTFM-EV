@@ -3,10 +3,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetSharedSettingsForTests } from '../utils/sharedSettings';
 import {
   FOLLOW_OS_THEME_ID,
+  MCEU_FOLLOW_OS_THEME_ID,
   THEMES,
   applyTheme,
   getEffectiveTheme,
   getSavedTheme,
+  getThemeLayout,
+  initFollowOSListener,
 } from '../utils/theme';
 
 const originalMatchMedia = globalThis.matchMedia;
@@ -67,6 +70,45 @@ describe('theme module', () => {
     // Original has no data-theme attribute, it's the default.
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(getEffectiveTheme()).toBe('original');
+  });
+
+  it.each([
+    [true, 'mceu-light'],
+    [false, 'mceu-dark'],
+  ])('the MCEU pair resolves by the system preference (light: %s)', (light, effective) => {
+    stubPrefersLight(light);
+
+    applyTheme(MCEU_FOLLOW_OS_THEME_ID);
+
+    expect(getSavedTheme()).toBe(MCEU_FOLLOW_OS_THEME_ID);
+    expect(document.documentElement.dataset.theme).toBe(effective);
+    expect(getEffectiveTheme()).toBe(effective);
+    expect(getThemeLayout()).toBe('atlas');
+    expect(THEMES.some((t) => t.id === MCEU_FOLLOW_OS_THEME_ID)).toBe(true);
+  });
+
+  it('the MCEU pair changes with the system while the app is open', () => {
+    let light = false;
+    let changed = () => {};
+    Object.defineProperty(globalThis, 'matchMedia', {
+      configurable: true,
+      value: () => ({
+        get matches() {
+          return light;
+        },
+        addEventListener: (_type: string, listener: () => void) => {
+          changed = listener;
+        },
+      }),
+    });
+    initFollowOSListener();
+    applyTheme(MCEU_FOLLOW_OS_THEME_ID);
+    expect(document.documentElement.dataset.theme).toBe('mceu-dark');
+
+    light = true;
+    changed();
+
+    expect(document.documentElement.dataset.theme).toBe('mceu-light');
   });
 
   it('exposes the four CRT phosphor themes in the selectable list', () => {
