@@ -112,6 +112,8 @@ from app.routers import (
     lan_observers,
     links,
     made_buddies,
+    made_cockpits,
+    made_themes,
     meshdeck,
     message_translations,
     messages,
@@ -628,6 +630,8 @@ app.include_router(bookmarks.router, prefix="/api")
 app.include_router(meshdeck.router, prefix="/api")
 app.include_router(dashboards.router, prefix="/api")
 app.include_router(made_buddies.router, prefix="/api")
+app.include_router(made_cockpits.router, prefix="/api")
+app.include_router(made_themes.router, prefix="/api")
 app.include_router(event_marks.router, prefix="/api")
 app.include_router(message_translations.router, prefix="/api")
 app.include_router(distress.router, prefix="/api")

@@ -4884,6 +4884,19 @@ class MadeBuddy(BaseModel):
     updated_at: int
 
 
+class MadeCockpit(BaseModel):
+    """A cockpit saved from the cockpit editor: the cockpit file, rebuilt from checked values.
+
+    ``cockpit`` is None for a stored row that no longer reads as a cockpit
+    file: it is listed so it can be deleted.
+    """
+
+    id: str
+    cockpit: dict[str, Any] | None
+    updated_at: int
+    revision: int = Field(description="Goes up with every save; a save names the one it changes")
+
+
 class MadeBuddyWrite(BaseModel):
     """Create or replace a made buddy.
 
@@ -4910,3 +4923,20 @@ class MadeBuddyWrite(BaseModel):
         code = value.strip()
         check_made_buddy_code(code)
         return code
+
+
+# ---- Themes made in the theme editor ---------------------------------------
+
+# How a theme choice names a made theme, next to the ids of the built-in ones.
+MADE_THEME_PREFIX = "made:"
+
+
+class MadeTheme(BaseModel):
+    """A theme made in the theme editor or imported (checked by ``theme_documents``)."""
+
+    id: str
+    theme: dict[str, Any] | None = Field(
+        description="The theme file; null when the stored one does not read as a theme"
+    )
+    updated_at: int
+    revision: int = Field(description="Goes up with every save; a save names the one it changes")

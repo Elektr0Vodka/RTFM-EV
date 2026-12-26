@@ -192,7 +192,10 @@ function readShared(): InterfaceSettings {
         : document.querySelector(PAGE_META)?.getAttribute('content');
     if (fromPage) {
       const copy = parseLook(getItem(radioKey(SHARED_COPY_KEY)));
-      writeShared({ ...copy, ...parseLook(fromPage) });
+      const look: InterfaceSettings & { made_theme?: unknown } = parseLook(fromPage);
+      // Comes along for lib/themes/madeThemes.ts; it is not a setting.
+      delete look.made_theme;
+      writeShared({ ...copy, ...look });
     }
   }
   return parseLook(getItem(radioKey(SHARED_COPY_KEY)));
