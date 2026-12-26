@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  WAKE_ALARM_MS,
   WAKE_CARRY_MS,
   WAKE_HARD_MS,
   WAKE_KEY_STALE_MS,
@@ -420,16 +421,60 @@ describe('wake guard: a held key that repeats slowly', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('a followed key whose release never comes is given up after a while, with nothing left', () => {
+  it('a followed key whose release never comes is given up 30 s after its last keydown', () => {
     guard();
     key('keydown', 'Enter');
     pass(WAKE_KEY_STALE_MS + 100);
     expect(cleared).toBe(1);
-    pass(WAKE_CARRY_MS - 2000);
+    // Thirty seconds, as a number: the time itself is what is tested.
+    pass(29_000);
     expect(key('keydown', 'Enter')).toBe(false);
-    pass(2100);
+    // That keydown counts: the time starts again.
+    pass(29_000);
+    expect(key('keydown', 'Enter')).toBe(false);
+    pass(30_100);
     expect(vi.getTimerCount()).toBe(0);
     expect(typed('Enter')).toBe(true);
+  });
+
+  it('Enter held for 42 s at the usual repeat rate: no repeat ever reaches the page', () => {
+    guard();
+    key('keydown', 'Enter');
+    pass(500);
+    let reached = 0;
+    for (let t = 500; t < 42_000; t += 33) {
+      if (key('keydown', 'Enter', { repeat: true })) reached += 1;
+      if (key('keypress', 'Enter')) reached += 1;
+      pass(33);
+    }
+    expect(reached).toBe(0);
+    expect(cleared).toBe(1);
+    expect(key('keyup', 'Enter')).toBe(false);
+    expect(typed('Enter')).toBe(true);
+    expect(seen.filter((name) => name.endsWith(':Enter'))).toEqual([
+      'keydown:Enter',
+      'keyup:Enter',
+    ]);
+  });
+
+  it('a followed key is given up by the time on the clock, also when its timer is late', () => {
+    // A page that was frozen: the clock has moved on, the timers have not run yet.
+    let clock = 1000;
+    let done = 0;
+    const tick = (ms: number) => {
+      for (let t = 0; t < ms; t += STEP) {
+        clock += STEP;
+        pass(STEP);
+      }
+    };
+    installWakeGuard({ onWake: () => {}, onClear: () => (done += 1), now: () => clock });
+    key('keydown', 'Enter');
+    tick(WAKE_KEY_STALE_MS + 200);
+    expect(done).toBe(1);
+    clock += 29_000;
+    expect(key('keydown', 'Enter')).toBe(false);
+    clock += 30_100;
+    expect(key('keydown', 'Enter')).toBe(true);
   });
 
   it('a followed key is let go of by itself when its time is up, without a key to notice it', () => {
@@ -458,6 +503,18 @@ describe('wake guard: a held key that repeats slowly', () => {
     // And from that press on nothing of it is swallowed.
     expect(key('keydown', 'Enter', { repeat: true })).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('a followed key and a tab that was hidden since: a plain press is new', () => {
+    guard();
+    key('keydown', 'Enter');
+    pass(WAKE_KEY_STALE_MS + 100);
+    expect(cleared).toBe(1);
+    setVisible(false);
+    pass(3000);
+    setVisible(true);
+    expect(key('keydown', 'Enter', { repeat: true })).toBe(false);
+    expect(key('keydown', 'Enter')).toBe(true);
   });
 
   it('the hard limit does not run in the background: a held Enter meets the whole guard on return', () => {
@@ -507,6 +564,98 @@ describe('wake guard: a held key that repeats slowly', () => {
   });
 });
 
+describe('wake guard: Enter and Space pressed under Cmd', () => {
+  // On a Mac a key let go while Cmd is down never reports its release, so
+  // nothing says whether it is still held.
+  const cmdEnter = () => {
+    key('keydown', 'MetaLeft');
+    key('keydown', 'Enter', { metaKey: true });
+  };
+
+  for (const repeat of [true, false]) {
+    it(`Cmd+Enter wakes, Cmd let go, Enter held with a slow repeat (${repeat ? 'marked' : 'not marked'}): swallowed`, () => {
+      guard();
+      cmdEnter();
+      pass(100);
+      key('keyup', 'MetaLeft');
+      // Enter is not waited for: the app is back after the usual settle time.
+      expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
+      for (let i = 0; i < 3; i++) {
+        pass(1800);
+        expect(key('keydown', 'Enter', { repeat })).toBe(false);
+      }
+      expect(key('keyup', 'Enter')).toBe(false);
+      expect(typed('Enter')).toBe(true);
+      expect(seen.filter((name) => name.endsWith(':Enter'))).toEqual([
+        'keydown:Enter',
+        'keyup:Enter',
+      ]);
+    });
+  }
+
+  it('Cmd still down and Enter repeating without its mark: swallowed', () => {
+    guard();
+    cmdEnter();
+    // Cmd itself goes stale; nothing else is waited for.
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_KEY_STALE_MS + 2 * STEP);
+    pass(300);
+    expect(key('keydown', 'Enter', { metaKey: true })).toBe(false);
+    pass(1800);
+    expect(key('keydown', 'Enter', { metaKey: true })).toBe(false);
+  });
+
+  it('Enter repeating under Cmd, Cmd let go: Enter is followed, not forgotten', () => {
+    guard();
+    cmdEnter();
+    for (let t = 0; t < 400; t += 33) {
+      pass(33);
+      key('keydown', 'Enter', { metaKey: true, repeat: true });
+    }
+    key('keyup', 'MetaLeft');
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
+    pass(1800);
+    expect(key('keydown', 'Enter', { repeat: true })).toBe(false);
+  });
+
+  it('its release seen while the guard stands: it is not followed afterwards', () => {
+    guard();
+    cmdEnter();
+    pass(60);
+    key('keyup', 'MetaLeft');
+    pass(60);
+    key('keyup', 'Enter');
+    clearTime();
+    expect(cleared).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(typed('Enter')).toBe(true);
+  });
+
+  it('its release lost: the next press of Enter is swallowed, the one after is not', () => {
+    guard();
+    cmdEnter();
+    pass(60);
+    // Enter is let go while Cmd is down: no keyup for it. Then Cmd.
+    key('keyup', 'MetaLeft');
+    clearTime();
+    pass(3000);
+    // The known cost: this press cannot be told from a repeat.
+    expect(key('keydown', 'Enter')).toBe(false);
+    expect(key('keyup', 'Enter')).toBe(false);
+    expect(typed('Enter')).toBe(true);
+  });
+
+  it('the window away when the guard goes: a plain press on return is new', () => {
+    guard();
+    cmdEnter();
+    key('keyup', 'MetaLeft');
+    window.dispatchEvent(new Event('blur'));
+    clearTime();
+    expect(cleared).toBe(1);
+    window.dispatchEvent(new Event('focus'));
+    expect(key('keydown', 'Enter')).toBe(true);
+  });
+});
+
 describe('wake guard: waking without a key or a press', () => {
   it('a click with no press before it wakes, and is not for the page', () => {
     guard();
@@ -516,17 +665,48 @@ describe('wake guard: waking without a key or a press', () => {
     expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
   });
 
-  it('woken by the host: the guard still stands until the wake has settled', () => {
+  it('woken by the host (an alarm), nobody touches anything: the guard stands for four seconds', () => {
     guard();
     forceWake();
     expect(woke).toBe(1);
+    // Four seconds, as a number.
+    pass(3900);
+    expect(cleared).toBe(0);
     pass(200);
-    // A key pressed at that moment is not for the app.
-    expect(typed('Enter')).toBe(false);
-    expect(seen).toEqual([]);
-    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
+    expect(cleared).toBe(1);
+    expect(WAKE_ALARM_MS).toBe(4000);
     forceWake();
     expect(woke).toBe(1);
+  });
+
+  it('woken by the host: the first key after it is the waking key, and is swallowed', () => {
+    guard();
+    forceWake();
+    pass(700);
+    expect(typed('Enter')).toBe(false);
+    expect(seen).toEqual([]);
+    // From there the usual settle time, not the rest of the four seconds.
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
+    expect(typed('Enter')).toBe(true);
+  });
+
+  it('woken by the host: a real move of the mouse is the waking input, a jitter is not', () => {
+    guard();
+    forceWake();
+    const move = (x: number, y: number) =>
+      window.dispatchEvent(new MouseEvent('pointermove', { clientX: x, clientY: y }));
+    move(400, 300);
+    move(401, 301);
+    pass(1000);
+    expect(cleared).toBe(0);
+    move(430, 300);
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
+  });
+
+  it('woken by an input, not by the host: no four seconds', () => {
+    guard();
+    typed('KeyX');
+    expect(clearTime()).toBeLessThanOrEqual(WAKE_SETTLE_MS + 2 * STEP);
   });
 });
 
@@ -775,6 +955,8 @@ describe('when the screensaver may not start by itself', () => {
         '<input value="" />',
         '<textarea></textarea>',
         '<select><option>a</option></select>',
+        '<div contenteditable="true" tabindex="0">note</div>',
+        '<div contenteditable tabindex="0"><span tabindex="0">inner</span></div>',
       ]) {
         made.push(add(html));
         expect(document.activeElement).toBe(made[made.length - 1]);
@@ -784,6 +966,7 @@ describe('when the screensaver may not start by itself', () => {
         '<textarea name="chat-message-input"></textarea>',
         '<input type="checkbox" />',
         '<button type="button">b</button>',
+        '<div contenteditable="false" tabindex="0">fixed</div>',
       ]) {
         made.push(add(html));
         expect(document.activeElement).toBe(made[made.length - 1]);

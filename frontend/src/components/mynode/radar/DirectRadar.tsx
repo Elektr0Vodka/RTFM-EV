@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCvdColors, useCvdMode } from '../../../hooks/useCvdColors';
 import { useT } from '../../../i18n';
+import { THEME_CHANGE_EVENT } from '../../../utils/theme';
 import {
   clampZoom,
   defaultView,
@@ -62,16 +63,11 @@ export function DirectRadar({ data }: Props) {
     return () => ro.disconnect();
   }, [paint]);
 
-  // Repaint on theme change: the app themes via the data-theme attribute (and
-  // class) on the document element, which canvas does not inherit like CSS vars.
+  // Repaint on theme change: a canvas does not take over changed CSS variables.
+  // Not by the data-theme attribute: a made theme can have the same one.
   useEffect(() => {
-    if (typeof MutationObserver === 'undefined') return;
-    const mo = new MutationObserver(() => paint());
-    mo.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class', 'data-theme'],
-    });
-    return () => mo.disconnect();
+    window.addEventListener(THEME_CHANGE_EVENT, paint);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, paint);
   }, [paint]);
 
   // Wheel-zoom is bound as a native, non-passive listener: React attaches onWheel

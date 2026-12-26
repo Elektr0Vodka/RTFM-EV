@@ -143,8 +143,8 @@ export function deltaE2000(hexA: string, hexB: string): number {
   return deltaE2000Lab(hexToLab(hexA), hexToLab(hexB));
 }
 
-/** #rrggbb -> "H S% L%" (rounded), the form the CSS theme tokens use. */
-export function hexToHslTriplet(hex: string): string {
+/** #rrggbb -> hue (0 to 360), saturation and lightness (0 to 100), not rounded. */
+export function hexToHsl(hex: string): [number, number, number] {
   const [r, g, b] = hexToRgb(hex).map((c) => c / 255);
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
@@ -159,7 +159,13 @@ export function hexToHslTriplet(hex: string): string {
     else h = 60 * ((r - g) / d + 4);
     if (h < 0) h += 360;
   }
-  return `${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
+  return [h, s * 100, l * 100];
+}
+
+/** #rrggbb -> "H S% L%" (rounded), the form the CSS theme tokens use. */
+export function hexToHslTriplet(hex: string): string {
+  const [h, s, l] = hexToHsl(hex).map(Math.round);
+  return `${h} ${s}% ${l}%`;
 }
 
 /** "H S% L%" -> #rrggbb. */
