@@ -4,6 +4,7 @@
 import { contrastRatio, hexToHsl, hslTripletToHex } from '../../utils/cvd/colorMath';
 import { colorProperties, paintMadeTheme } from './paintTheme';
 import { COLOR_TOKENS, THEME_SCHEMA, type ThemeColors, type ThemeVersion } from './parseTheme';
+import { safeColors } from './safeColors';
 
 const TRIPLET = /^(?:hsl\()?\s*(-?[\d.]+)(?:deg)?[\s,]+([\d.]+)%[\s,]+([\d.]+)%\s*\)?$/;
 
@@ -92,16 +93,26 @@ export function readBuiltInTheme(
   }
 }
 
-/** What every colour is with this version of a made theme on the page. */
+/**
+ * What every colour is with this version of a made theme on the page. A colour the
+ * theme sets is that colour, also where the page shows another one for it because
+ * nobody could read it (`replacedText`): it is what the user is looking for.
+ */
 export function shownColors(version: ThemeVersion, builtIn: ThemeColors): ThemeColors {
   const shown = { ...builtIn };
   // Also the ones that follow another colour (the MCEU sidebar).
-  for (const [name, value] of colorProperties(version)) {
+  for (const [name, value] of colorProperties(version, builtIn)) {
     const token = name.slice(2);
     const hex = token in builtIn || COLOR_TOKENS.includes(token) ? toHex(value) : null;
     if (hex) shown[token] = hex;
   }
   return { ...shown, ...version.colors };
+}
+
+/** The text colours of the theme that the page shows another colour for. */
+export function replacedText(version: ThemeVersion, builtIn: ThemeColors): string[] {
+  const safe = safeColors(version.colors, builtIn);
+  return Object.keys(version.colors).filter((token) => safe[token] !== version.colors[token]);
 }
 
 export interface ContrastPair {

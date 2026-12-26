@@ -8,11 +8,13 @@ import {
   contrastPairs,
   isWeak,
   readBuiltInTheme,
+  replacedText,
   shownColors,
   type BuiltInLook,
 } from '../../lib/themes/pageColors';
 import {
   checkTheme,
+  nameProblem,
   THEME_SCHEMA,
   THEME_TONES,
   type ThemeTone,
@@ -140,7 +142,9 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
   const shown = useMemo(() => shownColors(version, look?.colors ?? {}), [version, look]);
   const pairs = useMemo(() => contrastPairs(shown), [shown]);
   const weak = pairs.filter(isWeak).length;
+  const replaced = useMemo(() => replacedText(version, look?.colors ?? {}), [version, look]);
   const changed = isChanged(draft);
+  const badName = nameProblem(theme.name);
 
   const setVersion = (change: (version: ThemeVersion) => ThemeVersion, key: string) =>
     changeTheme(
@@ -238,12 +242,18 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
             type="text"
             value={theme.name}
             maxLength={THEME_SCHEMA.limits.name}
+            aria-invalid={!!badName}
             className="mt-1 h-8 text-sm"
             onChange={(e) => changeTheme((now) => ({ ...now, name: e.target.value }), 'name')}
           />
         </div>
         {!compact && undoButtons}
       </div>
+      {badName && (
+        <p className="text-xs text-warning">
+          {t(badName === 'reserved-name' ? 'theme_editor_name_taken' : 'theme_editor_name_empty')}
+        </p>
+      )}
 
       <div
         className="flex flex-wrap items-center gap-2"
@@ -339,7 +349,7 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
           />
         </TabsContent>
         <TabsContent value="contrast">
-          <ContrastTab pairs={pairs} shown={shown} />
+          <ContrastTab pairs={pairs} shown={shown} replaced={replaced} />
         </TabsContent>
       </Tabs>
 
@@ -349,6 +359,11 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
           compact ? '-bottom-4 -mx-4 -mb-4 px-4 py-2' : '-bottom-3 -mx-3 -mb-3 p-3'
         )}
       >
+        {compact && badName && (
+          <p className="text-xs text-warning">
+            {t(badName === 'reserved-name' ? 'theme_editor_name_taken' : 'theme_editor_name_empty')}
+          </p>
+        )}
         {!compact && weak > 0 && (
           <p className="text-xs text-warning">{t('theme_editor_weak_count', { count: weak })}</p>
         )}
@@ -357,7 +372,7 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
           <Button
             size="sm"
             className="flex-1"
-            disabled={busy || !theme.name.trim() || (!changed && !!draft.id)}
+            disabled={busy || !!badName || (!changed && !!draft.id)}
             onClick={() => void save()}
           >
             {t('theme_editor_save')}

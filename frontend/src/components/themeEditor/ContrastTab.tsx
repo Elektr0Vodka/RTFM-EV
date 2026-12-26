@@ -3,15 +3,28 @@ import { Check, TriangleAlert } from 'lucide-react';
 import { useT } from '../../i18n';
 import { isWeak, ratioText, type ContrastPair } from '../../lib/themes/pageColors';
 import type { ThemeColors } from '../../lib/themes/parseTheme';
-import { usePairName } from './tokenNames';
+import { usePairName, useTokenName } from './tokenNames';
+
+interface ContrastTabProps {
+  pairs: ContrastPair[];
+  shown: ThemeColors;
+  /** Colours the page shows another one for, because nobody could read them. */
+  replaced: string[];
+}
 
 /** The text and ground colours that meet in the app, the hardest to read first. */
-export function ContrastTab({ pairs, shown }: { pairs: ContrastPair[]; shown: ThemeColors }) {
+export function ContrastTab({ pairs, shown, replaced }: ContrastTabProps) {
   const t = useT();
+  const nameOf = useTokenName();
   const pairName = usePairName();
   return (
     <>
       <p className="pb-2 text-xs text-muted-foreground">{t('theme_editor_contrast_hint')}</p>
+      {replaced.length > 0 && (
+        <p className="pb-2 text-xs text-warning">
+          {t('theme_editor_replaced', { names: replaced.map(nameOf).join(', ') })}
+        </p>
+      )}
       <ul className="flex flex-col">
         {pairs.map((pair) => {
           const { text, ground, ratio, min } = pair;

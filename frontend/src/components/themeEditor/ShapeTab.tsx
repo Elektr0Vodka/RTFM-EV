@@ -77,19 +77,10 @@ export function ShapeTab({ theme, base, builtInRadius, onChange }: ShapeTabProps
     onChange((now) => ({ ...now, fonts: { ...now.fonts, [role]: font } }), `font ${role}`);
   const setShape = (part: Partial<ThemeShape>, key: string) =>
     onChange((now) => ({ ...now, shape: { ...now.shape, ...part } }), key);
-  // A theme that says something about the effects says it about all of them.
-  const effectOn = (effect: string) => (effects ? !!effects[effect] : isCrtThemeId(base));
+  // The built-in theme decides about an effect that the theme does not name.
+  const effectOn = (effect: string) => effects?.[effect] ?? isCrtThemeId(base);
   const setEffect = (effect: string, on: boolean) =>
-    onChange(
-      (now) => ({
-        ...now,
-        effects: {
-          ...Object.fromEntries(EFFECTS.map((name) => [name, effectOn(name)])),
-          [effect]: on,
-        },
-      }),
-      `effect ${effect}`
-    );
+    onChange((now) => ({ ...now, effects: { ...now.effects, [effect]: on } }), `effect ${effect}`);
   const fontName = (font: string) => FONT_NAMES[font] ?? t(`theme_font_${font.replace(/-/g, '_')}`);
   const widths = Array.from({ length: SHAPE.borderWidth[1] }, (_, i) => String(i + 1));
 

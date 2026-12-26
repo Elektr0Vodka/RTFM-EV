@@ -9,7 +9,7 @@
     "colors: token names per group, the CSS custom property without its dashes. wholeColors: groups whose property holds a whole colour; the others hold 'H S% L%'.",
     "contrast: [text, ground, smallest ratio] the editor warns about.",
     "safety: text that has to stay readable whatever a theme says (alarms, errors, dialogs), with the grounds it is on. Below 'ratio', or below what the built-in theme has where that is less, the app shows another text colour (safeColors.ts). In this order: a later text can have an earlier one as its ground.",
-    "reservedNames: the names of the built-in themes, which a made theme cannot have."
+    "reservedNames: the names of the built-in themes. A file with one of them is refused; a theme that was stored before a built-in one got its name stays."
   ],
   "format": "rtfm-ev-theme",
   "version": 1,

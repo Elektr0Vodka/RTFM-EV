@@ -267,6 +267,29 @@ describe('the theme editor', () => {
     expect(within(weakest).getByRole('img', { name: /at least/ })).toBeInTheDocument();
   });
 
+  it('says which colours the app replaces, and keeps them in the theme', async () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'New theme' }));
+    fireEvent.change(await screen.findByLabelText('Text'), { target: { value: '#141414' } });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Contrast/ }));
+    expect(await screen.findByText(/shows another color for: Text\./)).toBeInTheDocument();
+    expect(getThemeDraft().draft?.theme.variants.dark?.colors).toEqual({ foreground: '#141414' });
+    await waitFor(() => expect(paintedColor('--foreground')).toBe('0 0% 100%'));
+  });
+
+  it.each([
+    ['original', 'A built-in theme has this name. Give yours another one.'],
+    ['\u3164', 'Give the theme a name.'],
+  ])('does not save under the name %j', async (value, says) => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'New theme' }));
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value } });
+    expect(screen.getByText(says)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save and use' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Harbour' } });
+    expect(screen.getByRole('button', { name: 'Save and use' })).toBeEnabled();
+  });
+
   it('sets fonts, corners and effects, and takes them back', async () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: 'New theme' }));
@@ -278,9 +301,14 @@ describe('the theme editor', () => {
     expect(getThemeDraft().draft?.theme).toMatchObject({
       fonts: { heading: 'aldrich' },
       shape: { radius: 0 },
-      effects: { scanlines: true, glow: false, curvature: false },
+      effects: { scanlines: true },
     });
+    // The built-in theme decides about the others.
+    expect(Object.keys(getThemeDraft().draft?.theme.effects ?? {})).toEqual(['scanlines']);
     await waitFor(() => expect(root.dataset.crtScanlines).toBe('1'));
+    fireEvent.click(screen.getByRole('switch', { name: 'Flicker' }));
+    await waitFor(() => expect(root.dataset.crtFlicker).toBe('1'));
+    expect(root.dataset.crtGlow).toBe('0');
     fireEvent.change(screen.getByLabelText('Headings'), { target: { value: '' } });
     expect(getThemeDraft().draft?.theme.fonts).toBeUndefined();
   });

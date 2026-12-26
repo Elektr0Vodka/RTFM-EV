@@ -6,6 +6,6 @@ Branch: `feat/theme-editor-colours`. No migration of its own (uses `made_themes`
 
 - **Your themes** under **Settings > Appearance and accessibility** and in the theme dialog: make, edit, copy, delete and pick themes of your own.
 - **Theme editor** beside the app (a sheet from the bottom on small screens), with every change on the page at once: 72 colors in nine groups, fonts, corners, lines, shadows and CRT effects, a light and a dark version, undo and redo. Unsaved work is kept in the browser.
-- **Contrast** of every text color with its background, and a warning below 4.5:1.
+- **Contrast** of every text color with its background, and a warning below 4.5:1. It names the colors that the app replaces to keep alarms, errors and the text of windows readable.
 - The editor keeps its own colors, so a theme that cannot be read can still be put right. `?theme=reset` in the address puts a browser on the Original theme.
 - New guide: `docs/features/making-a-theme.md`.

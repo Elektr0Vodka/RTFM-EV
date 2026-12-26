@@ -77,12 +77,12 @@ The **Windows 95** theme comes with a **Desktop buddy**: Clippy shows up when yo
 
 **Your themes**, below the built-in ones (**Settings > Appearance and accessibility**, or the theme dialog), holds the themes made on this install. **New theme** opens the theme editor on the theme you use now. The editor stands at the right of the app, or in a sheet from the bottom on a small screen; the app stays usable, so you can walk through it and see every change at once. Until you save, only this page shows them.
 
-- **Based on** is the built-in theme that everything you do not change comes from. **Add a light version** or **Add a dark version** gives the theme both; it then follows the light or dark setting of the device.
+- **Based on** is the built-in theme that everything you do not change comes from. **Add a light version** or **Add a dark version** gives the theme both; it then follows the light or dark setting of the device. Fonts, shape and effects are the same for both.
 - **Colors** has every color in groups. Pick one, or type its value; the arrow behind it goes back to the built-in theme. A warning sign means that text in or on that color is hard to read.
-- **Fonts and shape** has the fonts for text, headings and codes, the rounding of corners, the width and style of lines, shadows, and the CRT screen effects the theme starts with.
-- **Contrast** lists the text colors with what they are on, the hardest to read first. Text needs at least 4.5:1, a line or a dot 3:1. A theme with a lower contrast can be saved; the editor only warns.
+- **Fonts and shape** has the fonts for text, headings and codes, the rounding of corners, the width and style of lines, shadows, and the CRT screen effects the theme starts with. An effect you do not touch stays as in the built-in theme.
+- **Contrast** lists the text colors with what they are on, the hardest to read first. Text needs at least 4.5:1, a line or a dot 3:1. A theme with a lower contrast can be saved; the editor only warns. Alarms, errors and the text of windows are kept readable: below 3:1 the app shows another color for them, and this tab says for which.
 - The arrows (or Ctrl+Z and Ctrl+Shift+Z) take a change back and make it again. Close the editor and your changes wait under **Your themes**, in this browser.
-- **Save and use** stores the theme on the server, for every browser of this install (at most 40 themes), and picks it. Browsers that follow the shared theme get it too, unless you ticked **This device only**. The buttons behind a theme edit, copy and delete it.
+- **Save and use** stores the theme on the server, for every browser of this install (at most 40 themes), and picks it. A theme cannot have the name of a built-in one. Browsers that follow the shared theme get it too, unless you ticked **This device only**. The buttons behind a theme edit, copy and delete it.
 - Colorblind mode and the reading font go before the colors and fonts of a theme.
 - Made a theme you cannot read? Open the app with `?theme=reset` in the address, before the `#`. This browser then gets the **Original** theme.
 
