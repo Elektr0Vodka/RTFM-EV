@@ -21,7 +21,6 @@ import contextvars
 import logging
 import ssl
 import time
-from http.cookiejar import CookieJar, DefaultCookiePolicy
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
@@ -97,11 +96,6 @@ def _same_place(start: str, target: str) -> bool:
     return a.scheme == b.scheme and a.port == b.port
 
 
-def _no_cookies() -> CookieJar:
-    """A jar that keeps nothing, so a cookie of a redirect is not sent on."""
-    return CookieJar(DefaultCookiePolicy(allowed_domains=[]))
-
-
 async def _download(start: str) -> bytes:
     current = start
     async with httpx.AsyncClient(
@@ -109,7 +103,7 @@ async def _download(start: str) -> bytes:
         follow_redirects=False,
         transport=TRANSPORT,
         trust_env=False,
-        cookies=_no_cookies(),
+        cookies=url_safety.no_cookie_jar(),
     ) as client:
         # Only the headers below, whatever the library adds by itself.
         client.headers.clear()

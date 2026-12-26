@@ -73,11 +73,11 @@ Two ways, you pick:
 - Whole days in UTC.
 - Only days and counts are read from the file. Names and messages in it are not looked at or stored.
 - The events are ordinary events, labelled **Found by the app**, with the same daily limits as other sources. A later fetch or import brings the text and period up to date, keeps what you changed and does not add a deleted one again, also when the site has corrected its data. Removing a wave from your choice does not remove its events, and nor does switching the source off.
-- This source holds at most 500 events, and data that gives more waves than that is refused whole. The tab says when the log is full.
+- This source holds at most 500 events, and data that gives more waves than that is refused whole. The tab says when the log is full; deleting single events or **Remove its events** makes room, and the next fetch or import adds what was left out.
 
 **What the request says.** A plain `GET` of the address you typed, with a generic client name (`RTFM-EV`, no version). No node names, keys, counts or identifiers. The server you contact sees your IP address, as any web server does.
 
-**Limits.** At most 4 MB and 5000 days, each day once, none before 2024 or after tomorrow. 20 seconds per download, and at most one download a minute, whatever the address; a change made sooner is fetched when the minute is over. A redirect is followed only on the same host (or from `http` to `https`). Cookies are neither kept nor sent.
+**Limits.** At most 1 MB and 5000 days, each day once, none before 2024 or after tomorrow. 20 seconds per download, and at most one download a minute, whatever the address; a change made sooner is fetched when the minute is over. A redirect is followed only on the same host (or from `http` to `https`). Cookies are neither kept nor sent.
 
 **Which addresses.** A public host name must lead to a public address. An address of your own network works because you typed it: an IP address such as `http://192.168.1.10/data.json`, or a `.lan` or `.local` name. A public name that your own network answers with a private address (split DNS) is refused: type the IP address or the local name instead. Link-local addresses are never used.
 
@@ -143,7 +143,7 @@ The tab **Categories and marks** on the page, and **Settings > Appearance and ac
 
 - **Offer event marks:** the master switch. Off, no graph has marks or the flag button.
 - **Show marks on every graph:** for graphs where you did not choose yourself. Off at first.
-- **Categories:** Firmware, Radio settings, Hardware, Spam, Outage, App update and Note are built in. You can recolour and hide them. Your own categories can also be renamed and deleted; their events then move to Note. The event form has **Manage categories** under the category, which opens the same settings without losing what you typed.
+- **Categories:** Firmware, Radio settings, Hardware, Spam, Outage, App update and Note are built in, and **Spam site** joins them once the spam site importer has added an event. You can recolour and hide them. Your own categories can also be renamed and deleted; their events then move to Note. The event form has **Manage categories** under the category, which opens the same settings without losing what you typed.
 
 Every category has a colour and a shape, so colour is never the only difference. Colours follow the theme and the colourblind mode, except a colour you pick yourself.
 

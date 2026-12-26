@@ -18,7 +18,9 @@ from typing import NamedTuple
 from app.event_sources.model import Candidate
 from app.event_sources.texts import text
 
-MAX_BYTES = 4 * 1024 * 1024
+# Parsing holds the interpreter lock, so the size is what bounds how long a bad
+# file can stall the app. The site's real data is about 600 KB.
+MAX_BYTES = 1024 * 1024
 MAX_ROWS = 5000
 _MAX_COUNT = 10**9
 # No day before this, and none after tomorrow.

@@ -253,7 +253,24 @@ describe('the spam site importer', () => {
     page();
     const card = await row('spam_site');
     expect(card).toHaveTextContent('Waiting to fetch');
-    expect(card).toHaveTextContent('Remove its events to make room');
+    expect(card).toHaveTextContent('Delete single events or remove them all to make room');
+  });
+
+  it('does not send a file over the limit of the server', async () => {
+    sources = [site()];
+    const send = vi.spyOn(api, 'importSpamSiteData');
+    const failed = vi.spyOn(toast, 'error');
+    page();
+    const file = new File([new Uint8Array(1024 * 1024 + 1)], 'data.json');
+    fireEvent.change(within(await row('spam_site')).getByTestId('spam-site-file'), {
+      target: { files: [file] },
+    });
+    await waitFor(() =>
+      expect(failed).toHaveBeenCalledWith(expect.anything(), {
+        description: 'The file is larger than 1 MB.',
+      })
+    );
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('fetches now when asked', async () => {
