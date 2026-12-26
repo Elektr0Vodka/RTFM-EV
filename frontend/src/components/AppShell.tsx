@@ -51,6 +51,7 @@ import {
   getSavedLastChat,
   setSavedLastChat,
   useChatListMode,
+  useChatListCollapsed,
 } from '../utils/chatListPreference';
 import { resolveChatToOpen } from '../utils/chatListRows';
 import { useOpenTapGuard } from '../hooks/useOpenTapGuard';
@@ -64,7 +65,7 @@ import { pageConversation, supportsViewpoints } from '../navigation/pageRegistry
 import { closeSettingsThen } from '../utils/closeSettingsThen';
 import type { Contact, Conversation } from '../types';
 import { requestSpamGuardTab } from '../utils/spamGuardNavigation';
-import { useSidebarWidth } from '../utils/sidebarWidth';
+import { useReportChatList, useSidebarWidth } from '../utils/sidebarWidth';
 import { cn } from '@/lib/utils';
 import { PageErrorBoundary } from './PageErrorBoundary';
 import { PaneSkeleton } from './ui/skeleton';
@@ -236,6 +237,8 @@ function AppShellInner({
   const chatListColumnWidth = useIsChatListColumnWidth();
   const chatListInColumn = chatListMode !== 'sidebar' && chatListColumnWidth;
   const chatsOnly = chatListMode === 'column-chats';
+  const chatListFolded = useChatListCollapsed();
+  useReportChatList(chatListInColumn ? (chatListFolded ? 'folded' : 'open') : 'none');
   const openType = conversationPaneProps.activeConversation?.type;
   // No page yet (still loading) counts as a chat, so the column does not pop in.
   const onChatPage =
@@ -533,7 +536,8 @@ function AppShellInner({
   const settingsSidebarContent = (desktop: boolean) => (
     <nav
       className="sidebar w-60 h-full min-h-0 overflow-hidden bg-card border-r border-border flex flex-col"
-      // The same width as the conversation sidebar, so opening settings moves nothing.
+      // The same width as the conversation sidebar, so opening settings moves
+      // nothing: the chat list's room stays reserved while it is not shown.
       style={desktop ? { width: sidebarWidth } : undefined}
       aria-label={t('a11y_settings_nav')}
       data-buddy-anchor={BUDDY_ANCHORS.settingsNav}
@@ -677,7 +681,6 @@ function AppShellInner({
               blockedKeys={sidebarProps.blockedKeys}
               blockedNames={sidebarProps.blockedNames}
               contactGroups={sidebarProps.contactGroups}
-              parked={chatListParked}
             />
           </div>
         )}

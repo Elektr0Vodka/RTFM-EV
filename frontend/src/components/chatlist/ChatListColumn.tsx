@@ -25,7 +25,7 @@ import {
   useChatListCollapsed,
   type ChatListSort,
 } from '../../utils/chatListPreference';
-import { useColumnWidth, useReportChatList } from '../../utils/sidebarWidth';
+import { useColumnWidth } from '../../utils/sidebarWidth';
 import { SidebarResizeHandle } from '../sidebar/SidebarResizeHandle';
 import {
   buildChatListEntries,
@@ -57,8 +57,6 @@ const TILE_ESTIMATE = 44;
 const SORTS: ChatListSort[] = ['recent', 'name'];
 
 export interface ChatListColumnProps {
-  /** Kept mounted but not on screen: it then takes no room. */
-  parked?: boolean;
   contacts: Contact[];
   channels: Channel[];
   activeConversation: Conversation | null;
@@ -108,11 +106,9 @@ export const ChatListColumn = memo(function ChatListColumn({
   blockedKeys = NO_STRINGS,
   blockedNames = NO_STRINGS,
   contactGroups = NO_GROUPS,
-  parked = false,
 }: ChatListColumnProps) {
   const t = useT();
   const collapsed = useChatListCollapsed();
-  useReportChatList(parked ? 'none' : collapsed ? 'folded' : 'open');
   const width = useColumnWidth('chatlist');
   const [query, setQuery] = useState('');
   const [filterPref, setFilterPref] = useState(getSavedChatListFilter);

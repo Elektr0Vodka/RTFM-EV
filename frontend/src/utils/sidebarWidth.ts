@@ -14,9 +14,9 @@ export const CHAT_LIST_WIDTH_DEFAULT = 300;
 export const CHAT_LIST_WIDTH_MIN = 240;
 export const CHAT_LIST_WIDTH_MAX = 640;
 /** What the two columns leave the conversation beside them. */
-export const CHAT_PANE_MIN = 460;
-/** The drag handles of the two columns. */
-const HANDLES_WIDTH = 8;
+export const CHAT_PANE_MIN = 520;
+/** The layout width of both drag handles together: wider for a finger. */
+const handlesWidth = () => (window.matchMedia?.('(pointer: coarse)').matches ? 24 : 8);
 /** What a folded column takes: the sidebar rail and the folded chat list. */
 const FOLDED_WIDTH = 56;
 
@@ -42,7 +42,11 @@ const CHANGE_EVENT = 'rtfm-sidebar-width-change';
 const clamp = (column: SideColumn, width: number) =>
   Math.round(Math.min(SIDE_COLUMNS[column].max, Math.max(SIDE_COLUMNS[column].min, width)));
 
+// The width under a dragging pointer. It is stored when the pointer lets go.
+let preview: { column: SideColumn; width: number } | null = null;
+
 function getSavedWidth(column: SideColumn): number {
+  if (preview?.column === column) return preview.width;
   const { key, initial } = SIDE_COLUMNS[column];
   try {
     const width = Number.parseInt(localStorage.getItem(key) ?? '', 10);
@@ -68,12 +72,13 @@ export const setSidebarWidth = (width: number | null) => setWidth('sidebar', wid
 export const setChatListWidth = (width: number | null) => setWidth('chatlist', width);
 export const setColumnWidth = setWidth;
 
-// What is on screen now, told by the columns themselves: each one's limit
-// depends on the room the other takes.
+// How the columns are set up: each one's limit depends on the room the other
+// takes. The chat list counts whenever it is switched on, also on a page that
+// does not show it, so the sidebar is as wide on every page.
 let sidebarFolded = false;
 let chatList: 'open' | 'folded' | 'none' = 'none';
 
-const windowRoom = () => window.innerWidth - CHAT_PANE_MIN - HANDLES_WIDTH;
+const windowRoom = () => window.innerWidth - CHAT_PANE_MIN - handlesWidth();
 
 function getMaxWidth(column: SideColumn): number {
   if (column === 'sidebar') {
@@ -89,11 +94,9 @@ function getDrawnWidth(column: SideColumn): number {
   return Math.min(getSavedWidth(column), getMaxWidth(column));
 }
 
-// Whether the sidebar handle is being dragged: it must then follow at once.
-let resizing = false;
-
-export function setSidebarResizing(next: boolean): void {
-  resizing = next;
+/** Shows a width while dragging, without storing it; `null` ends that. */
+export function setColumnPreview(column: SideColumn, width: number | null): void {
+  preview = width === null ? null : { column, width };
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
@@ -125,10 +128,11 @@ export function useColumnMaxWidth(column: SideColumn): number {
 
 export const useSidebarWidth = () => useColumnWidth('sidebar');
 
+/** Whether the sidebar is being dragged: it must then follow at once. */
 export function useSidebarResizing(): boolean {
   return useSyncExternalStore(
     subscribe,
-    () => resizing,
+    () => preview?.column === 'sidebar',
     () => false
   );
 }
@@ -145,7 +149,7 @@ export function useReportSidebarRail(rail: boolean | null): void {
   }, [rail]);
 }
 
-/** The chat list column says how it is on screen. */
+/** The app shell says whether the chat list column is switched on, and folded. */
 export function useReportChatList(state: 'open' | 'folded' | 'none'): void {
   useLayoutEffect(() => {
     chatList = state;
