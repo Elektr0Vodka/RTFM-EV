@@ -1,6 +1,6 @@
 ## Update 2026-12-26 (channels go back on the radio at a disconnect)
 
-Branch `feat/put-channels-back`. Migration `_207` (three settings, two small tables; off by default).
+Branch `feat/put-channels-back`. Migration `_208` (three settings, two small tables; off by default).
 
 ### Radio
 

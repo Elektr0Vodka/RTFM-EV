@@ -1,6 +1,6 @@
 """What was on each radio's channel slots, and which slots RTFM-EV filled itself.
 
-``radio_saved_channels`` and ``radio_filled_slots`` (migration ``_207``), both per radio
+``radio_saved_channels`` and ``radio_filled_slots`` (migration ``_208``), both per radio
 by its public key. Used by ``app/services/channel_put_back.py``. ``ChannelRepository.delete``
 also removes a channel from the saved lists, in its own transaction.
 """
