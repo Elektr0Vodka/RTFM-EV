@@ -85,6 +85,25 @@ export const FILTER_RULE_KEYS = [
   'filter_air_gate_over',
 ];
 
+/**
+ * Line colours of the SNMP graphs with the colourblind mode off: one for every
+ * series of the longest graph, the filter drops.
+ */
+export const SNMP_SERIES_COLORS = [
+  'var(--cat-sky)',
+  'var(--cat-amber)',
+  'var(--cat-emerald)',
+  'var(--cat-violet)',
+  'var(--cat-red)',
+  'var(--cat-pink)',
+  'var(--cat-teal)',
+  'var(--cat-lime)',
+  'var(--cat-indigo)',
+  '#a16207',
+  'var(--cat-slate)',
+  'var(--foreground)',
+];
+
 /** meshcomod receive filter totals (.10.2-.10.6): messages kept from the user. */
 export const COMPANION_FILTER_KEYS = [
   'cfilter_malformed_drops',

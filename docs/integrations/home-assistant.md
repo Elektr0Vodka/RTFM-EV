@@ -107,7 +107,7 @@ A tracked repeater that also has **SNMP (LAN)** set up on its contact page gets 
 | `sensor.<repeater_name>_snmp_free_heap`, `_snmp_largest_free_block`, `_snmp_free_internal_ram`, `_snmp_free_psram` | Data size | B | Memory |
 | `sensor.<repeater_name>_snmp_wifi_rssi` | Signal strength | dBm | WiFi signal of the node |
 
-Newer DMC observer firmware serves more values. A sensor is only created once the node has served its value; room servers have no duty gate or filter sensors. The made-up hops and airtime gate values of DMC v1.19.0.1 (see [SNMP](../features/network-and-assets.md#snmp)) get no sensor and are not sent.
+Newer DMC observer firmware serves more values. A sensor is only created once the node has served its value; room servers have no duty gate or filter sensors. The made-up hops and airtime gate values of DMC dev builds from 26 December 2026 or later (see [SNMP](../features/network-and-assets.md#snmp)) get no sensor and are not sent.
 
 | Entity | Type | Unit | Description |
 |--------|------|------|-------------|

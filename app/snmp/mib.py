@@ -15,8 +15,8 @@ The .9 and .10 groups come from the meshcomod companion firmware
 (Elektr0Vodka/meshcomod main 938352fa, ``docs/companion_snmp.md``), which
 serves the same tree as a companion: no .3.1-.3.3, .2.16, .6, .7 or .8.
 
-.7.57-.7.63 (made-up hops and airtime gate) are from the DMC v1.19.0.1 dev
-builds, ``docs/packet_filter_reference.md`` on ``dmc-observer-dev``. They carry
+.7.57-.7.63 (made-up hops and airtime gate) are from the DMC dev
+builds of 26 December 2026 (not the released v1.19.0.1), ``docs/packet_filter_reference.md`` on ``dmc-observer-dev``. They carry
 value ranges: a number outside its range reads as not served.
 
 The first 22 numbers are INTEGER and the two names OCTET STRING. Those

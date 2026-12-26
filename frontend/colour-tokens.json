@@ -218,8 +218,8 @@
       "#1e40af": "Heat ramp: four steps that must stay apart; blue-800 has no token.",
       "#2563eb": "Heat ramp: four steps that must stay apart, blue-600 next to blue-800."
     },
-    "src/components/SnmpNodeView.tsx": {
-      "#a16207": "Ten-series palette: the dark yellow stays dark so it does not run into amber."
+    "src/components/snmp/snmpFields.ts": {
+      "#a16207": "Graph series palette: the dark yellow stays dark so it does not run into amber."
     },
     "src/components/MeshPacketTypesPanel.tsx": {
       "hsl(220, 9%, 55%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts).",

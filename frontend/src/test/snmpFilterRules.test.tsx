@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { I18nProvider } from '../i18n';
 import { SnmpLatestDashboard } from '../components/snmp/SnmpLatestDashboard';
 import { SnmpValueGroups } from '../components/snmp/SnmpValueGroups';
+import { FILTER_DROP_KEYS, SNMP_SERIES_COLORS } from '../components/snmp/snmpFields';
 import type { SnmpValues } from '../types';
 
 // Older firmware: the filter group without the made-up hops and airtime gate.
@@ -83,6 +84,41 @@ describe.each(VIEWS)('made-up hops and airtime gate in the %s', (_name, View) =>
     expect(text('forged')).toContain('Dropped: unknown');
     expect(text('air_gate')).toContain('on, limit unknown');
     expect(text('air_gate')).toContain('Neighbours at the limit: unknown');
+  });
+
+  it('keeps every known value when another one is missing', () => {
+    show({
+      ...ON,
+      filter_forged_listed: null,
+      filter_air_gate_enabled: null,
+    });
+    expect(text('forged')).toContain('list size unknown, run 3');
+    expect(text('forged')).toContain('Dropped: 17');
+    expect(text('air_gate')).toContain('on or off unknown, limit 10.5 % of an hour');
+    expect(text('air_gate')).toContain('Neighbours at the limit: 1');
+    expect(text('air_gate')).toContain('Dropped: 8');
+  });
+
+  it('says the whole filter is off, or in dry run, on the rule lines', () => {
+    const { unmount } = show({ ...ON, filter_enabled: 0 });
+    expect(text('forged')).toContain('run 3 (the whole filter is off)');
+    expect(text('air_gate')).toContain('(the whole filter is off)');
+    unmount();
+    show({ ...ON, filter_dry_run: 1 });
+    expect(text('forged')).toContain('(dry run, nothing is dropped)');
+    expect(text('air_gate')).toContain('(dry run, nothing is dropped)');
+  });
+
+  it('writes numbers the way the language does', () => {
+    localStorage.setItem('locale', 'nl');
+    show({ ...ON, filter_forged_drops: 1234567 });
+    expect(text('air_gate')).toContain('limiet 10,5 % van een uur');
+    expect(text('forged')).toContain('Weggegooid: 1.234.567');
+    localStorage.removeItem('locale');
+  });
+
+  it('has a graph colour for every filter drop counter', () => {
+    expect(new Set(SNMP_SERIES_COLORS).size).toBeGreaterThanOrEqual(FILTER_DROP_KEYS.length);
   });
 
   it('shows nothing for a node without a packet filter', () => {
