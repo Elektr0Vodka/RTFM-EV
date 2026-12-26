@@ -38,9 +38,12 @@ WITH lan_pairs AS (
 )
 SELECT at / :bucket * :bucket AS bucket, MIN(since) AS start, MAX(at) AS time,
     dryrun AS dry_run,
-    3600.0 * SUM(dropped) / SUM(at - since) FILTER (WHERE dropped IS NOT NULL) AS dropped,
-    3600.0 * SUM(forged) / SUM(at - since) FILTER (WHERE forged IS NOT NULL) AS forged,
-    3600.0 * SUM(air_gate) / SUM(at - since) FILTER (WHERE air_gate IS NOT NULL) AS air_gate
+    ROUND(3600.0 * SUM(dropped)
+        / SUM(at - since) FILTER (WHERE dropped IS NOT NULL), 2) AS dropped,
+    ROUND(3600.0 * SUM(forged)
+        / SUM(at - since) FILTER (WHERE forged IS NOT NULL), 2) AS forged,
+    ROUND(3600.0 * SUM(air_gate)
+        / SUM(at - since) FILTER (WHERE air_gate IS NOT NULL), 2) AS air_gate
 FROM lan_pairs
 WHERE at >= :start AND since IS NOT NULL
     AND boot_id IS boot_id_was AND dryrun IS dryrun_was AND counters IS counters_was
@@ -114,15 +117,7 @@ async def rates(
         async with conn.execute(
             _RATES, {"key": public_key, "bucket": bucket, "start": start}
         ) as cursor:
-            return [
-                LanFilterRate(
-                    **{
-                        name: round(value, 2) if isinstance(value, float) else value
-                        for name, value in dict(row).items()
-                    }
-                )
-                for row in await cursor.fetchall()
-            ]
+            return [LanFilterRate.model_validate(dict(row)) for row in await cursor.fetchall()]
 
 
 async def prune(before: int) -> None:
