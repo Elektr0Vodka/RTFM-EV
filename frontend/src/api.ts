@@ -142,6 +142,7 @@ import type {
   DashboardDoc,
   DashboardSummary,
   MadeBuddy,
+  MadeThemeRow,
   BookmarkEntry,
   DmOutboxItem,
   MessageTranslation,
@@ -308,6 +309,7 @@ import type {
   WordlistSyncResult,
   MentionSoundMeta,
 } from './types';
+import type { MadeTheme } from './lib/themes/parseTheme';
 import { reportHttpFailure } from './utils/authRedirect';
 import { fleetVaultHeaders } from './utils/fleetVault';
 import type { ListOrderParam, ListSort } from './utils/listOrderPreference';
@@ -1257,6 +1259,20 @@ export const api = {
   /** Replace the stored MeshDeck column set, in display order (local only). */
   saveMeshDeck: (state: MeshDeckState) =>
     fetchJson<MeshDeckState>('/meshdeck', { method: 'PUT', body: JSON.stringify(state) }),
+  /** Themes made in the theme editor, oldest first (local only). */
+  listMadeThemes: () => fetchJson<MadeThemeRow[]>('/themes/made'),
+  createMadeTheme: (theme: MadeTheme) =>
+    fetchJson<MadeThemeRow>('/themes/made', { method: 'POST', body: JSON.stringify(theme) }),
+  /** Replace `revision` of a theme; 409 when somebody saved another one meanwhile. */
+  saveMadeTheme: (id: string, theme: MadeTheme, revision: number) =>
+    fetchJson<MadeThemeRow>(`/themes/made/${encodeURIComponent(id)}?revision=${revision}`, {
+      method: 'PUT',
+      body: JSON.stringify(theme),
+    }),
+  deleteMadeTheme: (id: string) =>
+    fetchJson<{ deleted: boolean }>(`/themes/made/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
   /** Buddies made in the character editor, oldest first (local only). */
   listMadeBuddies: () => fetchJson<MadeBuddy[]>('/buddies/made'),
   createMadeBuddy: (name: string, code: string) =>
