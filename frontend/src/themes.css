@@ -66,10 +66,10 @@
   --secondary: 0 0% 84%;
   --secondary-foreground: 0 0% 0%;
   --muted: 0 0% 80%;
-  --muted-foreground: 0 0% 7%;
+  --muted-foreground: 0 0% 16%;
   --accent: 0 0% 88%;
   --accent-foreground: 0 0% 0%;
-  --destructive: 0 100% 17%;
+  --destructive: 0 100% 30%;
   --destructive-foreground: 0 0% 100%;
   --border: 0 0% 47%;
   --input: 0 0% 47%;
@@ -79,7 +79,7 @@
   --msg-incoming: 0 0% 92%;
   --status-connected: 142 75% 32%;
   --status-disconnected: 0 0% 35%;
-  --warning: 45 100% 10%;
+  --warning: 32 100% 30%;
   --warning-foreground: 0 0% 100%;
   --success: 142 75% 28%;
   --success-foreground: 0 0% 100%;
@@ -103,6 +103,20 @@
 
 [data-theme='windows-95'] body {
   background: hsl(180 100% 25%);
+}
+
+/* No warning or error colour with a hue can be read on the teal desktop, so that
+   text brings its own grey window surface. Not in the navy title bar, where
+   buttons are white. */
+:root[data-theme='windows-95']
+  :is(
+    .text-warning,
+    .text-warning-text,
+    .text-destructive,
+    .text-destructive\/90,
+    .text-destructive\/70
+  ):not(.conversation-header *) {
+  background-color: hsl(var(--card));
 }
 
 [data-theme='windows-95'] .bg-card,
@@ -959,7 +973,7 @@
 
 [data-theme='paper-grove'] .bg-msg-outgoing {
   background: linear-gradient(135deg, hsl(151 34% 90%), hsl(157 30% 87%));
-  border-left: 2px solid hsl(157 54% 40% / 0.45);
+  border-left: 2px solid hsl(157 54% 38% / 0.45);
 }
 
 [data-theme='paper-grove'] .bg-msg-incoming {

@@ -8,15 +8,21 @@ import { describe, expect, it } from 'vitest';
 
 import { THEME_SCHEMA, type ThemeColors } from '../lib/themes/parseTheme';
 import { pairContrast, SAFE_RATIO } from '../lib/themes/safeColors';
-import { hslTripletToHex } from '../utils/cvd/colorMath';
+import { contrastRatio, hslTripletToHex } from '../utils/cvd/colorMath';
 import { FOLLOW_OS_THEME_ID, MCEU_FOLLOW_OS_THEME_ID, THEMES } from '../utils/theme';
 
-/** Pairs that stay below the limit, each with the reason. */
-const EXCEPTIONS: Record<string, string> = {
-  // 2.4:1. The page is teal and the box a see-through tint of the error colour.
-  // Only a red that is nearly black passes there, and errors would no longer look
-  // red. Error text on the plain page, on cards and on menus does pass.
-  'windows-95: destructive on destructive/15 background': 'see-through box on the teal page',
+/**
+ * Pairs that stay below the limit, each with the ratio it may not drop under.
+ *
+ * All are on the teal page of Windows 95. No warning or error colour with a hue
+ * can be read there, so themes.css gives such text a grey window surface (tested
+ * below); the pairs still compare with the page itself.
+ */
+const EXCEPTIONS: Record<string, number> = {
+  'windows-95: warning on background': 1.23,
+  'windows-95: destructive on background': 1.86,
+  'windows-95: destructive on destructive/15 background': 1.46,
+  'windows-95: muted-foreground on destructive/15 background': 2.38,
 };
 
 // Vitest serves CSS imports empty, so the built-in colours are read from the files.
@@ -65,7 +71,7 @@ describe('safety text of the built-in themes', () => {
       const name = `${theme}: ${text} on ${ground}`;
       const ratio = pairContrast(text, ground, colors);
       // null: a token that was not found, which must not pass as readable.
-      if (ratio !== null && (ratio >= SAFE_RATIO || name in EXCEPTIONS)) return [];
+      if (ratio !== null && ratio >= (EXCEPTIONS[name] ?? SAFE_RATIO)) return [];
       return [`${name} ${ratio?.toFixed(2) ?? 'not found'}`];
     });
     expect(weak).toEqual([]);
@@ -77,5 +83,23 @@ describe('safety text of the built-in themes', () => {
       const [text, ground] = pair.split(' on ');
       expect(pairContrast(text, ground, colorsOf(theme)), name).toBeLessThan(SAFE_RATIO);
     }
+  });
+
+  it('gives warning and error text a grey surface on the Windows 95 page', () => {
+    const found = RULES.map(({ selectors, body }) => ({
+      head: selectors.join(', ').replace(/\s+/g, ' '),
+      body,
+    })).find(({ head }) => head.startsWith(":root[data-theme='windows-95'] :is("));
+    expect(found?.head).toContain('.text-warning,');
+    expect(found?.head).toContain('.text-destructive,');
+    expect(found?.body).toContain('background-color: hsl(var(--card))');
+  });
+
+  it('keeps warning and error apart in Windows 95', () => {
+    const colors = colorsOf('windows-95');
+    const apart = (a: string, b: string) => contrastRatio(colors[a], colors[b]);
+    expect(apart('warning', 'destructive')).toBeGreaterThanOrEqual(1.4);
+    expect(apart('warning', 'foreground')).toBeGreaterThanOrEqual(3);
+    expect(apart('destructive', 'foreground')).toBeGreaterThanOrEqual(2);
   });
 });
