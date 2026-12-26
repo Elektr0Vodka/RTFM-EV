@@ -289,7 +289,7 @@ class _PutBack:
         self.reasons[item.key] = "radio_error"
         return False
 
-    async def run(self) -> None:
+    async def _put_all_back(self) -> None:
         for item in [i for i in self.waiting.values() if i.slot is not None]:
             if item.slot is not None and item.slot < self.limit and item.slot not in self.settled:
                 await self._try_slot(item, item.slot)
@@ -367,7 +367,7 @@ async def put_back(
         work = _PutBack(mc, radio, channel_limit, wanted, filled)
         async with asyncio.timeout(seconds):
             await _fetch_waiting_messages(mc)
-            await work.run()
+            await work._put_all_back()
     except TimeoutError:
         timed_out, rest = True, "no_time"
     except _RadioSilent:
