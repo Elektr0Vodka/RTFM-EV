@@ -54,9 +54,10 @@ def make_channel_worker(
         return created
 
     @app.post("/api/channels/import")
-    async def import_channels(file: Annotated[UploadFile, File()]):
+    async def import_channels(file: Annotated[UploadFile, File()], allow_name_clash: bool = False):
         text = (await file.read()).decode("utf-8")
         app.state.calls.append(("import", text))
+        app.state.calls.append(("import allows a name clash", allow_name_clash))
         if refuse_create:
             raise HTTPException(status_code=500, detail="refused")
         for line in text.splitlines():
