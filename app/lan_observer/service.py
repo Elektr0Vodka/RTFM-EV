@@ -18,10 +18,12 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.background_tasks import run_in_background
-from app.lan_observer import counts, mesh, messages
+from app.lan_observer import counts, mesh, messages, reports
 from app.lan_observer.broker import CountingQueue, SubscribeOnlyClient
 from app.lan_observer.messages import Rejected
 from app.lan_observer.models import (
+    LanAdverts,
+    LanLinkHistory,
     LanLinks,
     LanNodes,
     LanObserver,
@@ -30,6 +32,7 @@ from app.lan_observer.models import (
     LanObserverSettingsUpdate,
     LanPacket,
     LanPacketPage,
+    LanRelays,
     LanStatusSample,
     LanTraffic,
     LanUnlistedNode,
@@ -70,6 +73,8 @@ MAX_REPORTS = 200
 # Most nodes in one answer, the last heard first, and links, the most reported first.
 MAX_NODES = 5_000
 MAX_LINKS = 5_000
+# Packets of one link in one answer, the newest first.
+MAX_LINK_PACKETS = 2_000
 
 # Old rows go this often while packets come in, and when nothing does.
 PRUNE_SECONDS = 60.0
@@ -578,6 +583,38 @@ class LanObserverService:
         """The links in what these observers reported, or those of one node."""
         found = await mesh.links(observers, since=since, limit=MAX_LINKS + 1, node=node)
         return LanLinks(links=found[:MAX_LINKS], more=len(found) > MAX_LINKS, filling=self.filling)
+
+    async def adverts(
+        self, observers: list[str], *, start_ts: int, end_ts: int, extra: bool
+    ) -> LanAdverts:
+        """How often the nodes these observers heard sent an advert; ``extra``: counting
+        only those our own radio does not have."""
+        if extra and self.viewpoints_on and not self.filling:
+            await self.recheck()
+        found, since, unknown = await reports.adverts(
+            observers, start=start_ts, end=end_ts, extra=extra
+        )
+        return LanAdverts(
+            since=since,
+            nodes=found[:MAX_NODES],
+            more=len(found) > MAX_NODES,
+            unknown=unknown,
+            filling=self.filling,
+        )
+
+    async def relays(self, observers: list[str], *, start_ts: int, end_ts: int) -> LanRelays:
+        """Which relay delivered what to these observers."""
+        found, packets, since = await reports.relays(observers, start=start_ts, end=end_ts)
+        return LanRelays(since=since, relays=found, packets=packets)
+
+    async def link_history(
+        self, observers: list[str], a: str, b: str, *, since: int
+    ) -> LanLinkHistory:
+        """What these observers reported about one link."""
+        links, packets, covered = await reports.link(
+            observers, a, b, since=since, end=self._now() + 1, limit=MAX_LINK_PACKETS
+        )
+        return LanLinkHistory(since=covered, links=links, packets=packets, filling=self.filling)
 
     def _tally(self, key: str) -> _Tally:
         return self._tallies.setdefault(key, _Tally())

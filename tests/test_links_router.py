@@ -75,3 +75,12 @@ async def test_packets_newest_first_with_cursor(seeded, client):
 async def test_rejects_bad_keys(test_db, client):
     r = await client.get("/api/links/zz/aa/summary")
     assert r.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_every_link_once_also_without_a_position(test_db, client):
+    await _edge(test_db, 1, 3600)
+    await _edge(test_db, 2, 7200, width=2)
+    answer = (await client.get("/api/links")).json()
+    assert answer == [{"a": A, "b": B, "last_seen": 7200}]
+    assert (await client.get("/api/links?since=7201")).json() == []

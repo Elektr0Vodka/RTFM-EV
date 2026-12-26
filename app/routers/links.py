@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query
 from app.models import (
     LinkEndpoint,
     LinkPacketRow,
+    LinkPair,
     LinkSignalPoint,
     LinkSummary,
     LinkTimeseries,
@@ -52,6 +53,17 @@ async def _endpoint(pubkey: str, me: KnownNode | None) -> LinkEndpoint:
             lon=me.lon if me.lon is not None else lon,
         )
     return LinkEndpoint(pubkey=pubkey, name=name, kind=kind, lat=lat, lon=lon)
+
+
+@router.get("", response_model=list[LinkPair])
+async def get_links(since: Since = None) -> list[LinkPair]:
+    """Every link in the edge log of the window, once. Unlike the map's
+    ``/packets/traffic-links``, also links of which an end has no known position."""
+    last_seen: dict[tuple[str, str], int] = {}
+    for edge in await LinkEdgesRepository.window_edges(since, None):
+        pair = (edge.a_pubkey, edge.b_pubkey)
+        last_seen[pair] = max(last_seen.get(pair, 0), edge.last_seen)
+    return [LinkPair(a=a, b=b, last_seen=seen) for (a, b), seen in last_seen.items()]
 
 
 @router.get("/{node}", response_model=LinkWalk)
