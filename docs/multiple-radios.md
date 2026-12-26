@@ -63,6 +63,7 @@ Each workspace lives at `/r/<key>/`, where `<key>` is the first 12 characters of
 - **Backups:** each radio has its own database and backup settings. Give every radio its own backup folder; see [Backup](backup-and-upgrade.md#restore). A restore is applied when that radio restarts; use **Restart** on the radios page.
 - **Integrations:** MQTT, Home Assistant, webhooks and Apprise are configured in each workspace. See [Home Assistant with several radios](integrations/home-assistant.md#with-several-radios).
 - **Basic auth** is set once and protects the radios page and every workspace.
+- **Theme:** on a new install the first radio starts with **MCEU Light/Dark**. A radio you add later starts with **Original**, also next to radios that use another theme; pick its theme in that radio's workspace. Until your browser has opened a radio, the radios page takes the look of the first radio, once that radio is running.
 - **Other `MESHCORE_*` variables** apply to every radio, except `MESHCORE_TAK_STREAM_*` and `MESHCORE_COMPANION_BRIDGE_ENABLED`, `_HOST` and `_PORT`, which are not passed on (they would all open the same port). A radio can set its own values through `env` in `data/radios.json`. The transport, database path, Basic auth and the multi-radio switch cannot be overridden there.
 
 ## Where the data lives

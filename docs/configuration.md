@@ -95,6 +95,7 @@ Do not set these by hand.
 | `MESHCORE_HA_ADDON` | The Home Assistant add-on. Makes the app read `/data/options.json` and store the database in `/data`. |
 | `MESHCORE_HA_ALLOW_DIRECT` | The add-on option `allow_direct_access` |
 | `MESHCORE_WORKER_TOKEN` | The multi-radio gateway, for each radio process it starts |
+| `MESHCORE_ADDED_RADIO` | The multi-radio gateway, for every radio after the first. A database that process creates does not get the theme of a new install. |
 
 ## Private key export
 
