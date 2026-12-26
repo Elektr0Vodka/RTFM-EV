@@ -1022,7 +1022,7 @@ def _build_schedule(
     )
 
 
-def _broadcast_shared_settings(settings: AppSettings) -> None:
+def broadcast_shared_settings(settings: AppSettings) -> None:
     """Tell every open browser the settings they share, so they follow at once."""
     from app.websocket import broadcast_event
 
@@ -1522,7 +1522,7 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
             await rescan_clock_ahead()
 
         if SHARED_BROWSER_SETTINGS & kwargs.keys():
-            _broadcast_shared_settings(result)
+            broadcast_shared_settings(result)
 
         return result
 
@@ -1832,7 +1832,7 @@ async def upload_mention_sound(file: Annotated[UploadFile, File()]) -> dict:
     # The events the one sound covered before take the upload at once.
     events = (await AppSettingsRepository.get()).sound_events
     events.dm.choice = events.mention.choice = events.room.choice = "custom"
-    _broadcast_shared_settings(await AppSettingsRepository.update(sound_events=events))
+    broadcast_shared_settings(await AppSettingsRepository.update(sound_events=events))
     return meta
 
 
@@ -1865,5 +1865,5 @@ async def delete_mention_sound() -> Response:
             event.choice = getattr(defaults, name).choice
             changed = True
     if changed:
-        _broadcast_shared_settings(await AppSettingsRepository.update(sound_events=events))
+        broadcast_shared_settings(await AppSettingsRepository.update(sound_events=events))
     return Response(status_code=204)

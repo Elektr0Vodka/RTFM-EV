@@ -1432,7 +1432,10 @@ A theme made by a user is a small JSON file of typed values, never CSS. Files co
 - `paintTheme.ts` writes the theme into one `<style id="rtfm-made-theme">`, one property at a time through the browser's style object. Never build CSS text from a theme. `data-theme` stays the built-in theme it builds on (`base`), so code that compares theme ids goes on working with `getEffectiveTheme()`.
 - `themes-made.css` holds what a property cannot say (line style, shadow, corners of plain `rounded`, heading font), as named choices behind `data-made-*` attributes. Every selector starts from one, so no built-in theme can change (`paintTheme.test.ts`).
 - What wins: built-in theme, then made theme, then reading font and colourblind mode. The selectors in `paintTheme.ts` are chosen for that; its head comment says how.
-- `utils/theme.ts` `resolveTheme(id)` is the one place that knows what a choice means (built-in id, `follow-os`, `made:<id>`). `madeThemes.ts` holds the made themes this page knows; one that is not known paints the default and the choice is kept.
+- `utils/theme.ts` `resolveTheme(id)` is the one place that knows what a choice means (built-in id, `follow-os`, `made:<id>`).
+- `madeThemes.ts` holds the made themes this page knows, without React or the API client (wardrive page, chat popup). At a page start they come from the page (`made_theme` beside the shared settings) or from `rtfm-made-theme` in `localStorage`, the copy of the one painted last; the script in `index.html` and `wardrive.html` reads that copy for the first paint. A theme that is not known paints the default and the choice is kept. Other tabs follow the copy by its `storage` event.
+- `madeThemeSync.ts` talks to `/api/themes/made`: list (`useMadeThemes`), save, delete, and `followMadeThemes` (mounted by `SharedSettingsHost`), which reads again after the `made_themes` WebSocket event. A theme deleted elsewhere stays on this screen until another one is picked.
+- After a change to `themeSchema.json`, copy it to `app/theme_schema.json`.
 - A new built-in theme goes into `bases`, a new token into `colors`; tests compare both with the app.
 
 ### Theme-driven layout (Atlas shell)

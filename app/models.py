@@ -4798,3 +4798,17 @@ class MadeBuddyWrite(BaseModel):
         code = value.strip()
         check_made_buddy_code(code)
         return code
+
+
+# ---- Themes made in the theme editor ---------------------------------------
+
+# How a theme choice names a made theme, next to the ids of the built-in ones.
+MADE_THEME_PREFIX = "made:"
+
+
+class MadeTheme(BaseModel):
+    """A theme made in the theme editor or imported (checked by ``theme_documents``)."""
+
+    id: str
+    theme: dict[str, Any] = Field(description="The theme file")
+    updated_at: int

@@ -5275,6 +5275,14 @@ export interface MadeBuddy {
   updated_at: number;
 }
 
+/** A theme made in the theme editor; `theme` is read with `checkTheme`. */
+export interface MadeThemeRow {
+  id: string;
+  theme: unknown;
+  /** Unix seconds. */
+  updated_at: number;
+}
+
 export interface DashboardSummary {
   id: string;
   name: string;
