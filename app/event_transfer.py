@@ -17,6 +17,7 @@ from typing import Any, Literal
 
 from pydantic import ValidationError
 
+from app.event_sources import spam_site
 from app.models import (
     EVENT_CATEGORY_MAX,
     EventCategory,
@@ -282,7 +283,8 @@ def new_category(name: str, definitions: list[dict]) -> EventCategoryInput:
 def event_of(row: dict, category_id: int) -> ImportedEvent:
     """One row as an event. ValueError with a short reason when it is not one."""
     subject_type = row.get("subject_type") or "install"
-    if subject_type == "region":
+    # Only the spam site importer writes a region; its events survive a round trip.
+    if subject_type == "region" and row.get("subject_key") != spam_site.REGION:
         raise ValueError("an event cannot be about a region yet")
     hidden = row.get("hidden")
     ongoing = row.get("ongoing")

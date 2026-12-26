@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { api } from '../../api';
-import { categoryName } from '../../eventMarks/labels';
+import { categoryName, eventSubject } from '../../eventMarks/labels';
 import { MarkShape, useMarkColour } from '../../eventMarks/MarkShape';
 import { useT } from '../../i18n';
 import { fromLocalInput, toLocalInput } from '../../lib/dashboards/timeRange';
@@ -348,7 +348,7 @@ export function EventDialog({
                 </option>
               ))}
               {subjectType === 'region' && (
-                <option value="region">{event?.subject_key ?? ''}</option>
+                <option value="region">{event ? eventSubject(event, t) : ''}</option>
               )}
             </Select>
             <p className="text-xs text-muted-foreground">{t('event_subject_hint')}</p>

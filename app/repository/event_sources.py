@@ -61,6 +61,22 @@ def _changed(row: Any, event: Candidate) -> tuple[Any, ...] | None:
     return new
 
 
+# Built-in categories that only exist once a source writes an event into them:
+# name, colour, shape and place in the list.
+_ON_DEMAND = {"spam_site": ("Spam site", "orange", "square", 3)}
+
+
+async def _add_builtins(conn: aiosqlite.Connection, keys: set[str]) -> None:
+    for key in keys & _ON_DEMAND.keys():
+        async with conn.execute(
+            "INSERT OR IGNORE INTO event_categories "
+            "(builtin, name, colour, shape, shown_by_default, sort) "
+            "VALUES (?, ?, ?, ?, 1, ?)",
+            (key, *_ON_DEMAND[key]),
+        ):
+            pass
+
+
 _STORED = (
     "SELECT id, source_ref, title, note, starts_at, ends_at, ongoing, edited, deleted, "
     "user_start, user_end FROM event_marks WHERE source = ? AND source_ref "
@@ -180,6 +196,7 @@ class EventSourceRepository:
         now = int(time.time())
         changed = False
         async with db.tx() as conn:
+            await _add_builtins(conn, {event.category for event in events})
             for event in events:
                 changed |= await _store(conn, name, event, now)
             for kept, gone in joined:
@@ -203,6 +220,52 @@ class EventSourceRepository:
             ):
                 pass
         return changed
+
+    @staticmethod
+    async def add_builtins_named(names: set[str]) -> None:
+        """Add the on demand categories that ``names`` (folded) asks for, by key
+        or name, so a file from another install lands in them."""
+        keys = {
+            key
+            for key, (name, *_) in _ON_DEMAND.items()
+            if {key.casefold(), name.casefold()} & names
+        }
+        if keys:
+            async with db.tx() as conn:
+                await _add_builtins(conn, keys)
+
+    @staticmethod
+    async def remove_events(source: StoredSource) -> int:
+        """Remove the events a source added and write its row, in one transaction.
+
+        The tombstones of events the user deleted stay, and so does what the
+        source remembers about them, so they are not added again.
+        """
+        name = f"auto:{source.id}"
+        async with db.tx() as conn:
+            async with conn.execute(
+                "DELETE FROM event_marks WHERE source = ? AND deleted = 0", (name,)
+            ) as cursor:
+                removed = cursor.rowcount
+            async with conn.execute(
+                "SELECT source_ref FROM event_marks WHERE source = ?", (name,)
+            ) as cursor:
+                kept = {row["source_ref"] for row in await cursor.fetchall()}
+            state = {
+                "spans": [s for s in source.state.get("spans", []) if s["ref"] in kept],
+                "periods": {
+                    ref: span
+                    for ref, span in source.state.get("periods", {}).items()
+                    if ref in kept
+                },
+            }
+            async with conn.execute(
+                "UPDATE event_sources SET enabled = 0, state = ?, last_run_at = NULL, "
+                "last_error = NULL, last_error_at = NULL WHERE id = ?",
+                (json.dumps(state), source.id),
+            ):
+                pass
+        return removed
 
     @staticmethod
     async def event_counts() -> dict[str, int]:

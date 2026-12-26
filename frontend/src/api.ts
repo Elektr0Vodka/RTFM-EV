@@ -310,6 +310,8 @@ import type {
   HistoricalGroupSamples,
   WordlistSyncResult,
   MentionSoundMeta,
+  SpamSiteImportResult,
+  SpamSiteKind,
 } from './types';
 import type { MadeTheme } from './lib/themes/parseTheme';
 import { reportHttpFailure } from './utils/authRedirect';
@@ -1477,6 +1479,9 @@ export const api = {
       lang?: string;
       multiple?: number;
       minimum?: number;
+      url?: string;
+      kinds?: SpamSiteKind[];
+      from_day?: string;
     }
   ) =>
     fetchJson<EventSource>(`/event-marks/sources/${id}`, {
@@ -1491,6 +1496,25 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  /** The body is the chosen file; the choices go in the address. */
+  importSpamSiteData: (
+    file: Blob,
+    choice: { kinds: SpamSiteKind[]; from_day: string; lang: string }
+  ) => {
+    const query = new URLSearchParams({
+      kinds: choice.kinds.join(','),
+      from_day: choice.from_day,
+      lang: choice.lang,
+    });
+    return fetchJson<SpamSiteImportResult>(`/event-marks/sources/spam_site/import?${query}`, {
+      method: 'POST',
+      body: file,
+    });
+  },
+  fetchSpamSiteNow: () =>
+    fetchJson<EventSource>('/event-marks/sources/spam_site/fetch', { method: 'POST' }),
+  removeEventSourceEvents: (id: EventSourceId) =>
+    fetchJson<{ removed: number }>(`/event-marks/sources/${id}/events`, { method: 'DELETE' }),
   createEventMark: (event: EventMarkInput) =>
     fetchJson<EventMark>('/event-marks', { method: 'POST', body: JSON.stringify(event) }),
   updateEventMark: (id: number, patch: Partial<EventMarkInput>) =>

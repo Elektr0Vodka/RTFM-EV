@@ -94,3 +94,43 @@ def resolve_public_ip(url: str) -> str:
     address after the check passed.
     """
     return _resolve_validated(url)[0]
+
+
+_OWN_NETWORK_SUFFIXES = (".lan", ".local", ".home", ".internal", ".home.arpa", ".localhost")
+
+
+def _own_network_host(host: str) -> bool:
+    """A host that only means something in the user's own network."""
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        name = host.rstrip(".").lower()
+        return "." not in name or name.endswith(_OWN_NETWORK_SUFFIXES)
+    return True
+
+
+def resolve_typed_ip(url: str) -> str:
+    """The address to connect to for a URL the user typed themselves.
+
+    A public name must resolve to public addresses only. An IP address or a name
+    of the user's own network is their choice and may be private; link-local,
+    multicast and unspecified addresses never are.
+    """
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    try:
+        infos = socket.getaddrinfo(host, parts.port or (443 if parts.scheme == "https" else 80))
+    except (OSError, UnicodeError) as exc:
+        raise UnresolvedHostError(f"host does not resolve: {host}") from exc
+    resolved = [str(info[4][0]) for info in infos]
+    if not resolved:
+        raise UnresolvedHostError(f"host does not resolve: {host}")
+    own = _own_network_host(host)
+    for address in resolved:
+        ip = ipaddress.ip_address(address.split("%")[0])
+        ip = getattr(ip, "ipv4_mapped", None) or ip
+        if ip.is_link_local or ip.is_multicast or ip.is_unspecified:
+            raise UnsafeUrlError("address not allowed")
+        if not own and not _ip_is_public(address):
+            raise UnsafeUrlError("public name resolves to a non-public address")
+    return resolved[0]

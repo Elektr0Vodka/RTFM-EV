@@ -281,6 +281,7 @@ NETWORK_USERS = {
     "app/push/send.py": CHECKED + "send_push",
     "app/routers/push.py": CHECKED + "send_push (the test notification)",
     "app/services/fleet_webconfig_client.py": CHECKED + "save",
+    "app/services/spam_site_fetch.py": CHECKED + "fetch (a GET to the address the user typed)",
     "app/services/openhop_api.py": CHECKED + "every write",
     "app/tak_stream/server.py": CHECKED + "publish_tracker; snapshots read contacts and trackers",
     # carry something that was heard, started by a person or another reader

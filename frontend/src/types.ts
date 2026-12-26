@@ -1802,7 +1802,8 @@ export type EventSourceId =
   | 'spam_chatter'
   | 'spam_forged_path'
   | 'spam_lockdown'
-  | 'host_repeater';
+  | 'host_repeater'
+  | 'spam_site';
 
 export interface EventSourceLevel {
   multiple: number;
@@ -1821,6 +1822,25 @@ export interface EventSource {
   last_error_at: number | null;
   /** The daily limit left events out today. */
   capped?: boolean;
+  /** Holds as many events as it may; new ones are left out. */
+  full?: boolean;
+  /** The spam site importer only. */
+  site?: SpamSiteChoice | null;
+}
+
+export type SpamSiteKind = 'packet_flood' | 'direct_flood' | 'copies' | 'chatter' | 'new_nodes';
+
+export interface SpamSiteChoice {
+  url: string;
+  kinds: SpamSiteKind[];
+  from_day: string | null;
+}
+
+export interface SpamSiteImportResult {
+  added: number;
+  updated: number;
+  unchanged: number;
+  refused: number;
 }
 
 export interface EventSourcePreview {
