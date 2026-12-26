@@ -4,7 +4,16 @@ from datetime import UTC, datetime
 from hashlib import sha256
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    File,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
 from pydantic import BaseModel, Field
 
 from app.channel_constants import (
@@ -644,7 +653,9 @@ async def _import_name_clashes(content: str, prefixed: bool) -> list[str]:
     """Names under which the file would add a second channel with another key.
 
     Against the channels there are (their names are returned), and between
-    two new lines of the file itself (the first line's name is returned).
+    two new lines of the file itself (the first line's name is returned). A
+    new line of whose name nothing is visible is returned as well: it would
+    add a channel that cannot be told apart by its name at all.
     """
     channels = await ChannelRepository.get_all()
     have: dict[str, tuple[str, str]] = {}
@@ -652,6 +663,13 @@ async def _import_name_clashes(content: str, prefixed: bool) -> list[str]:
         have.setdefault(_channel_name_key(channel.name), (channel.name, channel.key.upper()))
     known_keys = {channel.key.upper() for channel in channels}
     clashes: list[str] = []
+    listed: set[str] = set()
+
+    def note(name: str) -> None:
+        if name not in listed:
+            listed.add(name)
+            clashes.append(name)
+
     for line in content.splitlines():
         entry = _import_entry(line.strip(), prefixed)
         if entry is None:
@@ -661,22 +679,36 @@ async def _import_name_clashes(content: str, prefixed: bool) -> list[str]:
             continue  # the same channel: skipped as a duplicate
         key = _channel_name_key(name)
         if not key:
+            note(name)
             continue
         held = have.get(key)
         if held is None:
             have[key] = (name, key_hex)
-        elif held[1] != key_hex and held[0] not in clashes:
-            clashes.append(held[0])
+        elif held[1] != key_hex:
+            note(held[0])
     return clashes
 
 
-@router.post("/import", response_model=ChannelImportResponse)
+@router.post(
+    "/import",
+    response_model=ChannelImportResponse,
+    responses={
+        409: {
+            "description": (
+                "The file would give more than one channel the same name with different "
+                "keys. `detail` holds `code` (`name_clash`), `names` and `message`. Nothing "
+                "was added; repeat the request with exactly those names in `confirmed`."
+            )
+        }
+    },
+)
 async def import_channels(
     background_tasks: BackgroundTasks,
     response: Response,
     file: Annotated[UploadFile, File()],
     try_historical: bool = False,
     allow_name_clash: bool = False,
+    confirmed: Annotated[list[str] | None, Query()] = None,
 ) -> ChannelImportResponse:
     """Import channels from a plain-text file (one 'name - key' per line).
 
@@ -686,10 +718,13 @@ async def import_channels(
     newly imported channels.
 
     A file that would add a second channel under a name the user already has
-    with another key (or two such lines of its own) is refused as a whole with
-    409 and the names, unless ``allow_name_clash`` is set: the caller sets it
-    only after the user was shown those names and agreed. The check is made
-    here, on the lines as the server reads them.
+    with another key, two such lines of its own, or a channel of whose name
+    nothing is visible, is refused as a whole with 409 and those names. It is
+    imported when the request repeats exactly those names in ``confirmed``:
+    the caller sends them only after the user was shown them and agreed, so a
+    name that was never shown is never agreed to. ``allow_name_clash`` skips
+    the check; it is for the copy of the user's own channels between radios.
+    The check is made here, on the lines as the server reads them.
     """
     raw = await file.read()
     try:
@@ -705,14 +740,14 @@ async def import_channels(
 
     if not allow_name_clash:
         clashes = await _import_name_clashes(content, prefixed)
-        if clashes:
+        if clashes and set(clashes) != set(confirmed or ()):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "code": "name_clash",
                     "names": clashes,
-                    "message": "You already have a channel with this name and another key: "
-                    + ", ".join(clashes),
+                    "message": "More than one channel would have this name, with different "
+                    "keys: " + ", ".join(clashes),
                 },
             )
 

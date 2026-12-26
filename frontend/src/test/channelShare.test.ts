@@ -173,6 +173,16 @@ describe('findNameClashes', () => {
     expect(findNameClashes(picks, have)).toEqual(['Team', '#ops']);
   });
 
+  it('names what two entries of the list itself share', () => {
+    const picks = [
+      { name: 'Fresh', key: PRIVATE_KEY },
+      { name: 'fresh\u200b', key: 'EE'.repeat(16) },
+      { name: 'Fresh', key: PRIVATE_KEY.toLowerCase() }, // the same entry again
+      { name: 'Team', key: PRIVATE_KEY },
+    ];
+    expect(findNameClashes(picks, have)).toEqual(['Team', 'Fresh']);
+  });
+
   it('is empty when nothing clashes', () => {
     expect(findNameClashes([{ name: 'New', key: PRIVATE_KEY }], have)).toEqual([]);
     expect(findNameClashes([], have)).toEqual([]);

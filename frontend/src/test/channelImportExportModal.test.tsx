@@ -90,68 +90,115 @@ describe('ChannelImportExportModal', () => {
     const importButton = await screen.findByRole('button', { name: 'Import 1 channel' });
     expect(screen.getByText('channels.txt')).toBeInTheDocument();
     await user.click(importButton);
-    await waitFor(() => expect(mocks.importChannels).toHaveBeenCalledWith(file, true, false));
+    await waitFor(() => expect(mocks.importChannels).toHaveBeenCalledWith(file, true, []));
     await waitFor(() => expect(onImported).toHaveBeenCalled());
   });
 
-  it('warns about a line whose name the user has with another key, and wants a second click', async () => {
+  const DONE = {
+    imported_channels: [],
+    duplicate_count: 0,
+    invalid_lines: [],
+    decrypt_started: false,
+    decrypt_total_packets: 0,
+    message: 'done',
+  };
+
+  async function openWith(text: string) {
     const user = userEvent.setup();
-    mocks.importChannels.mockResolvedValue({
-      imported_channels: [],
-      duplicate_count: 0,
-      invalid_lines: [],
-      decrypt_started: false,
-      decrypt_total_packets: 0,
-      message: 'done',
-    });
     renderModal();
     await user.click(screen.getByRole('tab', { name: 'Import' }));
-    const file = new File([`Ops\u200b - ${KEY_B}\nzzfree - ${'cc'.repeat(16)}\n`], 'c.txt');
+    const file = new File([text], 'c.txt');
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [file] } });
+    return { user, file };
+  }
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 650));
+
+  it('says at once which names in the file the user already has', async () => {
+    await openWith(`Ops\u200b - ${KEY_B}\nzzfree - ${'cc'.repeat(16)}\n`);
 
     const note = await screen.findByTestId('channel-import-clash');
     expect(note).toHaveTextContent('ops');
     expect(note).not.toHaveTextContent('zzfree');
-
-    const importButton = screen.getByRole('button', { name: 'Import 2 channels' });
-    // A double click is one click: the second comes too soon to be an answer.
-    await user.dblClick(importButton);
     expect(mocks.importChannels).not.toHaveBeenCalled();
-    expect(note).toHaveTextContent('Click Add anyway');
-
-    await new Promise((resolve) => setTimeout(resolve, 650));
-    await user.click(screen.getByRole('button', { name: 'Add anyway' }));
-    await waitFor(() => expect(mocks.importChannels).toHaveBeenCalledWith(file, true, true));
   });
 
-  it('shows the names the server refuses the file for, and asks again', async () => {
-    const user = userEvent.setup();
+  it('asks the server first and agrees only to the names it reports', async () => {
     mocks.importChannels
-      .mockRejectedValueOnce(new ChannelNameClashError(['Team']))
-      .mockResolvedValue({
-        imported_channels: [],
-        duplicate_count: 0,
-        invalid_lines: [],
-        decrypt_started: false,
-        decrypt_total_packets: 0,
-        message: 'done',
-      });
-    renderModal();
-    await user.click(screen.getByRole('tab', { name: 'Import' }));
-    // Nothing in this file clashes as far as the browser can tell.
-    const file = new File([`zzfree - ${KEY_B}\n`], 'c.txt');
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    fireEvent.change(input, { target: { files: [file] } });
+      .mockRejectedValueOnce(new ChannelNameClashError(['ops', 'Team']))
+      .mockResolvedValue(DONE);
+    // The browser sees one clash here; the server reports two.
+    const { user, file } = await openWith(`Ops - ${KEY_B}\nzzfree - ${'cc'.repeat(16)}\n`);
+
+    await user.click(await screen.findByRole('button', { name: 'Import 2 channels' }));
+
+    // The first request agrees to nothing.
+    expect(mocks.importChannels).toHaveBeenCalledTimes(1);
+    expect(mocks.importChannels).toHaveBeenLastCalledWith(file, true, []);
+    const note = await screen.findByTestId('channel-import-clash');
+    expect(note).toHaveTextContent('ops, Team');
+    expect(note).toHaveTextContent('Click Add anyway');
+
+    await pause();
+    await user.click(screen.getByRole('button', { name: 'Add anyway' }));
+    await waitFor(() =>
+      expect(mocks.importChannels).toHaveBeenLastCalledWith(file, true, ['ops', 'Team'])
+    );
+  });
+
+  it('asks again when the server reports other names the second time', async () => {
+    mocks.importChannels
+      .mockRejectedValueOnce(new ChannelNameClashError(['ops']))
+      .mockRejectedValueOnce(new ChannelNameClashError(['ops', 'Team']))
+      .mockResolvedValue(DONE);
+    const { user, file } = await openWith(`Ops - ${KEY_B}\n`);
 
     await user.click(await screen.findByRole('button', { name: 'Import 1 channel' }));
-    expect(await screen.findByTestId('channel-import-clash')).toHaveTextContent('Team');
-    expect(mocks.importChannels).toHaveBeenCalledTimes(1);
-    expect(mocks.importChannels).toHaveBeenLastCalledWith(file, true, false);
-
-    await new Promise((resolve) => setTimeout(resolve, 650));
+    await screen.findByRole('button', { name: 'Add anyway' });
+    await pause();
     await user.click(screen.getByRole('button', { name: 'Add anyway' }));
-    await waitFor(() => expect(mocks.importChannels).toHaveBeenLastCalledWith(file, true, true));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('channel-import-clash')).toHaveTextContent('ops, Team')
+    );
+    expect(mocks.importChannels).toHaveBeenCalledTimes(2);
+    await pause();
+    await user.click(screen.getByRole('button', { name: 'Add anyway' }));
+    await waitFor(() =>
+      expect(mocks.importChannels).toHaveBeenLastCalledWith(file, true, ['ops', 'Team'])
+    );
+  });
+
+  it('takes a double click and a held key as one click', async () => {
+    mocks.importChannels
+      .mockRejectedValueOnce(new ChannelNameClashError(['ops']))
+      .mockResolvedValue(DONE);
+    const { user } = await openWith(`Ops - ${KEY_B}\n`);
+
+    await user.dblClick(await screen.findByRole('button', { name: 'Import 1 channel' }));
+    const again = await screen.findByRole('button', { name: 'Add anyway' });
+    // Clicks that keep coming do not become an answer after a while.
+    for (let i = 0; i < 4; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      await user.click(again);
+    }
+    expect(mocks.importChannels).toHaveBeenCalledTimes(1);
+
+    await pause();
+    await user.click(again);
+    await waitFor(() => expect(mocks.importChannels).toHaveBeenCalledTimes(2));
+  });
+
+  it('shows a name from the file as it reads and says what is hidden in it', async () => {
+    mocks.importChannels.mockRejectedValueOnce(new ChannelNameClashError(['Te\u202eam', '\u200b']));
+    const { user } = await openWith(`zzfree - ${KEY_B}\n`);
+
+    await user.click(await screen.findByRole('button', { name: 'Import 1 channel' }));
+
+    const note = await screen.findByTestId('channel-import-clash');
+    expect(note.textContent).not.toContain('\u202e');
+    expect(note).toHaveTextContent('Team (not shown: U+202E)');
+    expect(note).toHaveTextContent('a name of which nothing is shown (not shown: U+200B)');
   });
 
   it('reads a line that hides behind another kind of line break', async () => {

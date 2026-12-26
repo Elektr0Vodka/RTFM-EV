@@ -96,3 +96,53 @@ async def test_the_same_channel_and_other_names_are_no_clash(team, client):
     assert response.status_code == 200
     assert response.json()["duplicate_count"] == 1
     assert len(response.json()["imported_channels"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_the_names_that_were_shown_have_to_be_the_names_there_are(team, client):
+    await ChannelRepository.upsert(key="11" * 16, name="ops", is_hashtag=False)
+    # A reader that splits on newlines only sees one clash here; there are two.
+    content = f"ops - {OTHER}\nTeam - {FOREIGN}\x85x - {PUBLIC.lower()}\n"
+
+    partly = await _post(client, content, confirmed=["ops"])
+
+    assert partly.status_code == 409
+    assert partly.json()["detail"]["names"] == ["ops", "Team"]
+    assert await ChannelRepository.get_by_key(FOREIGN.upper()) is None
+    assert await ChannelRepository.get_by_key(OTHER.upper()) is None
+
+    shown = await _post(client, content, confirmed=["ops", "Team"])
+
+    assert shown.status_code == 200
+    assert len(shown.json()["imported_channels"]) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_confirmation_for_other_names_is_no_confirmation(team, client):
+    response = await _post(client, f"Team - {FOREIGN}\n", confirmed=["Team", "Extra"])
+
+    assert response.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_a_name_of_which_nothing_is_seen_needs_a_yes_too(team, client):
+    response = await _post(client, f"\u200b\u2800 - {FOREIGN}\n")
+
+    assert response.status_code == 409
+    assert response.json()["detail"]["names"] == ["\u200b\u2800"]
+
+
+@pytest.mark.asyncio
+async def test_many_clashing_lines_are_checked_quickly(test_db, client):
+    import time
+
+    for n in range(300):
+        await ChannelRepository.upsert(key=f"{n:032X}", name=f"Chan{n}", is_hashtag=False)
+    lines = "".join(f"Chan{n % 300} - {n + 100000:032x}\n" for n in range(20000))
+
+    started = time.perf_counter()
+    response = await _post(client, lines)
+
+    assert response.status_code == 409
+    assert len(response.json()["detail"]["names"]) == 300
+    assert time.perf_counter() - started < 3

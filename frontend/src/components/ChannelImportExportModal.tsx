@@ -14,6 +14,7 @@ import { api } from '../api';
 import { useT } from '../i18n';
 import { ChannelNameClashError, splitLinesLikeServer } from '../utils/channelNameClash';
 import { findNameClashes } from '../utils/channelShare';
+import { hiddenInName, shownName } from '../utils/meshNames';
 import { isPublicChannelKey, PUBLIC_CHANNEL_NAME } from '../utils/publicChannel';
 import { toast } from './ui/sonner';
 import { CommunitiesPanel } from './CommunitiesPanel';
@@ -231,25 +232,17 @@ export function ChannelImportExportModal({
     (parsedLines ?? []).filter((line) => line.isNew),
     channels
   );
-  // What the server said when it refused the file: it reads the file itself,
-  // and its answer counts.
-  const [serverClashes, setServerClashes] = useState<string[]>([]);
-  const nameClashes = [...new Set([...previewClashes, ...serverClashes])];
-  const [clashAccepted, setClashAccepted] = useState(false);
-  // When the warning came up: a second click right after it is the same
-  // click (a double click, a held Enter), not an answer.
+  // The names the server refused the file for. It reads the file itself, so
+  // these are the names the user is asked about, and the only ones sent back
+  // as agreed. Null until the server has answered.
+  const [confirmNames, setConfirmNames] = useState<string[] | null>(null);
+  // When the question came up: a click right after it is the same click (a
+  // double click, a held Enter), not an answer.
   const warnedAtRef = useRef(0);
-  const warn = () => {
-    warnedAtRef.current = Date.now();
-    setClashAccepted(true);
-  };
 
   // A closed dialog forgets the answer.
   useEffect(() => {
-    if (!open) {
-      setClashAccepted(false);
-      setServerClashes([]);
-    }
+    if (!open) setConfirmNames(null);
   }, [open]);
 
   const handleFileChange = useCallback(
@@ -261,8 +254,7 @@ export function ChannelImportExportModal({
       // The lines on screen are the old file's until the new one is read.
       setParsedLines(null);
       setInvalidLines([]);
-      setClashAccepted(false);
-      setServerClashes([]);
+      setConfirmNames(null);
 
       const reader = new FileReader();
       reader.onload = async (ev) => {
@@ -281,23 +273,24 @@ export function ChannelImportExportModal({
 
   const handleImport = async () => {
     if (!importFile || importing) return;
-    // The first click on a file with such lines only asks; a later one imports.
-    if (previewClashes.length > 0 && !clashAccepted) {
-      warn();
+    if (confirmNames !== null && Date.now() - warnedAtRef.current < CLASH_ANSWER_PAUSE_MS) {
+      // Too soon to be an answer; the pause starts again.
+      warnedAtRef.current = Date.now();
       return;
     }
-    if (clashAccepted && Date.now() - warnedAtRef.current < CLASH_ANSWER_PAUSE_MS) return;
     setImporting(true);
     try {
-      const result = await api.importChannels(importFile, tryHistorical, clashAccepted);
+      // The first request never agrees to anything: the server says which
+      // names there are, and only those, once shown, are sent back.
+      const result = await api.importChannels(importFile, tryHistorical, confirmNames ?? []);
       setImportResult(result);
       onChannelsImported(result.imported_channels);
       toast.success(t('channel_io_toast_import_complete_title'), { description: result.message });
     } catch (err) {
       if (err instanceof ChannelNameClashError) {
-        // The server found a clash the preview did not show. Nothing was added.
-        setServerClashes(err.names);
-        warn();
+        // Nothing was added. Ask about the names the server found.
+        setConfirmNames(err.names);
+        warnedAtRef.current = Date.now();
         return;
       }
       toast.error(t('channel_io_toast_import_failed_title'), {
@@ -307,6 +300,16 @@ export function ChannelImportExportModal({
       setImporting(false);
     }
   };
+
+  /** A name from a file for the warning: as it is shown, with what is not. */
+  const describeName = (name: string) => {
+    const hidden = hiddenInName(name);
+    const shown = shownName(name) || t('channel_import_name_blank');
+    return hidden.length > 0
+      ? t('channel_import_name_hidden', { name: shown, chars: hidden.slice(0, 8).join(' ') })
+      : shown;
+  };
+  const warnedNames = confirmNames ?? previewClashes;
 
   const resetImport = () => {
     setImportFile(null);
@@ -531,14 +534,16 @@ export function ChannelImportExportModal({
                     onChange={handleFileChange}
                   />
 
-                  {nameClashes.length > 0 && !importResult && (
+                  {warnedNames.length > 0 && !importResult && (
                     <p
                       className="rounded-md border border-destructive/60 px-2 py-1.5 text-xs text-destructive"
                       role="alert"
                       data-testid="channel-import-clash"
                     >
-                      {t('channel_import_name_clash', { names: nameClashes.join(', ') })}
-                      {clashAccepted && ` ${t('channel_import_name_clash_again')}`}
+                      {t('channel_import_name_clash', {
+                        names: warnedNames.map(describeName).join(', '),
+                      })}
+                      {confirmNames !== null && ` ${t('channel_import_name_clash_again')}`}
                     </p>
                   )}
                   {parsedLines !== null && (
@@ -631,10 +636,17 @@ export function ChannelImportExportModal({
               <Button variant="outline" onClick={onClose}>
                 {t('common_cancel')}
               </Button>
-              <Button onClick={handleImport} disabled={!importFile || newCount === 0 || importing}>
+              <Button
+                onClick={handleImport}
+                // A held key is one press.
+                onKeyDown={(e) => {
+                  if (e.repeat) e.preventDefault();
+                }}
+                disabled={!importFile || newCount === 0 || importing}
+              >
                 {importing
                   ? t('channel_io_importing')
-                  : clashAccepted && nameClashes.length > 0
+                  : confirmNames !== null
                     ? t('channel_import_add_anyway')
                     : t('channel_io_import_count', { count: newCount })}
               </Button>

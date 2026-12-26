@@ -1093,20 +1093,22 @@ export const api = {
       body: JSON.stringify({ keys }),
     }),
   /**
-   * `allowNameClash`: only after the user was shown the channels they already
-   * have under a name in the file and agreed. Without it the server refuses
-   * such a file (`ChannelNameClashError`).
+   * `confirmed`: the names the server reported for this file (a
+   * `ChannelNameClashError`), sent back only after the user was shown them
+   * and agreed. The server imports when they are exactly the names it finds.
    */
   importChannels: async (
     file: File,
     tryHistorical: boolean,
-    allowNameClash = false
+    confirmed: readonly string[] = []
   ): Promise<ChannelImportResult> => {
     const form = new FormData();
     form.append('file', file);
     // Use fetch directly so the browser sets the multipart/form-data
     // Content-Type (with boundary) rather than fetchJson's application/json.
-    const query = `try_historical=${tryHistorical}${allowNameClash ? '&allow_name_clash=true' : ''}`;
+    const params = new URLSearchParams({ try_historical: String(tryHistorical) });
+    for (const name of confirmed) params.append('confirmed', name);
+    const query = params.toString();
     const res = await apiFetch(`/channels/import?${query}`, {
       method: 'POST',
       body: form,
