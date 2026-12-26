@@ -14,7 +14,8 @@ import {
   MADE_THEMES_STALE_EVENT,
   readEntry,
   receiveMadeThemes,
-  type MadeThemeEntry,
+  type ListedTheme,
+  type MadeThemeList,
 } from './madeThemes';
 import type { MadeTheme } from './parseTheme';
 
@@ -30,17 +31,28 @@ export async function loadMadeThemes(): Promise<void> {
   // An older answer must not undo a newer one.
   if (mine !== latest) return;
   const before = getMadeTheme(getSavedTheme());
-  receiveMadeThemes(
-    rows.flatMap((row) => readEntry({ id: MADE_THEME_PREFIX + row.id, theme: row.theme }) ?? [])
-  );
+  const themes: ListedTheme[] = [];
+  const unreadable: string[] = [];
+  for (const row of rows) {
+    const entry = readEntry({ id: MADE_THEME_PREFIX + row.id, theme: row.theme });
+    if (entry) themes.push({ ...entry, revision: row.revision });
+    else unreadable.push(MADE_THEME_PREFIX + row.id);
+  }
+  receiveMadeThemes({ themes, unreadable });
   const choice = getSavedTheme();
   if (isMadeThemeId(choice) && !same(before, getMadeTheme(choice))) applyTheme(choice);
 }
 
-/** Store a theme: a new one without `themeId`, else that one. Returns its id. */
-export async function saveMadeTheme(theme: MadeTheme, themeId?: string): Promise<string> {
-  const row = themeId
-    ? await api.saveMadeTheme(serverId(themeId), theme)
+/**
+ * Store a theme: a new one, or `over` a stored one, as long as nobody saved that
+ * one meanwhile (409). Returns its id.
+ */
+export async function saveMadeTheme(
+  theme: MadeTheme,
+  over?: { id: string; revision: number }
+): Promise<string> {
+  const row = over
+    ? await api.saveMadeTheme(serverId(over.id), theme, over.revision)
     : await api.createMadeTheme(theme);
   await loadMadeThemes();
   return MADE_THEME_PREFIX + row.id;
@@ -53,7 +65,7 @@ export async function deleteMadeTheme(themeId: string): Promise<void> {
 
 /**
  * Keeps this window up to date: at the start, when the server says that a theme
- * changed, and when a theme was chosen elsewhere that this window has never seen.
+ * changed or was out of reach for a while, and when a theme was chosen elsewhere that this window has never seen.
  * Asks nothing while no made theme is in use. Returns a function that stops it.
  */
 export function followMadeThemes(): () => void {
@@ -73,7 +85,7 @@ export function followMadeThemes(): () => void {
 }
 
 /** The made themes of this install, kept up to date while mounted. */
-export function useMadeThemes(): readonly MadeThemeEntry[] {
+export function useMadeThemes(): MadeThemeList {
   const [themes, setThemes] = useState(listMadeThemes);
   useEffect(() => {
     const update = () => setThemes(listMadeThemes());

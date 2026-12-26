@@ -32,7 +32,12 @@ const ID = 'made:7f3a';
 function theme(base = 'light', name = 'Test'): MadeTheme {
   return { format: 'rtfm-ev-theme', version: 1, name, variants: { dark: { base, colors: {} } } };
 }
-const row = (id: string, value: unknown = theme()) => ({ id, theme: value, updated_at: 1 });
+const row = (id: string, value: unknown = theme()) => ({
+  id,
+  theme: value,
+  updated_at: 1,
+  revision: 3,
+});
 
 /** The page as the server sends it, on a fresh load. */
 function openPage(look: object): void {
@@ -100,18 +105,23 @@ describe('a made theme at a page start', () => {
 });
 
 describe('made themes and the server', () => {
-  it('lists what can be read and leaves out the rest', async () => {
-    mocks.listMadeThemes.mockResolvedValue([row('a'), row('b', { css: 'x' }), row('c')]);
+  it('lists what can be read, and what cannot apart from it', async () => {
+    const rows = [row('a'), row('b', { css: 'x' }), row('c'), row('d', null)];
+    mocks.listMadeThemes.mockResolvedValue(rows);
     const { result } = renderHook(() => useMadeThemes());
-    await waitFor(() => expect(result.current.map((t) => t.id)).toEqual(['made:a', 'made:c']));
+    await waitFor(() => expect(result.current.themes).toHaveLength(2));
+    expect(result.current).toEqual({
+      themes: ['made:a', 'made:c'].map((id) => ({ id, theme: theme(), revision: 3 })),
+      unreadable: ['made:b', 'made:d'],
+    });
   });
 
   it('saves a new one, then the same one', async () => {
     mocks.createMadeTheme.mockResolvedValue(row('7f3a'));
     mocks.saveMadeTheme.mockResolvedValue(row('7f3a'));
     expect(await saveMadeTheme(theme())).toBe(ID);
-    expect(await saveMadeTheme(theme(), ID)).toBe(ID);
-    expect(mocks.saveMadeTheme).toHaveBeenCalledWith('7f3a', theme());
+    expect(await saveMadeTheme(theme(), { id: ID, revision: 3 })).toBe(ID);
+    expect(mocks.saveMadeTheme).toHaveBeenCalledWith('7f3a', theme(), 3);
     await deleteMadeTheme(ID);
     expect(mocks.deleteMadeTheme).toHaveBeenCalledWith('7f3a');
   });

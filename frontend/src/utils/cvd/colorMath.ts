@@ -6,9 +6,10 @@
 
 export type CvdType = 'protan' | 'deutan' | 'tritan';
 export type Lab = [number, number, number];
-type Rgb = [number, number, number];
+/** Red, green and blue, 0 to 255. */
+export type Rgb = [number, number, number];
 
-function hexToRgb(hex: string): Rgb {
+export function hexToRgb(hex: string): Rgb {
   const h = hex.replace('#', '');
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb;
 }
@@ -59,10 +60,16 @@ export function simulateCvd(hex: string, type: CvdType): string {
   return rgbToHex(out.map(fromLinear) as Rgb);
 }
 
+const LINEAR = Array.from({ length: 256 }, (_, c8) => toLinear(c8));
+
+/** The same as relativeLuminance, for whole numbers of red, green and blue. */
+export function rgbLuminance([r, g, b]: Rgb): number {
+  return 0.2126 * LINEAR[r] + 0.7152 * LINEAR[g] + 0.0722 * LINEAR[b];
+}
+
 /** WCAG relative luminance, from 0 (black) to 1 (white). */
 export function relativeLuminance(hex: string): number {
-  const [r, g, b] = hexToRgb(hex).map(toLinear);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return rgbLuminance(hexToRgb(hex));
 }
 
 /** WCAG 2 contrast ratio, order independent. */
@@ -75,9 +82,14 @@ export function luminanceContrast(a: number, b: number): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-/** `hex` under a see-through layer of white (`share` from 0 to 1), as it is drawn. */
-export function overWhite(hex: string, share: number): string {
-  return rgbToHex(hexToRgb(hex).map((c) => c * (1 - share) + 255 * share) as Rgb);
+/** A see-through layer of `top` (`share` from 0 to 1) over `under`, as it is drawn. */
+export function layered(top: string, share: number, under: string): string {
+  return rgbToHex(layeredRgb(hexToRgb(top), share, hexToRgb(under)));
+}
+
+export function layeredRgb(top: Rgb, share: number, under: Rgb): Rgb {
+  const mix = (i: number) => Math.round(top[i] * share + under[i] * (1 - share));
+  return [mix(0), mix(1), mix(2)];
 }
 
 function toOklab(hex: string): Lab {

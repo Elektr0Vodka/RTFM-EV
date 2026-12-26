@@ -42,7 +42,7 @@ async def _made_theme(choice: str | None, anonymous: bool) -> dict[str, Any] | N
     if not choice or not choice.startswith(MADE_THEME_PREFIX):
         return None
     made = await MadeThemeRepository.get(choice.removeprefix(MADE_THEME_PREFIX))
-    if made is None:
+    if made is None or made.theme is None:
         return None
     theme = made.theme
     if anonymous:

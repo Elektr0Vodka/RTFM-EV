@@ -4818,5 +4818,8 @@ class MadeTheme(BaseModel):
     """A theme made in the theme editor or imported (checked by ``theme_documents``)."""
 
     id: str
-    theme: dict[str, Any] = Field(description="The theme file")
+    theme: dict[str, Any] | None = Field(
+        description="The theme file; null when the stored one does not read as a theme"
+    )
     updated_at: int
+    revision: int = Field(description="Goes up with every save; a save names the one it changes")

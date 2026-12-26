@@ -12,7 +12,7 @@ import { checkTheme, type MadeTheme } from './parseTheme';
 export const MADE_THEME_PREFIX = 'made:';
 /** Fired on `window` when the list of made themes changed. */
 export const MADE_THEMES_CHANGE_EVENT = 'rtfm-made-themes-change';
-/** Fired on `window` when the server said that a made theme changed. */
+/** Fired on `window` when a made theme changed on the server, or may have. */
 export const MADE_THEMES_STALE_EVENT = 'rtfm-made-themes-stale';
 
 /**
@@ -28,9 +28,21 @@ export interface MadeThemeEntry {
   theme: MadeTheme;
 }
 
+/** A theme in the list of the server. */
+export interface ListedTheme extends MadeThemeEntry {
+  /** Goes up with every save; a save names the one it changes. */
+  revision: number;
+}
+
+export interface MadeThemeList {
+  themes: readonly ListedTheme[];
+  /** The ids of stored themes that this version of the app cannot read. */
+  unreadable: readonly string[];
+}
+
 const known = new Map<string, MadeTheme>();
 /** The ones the server has, in its order; null until it was asked. */
-let listed: MadeThemeEntry[] | null = null;
+let listed: MadeThemeList | null = null;
 let started = false;
 
 export const isMadeThemeId = (themeId: string): boolean => themeId.startsWith(MADE_THEME_PREFIX);
@@ -84,9 +96,11 @@ export function setMadeTheme(themeId: string, theme: MadeTheme | null): void {
   else known.delete(themeId);
 }
 
+const NONE: MadeThemeList = { themes: [], unreadable: [] };
+
 /** The made themes the server has; empty until it was asked. */
-export function listMadeThemes(): readonly MadeThemeEntry[] {
-  return listed ?? [];
+export function listMadeThemes(): MadeThemeList {
+  return listed ?? NONE;
 }
 
 /**
@@ -94,9 +108,9 @@ export function listMadeThemes(): readonly MadeThemeEntry[] {
  * is loaded again: this browser may be showing it (deleted elsewhere, or made on
  * another radio of a multi-radio install).
  */
-export function receiveMadeThemes(entries: MadeThemeEntry[]): void {
-  listed = entries;
-  for (const { id, theme } of entries) setMadeTheme(id, theme);
+export function receiveMadeThemes(list: MadeThemeList): void {
+  listed = list;
+  for (const { id, theme } of list.themes) setMadeTheme(id, theme);
   window.dispatchEvent(new Event(MADE_THEMES_CHANGE_EVENT));
 }
 

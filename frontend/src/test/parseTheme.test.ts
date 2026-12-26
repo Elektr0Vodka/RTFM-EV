@@ -82,7 +82,7 @@ describe('reading a theme file', () => {
     const wide = JSON.stringify({ pad: '\u00e9'.repeat(bytes / 2) });
     expect(wide.length).toBeLessThan(bytes);
     expect(parseTheme(wide)).toMatchObject({ code: 'too-large' });
-    expect(parseTheme('['.repeat(bytes))).toMatchObject({ code: 'not-json' });
+    expect(parseTheme('['.repeat(bytes))).toMatchObject({ code: 'too-deep' });
   });
 
   it('lists at most twenty names it left out, each cut short', () => {
@@ -129,7 +129,8 @@ describe('the theme schema', () => {
   it('checks contrast between tokens that exist, also for every safety pair', () => {
     const safety = Object.entries(THEME_SCHEMA.safety.text).flatMap(([text, grounds]) =>
       grounds
-        .filter((ground) => !(ground in THEME_SCHEMA.safety.tints))
+        // See-through grounds are the painter's own; `muted` is a ground, not a text.
+        .filter((ground) => !/[ /]/.test(text + ground) && text !== 'muted')
         .map((ground) => `${text} ${ground}`)
     );
     const listed = THEME_SCHEMA.contrast.map(([text, ground]) => `${text} ${ground}`);

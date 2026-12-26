@@ -50,7 +50,8 @@ class TestThemeFile:
         ("raw", "code"),
         [
             (b"x" * (THEME_BYTES_MAX + 1), "too-large"),
-            (b"[" * THEME_BYTES_MAX, "not-json"),
+            (b"[" * THEME_BYTES_MAX, "too-deep"),
+            (b'{"a":' * 5000 + b"1" + b"}" * 5000, "too-deep"),
             (b"\xff\xfe", "not-json"),
         ],
     )
@@ -79,7 +80,7 @@ class TestMigration:
     async def test_can_run_twice_and_keeps_the_rows(self):
         async with aiosqlite.connect(":memory:") as conn:
             await migrate(conn)
-            await conn.execute("INSERT INTO made_themes VALUES ('a', '{}', 1, 1)")
+            await conn.execute("INSERT INTO made_themes VALUES ('a', '{}', 1, 1, 1)")
             await migrate(conn)
             row = await (await conn.execute("SELECT COUNT(*) FROM made_themes")).fetchone()
             assert row[0] == 1
@@ -102,23 +103,51 @@ class TestApi:
         made = (await client.post(URL, json=THEME)).json()
         assert made["theme"] == THEME
         renamed = {**THEME, "name": "Two"}
-        assert (await client.put(f"{URL}/{made['id']}", json=renamed)).json()["theme"] == renamed
+        answer = await client.put(f"{URL}/{made['id']}?revision=1", json=renamed)
+        assert answer.json()["theme"] == renamed
         assert [t["theme"]["name"] for t in (await client.get(URL)).json()] == ["Two"]
         assert (await client.delete(f"{URL}/{made['id']}")).json() == {"deleted": True}
         assert (await client.get(URL)).json() == []
         assert events == [("made_themes", {})] * 3
 
     async def test_unknown_ids(self, test_db, client, events):
-        assert (await client.put(f"{URL}/nope", json=THEME)).status_code == 404
+        assert (await client.put(f"{URL}/nope?revision=1", json=THEME)).status_code == 404
         assert (await client.delete(f"{URL}/nope")).status_code == 404
         assert events == []
+
+    async def test_a_save_over_a_change_it_has_not_seen_is_refused(self, test_db, client, events):
+        made = (await client.post(URL, json=THEME)).json()
+        url = f"{URL}/{made['id']}"
+        mine, yours = {**THEME, "name": "Mine"}, {**THEME, "name": "Yours"}
+        first = await client.put(f"{url}?revision={made['revision']}", json=mine)
+        events.clear()
+        late = await client.put(f"{url}?revision={made['revision']}", json=yours)
+        assert (first.json()["revision"], late.status_code) == (made["revision"] + 1, 409)
+        assert events == []
+        assert (await client.get(URL)).json() == [first.json()]
+        # Without saying which one it changes, nothing is saved at all.
+        assert (await client.put(url, json=yours)).status_code == 422
+
+    @pytest.mark.parametrize(
+        "kind", ["text/plain", "application/x-www-form-urlencoded", "multipart/form-data", None]
+    )
+    async def test_only_json_is_taken(self, test_db, client, kind):
+        """The other kinds need no permission when a page of another site sends them."""
+        headers = {"Origin": "https://elsewhere.example"} | ({"Content-Type": kind} if kind else {})
+        answer = await client.post(URL, content=json.dumps(THEME).encode(), headers=headers)
+        assert answer.status_code == 415
+        assert (await client.get(URL)).json() == []
+        json_kind = {"Content-Type": "Application/JSON; charset=utf-8"}
+        answer = await client.post(URL, content=json.dumps(THEME).encode(), headers=json_kind)
+        assert answer.status_code == 200
 
     async def test_a_bad_file_is_refused_and_not_stored(self, test_db, client):
         bad = {**THEME, "fonts": {"sans": "https://evil.example/f.woff2"}}
         answer = await client.post(URL, json=bad)
         assert answer.status_code == 422
         assert "fonts.sans" in answer.json()["detail"]
-        large = await client.post(URL, content=b"x" * (THEME_BYTES_MAX + 1))
+        json_kind = {"Content-Type": "application/json"}
+        large = await client.post(URL, content=b"x" * (THEME_BYTES_MAX + 1), headers=json_kind)
         assert large.status_code == 413
         assert (await client.get(URL)).json() == []
 
@@ -134,13 +163,16 @@ class TestApi:
 
     async def test_a_row_changed_by_hand_is_checked_again(self, test_db, client):
         made = (await client.post(URL, json=THEME)).json()
+        choice = InterfaceSettings(theme=f"made:{made['id']}")
+        await AppSettingsRepository.update(interface_settings=choice)
         bad = json.dumps({**THEME, "shape": {"shadow": "url(x)"}})
         async with test_db.tx() as conn:
             await conn.execute("UPDATE made_themes SET theme = ?", (bad,))
-        assert (await client.get(URL)).json() == []
-        assert await MadeThemeRepository.get(made["id"]) is None
-        # It can still be thrown away.
+        # It is listed without its content, so that it can be thrown away.
+        assert (await client.get(URL)).json() == [{**made, "theme": None}]
+        assert "made_theme" not in json.loads(await shared_look.shared_look_json())
         assert (await client.delete(f"{URL}/{made['id']}")).status_code == 200
+        assert (await AppSettingsRepository.get()).interface_settings.theme is None
 
     async def test_a_name_of_a_built_in_theme(self, test_db, client):
         taken = {**THEME, "name": "Original"}
@@ -152,6 +184,27 @@ class TestApi:
         async with test_db.tx() as conn:
             await conn.execute("UPDATE made_themes SET theme = ?", (json.dumps(taken),))
         assert [t["id"] for t in (await client.get(URL)).json()] == [made["id"]]
+
+    @pytest.mark.parametrize(
+        ("light", "dark", "left"),
+        [
+            ("light", "cyberpunk", "follow-os"),
+            ("mceu-light", "mceu-dark", "mceu-follow-os"),
+            ("mceu-light", "original", "follow-os"),
+            ("ios", "ios", "ios"),
+            ("ios", None, "ios"),
+        ],
+    )
+    async def test_deleting_a_shared_theme_with_two_versions_keeps_light_users_light(
+        self, test_db, client, light, dark, left
+    ):
+        bases = {"light": light, "dark": dark}
+        variants = {tone: {"base": b, "colors": {}} for tone, b in bases.items() if b}
+        made = (await client.post(URL, json={**THEME, "variants": variants})).json()
+        choice = InterfaceSettings(theme=f"made:{made['id']}")
+        await AppSettingsRepository.update(interface_settings=choice)
+        await client.delete(f"{URL}/{made['id']}")
+        assert (await AppSettingsRepository.get()).interface_settings.theme == left
 
     async def test_deleting_the_shared_theme_leaves_its_base(self, test_db, client, events):
         theme = {**THEME, "variants": {"dark": {"base": "mceu-dark", "colors": {}}}}

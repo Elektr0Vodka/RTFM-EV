@@ -14,8 +14,9 @@ import { IdleTracker } from './idleTracker';
  * start of the screensaver until the waking input has **settled**, it swallows
  * every key, press and wheel event on the window in the capture phase, ahead
  * of the page's own handlers and of anything on the document. Then it calls
- * `onClear` and lets go of the window for good: there is nothing it follows
- * afterwards.
+ * `onClear` and lets go of the window. What it still follows afterwards is a
+ * key that was held through the wake (see "What is carried over" below), and
+ * nothing else.
  *
  * Settled means:
  *
@@ -102,7 +103,8 @@ export interface WakeGuard {
    * Ends the screensaver without an input (an alarm that must be seen). The
    * guard then stands until the first input has come and settled, or for
    * `WAKE_ALARM_MS`: the key somebody presses in answer to the alarm is the
-   * waking key, and is swallowed.
+   * waking key, and is swallowed, with its second tap as after any wake. An
+   * alarm that comes while a wake is still settling starts that wait too.
    */
   wake: () => void;
 }
@@ -245,6 +247,10 @@ export function installWakeGuard({
   let waitsForInput = false;
   /** When the window was last back from the background. */
   let backAt = -Infinity;
+  /** When the last wake without an input came (an alarm). */
+  let alarmAt = -Infinity;
+  /** From when the waking input counts: the wake, or the first input after an alarm. */
+  let settleFrom = -Infinity;
   /** Keys that are down as far as the guard was told, with the time of their last keydown. */
   const down = new Map<string, number>();
   /** Of those, the ones first pressed while Cmd was down: their release is never reported. */
@@ -280,10 +286,10 @@ export function installWakeGuard({
   const settled = (at: number): boolean => {
     if (wokeAt === null) return false;
     // Woken by an alarm, nobody has touched anything yet: the first input is the waking one.
-    if (waitsForInput && at - wokeAt < WAKE_ALARM_MS) return false;
+    if (waitsForInput && at - alarmAt < WAKE_ALARM_MS) return false;
     // Not in the background: nobody is kept from the app there, and a key
     // held across it is best met by the whole guard on return.
-    if (!away && at - Math.max(wokeAt, backAt) >= WAKE_HARD_MS) {
+    if (!away && at - Math.max(wokeAt, backAt, alarmAt) >= WAKE_HARD_MS) {
       // Whatever is still down: a button is given up, a key is followed on.
       for (const code of down.keys()) carry.add(code);
       return true;
@@ -301,7 +307,7 @@ export function installWakeGuard({
     }
     if (at - wheelAt < WAKE_WHEEL_GAP_MS && at - wokeAt < WAKE_WHEEL_MAX_MS) return false;
     if (at - releasedAt < WAKE_RELEASE_MS) return false;
-    return at - lastAt >= WAKE_SETTLE_MS || at - wokeAt >= WAKE_MAX_MS;
+    return at - lastAt >= WAKE_SETTLE_MS || at - settleFrom >= WAKE_MAX_MS;
   };
   const check = () => {
     if (!settled(now())) return;
@@ -309,18 +315,27 @@ export function installWakeGuard({
     if (carry.size > 0) carryKeys(carry, target, now, away);
     onClear();
   };
-  const wake = () => {
+  /** The input that was waited for after an alarm has come: it is the waking input from here. */
+  const inputCame = () => {
+    if (!waitsForInput) return;
     waitsForInput = false;
+    settleFrom = now();
+  };
+  const wake = () => {
+    inputCame();
     if (wokeAt !== null) return;
     wokeAt = now();
+    settleFrom = wokeAt;
     lastAt = Math.max(lastAt, wokeAt);
     timer = target.setInterval(check, CHECK_MS);
     onWake();
   };
+  // Also for an alarm that comes while an earlier wake is still settling:
+  // whoever reaches for a key because of it means to wake the screen.
   const wakeWithoutInput = () => {
-    if (wokeAt !== null) return;
-    wake();
+    if (wokeAt === null) wake();
     waitsForInput = true;
+    alarmAt = now();
   };
 
   const onKey = (event: Event) => {
@@ -396,7 +411,7 @@ export function installWakeGuard({
     if (waitsForInput) {
       // After an alarm a real move of the mouse is the waking input.
       if (moves.pointerMove(move.clientX, move.clientY, now(), { anchorOnly: true })) {
-        waitsForInput = false;
+        inputCame();
         lastAt = now();
       }
       return;

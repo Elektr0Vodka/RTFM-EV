@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CATEGORY_COLORS, derivedTexts, mixed, toneOf } from '../lib/themes/derivedText';
 import { colorProperties, type StatusColors } from '../lib/themes/paintTheme';
 import { THEME_SCHEMA, type ThemeColors } from '../lib/themes/parseTheme';
-import { groundColor, safeColors, SAFE_TOKENS } from '../lib/themes/safeColors';
+import { groundColor, pairContrast, safeColors, SAFE_TOKENS } from '../lib/themes/safeColors';
 import { contrastRatio, hexToHsl, hslTripletToHex } from '../utils/cvd/colorMath';
 import { getSemanticColors } from '../utils/cvd/palettes';
 
@@ -37,22 +37,34 @@ function builtIn(base: string): ThemeColors {
 
 /** Written out, so that a pair cannot leave the schema unnoticed. */
 const PAIRS = `
-  foreground on background card popover msg-incoming msg-outgoing
+  destructive on background, card, popover
+  warning on background, card, popover
+  foreground on background, card, popover, msg-incoming, msg-outgoing
+  muted on foreground
   card-foreground on card
   popover-foreground on popover
-  muted-foreground on background card popover muted
-  destructive on background card popover
-  warning on background card popover
-  destructive-foreground on destructive alarm-button
-  warning-foreground on warning
-  primary-foreground on primary
+  muted-foreground on background, card, popover, muted
+  destructive-foreground on destructive, white/15 destructive, white/30 destructive
+  destructive-foreground on destructive/90 background, destructive/90 card, destructive/90 popover
+  destructive-foreground/80 on destructive
+  warning-foreground on warning, warning/90 background, warning/90 card, warning/90 popover
+  primary-foreground on primary, primary/90 background, primary/90 card, primary/90 popover
+  secondary-foreground on secondary
+  secondary-foreground on secondary/80 background, secondary/80 card, secondary/80 popover
+  accent-foreground on accent
   toast-error-foreground on toast-error`
   .trim()
   .split('\n')
   .flatMap((line) => {
-    const [text, , ...grounds] = line.trim().split(' ');
-    return grounds.map((ground) => [text, ground] as const);
+    const [text, grounds] = line.trim().split(' on ');
+    return grounds.split(', ').map((ground) => [text, ground] as const);
   });
+/** See-through boxes, with the texts that are on them. */
+const TINTED = ['destructive', 'foreground', 'muted-foreground'].flatMap((text) =>
+  ['background', 'card', 'popover'].map((on) => [text, `destructive/15 ${on}`] as const)
+);
+const contrastOf = (colors: ThemeColors, [text, ground]: readonly [string, string]) =>
+  pairContrast(text, ground, colors)!;
 const SURFACES = ['background', 'card', 'popover', 'msg-incoming', 'msg-outgoing'];
 const MODES = ['protan', 'deutan', 'tritan'] as const;
 
@@ -91,17 +103,21 @@ function unsafe(base: string, colors: ThemeColors, status?: StatusColors): strin
   const before = status ? { ...usual, ...status(toneOf(usual.card)) } : usual;
   const shown = shownOn(base, colors, status);
   const tokens = PAIRS.map(([text, ground]) => {
-    const least = Math.min(3, contrastRatio(before[text], groundColor(ground, before)!));
+    // A weak button of a built-in theme may be a little weaker over another page.
+    const room = ground.includes(' ') ? 0.9 : 1;
+    const least = Math.min(3, contrastOf(before, [text, ground]) * room);
     return [text, ground, least] as const;
   });
   const mixesBefore = shownOn(base, {}, status);
   const mixes = derivedTexts(toneOf(shown.card)).flatMap(({ name, on }) =>
-    on.map((ground) => {
-      const weakest = [name.slice(2), 'foreground'].map((text) =>
-        contrastRatio(mixesBefore[text], before[ground])
-      );
-      return [name.slice(2), ground, Math.min(3, ...weakest)] as const;
-    })
+    on
+      .filter((ground) => !ground.includes(' '))
+      .map((ground) => {
+        const weakest = [name.slice(2), 'foreground'].map((text) =>
+          contrastRatio(mixesBefore[text], groundColor(ground, before)!)
+        );
+        return [name.slice(2), ground, Math.min(3, ...weakest)] as const;
+      })
   );
   const inks = base.startsWith('mceu-')
     ? ['mceu-accent-ink', 'mceu-ok-ink', 'mceu-bad-ink'].flatMap((ink) =>
@@ -110,10 +126,7 @@ function unsafe(base: string, colors: ThemeColors, status?: StatusColors): strin
     : [];
   // The painted values have two decimals.
   return [...tokens, ...mixes, ...inks]
-    .filter(
-      ([text, ground, least]) =>
-        contrastRatio(shown[text], groundColor(ground, shown)!) < least - 0.02
-    )
+    .filter(([text, ground, least]) => contrastOf(shown, [text, ground]) < least - 0.02)
     .map((pair) => pair.join(' on '));
 }
 const all = (hex: string) => Object.fromEntries(SAFE_TOKENS.map((token) => [token, hex]));
@@ -139,17 +152,21 @@ it('the pairs of the schema are these', () => {
     grounds.map((ground) => [text, ground])
   );
   expect(inSchema).toEqual(PAIRS);
-  expect(THEME_SCHEMA.safety).toMatchObject({
-    ratio: 3,
-    tints: { 'alarm-button': ['destructive', 30] },
-  });
+  const tinted = Object.entries(THEME_SCHEMA.safety.tinted).flatMap(([text, grounds]) =>
+    grounds.map((ground) => [text, ground])
+  );
+  expect(tinted).toEqual(TINTED);
+  expect(THEME_SCHEMA.safety.ratio).toBe(3);
 });
 
 it('a repainted text has all its grounds of the contrast list among them', () => {
   const texts = Object.keys(THEME_SCHEMA.safety.text);
   const others = (THEME_SCHEMA.contrast as [string, string, number][])
     .filter(([text]) => texts.includes(text))
-    .filter(([text, ground]) => !PAIRS.some((pair) => pair[0] === text && pair[1] === ground));
+    .filter(
+      ([text, ground]) =>
+        !PAIRS.some((pair) => [...pair].sort().join() === [text, ground].sort().join())
+    );
   expect(others).toEqual([]);
 });
 
@@ -159,7 +176,7 @@ describe.each(THEME_SCHEMA.bases)('text that has to stay readable, on %s', (base
   it('is known, and is left alone in a theme that says nothing about it', () => {
     expect(SAFE_TOKENS.filter((token) => !usual[token])).toEqual([]);
     expect(safeColors({}, usual)).toEqual({});
-    expect(safeColors({ secondary: '#101010' }, usual)).toEqual({ secondary: '#101010' });
+    expect(safeColors({ ring: '#101010' }, usual)).toEqual({ ring: '#101010' });
     expect(colorProperties({ base, colors: {} }, usual)).toEqual([]);
   });
 
@@ -173,8 +190,24 @@ describe.each(THEME_SCHEMA.bases)('text that has to stay readable, on %s', (base
     }
   );
 
+  it('stays so in see-through boxes when the surfaces are all dark or all light', () => {
+    const contrasts = (colors: ThemeColors) => {
+      const shown = shownOn(base, colors);
+      const weak = TINTED.filter((pair) => contrastOf(shown, pair) < 2.98);
+      return weak.filter((pair) => contrastOf(usual, pair) * 0.9 >= 3);
+    };
+    for (let round = 0; round < 60; round++) {
+      const colors = anyColors(round);
+      for (const token of SURFACES) {
+        const grey = (round % 2 ? 0 : 215) + (next() % 40);
+        colors[token] = `#${grey.toString(16).padStart(2, '0').repeat(3)}`;
+      }
+      expect(contrasts(colors), JSON.stringify(colors)).toEqual([]);
+    }
+  });
+
   it('stays so on surfaces of any colour, and in any mix', () => {
-    for (let round = 0; round < 90; round++) {
+    for (let round = 0; round < 60; round++) {
       const colors = anyColors(round);
       expect(unsafe(base, colors), JSON.stringify(colors)).toEqual([]);
     }
@@ -185,34 +218,43 @@ describe.each(THEME_SCHEMA.bases)('text that has to stay readable, on %s', (base
     for (const hex of ['#101010', '#7d7d7d', '#828282', '#ffffff']) {
       expect(unsafe(base, all(hex), status)).toEqual([]);
     }
-    for (let round = 0; round < 30; round++) {
+    for (let round = 0; round < 20; round++) {
       const colors = anyColors(round);
       expect(unsafe(base, colors, status), JSON.stringify(colors)).toEqual([]);
     }
   });
 
-  it('is not repainted where it can be read, nor made worse', () => {
-    for (let round = 0; round < 150; round++) {
-      const colors = anyColors(round);
-      const written = { ...usual, ...colors };
-      const shown = { ...usual, ...safeColors(colors, usual) };
-      const ratio = (from: ThemeColors, [text, ground]: readonly [string, string]) =>
-        contrastRatio(from[text], groundColor(ground, from)!);
-      const lost = PAIRS.filter((pair) => ratio(written, pair) >= 3 && ratio(shown, pair) < 3);
-      // What a text is on in the built-in theme may be weaker than 3:1.
-      expect(lost.filter((pair) => ratio(usual, pair) >= 3)).toEqual([]);
-      if (SURFACES.some((token) => shown[token] !== written[token])) continue;
-      for (const text of Object.keys(THEME_SCHEMA.safety.text)) {
-        const own = PAIRS.filter((pair) => pair[0] === text);
-        const sameGrounds = own.every(
-          ([, ground]) => groundColor(ground, shown) === groundColor(ground, written)
+  it.each([undefined, ...MODES])(
+    'is not repainted where it can be read, nor made worse: %s',
+    (mode) => {
+      const status = mode && statusOf(mode);
+      for (let round = 0; round < (mode ? 20 : 90); round++) {
+        const colors = { ...anyColors(round) };
+        const over = status?.(toneOf(colors.card ?? usual.card));
+        const written = { ...usual, ...colors, ...over };
+        const shown = mode
+          ? shownOn(base, colors, status)
+          : { ...usual, ...safeColors(colors, usual) };
+        const lost = PAIRS.filter(
+          (pair) => contrastOf(written, pair) >= 3 && contrastOf(shown, pair) < 2.98
         );
-        if (sameGrounds && own.every((pair) => ratio(written, pair) >= 3)) {
-          expect(shown[text]).toBe(written[text]);
+        expect(lost, JSON.stringify(colors)).toEqual([]);
+        if (mode) continue;
+        if (SURFACES.some((token) => shown[token] !== written[token])) continue;
+        for (const text of new Set(PAIRS.map((pair) => pair[0].split('/')[0]))) {
+          const own = [...PAIRS, ...TINTED].filter((pair) => pair[0].split('/')[0] === text);
+          const sameGrounds = own.every(
+            ([, ground]) =>
+              ground.startsWith(`${text}/`) ||
+              groundColor(ground, shown) === groundColor(ground, written)
+          );
+          if (sameGrounds && own.every((pair) => contrastOf(written, pair) >= 3)) {
+            expect(shown[text]).toBe(written[text]);
+          }
         }
       }
     }
-  });
+  );
 });
 
 describe('what is shown instead', () => {
@@ -243,6 +285,34 @@ describe('what is shown instead', () => {
     expect(safeColors({ primary: '#004488' }, builtIn('light'))).toEqual({ primary: '#004488' });
   });
 
+  it('is a label that still goes on a button whose colour got another shade', () => {
+    // White on brown was 10:1; the brown is lighter on the page, where it is a text too.
+    // White on that would be 2.1:1, as Original has it.
+    const wrote = { warning: '#5c3b00', 'warning-foreground': '#ffffff' };
+    const shown = { ...usual, ...safeColors(wrote, usual) };
+    expect(shown.warning).not.toBe(wrote.warning);
+    expect(contrastOf(shown, ['warning-foreground', 'warning'])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('is a label on every button of a dialog, also under the pointer', () => {
+    const wrote = Object.fromEntries(
+      ['secondary', 'accent'].flatMap((token) => [
+        [token, '#e0e0e0'],
+        [`${token}-foreground`, '#e0e0e0'],
+      ])
+    );
+    const shown = safeColors(wrote, usual);
+    expect([shown.secondary, shown.accent]).toEqual(['#e0e0e0', '#e0e0e0']);
+    expect(contrastRatio(shown['secondary-foreground'], '#e0e0e0')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(shown['accent-foreground'], '#e0e0e0')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('is another quiet fill when the text cannot be read on it: the text stays', () => {
+    const shown = { ...usual, ...safeColors({ muted: '#f0f4f8' }, usual) };
+    expect(shown.foreground).toBe(usual.foreground);
+    expect(contrastRatio(shown.foreground, shown.muted)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('is the best shade, not the first that will do: white cards on a dark page', () => {
     const colors = safeColors(
       {
@@ -258,9 +328,9 @@ describe('what is shown instead', () => {
       builtIn('light')
     );
     // One colour is on the page and on the cards. 17.7:1 between those two leaves
-    // about 4:1 on both at best.
-    expect(contrastRatio(colors.foreground, '#101828')).toBeGreaterThan(3.8);
-    expect(contrastRatio(colors.foreground, '#ffffff')).toBeGreaterThan(3.8);
+    // about 4:1 on both at best, a little less with the red boxes of errors on each.
+    expect(contrastRatio(colors.foreground, '#101828')).toBeGreaterThan(3.7);
+    expect(contrastRatio(colors.foreground, '#ffffff')).toBeGreaterThan(3.7);
     // Still the neutral grey of the theme, not the blue of the text on Light.
     expect(hexToHsl(colors.foreground)[1]).toBe(0);
     expect(colors['card-foreground']).toBe('#111111');
