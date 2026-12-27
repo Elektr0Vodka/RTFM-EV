@@ -359,14 +359,16 @@ export function BuddyTourRunner({
     track();
     const timer = window.setInterval(track, TRACK_MS);
     window.addEventListener('resize', track);
-    el.addEventListener('mousedown', onPress);
-    window.addEventListener('mouseup', onRelease);
+    el.addEventListener('pointerdown', onPress);
+    window.addEventListener('pointerup', onRelease);
+    window.addEventListener('pointercancel', onRelease);
     for (const type of USER_MOVES) window.addEventListener(type, onUserMove, true);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener('resize', track);
-      el.removeEventListener('mousedown', onPress);
-      window.removeEventListener('mouseup', onRelease);
+      el.removeEventListener('pointerdown', onPress);
+      window.removeEventListener('pointerup', onRelease);
+      window.removeEventListener('pointercancel', onRelease);
       for (const type of USER_MOVES) window.removeEventListener(type, onUserMove, true);
       cancelGlide();
       cancelGesture();

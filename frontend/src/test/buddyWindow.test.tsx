@@ -34,6 +34,7 @@ import { endBuddyTour, startBuddyTour } from '../buddy/buddyTour';
 import { resetSharedSettingsForTests } from '../utils/sharedSettings';
 import { applyTheme } from '../utils/theme';
 import { makeFakeBuddy } from './helpers/fakeBuddy';
+import { drag } from './helpers/pointer';
 import { stubSheets } from './helpers/stubSheets';
 
 const windowSize = (width: number, height: number) => {
@@ -183,8 +184,7 @@ describe('the buddy on the page', () => {
       await resize(400, 500);
       expect(at(player.el)).toEqual([400 - width - 5, 500 - height - 5]);
       // A click on it where the small window shows it is not a new spot.
-      fireEvent.mouseDown(player.el, { clientX: 10, clientY: 10 });
-      fireEvent.mouseUp(window, { clientX: 10, clientY: 10 });
+      drag(player.el, 0, 0);
 
       await resize(1120, 846);
       expect(at(player.el)).toEqual([900, 600]);
@@ -194,36 +194,18 @@ describe('the buddy on the page', () => {
   );
 
   const saved = () => JSON.parse(localStorage.getItem('rtfm-buddy-position') ?? 'null');
-  /** Press, move the element as the library's drag would, release `by` px further. */
-  const drag = (el: HTMLElement, to: [number, number], by: number) => {
-    fireEvent.mouseDown(el, { clientX: 10, clientY: 10 });
-    el.style.left = `${to[0]}px`;
-    el.style.top = `${to[1]}px`;
-    fireEvent.mouseUp(window, { clientX: 10 + by, clientY: 10 });
-  };
 
   it('saves a drag in a small window, and nothing for a press that barely moved', async () => {
     localStorage.setItem('rtfm-buddy-position', JSON.stringify({ x: 900, y: 600 }));
     const fake = await mount();
     fake.el.style.left = '271px';
     fake.el.style.top = '402px';
-    drag(fake.el, [273, 402], 2);
+    drag(fake.el, 2, 0);
     expect(at(fake.el)).toEqual([271, 402]);
     expect(saved()).toEqual({ x: 900, y: 600 });
-    drag(fake.el, [100, 200], 171);
+    windowSize(400, 500);
+    drag(fake.el, -171, -202);
     expect(saved()).toEqual({ x: 100, y: 200 });
-  });
-
-  it.each([
-    ['the window loses focus', () => fireEvent.blur(window)],
-    ['the pointer is cancelled', () => fireEvent(window, new Event('pointercancel'))],
-    ['the pointer moves with no button held', () => fireEvent.mouseMove(window, { buttons: 0 })],
-  ])('does not take a later release for a drag after %s', async (_name, lose) => {
-    const fake = await mount();
-    fireEvent.mouseDown(fake.el, { clientX: 10, clientY: 10 });
-    lose();
-    fireEvent.mouseUp(window, { clientX: 300, clientY: 300 });
-    expect(saved()).toBeNull();
   });
 
   it('returns to the saved spot after a walkthrough in which the window changed', async () => {

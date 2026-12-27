@@ -37,6 +37,7 @@ import {
   OutageWatch,
   pageHelpSection,
 } from './buddyLogic';
+import { DRAG_SLOP_PX } from './buddyDrag';
 import { BuddyMenu, type BuddyMenuView } from './BuddyMenu';
 import type { BuddyPlayer } from './buddyPlayer';
 import {
@@ -103,8 +104,6 @@ const MOOD_LEAD_MS = 1200;
 const GESTURE_MAX_MS = 2000;
 /** A click opens the menu after this long, unless a second click made it a double-click. */
 const DOUBLE_CLICK_MS = 250;
-/** The pointer may move this far between press and release and still count as a click. */
-const CLICK_SLOP_PX = 5;
 /** How often the end of a mute or of the quiet hours is looked for. */
 const QUIET_CHECK_MS = 20 * 1000;
 
@@ -439,51 +438,21 @@ function ActiveBuddy({
         el.style.left = `${pos.x}px`;
         el.style.top = `${pos.y}px`;
 
-        // The library moves the buddy on mousedown + drag; its own mouseup
-        // listener (registered first) clamps the position, then we save it.
         let press: { x: number; y: number; menuWasOpen: boolean } | null = null;
-        /** Waits for the end of the press that is on. */
-        let release = new AbortController();
         el.addEventListener('mousedown', (e) => {
           press = { x: e.clientX, y: e.clientY, menuWasOpen: menuOpenRef.current };
           setMenu(null);
-          release.abort();
-          release = new AbortController();
-          const { signal } = release;
-          const before = a.spot();
-          window.addEventListener(
-            'mouseup',
-            (up) => {
-              release.abort();
-              // The walkthrough moves the buddy around; its own spot is kept.
-              if (isBuddyTourRunning()) return;
-              // Only a drag is a new spot: a click must not save where a small
-              // window happens to show it, so it also stays where it was.
-              if (Math.hypot(up.clientX - e.clientX, up.clientY - e.clientY) <= CLICK_SLOP_PX) {
-                if (before) {
-                  el.style.left = `${before.x}px`;
-                  el.style.top = `${before.y}px`;
-                }
-                return;
-              }
-              const spot = a.spot();
-              if (spot) setBuddyPosition(spot);
-            },
-            { signal }
-          );
-          // A release that never arrives must not leave this waiting for a later
-          // one. Leaving the window is no sign of that (a drag goes on there);
-          // the pointer moving with no button held is.
-          const lost = () => release.abort();
-          window.addEventListener('pointercancel', lost, { signal });
-          window.addEventListener('blur', lost, { signal });
-          window.addEventListener(
-            'mousemove',
-            (move) => {
-              if ((move.buttons & 1) === 0) lost();
-            },
-            { signal }
-          );
+        });
+        // Dragged with a mouse, finger or pen (buddyDrag.ts): only that saves a spot.
+        a.onDrag((phase) => {
+          if (phase === 'start') {
+            window.clearTimeout(clickTimer);
+            setMenu(null);
+            return;
+          }
+          // The walkthrough moves the buddy around; its own spot is kept.
+          const spot = isBuddyTourRunning() ? null : a.spot();
+          if (spot) setBuddyPosition(spot);
         });
 
         // A single click opens the menu (or closes an open one). It waits for
@@ -492,7 +461,7 @@ function ActiveBuddy({
         el.addEventListener('click', (e) => {
           window.clearTimeout(clickTimer);
           if (e.detail > 1 || !press || press.menuWasOpen || isBuddyTourRunning()) return;
-          if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > CLICK_SLOP_PX) return;
+          if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > DRAG_SLOP_PX.touch) return;
           clickTimer = window.setTimeout(() => setMenu('menu'), DOUBLE_CLICK_MS);
         });
         el.addEventListener('dblclick', () => {

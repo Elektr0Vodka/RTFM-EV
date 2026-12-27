@@ -6,6 +6,7 @@ import {
   type BuddyScene,
   type BuddySide,
 } from './buddyActing';
+import { makeDraggable } from './buddyDrag';
 import type { BuddyFigure, BuddyNotice, BuddyTrip } from './buddyFigure';
 import { isBuddyCalm, type BuddyMotion } from './buddyLook';
 
@@ -33,6 +34,8 @@ const BLINK: BuddyScene = { animation: 'Blink' };
 /** The buddy stays this far from the screen edge. */
 export const SCREEN_EDGE_PX = 5;
 
+export type BuddyDragPhase = 'start' | 'drop';
+
 /** The buddy on the page: where it stands, its balloon and what it looks like. */
 export interface BuddyBody {
   /** Fixed-position element, moved with `left` and `top`. */
@@ -59,6 +62,8 @@ export interface BuddyBody {
    * errands of its own to move along.
    */
   settleAt?(x: number, y: number, onlyInside: boolean): void;
+  /** What this kind of buddy does around a drag; the drag itself is the player's. */
+  drag?: { start?(): void; move?(): void; end?(): void };
   /** A buddy that wanders off by itself does not set off while `held`. */
   holdStill?(held: boolean): void;
   /** What the character does for a mood, a direction or a trip. */
@@ -128,6 +133,30 @@ export class BuddyPlayer {
     // Movements of the whole figure turn and stretch from the feet.
     this.el.style.transformOrigin = '50% 100%';
     document.addEventListener('visibilitychange', this.onVisibility);
+    // Added first, so it can keep a drag's click and a long press from the rest.
+    this.undrag = makeDraggable(this.el, {
+      press: () => this.still(),
+      start: () => {
+        body.drag?.start?.();
+        this.tellDrag('start');
+      },
+      move: () => body.drag?.move?.(),
+      drop: () => this.tellDrag('drop'),
+      end: () => body.drag?.end?.(),
+    });
+  }
+
+  private readonly undrag: () => void;
+  private readonly dragListeners = new Set<(phase: BuddyDragPhase) => void>();
+
+  /** Be told when a drag starts, and when one leaves the buddy on a new spot. */
+  onDrag(listener: (phase: BuddyDragPhase) => void): () => void {
+    this.dragListeners.add(listener);
+    return () => this.dragListeners.delete(listener);
+  }
+
+  private tellDrag(phase: BuddyDragPhase): void {
+    for (const listener of this.dragListeners) listener(phase);
   }
 
   /** Little motion: no walking, hopping or idling, and the mouth stays shut. */
@@ -419,6 +448,7 @@ export class BuddyPlayer {
     this.gone = true;
     this.present = false;
     document.removeEventListener('visibilitychange', this.onVisibility);
+    this.undrag();
     window.clearTimeout(this.idleTimer);
     this.clearSteps();
     this.waiting = null;

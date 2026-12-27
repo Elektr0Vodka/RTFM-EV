@@ -4,6 +4,7 @@ import { actingFor, type BuddyCue } from '../buddy/buddyActing';
 import { SpriteFigure } from '../buddy/buddyFigure';
 import { BuddyPlayer } from '../buddy/buddyPlayer';
 import { buddyAgentData } from './helpers/buddyAgentData';
+import { drag } from './helpers/pointer';
 import { stubSheets } from './helpers/stubSheets';
 
 afterEach(() => {
@@ -106,6 +107,24 @@ describe('with the clippyjs library', () => {
     expect(document.body.childElementCount).toBe(0);
   });
 
+  it('is dragged with a finger', async () => {
+    const player = await loadBuddyAgent('gourdy');
+    const { el } = player;
+    el.getBoundingClientRect = () =>
+      ({
+        left: parseFloat(el.style.left),
+        top: parseFloat(el.style.top),
+        ...player.size,
+      }) as DOMRect;
+    player.show();
+    el.style.left = '100px';
+    el.style.top = '100px';
+    drag(el, 40, 60, { x: 120, y: 120, type: 'touch' });
+    expect(player.spot()).toEqual({ x: 140, y: 160 });
+    expect(el.style.touchAction).toBe('none');
+    player.dispose();
+  });
+
   it('keeps the buddy where it is on a click after it was moved', async () => {
     const player = await loadBuddyAgent('gourdy');
     const { el } = player;
@@ -113,17 +132,10 @@ describe('with the clippyjs library', () => {
       ({ left: parseFloat(el.style.left), top: parseFloat(el.style.top) }) as DOMRect;
     player.show();
     vi.useFakeTimers();
-    const press = (x: number, y: number) =>
-      el.dispatchEvent(new MouseEvent('mousedown', { clientX: x, clientY: y, bubbles: true }));
-    press(100, 100);
-    window.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY: 300 }));
-    vi.advanceTimersByTime(50);
-    window.dispatchEvent(new MouseEvent('mouseup'));
+    drag(el, 200, 200, { x: 100, y: 100 });
     el.style.left = '500px';
     el.style.top = '60px';
-    press(510, 70);
-    vi.advanceTimersByTime(50);
-    window.dispatchEvent(new MouseEvent('mouseup'));
+    drag(el, 0, 0, { x: 510, y: 70 });
     expect([el.style.left, el.style.top]).toEqual(['500px', '60px']);
     player.dispose();
   });
