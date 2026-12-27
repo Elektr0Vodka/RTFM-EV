@@ -1,15 +1,17 @@
 // The editor has to stay readable under every built-in theme, or a user cannot put a
 // theme right with it. This measures its text with the real stylesheets: the built-in
 // themes also style elements and classes directly, which no variable takes back.
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import appLayers from '../app-layers.css?inline';
 import { ThemeEditorHost } from '../components/themeEditor/ThemeEditorHost';
+import { ThemeTrialBar } from '../components/themeEditor/ThemeTrialBar';
 import { I18nProvider } from '../i18n/I18nProvider';
 import indexCss from '../index.css?inline';
 import { THEME_SCHEMA, type MadeTheme } from '../lib/themes/parseTheme';
 import { openThemeEditor, resetThemeDraftForTests } from '../lib/themes/themeDraft';
+import { endThemeTrial, startThemeTrial } from '../lib/themes/themeTrial';
 import { layeredRgb, luminanceContrast, rgbLuminance, type Rgb } from '../utils/cvd/colorMath';
 import { previewTheme } from '../utils/theme';
 
@@ -85,19 +87,21 @@ function outlines(panel: Element): Text[] {
   });
 }
 
+/** A theme in which nothing can be read. */
+const unreadable = (base: string): MadeTheme => ({
+  format: THEME_SCHEMA.format,
+  version: 1,
+  name: 'Test',
+  author: 'Someone',
+  variants: {
+    dark: { base, colors: { background: '#808080', foreground: '#7f7f7f', card: '#828282' } },
+  },
+});
+
 /** The panel with this built-in theme under a made one, one tab after the other. */
 async function measure(over: Partial<MadeTheme>, base: string) {
-  const theme: MadeTheme = {
-    format: THEME_SCHEMA.format,
-    version: 1,
-    name: 'Test',
-    author: 'Someone',
-    variants: {
-      // Nothing of the theme can be read, and it has a warning to show.
-      dark: { base, colors: { background: '#808080', foreground: '#7f7f7f', card: '#828282' } },
-    },
-    ...over,
-  };
+  // It has a warning to show too.
+  const theme: MadeTheme = { ...unreadable(base), ...over };
   render(
     <I18nProvider>
       <ThemeEditorHost />
@@ -164,4 +168,23 @@ describe.each([
     },
     60_000
   );
+});
+
+describe('"Keep this theme?"', () => {
+  it.each(THEME_SCHEMA.bases)('can be read under %s', async (base) => {
+    render(
+      <I18nProvider>
+        <ThemeTrialBar />
+      </I18nProvider>
+    );
+    act(() => startThemeTrial(unreadable(base)));
+    const bar = await screen.findByRole('dialog', { name: 'Keep this theme?' });
+    expect(document.documentElement.dataset.theme ?? 'original').toBe(base);
+    const found = texts(bar);
+    // The title, the text and two buttons.
+    expect(found).toHaveLength(4);
+    expect(found.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
+    expect(outlines(bar).filter(({ contrast }) => contrast < 3)).toEqual([]);
+    act(endThemeTrial);
+  });
 });

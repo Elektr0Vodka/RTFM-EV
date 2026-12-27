@@ -219,6 +219,13 @@ export interface ResolvedTheme {
   made: { theme: MadeTheme; version: ThemeVersion } | null;
 }
 
+/** The theme with the version of it that goes on this screen; none in it is null. */
+function asShown(theme: MadeTheme | null): ResolvedTheme['made'] {
+  const { variants } = theme ?? {};
+  const version = variants?.[osTone()] ?? variants?.light ?? variants?.dark;
+  return theme && version ? { theme, version } : null;
+}
+
 /**
  * The one place that knows what a theme choice means: a built-in id, one that
  * follows the system, or a made theme (`made:<id>`). A made theme that is not
@@ -229,11 +236,8 @@ export function resolveTheme(themeId: string): ResolvedTheme {
   const pair = FOLLOW_OS_PAIRS[themeId];
   if (pair) return { base: pair[osTone() === 'light' ? 0 : 1], made: null };
   if (!isMadeThemeId(themeId)) return { base: themeId, made: null };
-  const theme = getMadeTheme(themeId);
-  const version =
-    theme && (theme.variants[osTone()] ?? theme.variants.light ?? theme.variants.dark);
-  if (!version) return { base: DEFAULT_THEME_ID, made: null };
-  return { base: version.base, made: { theme, version } };
+  const made = asShown(getMadeTheme(themeId));
+  return { base: made?.version.base ?? DEFAULT_THEME_ID, made };
 }
 
 /** Whether the choice looks different when the OS switches between light and dark. */
@@ -244,6 +248,8 @@ function followsOS(themeId: string): boolean {
 
 /** The theme being edited: on this page only, over whatever was chosen. */
 let draft: ResolvedTheme | null = null;
+/** The imported theme being tried: on this page only as well, and over the draft. */
+let trial: ResolvedTheme | null = null;
 
 /**
  * Show a theme on this page without choosing or keeping it (the theme editor),
@@ -251,6 +257,24 @@ let draft: ResolvedTheme | null = null;
  */
 export function previewTheme(made: ResolvedTheme['made']): void {
   draft = made && { base: made.version.base, made };
+  if (made) trial = null;
+  repaintTheme();
+}
+
+/**
+ * Try a theme on this page, or stop that with null. Choosing a theme or opening one
+ * in the editor stops it too: see `isTryingTheme` on every THEME_CHANGE_EVENT.
+ */
+export function tryTheme(theme: MadeTheme | null): void {
+  const made = asShown(theme);
+  trial = made && { base: made.version.base, made };
+  repaintTheme();
+}
+
+export const isTryingTheme = (): boolean => trial !== null;
+
+/** Put on the page again what belongs there, after something else was on it. */
+export function repaintTheme(): void {
   paint(getSavedTheme());
 }
 
@@ -259,7 +283,7 @@ export function previewTheme(made: ResolvedTheme['made']): void {
  * resolves follow-the-system ids and made themes, so it can be compared with a built-in id.
  */
 export function getEffectiveTheme(): string {
-  return (draft ?? resolveTheme(getSavedTheme())).base;
+  return (trial ?? draft ?? resolveTheme(getSavedTheme())).base;
 }
 
 /** The entry of a built-in theme, or undefined for an id this version does not know. */
@@ -303,7 +327,10 @@ export function isDarkTheme(): boolean {
  * `applyTheme(getSavedTheme())` (every page start) only paints.
  */
 export function applyTheme(themeId: string): void {
-  if (themeId !== getSavedTheme()) writeSetting('theme', { theme: themeId });
+  if (themeId !== getSavedTheme()) {
+    trial = null;
+    writeSetting('theme', { theme: themeId });
+  }
 
   const { made, base } = resolveTheme(themeId);
   if (made) {
@@ -329,9 +356,9 @@ export function resetThemeFromAddress(): void {
   window.history.replaceState(window.history.state, '', url);
 }
 
-/** Paint the draft, else `themeId`, with everything that depends on the theme. */
+/** Paint the theme being tried, else the draft, else `themeId`, with everything that depends on the theme. */
 function paint(themeId: string): void {
-  const resolved = draft ?? resolveTheme(themeId);
+  const resolved = trial ?? draft ?? resolveTheme(themeId);
   paintTheme(resolved);
 
   // Surface tone + colourblind status tokens follow the theme just applied.

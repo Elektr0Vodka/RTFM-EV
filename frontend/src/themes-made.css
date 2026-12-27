@@ -70,6 +70,18 @@
   --made-font-heading: var(--font-sans);
   --made-border-width: 1px;
 }
+/* "Keep this theme?" stands over everything, the lines of a CRT theme included. */
+:root[data-made-theme] .made-trial-bar {
+  position: fixed;
+  z-index: 10000;
+  right: 0.5rem;
+  bottom: calc(0.5rem + env(safe-area-inset-bottom));
+  left: 0.5rem;
+  width: auto;
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
 /* Then the look itself. The built-in theme below a made one also styles elements
    and classes directly (`[data-theme='ios'] .bg-popover`, `button`, `input`), and
    the panel is in the same page. `:not(#_)` counts as an id, so these rules win
@@ -92,6 +104,11 @@
   &[data-slot='bottom-sheet'] {
     border-top-width: 1px;
     border-radius: 8px 8px 0 0;
+  }
+
+  &.made-trial-bar {
+    border-width: 1px;
+    border-radius: 8px;
   }
 
   & * {

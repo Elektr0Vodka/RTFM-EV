@@ -1047,6 +1047,99 @@
     }
    },
    "ignored": []
+  },
+  {
+   "name": "direction characters in the author and the description",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    },
+    "author": "\u202eeno\u2066me\u2069",
+    "description": "\u200fGrey\u200e \u061cblue\u202c"
+   },
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    },
+    "author": "enome",
+    "description": "Grey blue"
+   },
+   "ignored": []
+  },
+  {
+   "name": "css in a text is only text",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "</style><style>*{display:none}",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    },
+    "author": "url(//evil.example/a)",
+    "description": "@import 'x'; var(--primary)"
+   },
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "</style><style>*{display:none}",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    },
+    "author": "url(//evil.example/a)",
+    "description": "@import 'x'; var(--primary)"
+   },
+   "ignored": []
+  },
+  {
+   "name": "prototype names deeper in the file",
+   "text": "{\"format\":\"rtfm-ev-theme\",\"version\":1,\"name\":\"North Sea\",\"variants\":{\"__proto__\":{\"light\":{\"base\":\"light\",\"colors\":{}}},\"dark\":{\"base\":\"original\",\"__proto__\":{\"base\":\"light\"},\"colors\":{\"primary\":\"#1f5f8b\",\"__proto__\":{\"card\":\"#ffffff\"},\"toString\":\"#ffffff\"}}},\"shape\":{\"__proto__\":{\"radius\":3},\"hasOwnProperty\":1}}",
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    }
+   },
+   "ignored": [
+    "variants.__proto__",
+    "variants.dark.__proto__",
+    "variants.dark.colors.__proto__",
+    "variants.dark.colors.toString",
+    "shape.__proto__",
+    "shape.hasOwnProperty"
+   ]
   }
  ],
  "refused": [
@@ -1955,6 +2048,382 @@
    },
    "code": "bad-value",
    "path": "name"
+  },
+  {
+   "name": "colour: variable with an address to fall back on",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "var(--none, url(//evil.example/x))"
+      }
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark.colors.primary"
+  },
+  {
+   "name": "colour: expression",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "expression(alert(1))"
+      }
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark.colors.primary"
+  },
+  {
+   "name": "colour: direction character",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f\u202e8b"
+      }
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark.colors.primary"
+  },
+  {
+   "name": "colour: space before it",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": " #1f5f8b"
+      }
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark.colors.primary"
+  },
+  {
+   "name": "colour: object",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": {
+        "toString": "#1f5f8b"
+       }
+      }
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark.colors.primary"
+  },
+  {
+   "name": "colours as a list",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": [
+       "#1f5f8b"
+      ]
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark.colors"
+  },
+  {
+   "name": "colours as text",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": "primary:#1f5f8b"
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark.colors"
+  },
+  {
+   "name": "versions as a list",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": [
+     {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    ]
+   },
+   "code": "bad-value",
+   "path": "variants"
+  },
+  {
+   "name": "version as text",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": "original"
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark"
+  },
+  {
+   "name": "base that closes a selector",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original'] *{display:none} [x='",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark.base"
+  },
+  {
+   "name": "base as a list",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": [
+       "original"
+      ],
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark.base"
+  },
+  {
+   "name": "fonts as text",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    },
+    "fonts": "courier"
+   },
+   "code": "bad-value",
+   "path": "fonts"
+  },
+  {
+   "name": "font: variable",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    },
+    "fonts": {
+     "sans": "var(--font-mono)"
+    }
+   },
+   "code": "bad-value",
+   "path": "fonts.sans"
+  },
+  {
+   "name": "shape as a list",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    },
+    "shape": [
+     1
+    ]
+   },
+   "code": "bad-value",
+   "path": "shape"
+  },
+  {
+   "name": "line style with more css",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    },
+    "shape": {
+     "borderStyle": "solid; position:fixed"
+    }
+   },
+   "code": "bad-value",
+   "path": "shape.borderStyle"
+  },
+  {
+   "name": "effects as a switch",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    },
+    "effects": true
+   },
+   "code": "bad-value",
+   "path": "effects"
+  },
+  {
+   "name": "effect as text",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    },
+    "effects": {
+     "flicker": "true"
+    }
+   },
+   "code": "bad-value",
+   "path": "effects.flicker"
+  },
+  {
+   "name": "name as a list",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": [
+     "North Sea"
+    ],
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "name"
+  },
+  {
+   "name": "author as a number",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    },
+    "author": 1
+   },
+   "code": "bad-value",
+   "path": "author"
+  },
+  {
+   "name": "format as a list",
+   "doc": {
+    "format": [
+     "rtfm-ev-theme"
+    ],
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "primary": "#1f5f8b"
+      }
+     }
+    }
+   },
+   "code": "not-a-theme",
+   "path": ""
   }
  ]
 }
