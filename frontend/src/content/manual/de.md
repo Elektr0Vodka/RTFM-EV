@@ -517,7 +517,7 @@ Deine Auswahl ist dieselbe wie in den anderen Themes, eine Ebene oder ein Filter
 
 ### Pakete visualisieren
 
-Schalte **Pakete visualisieren** ein, um Pakete als animierte Bögen und Impulse über die Karte wandern zu sehen. Mit einer Wiedergabeleiste kannst du abspielen, pausieren, die Geschwindigkeit ändern, springen und zu live zurückkehren. Ihre Einstellungen unter **Ebenen** regeln Impulse, Leuchten, Glättung und den **Geiger-Ton**; Bogenbreite und Spur ausblenden stehen unter **Karteneinstellungen**. Auf einem Telefon nutzt die Leiste zwei Zeilen. **Knoten entdecken** unter **Filter** zeigt nur Knoten, die seit dem Einschalten in Live-Paketen gehört wurden; es sendet nichts.
+Schalte **Pakete visualisieren** ein, um Pakete als animierte Bögen und Impulse über die Karte wandern zu sehen. Mit einer Wiedergabeleiste kannst du abspielen, pausieren, die Geschwindigkeit ändern, springen und zu live zurückkehren. Ihre Einstellungen unter **Ebenen** regeln Impulse, Leuchten, Glättung und den **Geiger-Ton**; Bogenbreite und Spur ausblenden stehen unter **Karteneinstellungen**. Auf einem Telefon nutzt die Leiste zwei Zeilen. **Knoten entdecken** unter **Filter** zeigt nur Knoten, die seit dem Einschalten in Live-Paketen gehört wurden; es sendet nichts. Die Linie eines Pakets hat eine Lücke bei einem Repeater, dessen Ort unbekannt ist. Direkte Pakete und Traces werden weggelassen: Sie tragen die Route, die noch vor ihnen liegt, nicht die, die sie genommen haben.
 
 ### Startansicht und Pop-ups
 

@@ -115,6 +115,30 @@ describe('Clear & reset', () => {
   });
 });
 
+describe('the period the graph covers', () => {
+  it('starts where the old packets were taken out, also after the window is widened', () => {
+    const packets = [heard(1, ['aaaaaa'], NOW - 1800), heard(2, ['bbbbbb'], NOW - 60)];
+    const { result, rerender } = start({ packets, pruneStaleNodes: true, pruneStaleMinutes: 5 });
+    act(() => void vi.advanceTimersByTime(1000));
+    expect([...result.current.nodes.keys()]).toEqual(['self', '?bbbbbb']);
+
+    rerender({ packets, pruneStaleNodes: true, pruneStaleMinutes: 60 });
+    act(() => void vi.advanceTimersByTime(3000));
+    expect([...result.current.nodes.keys()]).toEqual(['self', '?bbbbbb']);
+    expect(result.current.heardSinceMs).toBe((NOW + 1 - 300) * 1000);
+  });
+
+  it('goes back again when a setting reads the packets anew', () => {
+    const packets = [heard(1, ['aaaaaa'], NOW - 1800)];
+    const { result, rerender } = start({ packets, pruneStaleNodes: true, pruneStaleMinutes: 5 });
+    act(() => void vi.advanceTimersByTime(1000));
+    const wide = { packets, pruneStaleNodes: true, pruneStaleMinutes: 60 };
+    rerender({ ...wide, splitAmbiguousByTraffic: true });
+    expect([...result.current.nodes.keys()]).toEqual(['self', '?aaaaaa']);
+    expect(result.current.heardSinceMs).toBe((NOW - 1800) * 1000);
+  });
+});
+
 describe('flat and 3D', () => {
   const packets = [heard(1, ['aaaaaa', 'bbbbbb'])];
   const depths = (nodes: Map<string, { z?: number }>) =>

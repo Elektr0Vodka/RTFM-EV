@@ -151,6 +151,9 @@ export function useVisualizerData3D({
   const stretchRafRef = useRef<number | null>(null);
   const litLinksRef = useRef<Map<string, number>>(new Map());
   const clearedRef = useRef<Cleared | null>(null);
+  // Everything before this has been taken out of the graph. A wider window does
+  // not bring it back, so the graph starts here.
+  const prunedToRef = useRef(0);
   const packetsRef = useRef(packets);
   const threeDRef = useRef(threeD);
   const reducedMotionRef = useRef(reducedMotion);
@@ -361,6 +364,7 @@ export function useVisualizerData3D({
   }, [config?.name, syncSimulation, upsertRenderNode]);
 
   useEffect(() => {
+    prunedToRef.current = 0;
     processedRef.current.clear();
     clearPacketNetworkState(networkStateRef.current, { selfName: config?.name || 'Me' });
     nodesRef.current.clear();
@@ -664,6 +668,7 @@ export function useVisualizerData3D({
 
     const interval = setInterval(() => {
       const cutoff = Date.now() - staleMs;
+      prunedToRef.current = Math.max(prunedToRef.current, cutoff);
       if (prunePacketNetworkState(networkStateRef.current, cutoff)) {
         rebuildRenderProjection();
       }
@@ -685,7 +690,7 @@ export function useVisualizerData3D({
     renderedNodeIds: new Set(nodesRef.current.keys()),
     particles: particlesRef.current,
     litLinks: litLinksRef.current,
-    heardSinceMs,
+    heardSinceMs: heardSinceMs === null ? null : Math.max(heardSinceMs, prunedToRef.current),
     isMoving,
     stats,
     expandContract,

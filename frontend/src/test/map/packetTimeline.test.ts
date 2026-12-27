@@ -54,6 +54,12 @@ packetFixtures.set('dm-relay', {
   anonRequestPubkey: null,
 });
 
+packetFixtures.set('dm-gap', {
+  ...(packetFixtures.get('dm-relay') as object),
+  messageHash: 'dm-gap',
+  pathBytes: ['11', '22', '33', '44'],
+});
+
 function createConfig(): RadioConfig {
   return {
     public_key: SELF_KEY,
@@ -206,16 +212,37 @@ describe('packetTimeline', () => {
     expect(tl.stateAsOf(heardMs).arcs).toHaveLength(1);
   });
 
-  it('bridges an unresolved middle hop without emitting a [0,0] endpoint', () => {
+  it('draws nothing over a relay without a known place', () => {
     expect(relayPath.length).toBeGreaterThanOrEqual(3); // source -> relay -> self
     const tl = makeTimeline();
     tl.ingest([createPacket('dm-relay')]);
     const heardMs = tl.range().maxMs;
-    const arcs = tl.stateAsOf(heardMs).arcs;
-    expect(arcs).toHaveLength(1); // single bridged arc source -> self
-    expect(arcs[0].witnessed).toBe(true);
-    expect(arcs[0].s).not.toEqual([0, 0, 0]);
-    expect(arcs[0].t).not.toEqual([0, 0, 0]);
+    // The radio heard the relay, not the source: no line between those two.
+    expect(tl.stateAsOf(heardMs).arcs).toEqual([]);
+    expect(tl.stateAsOf(heardMs + PULSE_MS / 2).pulses).toEqual([]);
+  });
+
+  it('draws the hops it knows, up to the gap and after it', () => {
+    const at: Record<string, [number, number]> = {
+      aaaaaaaaaaaa: [6, 53],
+      '?11': [6.1, 53.1],
+      '?33': [5.2, 52.2],
+      '?44': [5.1, 52.1],
+      self: SELF,
+    };
+    const tl = createPacketTimeline({
+      resolveCoord: (id) => at[id] && { lon: at[id][0], lat: at[id][1] },
+      getContext: makeContext,
+      state: createPacketNetworkState('Me'),
+    });
+    expect(probePath('dm-gap')).toEqual(['aaaaaaaaaaaa', '?11', '?22', '?33', '?44', 'self']);
+    tl.ingest([createPacket('dm-gap')]);
+    const arcs = tl.stateAsOf(tl.range().maxMs).arcs;
+    expect(arcs.map((a) => [a.s.slice(0, 2), a.t.slice(0, 2), a.witnessed])).toEqual([
+      [at.aaaaaaaaaaaa, at['?11'], false],
+      [at['?33'], at['?44'], false],
+      [at['?44'], SELF, true],
+    ]);
   });
 
   it('lifts arc ends, pulses and glows to the height at each node', () => {

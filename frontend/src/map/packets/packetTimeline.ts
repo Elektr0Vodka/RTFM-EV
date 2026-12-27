@@ -142,28 +142,23 @@ export function createPacketTimeline(deps: TimelineDeps): PacketTimeline {
     segments: Segment[];
     glowPos: [number, number] | null;
   } {
-    const pts: Array<{ id: string; lonlat: [number, number] }> = [];
-    for (const id of canonicalPath) {
+    // A node without a known place leaves a gap in the line: its neighbours in
+    // the path did not hear each other, so nothing is drawn between them.
+    const pts = canonicalPath.map((id) => {
       const c = resolveCoord(id);
-      if (c && Number.isFinite(c.lat) && Number.isFinite(c.lon)) {
-        pts.push({ id, lonlat: [c.lon, c.lat] });
-      }
-    }
+      const known = c && Number.isFinite(c.lat) && Number.isFinite(c.lon);
+      return { id, lonlat: known ? ([c.lon, c.lat] as [number, number]) : null };
+    });
     const segments: Segment[] = [];
     for (let i = 0; i + 1 < pts.length; i++) {
-      const witnessed = pts[i].id === 'self' || pts[i + 1].id === 'self';
-      segments.push({
-        a: pts[i].lonlat,
-        b: pts[i + 1].lonlat,
-        aId: pts[i].id,
-        bId: pts[i + 1].id,
-        witnessed,
-      });
+      const [a, b] = [pts[i], pts[i + 1]];
+      if (!a.lonlat || !b.lonlat) continue;
+      const witnessed = a.id === 'self' || b.id === 'self';
+      segments.push({ a: a.lonlat, b: b.lonlat, aId: a.id, bId: b.id, witnessed });
     }
-    let glowPos: [number, number] | null = null;
     const wseg = segments.find((s) => s.witnessed);
-    if (wseg) glowPos = wseg.aId === 'self' ? wseg.b : wseg.a;
-    else if (pts.length > 0) glowPos = pts[pts.length - 1].lonlat;
+    const last = pts.filter((p) => p.lonlat).pop()?.lonlat ?? null;
+    const glowPos = wseg ? (wseg.aId === 'self' ? wseg.b : wseg.a) : last;
     return { segments, glowPos };
   }
 

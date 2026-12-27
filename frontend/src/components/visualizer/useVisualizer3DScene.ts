@@ -30,18 +30,21 @@ export function fitView(
   heightPx: number,
   threeD: boolean
 ): { center: THREE.Vector3; distance: number } {
-  const box = new THREE.Box3().setFromPoints([...points]);
+  const all = [...points];
+  const box = new THREE.Box3().setFromPoints(all);
   const center = box.getCenter(new THREE.Vector3());
   const half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
-  // The same distance fits from every side in 3D, so turning never loses a node.
-  const [x, y, depth] = threeD
-    ? [half.length(), half.length(), half.length()]
-    : [half.x, half.y, 0];
   const usable = Math.max(0.4, 1 - (2 * FIT_MARGIN_PX) / Math.max(heightPx, 1));
   const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * usable;
   const usableX = Math.max(0.4, 1 - (2 * FIT_MARGIN_PX) / Math.max(heightPx * camera.aspect, 1));
   const tanX = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * usableX;
-  const distance = depth + Math.max(y / tan, x / tanX);
+  let distance = Math.max(half.y / tan, half.x / tanX);
+  if (threeD) {
+    // The ball around every node, so turning never loses one: the edge of the
+    // view touches it.
+    const radius = Math.max(0, ...all.map((point) => point.distanceTo(center)));
+    distance = radius / Math.sin(Math.atan(Math.min(tan, tanX)));
+  }
   return { center, distance: Math.min(MAX_DISTANCE, Math.max(MIN_FIT_DISTANCE, distance)) };
 }
 
@@ -97,6 +100,8 @@ export function useVisualizer3DScene({
   // Draw a frame only when something changed.
   const dirtyRef = useRef(true);
   const fittingRef = useRef(true);
+  // The user has hold of the picture.
+  const heldRef = useRef(false);
   const threeDRef = useRef(threeD);
   const reducedMotionRef = useRef(reducedMotion);
   const dataRef = useRef(data);
@@ -181,10 +186,18 @@ export function useVisualizer3DScene({
     controls.maxDistance = MAX_DISTANCE;
     controlsRef.current = controls;
     // A drag, pan or zoom by the user ends the fitting; a click on a node does not.
+    // It rests from the first touch, or it would pull the picture back while it
+    // is dragged. A second finger is another start of the same move.
     const before = new THREE.Vector3();
-    controls.addEventListener('start', () => before.copy(camera.position));
+    controls.addEventListener('start', () => {
+      if (!heldRef.current) before.copy(camera.position);
+      heldRef.current = true;
+    });
     controls.addEventListener('end', () => {
-      if (before.distanceToSquared(camera.position) > 1e-6) fittingRef.current = false;
+      heldRef.current = false;
+      // Under one unit is the last of an earlier move that fades out.
+      if (before.distanceTo(camera.position) > 1) fittingRef.current = false;
+      dirtyRef.current = true;
     });
 
     const linkGeometry = new THREE.BufferGeometry();
@@ -496,7 +509,7 @@ export function useVisualizer3DScene({
       }
       for (const id of drawn.keys()) if (!nodes.has(id)) drawn.delete(id);
 
-      if (fittingRef.current && drawn.size > 0) {
+      if (fittingRef.current && !heldRef.current && drawn.size > 0) {
         const goal = fitView(
           drawn.values(),
           camera,

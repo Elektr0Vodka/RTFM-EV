@@ -4589,7 +4589,7 @@
   "visualizer_scope_since": "What {radio} heard since {time}. This is not the whole mesh.",
   "visualizer_scope_nothing": "Nothing heard yet by {radio}. This page never shows the whole mesh.",
   "visualizer_scope_your_radio": "your radio",
-  "visualizer_scope_title": "Only links that a packet really travelled are drawn. Direct packets and traces carry the route they still have to go, so they are left out.",
+  "visualizer_scope_title": "A line means that a packet really travelled that hop. Whose a short repeater code is can still be a match with your contacts, not a certainty. Direct packets and traces carry the route they still have to go, so they are left out.",
   "visualizer_3d_switch": "3D",
   "visualizer_3d_switch_title": "Switch between a flat and a 3D graph",
   "visualizer_fit_button": "Fit",

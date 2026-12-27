@@ -517,7 +517,7 @@ Je keuzes zijn dezelfde als in de andere thema's, dus een laag of filter blijft 
 
 ### Pakketten visualiseren
 
-Zet **Pakketten visualiseren** aan om pakketten als geanimeerde bogen en pulsen over de kaart te zien gaan. Met een afspeelbalk kun je afspelen, pauzeren, de snelheid wijzigen, zoeken en terugkeren naar live. De instellingen in **Lagen** regelen pulsen, gloed, afvlakking en **Geigergeluid**; boogbreedte en spoor vervagen staan in **Kaartinstellingen**. Op een telefoon gebruikt de balk twee rijen. **Nodes ontdekken** in **Filters** toont alleen nodes die sinds het aanzetten in live pakketten gehoord zijn; het verstuurt niets.
+Zet **Pakketten visualiseren** aan om pakketten als geanimeerde bogen en pulsen over de kaart te zien gaan. Met een afspeelbalk kun je afspelen, pauzeren, de snelheid wijzigen, zoeken en terugkeren naar live. De instellingen in **Lagen** regelen pulsen, gloed, afvlakking en **Geigergeluid**; boogbreedte en spoor vervagen staan in **Kaartinstellingen**. Op een telefoon gebruikt de balk twee rijen. **Nodes ontdekken** in **Filters** toont alleen nodes die sinds het aanzetten in live pakketten gehoord zijn; het verstuurt niets. De lijn van een pakket heeft een gat bij een repeater waarvan de plek onbekend is. Directe pakketten en traces worden weggelaten: die dragen de route die ze nog moeten afleggen, niet die ze hebben genomen.
 
 ### Startweergave en pop-ups
 

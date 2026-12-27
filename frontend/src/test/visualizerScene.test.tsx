@@ -60,6 +60,21 @@ describe('fitView', () => {
     }
   });
 
+  it('fills the view in 3D too, from every side', () => {
+    const ball: THREE.Vector3[] = [];
+    for (let i = 0; i < 300; i++) {
+      const up = 1 - (2 * i) / 299;
+      const around = i * 2.4;
+      const flat = Math.sqrt(1 - up * up);
+      ball.push(new THREE.Vector3(Math.cos(around) * flat, up, Math.sin(around) * flat));
+    }
+    ball.forEach((p) => p.multiplyScalar(500));
+    const seen = onScreen(ball, 900, 750, true);
+    const top = Math.max(...seen.map((p) => Math.abs(p.y)));
+    expect(top).toBeGreaterThan(0.8);
+    expect(top).toBeLessThan(1 - 40 / 750);
+  });
+
   it('does not blow up a graph of one node', () => {
     expect(fitView([new THREE.Vector3()], { fov: 60, aspect: 1 }, 600, false).distance).toBe(300);
   });

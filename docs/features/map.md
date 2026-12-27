@@ -40,7 +40,7 @@ With [Viewpoints](../integrations/lan-observers.md#the-mesh-as-seen) on, the Nod
 
 A live graph of nodes and links, built from the packets your radio hears. The line above it says whose view it is and over which period. It is never the whole mesh: two relays without a line between them may well hear each other.
 
-**What counts as a link.** A line is drawn only where a packet proves that it travelled that hop. The Node Map's packet lines and live links follow the same rule.
+**What counts as a link.** A line is drawn only where a packet proves that it travelled that hop. The Node Map's packet lines and live links follow the same rule. A packet line there has a gap at a node without a known place: its neighbours in the path are not joined.
 
 | Packet | What its path says | Drawn |
 | --- | --- | --- |
