@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from '../../api';
 import { useT } from '../../i18n';
 import type { DeviceConfigHistoryEntry, DeviceConfigKind, PaneState } from '../../types';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import {
   buildConfigHistory,
+  configListItems,
+  diffConfigLists,
   formatConfigValue,
+  type ConfigFieldChange,
+  type ConfigListItem,
   type ConfigSnapshotView,
 } from '../../utils/deviceConfigHistory';
 import { RepeaterPane } from './repeaterPaneShared';
@@ -33,6 +37,102 @@ function snapshotTime(timestamp: number): string {
   });
 }
 
+/** A stored field: a list of regions or ACL entries has a line for each. */
+function FieldValue({ field, value }: { field: string; value: unknown }) {
+  const t = useT();
+  const items = configListItems(field, value, t);
+  if (!items || items.length === 0) {
+    return <FieldLine field={field}>{formatConfigValue(items ? null : value)}</FieldLine>;
+  }
+  return (
+    <FieldList field={field}>
+      {items.map((item, i) => (
+        <li key={i} style={{ paddingLeft: `${item.depth * 0.9}rem` }}>
+          {item.name}{' '}
+          <span className="font-sans text-muted-foreground">{item.details.join(' · ')}</span>
+        </li>
+      ))}
+    </FieldList>
+  );
+}
+
+/** What changed in a field. Of a list only the entries that are new, gone or different. */
+function FieldChange({ change: { field, before, after } }: { change: ConfigFieldChange }) {
+  const t = useT();
+  const old = configListItems(field, before ?? [], t);
+  const now = configListItems(field, after ?? [], t);
+  if (!old || !now) {
+    return (
+      <FieldLine field={field}>
+        <span className="text-destructive line-through">{formatConfigValue(before)}</span>
+        {' → '}
+        <span className="text-success">{formatConfigValue(after)}</span>
+      </FieldLine>
+    );
+  }
+  const changes = diffConfigLists(old, now);
+  // The place of a region only counts when it moved.
+  const text = (item: ConfigListItem, moved: boolean) =>
+    [
+      ...item.details,
+      ...(moved && item.parent
+        ? [t('repeater_config_history_region_under', { name: item.parent })]
+        : []),
+    ].join(' · ');
+  return (
+    <FieldList field={field}>
+      {changes.length === 0 && (
+        <li className="font-sans text-muted-foreground">
+          {t('repeater_config_history_order_changed')}
+        </li>
+      )}
+      {changes.map((change, i) => {
+        const item = (change.after ?? change.before)!;
+        const { before: was, after: is } = change;
+        if (was && is) {
+          const moved = was.parent !== is.parent;
+          return (
+            <li key={i}>
+              {item.name}{' '}
+              <span className="font-sans">
+                <span className="text-destructive line-through">{text(was, moved)}</span>
+                {' → '}
+                <span className="text-success">{text(is, moved)}</span>
+              </span>
+            </li>
+          );
+        }
+        return (
+          <li key={i} className={is ? 'text-success' : 'text-destructive'}>
+            <span className="font-sans">
+              {t(is ? 'repeater_config_history_added' : 'repeater_config_history_removed')}
+            </span>{' '}
+            <span className={is ? undefined : 'line-through'}>{item.name}</span>{' '}
+            <span className="font-sans">{text(item, false)}</span>
+          </li>
+        );
+      })}
+    </FieldList>
+  );
+}
+
+function FieldLine({ field, children }: { field: string; children: ReactNode }) {
+  return (
+    <div>
+      <span className="text-muted-foreground">{field}:</span> {children}
+    </div>
+  );
+}
+
+function FieldList({ field, children }: { field: string; children: ReactNode }) {
+  return (
+    <div>
+      <span className="text-muted-foreground">{field}:</span>
+      <ul className="space-y-0.5 pl-3">{children}</ul>
+    </div>
+  );
+}
+
 function SnapshotRow({ snapshot }: { snapshot: ConfigSnapshotView }) {
   const t = useT();
   const firstFields = Object.entries(snapshot.data);
@@ -45,23 +145,14 @@ function SnapshotRow({ snapshot }: { snapshot: ConfigSnapshotView }) {
       <div className="mt-0.5 space-y-0.5 text-xs font-mono break-all">
         {snapshot.changes === null ? (
           firstFields.map(([field, value]) => (
-            <div key={field}>
-              <span className="text-muted-foreground">{field}:</span> {formatConfigValue(value)}
-            </div>
+            <FieldValue key={field} field={field} value={value} />
           ))
         ) : snapshot.changes.length === 0 ? (
           <div className="text-muted-foreground font-sans">
             {t('repeater_config_history_no_changes')}
           </div>
         ) : (
-          snapshot.changes.map((c) => (
-            <div key={c.field}>
-              <span className="text-muted-foreground">{c.field}:</span>{' '}
-              <span className="text-destructive line-through">{formatConfigValue(c.before)}</span>
-              {' → '}
-              <span className="text-success">{formatConfigValue(c.after)}</span>
-            </div>
-          ))
+          snapshot.changes.map((c) => <FieldChange key={c.field} change={c} />)
         )}
       </div>
     </li>

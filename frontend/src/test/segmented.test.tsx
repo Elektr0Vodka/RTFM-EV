@@ -29,6 +29,24 @@ describe('SegmentedPills', () => {
     expect(screen.getAllByTestId('pill-unread-dot')).toHaveLength(2);
   });
 
+  it('keeps a pill one line high and in shape with a long name', () => {
+    const name = 'Field team of the northern repeaters and their relief crew';
+    render(
+      <SegmentedPills
+        ariaLabel="Filter"
+        options={[{ value: 'group:1', label: name, count: 3, unread: 'unread' }]}
+        value="group:1"
+        onChange={() => {}}
+      />
+    );
+    // Not squeezed by a row that scrolls, and never wider than the row.
+    expect(screen.getByRole('radio', { name: new RegExp(name) })).toHaveClass(
+      'shrink-0',
+      'max-w-full'
+    );
+    expect(screen.getByTitle(name)).toHaveClass('truncate');
+  });
+
   it('moves selection with ArrowRight', () => {
     const onChange = vi.fn();
     render(<SegmentedPills ariaLabel="Filter" options={options} value="all" onChange={onChange} />);
