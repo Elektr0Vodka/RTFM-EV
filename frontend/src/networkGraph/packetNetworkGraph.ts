@@ -1,6 +1,7 @@
 import { PayloadType, RouteType } from '@michaelhart/meshcore-decoder';
 
 import {
+  CONTACT_TYPE_CLIENT,
   CONTACT_TYPE_REPEATER,
   type Contact,
   type ContactAdvertPathSummary,
@@ -74,6 +75,11 @@ export interface ProjectedPacketNetworkLink extends PacketNetworkLink {
   hasDirectObservation: boolean;
   hasHiddenIntermediate: boolean;
   hiddenHopLabels: string[];
+  /**
+   * No packet went between two nodes that were both known for sure: an end is ambiguous,
+   * was taken for its likely known sibling, or a hidden node sits in between.
+   */
+  isGuess: boolean;
 }
 
 export interface PacketNetworkObservation {
@@ -401,10 +407,12 @@ function resolveNode(
 
   const lookupValue = source.value.toLowerCase();
   const matches = context.contactIndex.byPrefix.get(lookupValue) ?? [];
-  const contact = matches.length === 1 ? matches[0] : null;
+  const single = matches.length === 1 ? matches[0] : null;
+  if (single && context.myPrefix === single.public_key.slice(0, 12).toLowerCase()) return 'self';
+  // A companion does not relay, so a relay with its code is a node we do not know.
+  const contact = isRepeater && single?.type === CONTACT_TYPE_CLIENT ? null : single;
   if (contact) {
     const nodeId = contact.public_key.slice(0, 12).toLowerCase();
-    if (context.myPrefix && nodeId === context.myPrefix) return 'self';
     addOrUpdateNode(state, {
       id: nodeId,
       name: contact.name,
@@ -442,7 +450,9 @@ function resolveNode(
     return null;
   }
 
-  const names = filtered.map((candidate) => candidate.name || candidate.public_key.slice(0, 8));
+  const names = (filtered.length > 0 ? filtered : matches).map(
+    (candidate) => candidate.name || candidate.public_key.slice(0, 8)
+  );
   const lastSeen = filtered.reduce(
     (max, candidate) =>
       candidate.last_seen && (!max || candidate.last_seen > max) ? candidate.last_seen : max,
@@ -834,6 +844,8 @@ export function projectPacketNetwork(
   }
 
   const links = new Map<string, ProjectedPacketNetworkLink>();
+  const isSure = (nodeId: string) =>
+    !repeaterAliases.has(nodeId) && state.nodes.get(nodeId)?.isAmbiguous === false;
 
   for (const observation of state.observations) {
     const projected = projectCanonicalPathWithAliases(
@@ -882,7 +894,14 @@ export function projectPacketNetwork(
         hasDirectObservation: !hiddenIntermediate,
         hasHiddenIntermediate: hiddenIntermediate,
         hiddenHopLabels: [...(projected.dashedLinkDetails.get(key) ?? [])],
+        isGuess: true,
       });
+    }
+
+    for (let i = 0; i < observation.nodes.length - 1; i++) {
+      const [a, b] = [observation.nodes[i], observation.nodes[i + 1]];
+      const link = isSure(a) && isSure(b) && links.get(buildLinkKey(a, b));
+      if (link) link.isGuess = false;
     }
   }
 

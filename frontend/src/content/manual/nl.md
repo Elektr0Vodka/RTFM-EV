@@ -869,6 +869,15 @@ Een lijn wordt alleen getekend als een pakket bewijst dat het die hop heeft afge
 - Wijs een node aan of tik erop voor zijn kaart.
 - **Wissen & resetten** maakt de grafiek leeg. Zolang de pagina open blijft, wordt alleen getekend wat daarna gehoord wordt.
 
+**Live** tekent de pakketten die deze pagina heeft. **1 u**, **24 u**, **7 d** en **30 d** tekenen elke verbinding die RTFM-EV over die periode heeft opgeslagen, en nieuwe pakketten lichten daar bovenop op. De pagina onthoudt je keuze.
+
+- Een dikkere lijn is door meer pakketten gebruikt. Hoeveel staat in de legenda, en dat volgt hoe druk je eigen mesh is.
+- Een vagere lijn is langer geleden voor het laatst gehoord.
+- Een streepjeslijn is een gok, ook in Live: de verbinding is gebruikt, maar een repeatercode erin past bij meerdere nodes, of alleen bij een node die niet doorstuurt.
+- **Minstens gezien** verbergt de verbindingen die door minder pakketten zijn gebruikt. Een verbinding die één keer is gezien, klopt vaker niet dan een die vaak is gezien.
+- Boven de 400 nodes worden alleen de drukste getekend, en de regel bovenaan zegt hoeveel er weggelaten zijn.
+- Het is wat je eigen radio hoorde, ook als je elders in de app door een LAN-observer kijkt. Hoe ver het teruggaat, hangt af van hoe lang de verbindingsgeschiedenis bewaard wordt.
+
 Vraagt je apparaat om minder beweging, dan drijft en draait er niets en licht een verbinding op in plaats van een stip die eroverheen beweegt.
 
 ### Trace

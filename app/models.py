@@ -4618,6 +4618,11 @@ class LinkPair(BaseModel):
     a: str
     b: str
     last_seen: int
+    first_seen: int
+    count: int = Field(description="Distinct packets that used the link in the window")
+    confident: bool = Field(
+        description="False when the link rests on a guess about whose a repeater code is"
+    )
 
 
 class LinkSummary(BaseModel):

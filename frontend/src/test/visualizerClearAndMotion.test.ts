@@ -6,7 +6,8 @@ import {
   useVisualizerData3D,
   type UseVisualizerData3DOptions,
 } from '../components/visualizer/useVisualizerData3D';
-import type { RadioConfig, RawPacket } from '../types';
+import { buildStoredGraph } from '../components/visualizer/storedMesh';
+import type { LinkPair, RadioConfig, RawPacket } from '../types';
 
 vi.mock('../hooks/useSoftResolutions', () => {
   const none = new Map();
@@ -45,6 +46,7 @@ function heard(id: number, relays: string[], timestamp = NOW): RawPacket {
 const config = { public_key: 'f0'.repeat(32), name: 'Base' } as unknown as RadioConfig;
 const options = (over: Partial<UseVisualizerData3DOptions>): UseVisualizerData3DOptions => ({
   packets: [],
+  stored: null,
   contacts: NO_CONTACTS,
   config,
   repeaterAdvertPaths: NO_PATHS,
@@ -183,5 +185,87 @@ describe('reduce motion', () => {
     };
     expect(rests(false)).toBe(false);
     expect(rests(true)).toBe(true);
+  });
+});
+
+describe('a stored period', () => {
+  const key = (code: string) => code.padEnd(64, '0');
+  const link = (a: string, b: string, count = 5): LinkPair => ({
+    a: key(a),
+    b: key(b),
+    count,
+    first_seen: NOW - 9000,
+    last_seen: NOW - 60,
+    confident: true,
+  });
+  const contacts = ['aaaaaa', 'bbbbbb', 'cccccc'].map((code) => ({
+    public_key: key(code),
+    name: code,
+    type: 2,
+  })) as unknown as UseVisualizerData3DOptions['contacts'];
+  const graph = (links: LinkPair[]) =>
+    buildStoredGraph(links, {
+      ownKey: config.public_key,
+      ownName: 'Base',
+      contacts,
+      minSeen: 1,
+      period: '24h',
+      steps: [],
+      nowSec: NOW,
+    });
+  const [a, b, c] = ['aaaaaa', 'bbbbbb', 'cccccc'].map((code) => key(code).slice(0, 12));
+  const stored = graph([link('aaaaaa', 'bbbbbb'), link('bbbbbb', 'f0'.repeat(32))]);
+
+  it('draws the stored links only, and a new packet lights them up without a rebuild', () => {
+    const packets = [heard(1, ['cccccc', 'aaaaaa'])];
+    const { result, rerender } = start({ packets, stored, contacts, reducedMotion: true });
+    expect([...result.current.nodes.keys()].sort()).toEqual([a, b, 'self'].sort());
+    settle();
+    expect(result.current.isMoving()).toBe(false);
+
+    // c to a and b to c were never stored; a to b and b to us were.
+    const newer = [
+      heard(2, ['cccccc', 'aaaaaa', 'bbbbbb'], NOW + 1),
+      heard(3, ['bbbbbb', 'cccccc'], NOW + 1),
+    ];
+    rerender({ packets: [...packets, ...newer], stored, contacts, reducedMotion: true });
+    expect(result.current.isMoving()).toBe(false);
+    act(() => void vi.advanceTimersByTime(1000));
+    expect([...result.current.litLinks.keys()].sort()).toEqual([`${a}->${b}`, `${b}->self`]);
+    expect(result.current.links.size).toBe(2);
+  });
+
+  it('takes new counts into the drawing without moving it, and a new link with moving it', () => {
+    const { result, rerender } = start({ stored, contacts });
+    settle();
+    const at = { ...result.current.nodes.get(a)! };
+    const busier = graph([link('aaaaaa', 'bbbbbb', 90), link('bbbbbb', 'f0'.repeat(32))]);
+    busier.links.get(`${a}->${b}`)!.widthStep = 3;
+    rerender({ stored: busier, contacts });
+    expect(result.current.links.get(`${a}->${b}`)?.stored?.widthStep).toBe(3);
+    expect(result.current.isMoving()).toBe(false);
+    expect(result.current.nodes.get(a)).toMatchObject({ x: at.x, y: at.y });
+
+    rerender({
+      stored: graph([
+        link('aaaaaa', 'bbbbbb'),
+        link('bbbbbb', 'f0'.repeat(32)),
+        link('bbbbbb', 'cccccc'),
+      ]),
+      contacts,
+    });
+    expect(result.current.nodes.has(c)).toBe(true);
+    expect(result.current.isMoving()).toBe(true);
+  });
+
+  it('gives Live back as it was, with what came in meanwhile', () => {
+    const first = [heard(1, ['aaaaaa'])];
+    const both = [...first, heard(2, ['cccccc'], NOW + 1)];
+    const { result, rerender } = start({ packets: first, contacts });
+    rerender({ packets: first, stored, contacts });
+    rerender({ packets: both, stored, contacts });
+    expect(result.current.nodes.has(c)).toBe(false);
+    rerender({ packets: both, stored: null, contacts });
+    expect([...result.current.nodes.keys()].sort()).toEqual([a, c, 'self'].sort());
   });
 });

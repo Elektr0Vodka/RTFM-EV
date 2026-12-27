@@ -869,6 +869,15 @@ A line is drawn only when a packet proves it travelled that hop. Flooded packets
 - Point at a node or tap it for its card.
 - **Clear & reset** empties the graph. While the page stays open, only what is heard after that is drawn.
 
+**Live** draws the packets this page has. **1 h**, **24 h**, **7 d** and **30 d** draw every link RTFM-EV stored over that period, and new packets light up on top of it. The page remembers your choice.
+
+- A thicker line was used by more packets. How many is in the legend, and it follows how busy your own mesh is.
+- A fainter line was last heard longer ago.
+- A dashed line is a guess, also in Live: the link was used, but a repeater code in it fits several nodes, or only a node that does not relay.
+- **Seen at least** hides the links that fewer packets used. A link seen once is more often a mistake than one seen many times.
+- Above 400 nodes only the busiest are drawn, and the line at the top says how many are left out.
+- It is what your own radio heard, also when you look through a LAN observer elsewhere in the app. How far back it goes depends on how long the link history is kept.
+
 When your device asks for reduced motion nothing drifts or orbits, and a link lights up instead of a dot moving along it.
 
 ### Trace
