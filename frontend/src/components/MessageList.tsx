@@ -10,6 +10,7 @@ import {
   Suspense,
   type ComponentProps,
   type ReactNode,
+  type WheelEvent,
 } from 'react';
 import { useDismiss } from '../hooks/useDismiss';
 import type {
@@ -244,6 +245,12 @@ const FALLBACK_VIEWPORT_HEIGHT = 800;
  */
 const BOTTOM_SCROLL_FRAME_BUDGET = 20;
 
+/** Pages of older messages loaded in a row to fill a list that does not fill its pane. */
+const MAX_FILL_PAGES = 5;
+
+/** One turn of a mouse wheel is many events; they ask for older messages once. */
+const WHEEL_REQUEST_INTERVAL_MS = 500;
+
 // First http(s) URL in a message, for the (optional) link-preview card. URLs are
 // detected regardless of the clickable-links setting.
 function firstUrlIn(text: string): string | null {
@@ -363,6 +370,8 @@ export const MessageList = memo(function MessageList({
         : ESTIMATED_MESSAGE_HEIGHT;
   const listRef = useRef<HTMLDivElement>(null);
   const prevMessagesLengthRef = useRef<number>(0);
+  // The top row of the last render, to keep it in place when rows come above it.
+  const prevFirstRowIdRef = useRef<number | null>(null);
   const isInitialLoadRef = useRef<boolean>(true);
   // A pending request to pin the list to the newest message.
   //
@@ -547,6 +556,7 @@ export const MessageList = memo(function MessageList({
     clientHeight: 0,
     wasNearTop: false,
     wasNearBottom: true, // Default to true so initial messages scroll to bottom
+    wasAtBottom: true,
   });
 
   // Track conversation key to detect when entire message set changes
@@ -945,6 +955,13 @@ export const MessageList = memo(function MessageList({
     if (!listRef.current) return;
 
     const messagesAdded = messages.length - prevMessagesLengthRef.current;
+    // Rows that came above the one that was on top. Counted in rows and not in
+    // messages: a filter hides messages, so the two differ.
+    const prevFirstRowId = prevFirstRowIdRef.current;
+    const rowsPrepended =
+      prevFirstRowId === null
+        ? 0
+        : rowMessages.findIndex((msg) => msg.id === rowIdFor(prevFirstRowId));
 
     // Detect if messages are from a different conversation (handles the case where
     // the key prop remount consumes isInitialLoadRef on stale data from the previous
@@ -967,10 +984,13 @@ export const MessageList = memo(function MessageList({
       }
       isInitialLoadRef.current = false;
     } else if (messagesAdded > 0 && prevMessagesLengthRef.current > 0) {
-      if (scrollStateRef.current.wasNearTop) {
+      const { wasNearTop, wasAtBottom } = scrollStateRef.current;
+      // A list that barely scrolls can be at its top and its bottom at once: then
+      // it stays at the bottom, on the newest message.
+      if (wasNearTop && !wasAtBottom && rowsPrepended > 0) {
         // User was near top (loading older) - keep the message that was on top in place.
         // Prepended rows are unmeasured, so anchoring by index beats height arithmetic.
-        scrollToIndex(messagesAdded, 'start');
+        scrollToIndex(rowsPrepended, 'start');
       } else if (scrollStateRef.current.wasNearBottom && !hasNewerMessagesRef.current) {
         // User was near bottom - follow new messages (including sent).
         // Skip when browsing mid-history (hasNewerMessages) so that forward-pagination
@@ -980,7 +1000,8 @@ export const MessageList = memo(function MessageList({
     }
 
     prevMessagesLengthRef.current = messages.length;
-  }, [messages, rowMessages.length, scrollToIndex, requestBottomScroll, targetMessageId]);
+    prevFirstRowIdRef.current = rowMessages[0]?.id ?? null;
+  }, [messages, rowMessages, rowIdFor, scrollToIndex, requestBottomScroll, targetMessageId]);
 
   // Jump from a reaction to the message it reacts to. A target that is already
   // loaded is scrolled to here: routing it through targetMessageId would clear the
@@ -1037,6 +1058,7 @@ export const MessageList = memo(function MessageList({
         clientHeight: 0,
         wasNearTop: false,
         wasNearBottom: true,
+        wasAtBottom: true,
       };
     }
   }, [messages.length]);
@@ -1167,6 +1189,70 @@ export const MessageList = memo(function MessageList({
   loadingNewerRef.current = loadingNewer;
   hasNewerMessagesRef.current = hasNewerMessages;
 
+  // Older messages load on scrolling near the top, but a list that fits its pane
+  // sends no scroll event (#675). Then pages are loaded until it can scroll. A
+  // strict filter can hide all of them, so this stops after MAX_FILL_PAGES; the
+  // line at the top and the mouse wheel start it again.
+  const fillPagesRef = useRef(0);
+  const fillAskedAtLengthRef = useRef(-1);
+  const contentHeight = virtualizer.getTotalSize();
+  const paneHeight = virtualizer.scrollRect?.height ?? 0;
+  useEffect(() => {
+    const list = listRef.current;
+    // A hidden pane has no height. Around a jump target the user looks at one
+    // message, which more rows would push away.
+    if (!list || list.clientHeight === 0 || loading || loadingOlder || hasNewerMessages) return;
+    if (list.scrollHeight > list.clientHeight) {
+      fillPagesRef.current = 0;
+      return;
+    }
+    if (!hasOlderMessages || messages.length === 0) return;
+    if (fillPagesRef.current >= MAX_FILL_PAGES) return;
+    // The last request brought nothing (it failed): do not repeat it.
+    if (fillAskedAtLengthRef.current === messages.length) return;
+    // Not in this effect itself: the parent's effects run after this one, and
+    // until then its loader still holds the previous "has older" state and
+    // ignores the request.
+    const timer = setTimeout(() => {
+      fillPagesRef.current += 1;
+      fillAskedAtLengthRef.current = messages.length;
+      onLoadOlderRef.current?.();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [
+    loading,
+    loadingOlder,
+    hasOlderMessages,
+    hasNewerMessages,
+    messages.length,
+    contentHeight,
+    paneHeight,
+  ]);
+
+  // The user asks for older messages: one page, and further pages while the
+  // list still fits its pane.
+  const requestOlder = useCallback(() => {
+    if (!onLoadOlderRef.current || loadingOlderRef.current || !hasOlderMessagesRef.current) return;
+    fillPagesRef.current = 0;
+    scrollStateRef.current.wasNearTop = true;
+    onLoadOlderRef.current();
+  }, []);
+
+  // At the top a wheel turn moves nothing, so no scroll event comes either.
+  const lastWheelRequestRef = useRef(0);
+  const handleWheel = useCallback(
+    (event: WheelEvent<HTMLDivElement>) => {
+      cancelBottomScroll();
+      const list = listRef.current;
+      if (!list || event.ctrlKey || event.deltaY >= 0 || list.scrollTop >= 1) return;
+      const now = Date.now();
+      if (now - lastWheelRequestRef.current < WHEEL_REQUEST_INTERVAL_MS) return;
+      lastWheelRequestRef.current = now;
+      requestOlder();
+    },
+    [cancelBottomScroll, requestOlder]
+  );
+
   const setUnreadMarkerElement = useCallback(
     (node: HTMLButtonElement | HTMLDivElement | null) => {
       unreadMarkerRef.current = node;
@@ -1197,6 +1283,7 @@ export const MessageList = memo(function MessageList({
       clientHeight,
       wasNearTop: scrollTop < 150,
       wasNearBottom: distanceFromBottom < 100,
+      wasAtBottom: distanceFromBottom <= 1,
     };
 
     setShowScrollToBottom(distanceFromBottom > 100);
@@ -1650,7 +1737,7 @@ export const MessageList = memo(function MessageList({
         className="h-full overflow-y-auto p-4 flex flex-col"
         ref={listRef}
         onScroll={handleScroll}
-        onWheel={cancelBottomScroll}
+        onWheel={handleWheel}
         onTouchStart={cancelBottomScroll}
         onKeyDown={cancelBottomScroll}
       >
@@ -1660,9 +1747,13 @@ export const MessageList = memo(function MessageList({
           </div>
         )}
         {!loadingOlder && hasOlderMessages && (
-          <div className="text-center py-2 text-muted-foreground text-xs">
+          <button
+            type="button"
+            className="mx-auto block shrink-0 rounded px-2 py-2 text-center text-xs text-muted-foreground hover:text-foreground hover:underline"
+            onClick={requestOlder}
+          >
             {t('chat_scroll_up_older')}
-          </div>
+          </button>
         )}
         <div
           ref={virtualSpacerRef}

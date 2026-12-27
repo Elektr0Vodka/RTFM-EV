@@ -1455,7 +1455,7 @@
   "chat_reaction_find_on_analyzer": "auf {site} suchen",
   "chat_reaction_find_on_analyzer_title": "Diesen Kanal auf {site} öffnen und die Nachricht von {sender} kurz vor dieser Reaktion suchen",
   "chat_scroll_down_newer": "Nach unten scrollen für neuere Nachrichten",
-  "chat_scroll_up_older": "Nach oben scrollen für ältere Nachrichten",
+  "chat_scroll_up_older": "Nach oben scrollen oder hier drücken für ältere Nachrichten",
   "chat_select_conversation": "Wähle eine Unterhaltung oder starte eine neue",
   "chat_too_long_to_send": "zu lang zum Senden, bitte kürzen",
   "chat_try_decrypt": {

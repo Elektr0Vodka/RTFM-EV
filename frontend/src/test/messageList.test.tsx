@@ -1040,7 +1040,7 @@ describe('MessageList hop-size filter', () => {
     expect(container.querySelectorAll('[data-message-id]').length).toBe(0);
     // ...but the older-messages banner is driven by the server cursor prop, not
     // the rendered count, so it must still be offered.
-    expect(screen.getByText('Scroll up for older messages')).toBeInTheDocument();
+    expect(screen.getByText('Scroll up or press here for older messages')).toBeInTheDocument();
   });
 
   it('reports toggles to the server-backed setting when controlled', async () => {
