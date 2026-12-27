@@ -102,7 +102,7 @@ def _quiet_network(monkeypatch):
 
 
 def steps_in_spam_site(run) -> int:
-    """How many bytecode steps ``run`` takes inside spam_site.py.
+    """How many lines of spam_site.py ``run`` executes, each pass of a loop anew.
 
     What the work costs, without a clock: a busy machine does not change it.
     """
@@ -110,14 +110,11 @@ def steps_in_spam_site(run) -> int:
 
     def step(frame, event, arg):
         nonlocal steps
-        steps += event == "opcode"
+        steps += event == "line"
         return step
 
     def enter(frame, event, arg):
-        if frame.f_code.co_filename != spam_site.__file__:
-            return None
-        frame.f_trace_opcodes = True
-        return step
+        return step if frame.f_code.co_filename == spam_site.__file__ else None
 
     before = sys.gettrace()
     sys.settrace(enter)
