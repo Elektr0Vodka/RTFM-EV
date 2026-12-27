@@ -29,6 +29,10 @@ const MIN_FIT_DISTANCE = 300;
 const MAX_DISTANCE = 8000;
 /** Room around the outermost nodes for their labels, in pixels. */
 const FIT_MARGIN_PX = 40;
+/** While one node is shown with its neighbours, the rest keeps this much of its colour. */
+const DIMMED = 0.22;
+/** A close-up goes no nearer than this many pixels per unit. */
+const CLOSE_UP_SCALE = 1.2;
 /** Over every link, and over that. */
 const HIGHLIGHT_ORDER = 50;
 const PARTICLE_ORDER = 60;
@@ -83,6 +87,24 @@ export function nodeAt(
   return names?.nodeAt(at) ?? nearest;
 }
 
+/**
+ * The part of the picture that the card of a node leaves free, as shares of its width and
+ * height: left of the card, or above it in a narrow picture. See VisualizerTooltip.
+ */
+export function freeOfCard(widthPx: number): { x: number; y: number } {
+  return widthPx >= 672 ? { x: 1 - 304 / widthPx, y: 1 } : { x: 1, y: 0.55 };
+}
+
+function neighboursOf(id: string, links: VisualizerData3D['links']): string[] {
+  const found: string[] = [];
+  for (const link of links.values()) {
+    const { sourceId, targetId } = getLinkId(link);
+    if (sourceId === id) found.push(targetId);
+    else if (targetId === id) found.push(sourceId);
+  }
+  return found;
+}
+
 interface UseVisualizer3DSceneArgs {
   containerRef: RefObject<HTMLDivElement | null>;
   data: VisualizerData3D;
@@ -97,8 +119,10 @@ interface UseVisualizer3DSceneResult {
   hoveredNodeId: string | null;
   hoveredNeighborIds: string[];
   pinnedNodeId: string | null;
-  /** Close the card of the node pointed at or tapped. */
+  /** Close the card of the node pointed at or tapped, and show the rest again. */
   clearActiveNode: () => void;
+  /** Show a node with its neighbours: the card, the rest dimmed, and the picture goes there. */
+  focusNode: (id: string) => void;
   /** Show the whole graph, and keep it in view until the user moves the picture. */
   fit: () => void;
 }
@@ -140,6 +164,8 @@ export function useVisualizer3DScene({
   const reducedMotionRef = useRef(reducedMotion);
   const dataRef = useRef(data);
   const ringLabelRef = useRef(ringLabel);
+  // Fit the pinned node and its neighbours, not the whole graph.
+  const closeUpRef = useRef(false);
 
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const hoveredNodeIdRef = useRef<string | null>(null);
@@ -354,12 +380,22 @@ export function useVisualizer3DScene({
     mouseRef.current = null;
     pinnedNodeIdRef.current = null;
     hoveredNodeIdRef.current = null;
+    closeUpRef.current = false;
     setPinnedNodeId(null);
     setHoveredNodeId(null);
     dirtyRef.current = true;
   }, []);
 
+  const focusNode = useCallback((id: string) => {
+    pinnedNodeIdRef.current = id;
+    setPinnedNodeId(id);
+    closeUpRef.current = true;
+    fittingRef.current = true;
+    dirtyRef.current = true;
+  }, []);
+
   const fit = useCallback(() => {
+    closeUpRef.current = false;
     fittingRef.current = true;
     dirtyRef.current = true;
   }, []);
@@ -402,16 +438,10 @@ export function useVisualizer3DScene({
       const at = inPicture(event);
       const clickedId = nodeAt(at, onScreenRef.current, namesRef.current, reach);
 
-      if (clickedId === pinnedNodeIdRef.current) {
-        pinnedNodeIdRef.current = null;
-        setPinnedNodeId(null);
-      } else if (clickedId) {
-        pinnedNodeIdRef.current = clickedId;
-        setPinnedNodeId(clickedId);
-      } else {
-        pinnedNodeIdRef.current = null;
-        setPinnedNodeId(null);
-      }
+      const next = clickedId === pinnedNodeIdRef.current ? null : clickedId;
+      pinnedNodeIdRef.current = next;
+      setPinnedNodeId(next);
+      if (!next) closeUpRef.current = false;
       dirtyRef.current = true;
     };
 
@@ -568,12 +598,29 @@ export function useVisualizer3DScene({
       for (const id of drawn.keys()) if (!nodes.has(id)) drawn.delete(id);
 
       if (fittingRef.current && !heldRef.current && drawn.size > 0) {
+        const id = pinnedNodeIdRef.current;
+        const closeUp = closeUpRef.current && !!id && drawn.has(id);
+        const points = closeUp
+          ? [id, ...neighboursOf(id, links)].flatMap((one) => drawn.get(one) ?? [])
+          : drawn.values();
+        const { clientWidth, clientHeight } = renderer.domElement;
+        const free = closeUp && !threeDRef.current ? freeOfCard(clientWidth) : { x: 1, y: 1 };
+        const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
         const whole = fitView(
-          drawn.values(),
-          camera,
-          renderer.domElement.clientHeight,
+          points,
+          {
+            fov: 2 * THREE.MathUtils.radToDeg(Math.atan(half * free.y)),
+            aspect: (camera.aspect * free.x) / free.y,
+          },
+          clientHeight * free.y,
           threeDRef.current
         );
+        // Two nodes side by side need not fill the picture.
+        if (closeUp) {
+          whole.distance = Math.max(whole.distance, clientHeight / (2 * CLOSE_UP_SCALE * half));
+        }
+        whole.center.x += (1 - free.x) * whole.distance * half * camera.aspect;
+        whole.center.y -= (1 - free.y) * whole.distance * half;
         const offset = camera.position.clone().sub(controls.target);
         const wanted = whole.center.clone().add(offset.clone().setLength(whole.distance));
         const off = Math.max(
@@ -644,11 +691,23 @@ export function useVisualizer3DScene({
       const activeId = pinnedNodeIdRef.current ?? hoveredNodeIdRef.current;
 
       const connectedIds = activeId ? new Set<string>([activeId]) : null;
+      // Pointing at a node only lights it up; a click, a tap or a search dims the rest.
+      const pinnedId = pinnedNodeIdRef.current;
+      const alone = pinnedId !== null && nodes.has(pinnedId);
+      // Mixed as the eye sees it: in linear light a dark theme would hardly dim.
+      const background = new THREE.Color(colors.background).convertLinearToSRGB();
+      const dim = (color: THREE.Color) =>
+        alone
+          ? color
+              .convertLinearToSRGB()
+              .lerp(background, 1 - DIMMED)
+              .convertSRGBToLinear()
+          : color;
 
       const lines = linkLinesRef.current;
       if (lines) {
-        const ages = AGE_SHADES.map((shade) => shadeColor(shade, colors));
-        const live = LIVE_SHADES.map((shade) => shadeColor(shade, colors));
+        const ages = AGE_SHADES.map((shade) => dim(shadeColor(shade, colors)));
+        const live = LIVE_SHADES.map((shade) => dim(shadeColor(shade, colors)));
         const highlight = new THREE.Color(colors.active);
         lines.begin();
         for (const [key, link] of links) {
@@ -701,7 +760,7 @@ export function useVisualizer3DScene({
         } else if (connectedIds?.has(id)) {
           mat.color.set(colors.neighbor);
         } else {
-          mat.color.set(getBaseNodeColor(node, colors));
+          dim(mat.color.set(getBaseNodeColor(node, colors)));
         }
       }
 
@@ -725,7 +784,8 @@ export function useVisualizer3DScene({
       const sceneNames: SceneName[] = [];
       for (const node of nodes.values()) {
         const at = onScreen.get(node.id);
-        if (!at) continue;
+        // Beside a node that is shown alone the other names would only be in the way.
+        if (!at || (alone && node.type !== 'self' && !connectedIds?.has(node.id))) continue;
         sceneNames.push({
           ...at,
           id: node.id,
@@ -754,5 +814,5 @@ export function useVisualizer3DScene({
     };
   }, []);
 
-  return { hoveredNodeId, hoveredNeighborIds, pinnedNodeId, clearActiveNode, fit };
+  return { hoveredNodeId, hoveredNeighborIds, pinnedNodeId, clearActiveNode, focusNode, fit };
 }

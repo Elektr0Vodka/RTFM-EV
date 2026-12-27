@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChartNetwork, List, Maximize2, Minimize2 } from 'lucide-react';
 import type { Channel, Contact, RawPacket, RadioConfig } from '../types';
 import { PacketVisualizer3D } from './PacketVisualizer3D';
+import type { NodeRoutes } from './visualizer/NodeLinks';
 import { RawPacketList } from './RawPacketList';
 import { RawPacketInspectorDialog } from './RawPacketDetailModal';
 import { PageHeader, PageShell } from './ui/page';
@@ -16,9 +17,10 @@ interface VisualizerViewProps {
   contacts: Contact[];
   channels: Channel[];
   config: RadioConfig | null;
+  routes?: NodeRoutes;
 }
 
-export function VisualizerView({ contacts, channels, config }: VisualizerViewProps) {
+export function VisualizerView({ contacts, channels, config, routes }: VisualizerViewProps) {
   const t = useT();
   const packets = useRawPackets();
   const phone = useIsSidebarDrawer();
@@ -60,6 +62,23 @@ export function VisualizerView({ contacts, channels, config }: VisualizerViewPro
     }
   }, []);
 
+  // In full screen only this page is on the screen, so another one opens after it.
+  const routesOut = useMemo<NodeRoutes | undefined>(() => {
+    if (!routes) return undefined;
+    const leaving =
+      <T,>(open: (what: T) => void) =>
+      (what: T) => {
+        if (document.fullscreenElement) void document.exitFullscreen();
+        open(what);
+      };
+    return {
+      onDetails: leaving(routes.onDetails),
+      onLinkWalk: leaving(routes.onLinkWalk),
+      onMap: leaving(routes.onMap),
+      onChat: leaving(routes.onChat),
+    };
+  }, [routes]);
+
   return (
     <PageShell ref={containerRef} className="bg-background">
       <PageHeader
@@ -96,7 +115,12 @@ export function VisualizerView({ contacts, channels, config }: VisualizerViewPro
           here and took most of the processor. The feed exists only while open. */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className={cn('min-w-0 flex-1', phone && feedOpen && 'hidden')}>
-          <PacketVisualizer3D packets={packets} contacts={contacts} config={config} />
+          <PacketVisualizer3D
+            packets={packets}
+            contacts={contacts}
+            config={config}
+            routes={routesOut}
+          />
         </div>
         {feedOpen && (
           <div

@@ -869,6 +869,9 @@ A line is drawn only when a packet proves it travelled that hop. Flooded packets
 - **Free** is the layout in which nodes push each other away, and **3D** the same as a graph you can turn.
 - **Fold companions** shows companions that hang on one repeater as a number at that repeater, like **+5**. The line at the top says how many there are. Tap the repeater and **Show them** opens them, and they stand right behind it. Unfolded they are drawn too, all of them.
 - Names are written where there is room: your radio first, then the node you point at or tapped with its neighbours, then the busiest repeaters. Zoom in for more. You can also point at or tap a node without a name.
+- **Find a node** finds a node by its name or the start of its key. Choose one (arrow keys and Enter work too) and the graph goes to it: its neighbours keep their colour, the rest is dimmed. A click or tap on a node dims the rest as well. A folded companion is opened first. **Escape**, the cross on the card, or a click beside the graph's nodes steps out.
+- The card of a node has links to **Details**, **Link walk**, **Show on map** (when its place is known) and its conversation, and its neighbours can be chosen from it.
+- **List** shows the same nodes as a table: name, role, hops, neighbours, packets and last heard. Click a column to sort, choose a name to see it in the graph. It follows the period and the filters of the graph, and folded companions are in it, with the repeater they are folded into. On a phone it takes the place of the graph.
 - The graph stays fitted into view until you move it yourself. **Fit** shows all of it again.
 - **Packet Feed** opens the packets beside the graph, on a phone in its place.
 - **Controls** opens the legend, the time window and the other settings. **Let 'em drift** and **Oooh Big Stretch!** (in **Free** and **3D**) and **Orbit the mesh** (in **3D**) are under **Advanced**.
