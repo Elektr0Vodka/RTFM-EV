@@ -1542,7 +1542,10 @@ class EventMark(BaseModel):
         default=None, description="Name of the contact, channel or radio as known now"
     )
     kind: str | None = Field(default=None, description="Tag inside a category")
-    source: str = Field(description="'manual', or 'auto:<source>' for an event the app found")
+    source: str = Field(
+        description="'manual', 'import:<id>' for an event from a file, or 'auto:<source>' "
+        "for an event the app found"
+    )
     edited: bool = Field(description="Found by the app and changed by the user since")
     note_truncated: bool = Field(default=False, description="The note was cut (note_max)")
     hidden: bool
@@ -1636,6 +1639,18 @@ class EventImportResult(BaseModel):
     moved_categories: list[str] = Field(description="Those category names, at most 20")
     errors: list[str] = Field(description="Rows that were not imported, at most 20")
     errors_total: int = Field(description="Rows that were not imported, all of them")
+
+
+class EventImport(BaseModel):
+    """One import of a file that still has events in the log."""
+
+    id: int
+    imported_at: int
+    events: int = Field(description="Events of it in the log, also the ones changed since")
+
+
+class EventImportRemoved(BaseModel):
+    removed: int
 
 
 class EventCategoryInput(BaseModel):

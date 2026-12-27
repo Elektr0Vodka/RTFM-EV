@@ -520,7 +520,7 @@ Your choices are the same ones the other themes use, so a layer or filter stays 
 
 ### Visualize packets
 
-Turn on **Visualize packets** to watch packets travel across the map as animated arcs and pulses. A playback bar lets you play, pause, change speed, seek and return to live. Its settings in **Layers** tune pulses, glow, smoothing and the **Geiger sound**; arc width and trail fade-out are in **Map settings**. On a phone the bar takes two rows. **Discover nodes** in **Filters** shows only nodes heard in live packets since you turned it on; it transmits nothing. The line of a packet has a gap at a repeater whose place is unknown. Other direct packets than a local advert, and traces, are left out: they carry the route they still have to go, not the one they took.
+Turn on **Visualize packets** to watch packets travel across the map as animated arcs and pulses. Each packet type has the color it has in the charts, listed in the **Legend**; a color that would be hard to see on the basemap is shown in another shade. A playback bar lets you play, pause, change speed, seek and return to live. Its settings in **Layers** tune pulses, glow, smoothing and the **Geiger sound**; arc width and trail fade-out are in **Map settings**. On a phone the bar takes two rows. **Discover nodes** in **Filters** shows only nodes heard in live packets since you turned it on; it transmits nothing. The line of a packet has a gap at a repeater whose place is unknown. Other direct packets than a local advert, and traces, are left out: they carry the route they still have to go, not the one they took.
 
 ### Start view and popups
 
@@ -637,7 +637,8 @@ The home of **Node watch** (see above), in the Monitor group: the Web Push switc
 
 Write down what you changed or noticed, such as a firmware update, a new antenna or an outage, and see it as a mark on the graphs. Nothing is recorded by itself until you turn an automatic source on, and nothing is sent.
 
-- **Add event** asks for a title, a category, a time (or a start and an end), what it is about (the whole install, one node, one channel or one own radio) and a note. Filter the list by category, subject and time.
+- **Add event** asks for a title, a category, a time (or a start and an end), what it is about (the whole install, one node, one channel or one own radio) and a note. Filter the list by category, subject, time and who added it.
+- **Added by** tells your own events (**You**) from those of a file (each import by its date) and those of the app (the spam site and other automatic sources); such events carry a label. Choose one import and **Remove this import** takes out everything it added, also what you edited; your own events stay.
 - A note can hold up to 10,000 characters and is shown as you typed it, in a fixed-width font, so columns lined up with spaces stay lined up. A long note is folded in the list; **Show the whole note** opens it. **Order** shows the newest or the oldest events first (by their start, all categories together); this browser remembers the choice.
 - Your own categories: add, rename, recolour, reshape and delete them on the **Categories and marks** tab, or with **Manage categories** under the category in the event form (what you typed stays). Deleting one moves its events to Note. The note field can be dragged taller.
 - As soon as there is an event, graphs with a time axis get a flag button beside the **+**. Switch **Show marks on this graph** on and tick the categories you want. The choice counts for that kind of graph.

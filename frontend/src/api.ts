@@ -152,6 +152,7 @@ import type {
   DistressEvent,
   DistressSettings,
   EventCategory,
+  EventImport,
   EventImportResult,
   EventCategoryInput,
   EventImpact,
@@ -509,6 +510,8 @@ export interface EventQuery {
   categoryId?: number;
   subjectType?: string;
   subjectKey?: string;
+  /** 'manual', 'import', 'import:<id>', 'auto' or 'auto:<source>'. */
+  source?: string;
   includeHidden?: boolean;
   /** By start time; the list's default is newest first. */
   order?: 'asc' | 'desc';
@@ -521,6 +524,7 @@ function eventQuery(params: EventQuery): URLSearchParams {
   if (params.categoryId != null) query.set('category_id', String(params.categoryId));
   if (params.subjectType) query.set('subject_type', params.subjectType);
   if (params.subjectKey) query.set('subject_key', params.subjectKey);
+  if (params.source) query.set('source', params.source);
   if (params.includeHidden === false) query.set('include_hidden', 'false');
   if (params.order) query.set('order', params.order);
   return query;
@@ -1552,6 +1556,9 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ format, content }),
     }),
+  getEventImports: () => fetchJson<EventImport[]>('/event-marks/imports'),
+  removeEventImport: (id: number) =>
+    fetchJson<{ removed: number }>(`/event-marks/imports/${id}`, { method: 'DELETE' }),
   getEventCategories: () => fetchJson<EventCategory[]>('/event-marks/categories'),
   createEventCategory: (category: EventCategoryInput) =>
     fetchJson<EventCategory>('/event-marks/categories', {

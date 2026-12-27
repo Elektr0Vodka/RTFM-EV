@@ -5,9 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NodeMark } from '../components/visualizer/NodeMark';
 import { NODE_ROLES, roleOfNode } from '../components/visualizer/nodeRoles';
 import {
-  PACKET_LABELS,
   readSceneColors,
-  seenOn,
   useSceneColors,
   type SceneColors,
 } from '../components/visualizer/sceneColors';
@@ -30,6 +28,7 @@ import { setSavedCvdMode } from '../utils/accessibility';
 import { contrastRatio, deltaE2000, simulateCvd } from '../utils/cvd/colorMath';
 import { getDataColors, MIN_SIMULATED_DE2000 } from '../utils/cvd/palettes';
 import { ownPacketColor, PACKET_TYPE_COLORS } from '../utils/dataPalette';
+import { PACKET_LABELS, seenOn } from '../utils/packetMarkColors';
 import { applyTheme } from '../utils/theme';
 
 const ID = 'made:visualizer';

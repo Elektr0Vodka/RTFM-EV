@@ -1,8 +1,9 @@
 """Event log export and import, as JSON or CSV.
 
 A category travels by its name, so a file from another install fits this one.
-An imported event is an event of the user (``manual``), also when the app had
-found it where it came from. An event that is already here (same time, title,
+An imported event is an event of the user, also when the app had found it where
+it came from; its source is ``import:<id>``, so one import can be found and
+removed again. An event that is already here (same time, title,
 category, subject and note) is left out, so importing a file again adds
 nothing. A note changed since the export makes it another event, except for a
 period that was still going on: that one is matched by its start.

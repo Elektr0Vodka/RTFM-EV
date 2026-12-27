@@ -7,7 +7,7 @@ export function categoryName(category: EventCategory, t: TFn): string {
   return category.builtin ? t(`event_category_${category.builtin}`) : category.name;
 }
 
-const formatWhen = (seconds: number): string =>
+export const momentText = (seconds: number): string =>
   formatDateTime(seconds * 1000, {
     year: 'numeric',
     month: 'short',
@@ -21,10 +21,10 @@ export function eventWhen(
   event: Pick<EventMark, 'starts_at' | 'ends_at' | 'ongoing'>,
   t: TFn
 ): string {
-  if (event.ongoing) return t('event_ongoing', { start: formatWhen(event.starts_at) });
+  if (event.ongoing) return t('event_ongoing', { start: momentText(event.starts_at) });
   return event.ends_at === null
-    ? formatWhen(event.starts_at)
-    : t('event_period', { start: formatWhen(event.starts_at), end: formatWhen(event.ends_at) });
+    ? momentText(event.starts_at)
+    : t('event_period', { start: momentText(event.starts_at), end: momentText(event.ends_at) });
 }
 
 /** What the event is about: "Whole install", or the name (else the start of the key). */

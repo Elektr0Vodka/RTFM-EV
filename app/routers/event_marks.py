@@ -23,6 +23,8 @@ from app.models import (
     EventCategoryInput,
     EventCategoryUpdate,
     EventImpact,
+    EventImport,
+    EventImportRemoved,
     EventImportRequest,
     EventImportResult,
     EventMark,
@@ -56,6 +58,14 @@ router = APIRouter(prefix="/event-marks", tags=["event-marks"])
 _T = TypeVar("_T", bound=BaseModel)
 
 RowId = Annotated[SqliteInt, Path()]
+EventOrigin = Annotated[
+    str | None,
+    Query(
+        max_length=40,
+        pattern=r"^(manual|import|auto|import:[0-9]+|auto:[a-z_]+)$",
+        description="'manual', 'import' or 'import:<id>', 'auto' or 'auto:<source>'",
+    ),
+]
 
 
 def _changed() -> None:
@@ -109,6 +119,7 @@ async def list_events(
     category_id: Annotated[list[SqliteInt] | None, Query(max_length=EVENT_CATEGORY_MAX)] = None,
     subject_type: EventSubjectType | None = None,
     subject_key: str | None = Query(default=None, max_length=64),
+    source: EventOrigin = None,
     include_hidden: bool = True,
     order: Annotated[
         Literal["asc", "desc"], Query(description="desc: newest first; asc: oldest first")
@@ -128,6 +139,7 @@ async def list_events(
         category_ids=category_id or (),
         subject_type=subject_type,
         subject_key=subject_key,
+        source=source,
         include_hidden=include_hidden,
         oldest_first=order == "asc",
         limit=limit,
@@ -159,6 +171,7 @@ async def export_events(
     category_id: Annotated[list[SqliteInt] | None, Query(max_length=EVENT_CATEGORY_MAX)] = None,
     subject_type: EventSubjectType | None = None,
     subject_key: str | None = Query(default=None, max_length=64),
+    source: EventOrigin = None,
     order: Literal["asc", "desc"] = "asc",
     tz: Annotated[
         str | None, Query(max_length=64, description="IANA zone of the times; else UTC")
@@ -176,6 +189,7 @@ async def export_events(
         category_ids=category_id or (),
         subject_type=subject_type,
         subject_key=subject_key,
+        source=source,
         oldest_first=order == "asc",
         limit=-1,  # SQLite: no limit
     )
@@ -272,6 +286,22 @@ async def import_events(body: EventImportRequest) -> EventImportResult:
         errors=errors,
         errors_total=errors_total,
     )
+
+
+@router.get("/imports", response_model=list[EventImport])
+async def list_imports() -> list[EventImport]:
+    """The imports of a file that still have events in the log, the latest first."""
+    return list(await EventMarkRepository.imports())
+
+
+@router.delete("/imports/{import_id}", response_model=EventImportRemoved)
+async def remove_import(import_id: RowId) -> EventImportRemoved:
+    """Delete every event one import added, also the ones changed since."""
+    removed = await EventMarkRepository.remove_import(import_id)
+    if removed == 0:
+        raise HTTPException(status_code=404, detail="Import not found")
+    _changed()
+    return EventImportRemoved(removed=removed)
 
 
 # The category routes come before ``/{event_id}`` so "categories" is not read as an id.

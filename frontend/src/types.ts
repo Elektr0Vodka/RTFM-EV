@@ -1863,7 +1863,7 @@ export interface EventMark {
   /** Name of the contact, channel or radio as known now. */
   subject_name: string | null;
   kind: string | null;
-  /** 'manual', or 'auto:<source>'. */
+  /** 'manual', 'import:<id>' (from a file) or 'auto:<source>'. */
   source: string;
   edited: boolean;
   /** `note` was cut short for a graph; read the event for the whole of it. */
@@ -1941,6 +1941,13 @@ export interface EventMarkInput {
 
 export type EventShape =
   'flag' | 'circle' | 'square' | 'diamond' | 'triangle' | 'arrow' | 'star' | 'cross' | 'hexagon';
+
+/** One import of a file that still has events in the log. */
+export interface EventImport {
+  id: number;
+  imported_at: number;
+  events: number;
+}
 
 export interface EventImportResult {
   added: number;
