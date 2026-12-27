@@ -5,7 +5,10 @@ import {
   CONTACT_TYPE_REPEATER,
   CONTACT_TYPE_ROOM,
   CONTACT_TYPE_SENSOR,
+  type Contact,
 } from '../../types';
+import type { TFn } from '../../i18n';
+import { contactTypeLabel } from '../../utils/contactTypeLabel';
 import type { GraphNode } from './shared';
 
 /** In the order of the legend. */
@@ -35,6 +38,20 @@ export function roleOfNode(
   const role = contactType === undefined ? undefined : ROLE_OF_TYPE.get(contactType);
   if (role && role !== 'unknown') return role;
   return node.type === 'repeater' ? 'repeater' : 'unknown';
+}
+
+/** What a node is, in the words of the legend: for the list and the card. `contact`: the
+ *  one it is, if any. */
+export function nodeKindLabel(
+  node: Pick<GraphNode, 'type'>,
+  contact: Contact | null | undefined,
+  t: TFn
+): string {
+  if (node.type === 'self') return t('common_you');
+  if (contact?.type === CONTACT_TYPE_CLIENT) return t('node_type_companion');
+  if (contact?.type === CONTACT_TYPE_ROOM) return t('common_room_server');
+  if (contact) return contactTypeLabel(contact.type, t);
+  return t(node.type === 'repeater' ? 'common_repeater' : 'common_unknown');
 }
 
 /**

@@ -359,7 +359,7 @@ Traces (`TR`) are never drawn. A dot has a label, not a colour: the colour is lo
 
 ## Node Shapes and Colors
 
-`roleOfNode` (`nodeRoles.ts`) says what a node is: your radio, then unknown for an ambiguous node, then the type of its contact, then a repeater when it was seen relaying, else unknown. `SHAPES` there is the one definition of the shapes, for the shader and for `NodeMark.tsx` in the legend.
+`roleOfNode` (`nodeRoles.ts`) says what a node is: your radio, then unknown for an ambiguous node, then the type of its contact, then a repeater when it was seen relaying, else unknown. `nodeKindLabel` there names it, for the list and the card. `SHAPES` there is the one definition of the shapes, for the shader and for `NodeMark.tsx` in the legend.
 
 `readSceneColors()` (`sceneColors.ts`) gives every colour as `#rrggbb`, whatever the source wrote (hex, HSL, `rgb()` with any alpha):
 

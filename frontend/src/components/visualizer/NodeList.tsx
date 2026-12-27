@@ -1,13 +1,13 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '@/lib/utils';
-import { useT, type TFn } from '../../i18n';
+import { useT } from '../../i18n';
 import type { Contact } from '../../types';
-import { contactTypeLabel } from '../../utils/contactTypeLabel';
 import { Button } from '../ui/button';
 import { Table, TableBody, TableCell, TableHeader, TableRow, TableScroll } from '../ui/table';
 import { useColumnSort } from '../viewpoint/viewpointTable';
 import { meshNodes, type MeshNode, type ShownMesh } from './meshNodes';
+import { nodeKindLabel } from './nodeRoles';
 import { formatRelativeTime, getSceneNodeLabel } from './shared';
 
 /** Live changes with every packet; the list follows it this often. */
@@ -39,13 +39,6 @@ function useThrottled<T>(value: T, ms: number): T {
     []
   );
   return ms ? shown : value;
-}
-
-function roleOf({ node, contact }: MeshNode, t: TFn): string {
-  if (node.type === 'self') return t('common_you');
-  if (contact?.type === 1) return t('node_type_companion');
-  if (contact) return contactTypeLabel(contact.type, t);
-  return t(node.type === 'repeater' ? 'common_repeater' : 'common_unknown');
 }
 
 const Row = memo(function Row({
@@ -130,7 +123,7 @@ export function NodeList({
   >(
     {
       name: (row) => names.get(row.id)!,
-      role: (row) => roleOf(row, t),
+      role: (row) => nodeKindLabel(row.node, row.contact, t),
       hops: (row) => row.hops,
       neighbours: (row) => row.neighbours,
       packets: (row) => row.packets,
@@ -161,7 +154,7 @@ export function NodeList({
               key={row.id}
               id={row.id}
               label={names.get(row.id)!}
-              role={roleOf(row, t)}
+              role={nodeKindLabel(row.node, row.contact, t)}
               hops={row.hops === null ? '-' : String(row.hops)}
               neighbours={row.neighbours}
               packets={row.packets}
