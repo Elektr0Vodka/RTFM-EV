@@ -25,7 +25,7 @@ from app.lan_observer.messages import Rejected
 from app.lan_observer.models import (
     LanAdvertHeard,
     LanAdverts,
-    LanFilterSample,
+    LanFilterRate,
     LanLinkHistory,
     LanLinks,
     LanMessages,
@@ -294,7 +294,7 @@ class LanObserverService:
                 if _loop_has_no_mqtt():
                     logger.error(
                         "LAN observers cannot run on the Windows ProactorEventLoop; "
-                        "start uvicorn with '--loop none'"
+                        "start uvicorn with '--loop asyncio:SelectorEventLoop'"
                     )
                     self._set_link("error", error, "event_loop")
                     return
@@ -766,6 +766,8 @@ class LanObserverService:
         return observer.model_copy(
             update={
                 "own_radio": observer.public_key in own,
+                # What is stored from before the switch went off is not shown.
+                "filter": observer.filter if self._settings.read_filter else None,
                 "accepted": tally.accepted,
                 "packets": tally.packets,
                 "rejected": dict(tally.rejected),
@@ -776,9 +778,13 @@ class LanObserverService:
         self._require(public_key)
         return await LanObserverRepository.status_history(public_key, self._now() - hours * 3600)
 
-    async def filter_history(self, public_key: str, hours: int) -> list[LanFilterSample]:
+    async def filter_rates(
+        self, public_key: str, hours: int, after: int | None = None
+    ) -> list[LanFilterRate]:
         self._require(public_key)
-        return await filters.history(public_key, self._now() - hours * 3600)
+        if not self._settings.read_filter:
+            return []
+        return await filters.rates(public_key, now=self._now(), hours=hours, after=after)
 
     async def packets(
         self,

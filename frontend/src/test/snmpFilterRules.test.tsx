@@ -105,8 +105,29 @@ describe.each(VIEWS)('made-up hops and airtime gate in the %s', (_name, View) =>
     expect(text('air_gate')).toContain('(the whole filter is off)');
     unmount();
     show({ ...ON, filter_dry_run: 1 });
-    expect(text('forged')).toContain('(dry run, nothing is dropped)');
-    expect(text('air_gate')).toContain('(dry run, nothing is dropped)');
+    for (const id of ['forged', 'air_gate']) {
+      expect(text(id)).toContain('(dry run)');
+      expect(text(id)).toContain('Would have been dropped: ');
+    }
+  });
+
+  it('says nowhere that something was dropped or saved in a dry run', () => {
+    show({ ...ON, filter_dry_run: 1, filter_air_saved_ms: 90_000 });
+    const group = screen.getByTestId('snmp-group-filter');
+    expect(group).toHaveTextContent('Would have been dropped, by rule');
+    expect(group).toHaveTextContent('TX air time the drops would have saved (est.)');
+    expect(group).not.toHaveTextContent(/drops(?! would)|Dropped/);
+  });
+
+  it.each([
+    ['off', { filter_forged_listed: 0, filter_air_gate_enabled: 0 }],
+    ['unknown', { filter_forged_listed: null, filter_air_gate_enabled: null }],
+    ['in a filter that is off', { filter_enabled: 0 }],
+    ['in a dry run', { filter_dry_run: 1 }],
+  ])('has no line about relaying less with the rules %s', (_name, values) => {
+    show({ ...ON, ...values });
+    expect(screen.getByTestId('snmp-rule-forged')).toBeInTheDocument();
+    expect(screen.queryByTestId('snmp-filter-rules-help')).toBeNull();
   });
 
   it('writes numbers the way the language does', () => {

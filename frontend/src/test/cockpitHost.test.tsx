@@ -17,7 +17,12 @@ import { startCockpitScreensaver } from '../cockpit/startNow';
 import { MessageInput } from '../components/MessageInput';
 import { setMapScreensaverRunning } from '../map/screensaverRunning';
 import { stopAllWakeGuards } from '../cockpit/wakeGuard';
-import { mergeDistressEvents, resetDistressStore } from '../stores/distressStore';
+import {
+  markDistressAcknowledged,
+  mergeDistressEvents,
+  recordDistressEvent,
+  resetDistressStore,
+} from '../stores/distressStore';
 import type { DistressEvent } from '../types';
 
 const webgl = vi.hoisted(() => ({ available: true }));
@@ -1299,7 +1304,7 @@ describe('cockpit screensaver: started by hand', () => {
       if (text) said.push(text);
     });
     watch.observe(document.body, { childList: true, subtree: true, characterData: true });
-    act(() => mergeDistressEvents([alarm(9)]));
+    act(() => recordDistressEvent({ ...alarm(9), notify: true }));
     await pass(50);
     watch.disconnect();
     expect(said.join('|')).toMatch(/Distress call from Ann/);
@@ -1312,9 +1317,101 @@ describe('cockpit screensaver: started by hand', () => {
     const onClose = vi.fn();
     render(<App pageOpen onClosePage={onClose} />);
     await pass(10);
-    act(() => mergeDistressEvents([alarm(4)]));
+    act(() => recordDistressEvent({ ...alarm(4), notify: true }));
     await pass(10);
     expect(onClose).toHaveBeenCalledTimes(1);
+    // Also one that makes no sound here (the siren is throttled): the banner is what counts.
+    act(() => recordDistressEvent({ ...alarm(5), notify: false }));
+    await pass(10);
+    expect(onClose).toHaveBeenCalledTimes(2);
+    // The same call told twice is one call.
+    act(() => recordDistressEvent({ ...alarm(5), notify: true }));
+    await pass(10);
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('acknowledging the newest of two open calls somewhere else does not close the Cockpit page', async () => {
+    const onClose = vi.fn();
+    act(() => mergeDistressEvents([alarm(3), alarm(4)]));
+    render(<App pageOpen onClosePage={onClose} />);
+    await pass(50);
+    // Another tab acknowledges call 4: call 3 is now the newest open one.
+    act(() => markDistressAcknowledged([4]));
+    await pass(50);
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => markDistressAcknowledged([3]));
+    await pass(50);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('cockpit-page-layer')).toBeTruthy();
+  });
+
+  it('the app loaded straight on the Cockpit page: open calls that are read after that do not close it', async () => {
+    const onClose = vi.fn();
+    render(<App pageOpen onClosePage={onClose} />);
+    await pass(50);
+    // The stored calls arrive from the server a moment after the page is up.
+    act(() => mergeDistressEvents([alarm(3), alarm(4)]));
+    await pass(50);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('cockpit-page-layer')).toBeTruthy();
+  });
+
+  it('a held Enter does not press a start button again, also after the scene was lost', async () => {
+    render(
+      <>
+        <App pageOpen />
+        <CockpitSettingsPanel />
+      </>
+    );
+    await pass(10);
+    const repeatAllowed = (testid: string) =>
+      fireEvent.keyDown(screen.getByTestId(testid), { key: 'Enter', repeat: true });
+    // A repeat is not a press: its default (the click) is taken away. A first press is left alone.
+    for (const testid of ['cockpit-start-now', 'cockpit-set-start-now']) {
+      expect(repeatAllowed(testid), testid).toBe(false);
+      expect(fireEvent.keyDown(screen.getByTestId(testid), { key: 'Enter' }), testid).toBe(true);
+    }
+    // Started with Enter, still held; the browser takes the WebGL context back.
+    fireEvent.click(screen.getByTestId('cockpit-start-now'));
+    await pass(10);
+    expect(saver()?.dataset.state).toBe('on');
+    act(() => stageProps.onLost?.());
+    await pass(10);
+    expect(saver()).toBeNull();
+    // The page is back with its button, and Enter is still repeating on it.
+    expect(repeatAllowed('cockpit-start-now')).toBe(false);
+    await pass(100);
+    expect(saver()).toBeNull();
+  });
+
+  it('a held Escape (still down after leaving full screen) does not close the Cockpit page', async () => {
+    const onClose = vi.fn();
+    render(<App pageOpen onClosePage={onClose} />);
+    await pass(10);
+    fireEvent.keyDown(window, { key: 'Escape', repeat: true });
+    fireEvent.keyDown(window, { key: 'Escape', repeat: true });
+    expect(onClose).not.toHaveBeenCalled();
+    // A press of its own does.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('the words on the page buttons step back below a wide window, so the row never wraps under a drawer', async () => {
+    render(<App pageOpen />);
+    await pass(10);
+    for (const testid of [
+      'cockpit-start-now',
+      'cockpit-editor-button',
+      'cockpit-settings-button',
+      'cockpit-close',
+    ]) {
+      const label = screen.getByTestId(testid).querySelector('span');
+      expect(label?.className, testid).toContain('max-lg:sr-only');
+      expect(label?.className, testid).not.toContain('max-sm:');
+      // The name is still there for a screen reader, and as a tooltip.
+      expect(label?.textContent).toBeTruthy();
+      expect(screen.getByTestId(testid).getAttribute('title')).toBe(label?.textContent);
+    }
   });
 
   it('a call that was already open does not keep the Cockpit page from being opened', async () => {

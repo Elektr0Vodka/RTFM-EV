@@ -6,7 +6,7 @@ import { Button } from '../components/ui/button';
 import { useT } from '../i18n';
 import { isWebglAvailable } from '../map/engine/webgl';
 import { isMapScreensaverRunning } from '../map/screensaverRunning';
-import { useOpenDistressAlarms } from '../stores/distressStore';
+import { subscribeDistressArrivals, useOpenDistressAlarms } from '../stores/distressStore';
 import { prefersReducedMotion } from '../utils/a11y';
 import { cn } from '@/lib/utils';
 import { setCockpitChatLog } from './chatLog';
@@ -22,7 +22,7 @@ import {
   startCockpitScreensaver,
   type StartResult,
 } from './startNow';
-import { tellStartRefusal } from './startNowNotice';
+import { noStartOnKeyRepeat, tellStartRefusal } from './startNowNotice';
 import { idleStartBlocked, installWakeGuard, type WakeGuard } from './wakeGuard';
 import './cockpit.css';
 
@@ -331,17 +331,22 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
     if (saver === 'on' && (!prefs.screensaver || pageOpen)) setSaver('off');
   }, [saver, byHand, prefs.screensaver, pageOpen]);
 
-  // A new distress call while the Cockpit page is open (or under a run started
-  // from it): the page lies over the whole window, the banner included, so it
-  // is left. A call that was already open when the page was opened does not
-  // close it: the user has seen that one.
-  const newestAlarm = alarmOpen ? Math.max(...alarms.map((each) => each.id)) : null;
-  const seenAlarmRef = useRef(newestAlarm);
-  useEffect(() => {
-    const before = seenAlarmRef.current;
-    seenAlarmRef.current = newestAlarm;
-    if (newestAlarm !== null && newestAlarm !== before && pageOpen) onClosePage();
-  }, [newestAlarm, pageOpen, onClosePage]);
+  // A distress call that comes in while the Cockpit page is open (or under a
+  // run started from it): the page lies over the whole window, the banner
+  // included, so it is left. Only a call that arrives now does that. Calls
+  // that were already open, that are read from the server after the page came
+  // up, or that change (one of two is acknowledged) leave the page alone.
+  const pageOpenRef = useRef(pageOpen);
+  pageOpenRef.current = pageOpen;
+  const onClosePageRef = useRef(onClosePage);
+  onClosePageRef.current = onClosePage;
+  useEffect(
+    () =>
+      subscribeDistressArrivals(() => {
+        if (pageOpenRef.current) onClosePageRef.current();
+      }),
+    []
+  );
 
   // ---- the Cockpit page --------------------------------------------------------
   const pageShown = pageOpen && webgl === true && !lost;
@@ -368,7 +373,8 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   useEffect(() => {
     if (!pageUp) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      // A repeat is a key still held from before (Escape that left full screen): not a press.
+      if (event.key !== 'Escape' || event.repeat) return;
       event.preventDefault();
       event.stopPropagation();
       if (settingsOpen) setSettingsOpen(false);
@@ -511,11 +517,12 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
               size="sm"
               className={cn(canFullScreen && 'rounded-r-none')}
               title={t('cockpit_start_now')}
+              onKeyDown={noStartOnKeyRepeat}
               onClick={() => tellStartRefusal(startCockpitScreensaver(), t)}
               data-testid="cockpit-start-now"
             >
               <Play className="h-4 w-4" aria-hidden="true" />
-              <span className="max-sm:sr-only">{t('cockpit_start_now')}</span>
+              <span className="max-lg:sr-only">{t('cockpit_start_now')}</span>
             </Button>
             {canFullScreen && (
               <Button
@@ -525,6 +532,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
                 className="rounded-l-none border-l border-border px-2"
                 aria-label={t('cockpit_start_now_full_screen')}
                 title={t('cockpit_start_now_full_screen')}
+                onKeyDown={noStartOnKeyRepeat}
                 onClick={() => tellStartRefusal(startCockpitScreensaver({ fullScreen: true }), t)}
                 data-testid="cockpit-start-now-full"
               >
@@ -546,7 +554,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
             data-testid="cockpit-editor-button"
           >
             <PencilRuler className="h-4 w-4" aria-hidden="true" />
-            <span className="max-sm:sr-only">{t('cockpit_customise')}</span>
+            <span className="max-lg:sr-only">{t('cockpit_customise')}</span>
           </Button>
           <Button
             type="button"
@@ -561,7 +569,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
             data-testid="cockpit-settings-button"
           >
             <Settings2 className="h-4 w-4" aria-hidden="true" />
-            <span className="max-sm:sr-only">{t('cockpit_settings')}</span>
+            <span className="max-lg:sr-only">{t('cockpit_settings')}</span>
           </Button>
           <Button
             type="button"
@@ -572,7 +580,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
             data-testid="cockpit-close"
           >
             <X className="h-4 w-4" aria-hidden="true" />
-            <span className="max-sm:sr-only">{t('cockpit_close')}</span>
+            <span className="max-lg:sr-only">{t('cockpit_close')}</span>
           </Button>
         </div>
         {settingsOpen && (

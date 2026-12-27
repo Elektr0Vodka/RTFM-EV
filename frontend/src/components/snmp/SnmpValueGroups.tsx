@@ -6,6 +6,8 @@ import {
   SNMP_FIELDS,
   SNMP_GROUPS,
   formatSnmpValue,
+  isFilterDryRun,
+  snmpLabelKey,
   snmpValueServed,
 } from './snmpFields';
 
@@ -32,10 +34,13 @@ export function SnmpValueGroups({ values, className }: { values: SnmpValues; cla
             <div className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
               {t(labelKey)}
             </div>
+            {group === 'filter' && isFilterDryRun(values) && (
+              <p className="text-xs text-muted-foreground">{t('filter_would_by_rule')}</p>
+            )}
             <dl className="grid grid-cols-[1fr_auto] gap-x-3 text-xs">
               {fields.map((field) => (
                 <div key={field.key} className="contents" data-testid={`snmp-row-${field.key}`}>
-                  <dt className="text-muted-foreground">{t(field.labelKey)}</dt>
+                  <dt className="text-muted-foreground">{t(snmpLabelKey(field, values))}</dt>
                   <dd className="text-right font-mono">{formatSnmpValue(field, values, t)}</dd>
                 </div>
               ))}

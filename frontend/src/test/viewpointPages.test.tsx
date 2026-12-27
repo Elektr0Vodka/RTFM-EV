@@ -124,7 +124,12 @@ let ownLinks: object[] = [];
 function answer(path: string, params: URLSearchParams): unknown {
   if (path === '/lan-observers') {
     const overview = lanOverview();
-    overview.observers[1].filter = { received_at: NOW, reported_at: null, data: lanFilter() };
+    overview.observers[1].filter = {
+      data_source: 'lan_observer',
+      received_at: NOW,
+      reported_at: null,
+      data: lanFilter(),
+    };
     return overview;
   }
   // SNMP for an observer, so the joined status of Trends is held to these rules too.
@@ -298,8 +303,8 @@ function answer(path: string, params: URLSearchParams): unknown {
   if (path.endsWith('/filter-history')) {
     return [0, 300, 600].map((at) => ({
       data_source: 'lan_observer',
-      received_at: NOW - 900 + at,
-      ...{ uptime_secs: 1000 + at, boot_id: 1, dropped: at, forged: at / 100, air_gate: 0 },
+      ...{ bucket: NOW - 900 + at, start: NOW - 1200 + at, time: NOW - 900 + at },
+      ...{ dry_run: false, dropped: at, forged: at / 100, air_gate: 0 },
     }));
   }
   if (path.startsWith('/lan-observers/observers/')) {

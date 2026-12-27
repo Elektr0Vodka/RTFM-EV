@@ -36,6 +36,7 @@ import {
   SNMP_FIELDS,
   SNMP_GROUPS,
   SNMP_SERIES_COLORS,
+  filterRuleLabelKey,
   formatResetReasonCode,
   formatSnmpTime,
   formatSnmpValue,
@@ -43,7 +44,14 @@ import {
   type SnmpGroup,
 } from './snmp/snmpFields';
 import { SnmpStatusBadge, applySnmpPoll, snmpNodeName, snmpNodeStatus } from './snmp/snmpNode';
-import { listReboots, ratePoints, toChartPoints, type SnmpReboot } from './snmp/snmpSeries';
+import {
+  dryRunStretches,
+  listReboots,
+  ratePoints,
+  toChartPoints,
+  type DryRunStretches,
+  type SnmpReboot,
+} from './snmp/snmpSeries';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Loading } from './ui/loading';
 import { ToggleChip } from './ui/toggle-chip';
@@ -70,6 +78,8 @@ interface ChartDef {
   keys: string[];
   /** Needed with more than one series; a single series takes its field label. */
   titleKey?: string;
+  /** The title when the packet filter only counted, all the time. */
+  dryTitleKey?: string;
   /** Left out when the node never reported more than zero (no PSRAM fitted). */
   hideWhenZero?: boolean;
   /**
@@ -154,6 +164,7 @@ const CHARTS: ChartDef[] = [
     kind: 'counter',
     keys: FILTER_DROP_KEYS,
     titleKey: 'snmp_node_chart_filter_drops',
+    dryTitleKey: 'filter_would_by_rule',
     optional: true,
     hideZeroSeries: true,
   },
@@ -162,6 +173,7 @@ const CHARTS: ChartDef[] = [
     group: 'filter',
     kind: 'airtime',
     keys: ['filter_air_saved_ms'],
+    dryTitleKey: 'filter_would_air_saved',
     optional: true,
   },
   {
@@ -246,6 +258,8 @@ interface BuiltChart {
   title: string;
   series: SnmpChartSeries[];
   format: (value: number) => string;
+  /** Of the packet filter: when it only counted. */
+  dryRun: DryRunStretches | null;
   /** Short axis labels where the raw number is hard to read (seconds, bytes). */
   tickFormat?: (value: number) => string;
 }
@@ -296,17 +310,20 @@ function buildChart(
   // per 100 000 ms, so a tenth of the per-second rate.
   const airScale = fields[0].unit === 'milliseconds' ? 0.1 : 100;
   const scale = def.kind === 'airtime' ? airScale : 60;
+  const dryRun = def.group === 'filter' ? dryRunStretches(history) : null;
   const series = fields.map((field, index) => ({
     key: field.key,
-    label: t(field.labelKey),
+    // The title says whether they were dropped.
+    label: t(filterRuleLabelKey(field)),
     color: seriesColor(index, SNMP_SERIES_COLORS[index % SNMP_SERIES_COLORS.length]),
     // A colourblind palette is shorter than the longest graph: a repeat is dashed.
     dashed: index >= colorCount,
     points: asRate
-      ? ratePoints(history, field.key, scale)
+      ? ratePoints(history, field.key, scale, dryRun ? 'filter_dry_run' : undefined)
       : toChartPoints(history, field.key, field.sentinel),
   }));
-  const baseTitle = def.titleKey ? t(def.titleKey) : t(fields[0].labelKey);
+  const titleKey = def.titleKey ?? fields[0].labelKey;
+  const baseTitle = t((dryRun?.all && def.dryTitleKey) || titleKey);
   let title = baseTitle;
   let format = (value: number) => formatSnmpValue(fields[0], { [fields[0].key]: value }, t);
   if (asRate && def.kind === 'airtime') {
@@ -316,7 +333,14 @@ function buildChart(
     title = t('snmp_node_title_per_minute', { title: baseTitle });
     format = (value) => t('snmp_node_value_per_minute', { value: formatRate(value) });
   }
-  return { def, title, series, format, tickFormat: asRate ? undefined : axisTickFormat(fields[0]) };
+  return {
+    def,
+    title,
+    series,
+    format,
+    dryRun,
+    tickFormat: asRate ? undefined : axisTickFormat(fields[0]),
+  };
 }
 
 function ChartCard({
@@ -370,11 +394,16 @@ function ChartCard({
             ariaLabel={t('snmp_history_chart_label', { value: chart.title })}
             full={full}
             tickFormat={chart.tickFormat}
+            shaded={chart.dryRun?.shaded}
+            breaks={chart.dryRun?.breaks}
           />
         ) : (
           <p className="px-1.5 py-6 text-center text-tiny text-muted-foreground">
             {t('snmp_history_empty')}
           </p>
+        )}
+        {enough && !!chart.dryRun?.shaded.length && (
+          <p className="px-1.5 text-tiny text-muted-foreground">{t('filter_dry_stretch')}</p>
         )}
       </div>
     </div>

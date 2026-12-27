@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider } from '../i18n/I18nProvider';
@@ -354,6 +354,34 @@ describe('SnmpNodeView', () => {
     expect(screen.getByTestId('snmp-group-filter')).toBeInTheDocument();
     expect(screen.getByTestId('snmp-row-filter_dry_run')).toHaveTextContent('No');
     expect(screen.getByTestId('snmp-tile-reboots')).toHaveTextContent('0');
+  });
+
+  it('keeps a dry run apart in the graph of filter drops', async () => {
+    const withDry = (dry: number[]) =>
+      HISTORY.map((row, i) => ({
+        ...row,
+        values: {
+          ...row.values,
+          uptime_secs: 1000 + i * 60,
+          filter_enabled: 1,
+          filter_dry_run: dry[i],
+          filter_rate_limit_drops: i * 30,
+        },
+      }));
+    const some = withDry([0, 0, 1, 1, 1]);
+    await renderNode([node({ latest: some[some.length - 1] })], some);
+    const mixed = await screen.findByTestId('snmp-chart-filter_drops');
+    // Not across the change: that point would be a bit of both.
+    expect(seriesPoints('filter_drops', 'filter_rate_limit_drops')).toHaveLength(3);
+    expect(mixed).toHaveTextContent('Shaded: dry run.');
+    expect(mixed).not.toHaveTextContent('Would have been dropped');
+    cleanup();
+
+    const all = withDry([1, 1, 1, 1, 1]);
+    await renderNode([node({ latest: all[all.length - 1] })], all);
+    expect(await screen.findByTestId('snmp-chart-filter_drops')).toHaveTextContent(
+      'Would have been dropped, by rule'
+    );
   });
 
   it('lists each reboot with the reset reason of the new boot', async () => {

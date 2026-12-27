@@ -3,12 +3,12 @@
  * repeater can be polled over SNMP too: that shows on its SNMP page, and the two are
  * never put together.
  */
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 
 import { api } from '../../api';
 import { useLocale, useT } from '../../i18n';
-import type { LanFilter, LanFilterSample, LanFilterTotals, LanObserver } from '../../types';
-import { dropRates, filterDrops } from '../../utils/lanObserverStats';
+import type { LanFilter, LanFilterRate, LanFilterTotals, LanObserver } from '../../types';
+import { addRates, filterDrops, rateLine } from '../../utils/lanObserverStats';
 import { formatNumber } from '../../utils/localeFormat';
 import { FilterRules } from '../filterRules/FilterRules';
 import { formatDuration } from '../repeater/repeaterPaneShared';
@@ -17,37 +17,52 @@ import { ago } from './LanObserverTitle';
 import { LanTimeChart } from './LanTimeChart';
 import { useRefreshed } from './useRefreshed';
 
-/** The words of the SNMP page where it has the same counter. */
-const DROP_LABELS: Record<Exclude<keyof LanFilterTotals, 'allow'>, string> = {
-  hops: 'snmp_field_filter_hop_limit_drops',
-  rate: 'snmp_field_filter_rate_limit_drops',
-  channel: 'snmp_field_filter_channel_drops',
-  hash: 'snmp_field_filter_path_hash_drops',
-  malformed: 'snmp_field_filter_malformed_drops',
-  advert: 'snmp_field_filter_advert_drops',
-  path: 'snmp_field_filter_path_prefix_drops',
-  sender: 'snmp_field_filter_sender_drops',
-  text: 'snmp_field_filter_text_drops',
-  age: 'snmp_field_filter_age_drops',
-  snr: 'lan_obs_drops_snr',
-  loop: 'lan_obs_drops_loop',
-  whitelist: 'lan_obs_drops_whitelist',
-  unscoped: 'lan_obs_drops_unscoped',
-  multipart: 'lan_obs_drops_multipart',
-  advert_time: 'lan_obs_drops_advert_time',
-  flow: 'lan_obs_drops_flow',
-  key: 'lan_obs_drops_key',
-  sweep: 'lan_obs_drops_sweep',
-  dead: 'lan_obs_drops_dead',
-  forged: 'snmp_field_filter_forged_drops',
-  air_gate: 'snmp_field_filter_air_gate_drops',
+/** Without "drops": what they stand under says whether something was dropped. */
+const RULE_LABELS: Record<Exclude<keyof LanFilterTotals, 'allow'>, string> = {
+  hops: 'filter_rule_hop_limit',
+  rate: 'filter_rule_rate_limit',
+  channel: 'filter_rule_channel',
+  hash: 'filter_rule_path_hash',
+  malformed: 'filter_rule_malformed',
+  advert: 'filter_rule_advert',
+  path: 'filter_rule_path_prefix',
+  sender: 'filter_rule_sender',
+  text: 'filter_rule_text',
+  age: 'filter_rule_age',
+  snr: 'filter_rule_snr',
+  loop: 'filter_rule_loop',
+  whitelist: 'filter_rule_whitelist',
+  unscoped: 'filter_rule_unscoped',
+  multipart: 'filter_rule_multipart',
+  advert_time: 'filter_rule_advert_time',
+  flow: 'filter_rule_flow',
+  key: 'filter_rule_key',
+  sweep: 'filter_rule_sweep',
+  dead: 'filter_rule_dead',
+  forged: 'filter_rule_forged',
+  air_gate: 'filter_rule_air_gate',
 };
-const RULES = Object.keys(DROP_LABELS) as (keyof typeof DROP_LABELS)[];
+const RULES = Object.keys(RULE_LABELS) as (keyof typeof RULE_LABELS)[];
 
 const CHARTS = [
-  { key: 'dropped', title: 'lan_obs_filter_rate_all', color: 'var(--cat-sky)' },
-  { key: 'forged', title: 'lan_obs_filter_rate_forged', color: 'var(--cat-violet)' },
-  { key: 'air_gate', title: 'lan_obs_filter_rate_air_gate', color: 'var(--cat-amber)' },
+  {
+    key: 'dropped',
+    title: 'lan_obs_filter_rate_all',
+    dryTitle: 'lan_obs_filter_would_rate_all',
+    color: 'var(--cat-sky)',
+  },
+  {
+    key: 'forged',
+    title: 'lan_obs_filter_rate_forged',
+    dryTitle: 'lan_obs_filter_would_rate_forged',
+    color: 'var(--cat-violet)',
+  },
+  {
+    key: 'air_gate',
+    title: 'lan_obs_filter_rate_air_gate',
+    dryTitle: 'lan_obs_filter_would_rate_air_gate',
+    color: 'var(--cat-amber)',
+  },
 ] as const;
 
 export function LanFilterStats({
@@ -78,13 +93,13 @@ export function LanFilterStats({
           sub={data.dryrun ? t('lan_obs_filter_dry_run') : undefined}
         />
         <StatTile
-          label={t('lan_obs_filter_dropped')}
+          label={t(data.dryrun ? 'lan_obs_filter_would_drop' : 'lan_obs_filter_dropped')}
           value={dropped === null ? unknown : formatNumber(locale, dropped)}
           sub={t('lan_obs_filter_since')}
         />
         {data.air_ms !== null && (
           <StatTile
-            label={t('lan_obs_filter_air_saved')}
+            label={t(data.dryrun ? 'lan_obs_filter_would_save' : 'lan_obs_filter_air_saved')}
             value={formatDuration(Math.round(data.air_ms / 1000))}
             sub={t('lan_obs_filter_estimate')}
           />
@@ -102,7 +117,7 @@ export function LanFilterStats({
           drops: data.totals.air_gate,
         }}
       />
-      <Drops totals={data.totals} />
+      <Drops totals={data.totals} dryRun={!!data.dryrun} />
       <Rates publicKey={observer.public_key} hours={hours} />
       <p className="text-micro text-muted-foreground">
         {t('lan_obs_filter_caption', { ago: ago(t, report.received_at, nowSec) })}
@@ -111,7 +126,7 @@ export function LanFilterStats({
   );
 }
 
-function Drops({ totals }: { totals: LanFilter['totals'] }) {
+function Drops({ totals, dryRun }: { totals: LanFilter['totals']; dryRun: boolean }) {
   const t = useT();
   const { locale } = useLocale();
   const reported = RULES.flatMap((rule) => {
@@ -122,12 +137,14 @@ function Drops({ totals }: { totals: LanFilter['totals'] }) {
   const none = reported.length - some.length;
   return (
     <div className="space-y-1 text-xs">
-      <h4 className="font-medium text-muted-foreground">{t('lan_obs_filter_by_rule')}</h4>
+      <h4 className="font-medium text-muted-foreground">
+        {t(dryRun ? 'filter_would_by_rule' : 'lan_obs_filter_by_rule')}
+      </h4>
       <ul data-testid="lan-filter-drops" className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
         {some.map(({ rule, count }) => (
           <li key={rule} className="flex min-w-0 justify-between gap-3">
             <span className="min-w-0 break-words text-muted-foreground">
-              {t(DROP_LABELS[rule])}
+              {t(RULE_LABELS[rule])}
             </span>
             <span className="font-mono tabular-nums">{formatNumber(locale, count)}</span>
           </li>
@@ -136,13 +153,15 @@ function Drops({ totals }: { totals: LanFilter['totals'] }) {
       {none > 0 && (
         <p className="text-tiny text-muted-foreground">
           {some.length > 0
-            ? t('lan_obs_filter_zero', { count: none })
-            : t('lan_obs_filter_all_zero')}
+            ? t(dryRun ? 'lan_obs_filter_would_zero' : 'lan_obs_filter_zero', { count: none })
+            : t(dryRun ? 'lan_obs_filter_would_all_zero' : 'lan_obs_filter_all_zero')}
         </p>
       )}
       {!!totals.allow && (
         <p className="text-tiny text-muted-foreground">
-          {t('lan_obs_filter_allow', { count: formatNumber(locale, totals.allow) })}
+          {t(dryRun ? 'lan_obs_filter_would_allow' : 'lan_obs_filter_allow', {
+            count: formatNumber(locale, totals.allow),
+          })}
         </p>
       )}
     </div>
@@ -152,21 +171,29 @@ function Drops({ totals }: { totals: LanFilter['totals'] }) {
 function Rates({ publicKey, hours }: { publicKey: string; hours: number }) {
   const t = useT();
   const { locale } = useLocale();
-  const load = useCallback(
-    (signal: AbortSignal): Promise<LanFilterSample[]> =>
-      api.lanFilterHistory(publicKey, hours, signal),
-    [publicKey, hours]
-  );
-  const { value: samples, error } = useRefreshed(load);
+  // Asked again it only fetches what is new; `known` starts empty with another period.
+  const load = useMemo(() => {
+    let known: LanFilterRate[] = [];
+    return async (signal: AbortSignal) => {
+      const after = known[known.length - 1]?.bucket;
+      const newer = await api.lanFilterHistory(publicKey, hours, signal, after);
+      const since = Date.now() / 1000 - hours * 3600;
+      known = after === undefined ? newer : addRates(known, newer, after, since);
+      return known;
+    };
+  }, [publicKey, hours]);
+  const { value: rates, error } = useRefreshed(load);
   const charts = useMemo(
     () =>
-      CHARTS.map((chart) => ({ ...chart, points: dropRates(samples ?? [], chart.key) })).filter(
+      CHARTS.map((chart) => ({ ...chart, ...rateLine(rates ?? [], chart.key) })).filter(
         // One of the two rules only once it dropped something, as on the SNMP page.
         ({ key, points }) =>
-          points.length > 1 && (key === 'dropped' || points.some(({ value }) => value > 0))
+          points.filter(({ value }) => value !== null).length > 1 &&
+          (key === 'dropped' || points.some(({ value }) => !!value))
       ),
-    [samples]
+    [rates]
   );
+  const allDry = !!rates?.length && rates.every((rate) => rate.dry_run);
   if (error !== null) {
     return (
       <p className="text-xs text-destructive" role="alert">
@@ -174,24 +201,33 @@ function Rates({ publicKey, hours }: { publicKey: string; hours: number }) {
       </p>
     );
   }
-  if (samples === null) return null;
+  if (rates === null) return null;
   if (charts.length === 0) {
     return <p className="text-xs text-muted-foreground">{t('lan_obs_history_empty')}</p>;
   }
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      {charts.map(({ key, title, color, points }) => (
-        <div key={key} className="min-w-0">
-          <h4 className="mb-1 text-xs font-medium text-muted-foreground">{t(title)}</h4>
-          <LanTimeChart
-            publicKey={publicKey}
-            points={points}
-            label={t(title)}
-            color={color}
-            format={(value) => formatNumber(locale, value)}
-          />
-        </div>
-      ))}
+    <div className="space-y-2">
+      <div className="grid gap-4 md:grid-cols-2">
+        {charts.map(({ key, title, dryTitle, color, points, shaded }) => {
+          const label = t(allDry ? dryTitle : title);
+          return (
+            <div key={key} className="min-w-0">
+              <h4 className="mb-1 text-xs font-medium text-muted-foreground">{label}</h4>
+              <LanTimeChart
+                publicKey={publicKey}
+                points={points}
+                shaded={shaded}
+                label={label}
+                color={color}
+                format={(value) => formatNumber(locale, value)}
+              />
+            </div>
+          );
+        })}
+      </div>
+      {charts.some(({ shaded }) => shaded.length > 0) && (
+        <p className="text-tiny text-muted-foreground">{t('filter_dry_stretch')}</p>
+      )}
     </div>
   );
 }

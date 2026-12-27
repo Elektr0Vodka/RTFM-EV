@@ -12,7 +12,7 @@ The new version is changing the database. Leave it running; the page opens the a
 
 ## MQTT does not connect on Windows
 
-Python's default Windows event loop does not work with the MQTT libraries. Add `--loop none` to the uvicorn command. This also applies to Home Assistant MQTT discovery and community MQTT.
+Python's default Windows event loop does not work with the MQTT libraries. Add `--loop asyncio:SelectorEventLoop` to the uvicorn command. This also applies to Home Assistant MQTT discovery and community MQTT.
 
 ## The radio is not found
 

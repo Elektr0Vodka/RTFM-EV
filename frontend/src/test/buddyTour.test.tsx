@@ -59,6 +59,7 @@ import { ManualView } from '../components/ManualView';
 import { CHAT_LIST_MODE_KEY, getSavedChatListMode } from '../utils/chatListPreference';
 import { applyTheme } from '../utils/theme';
 import { makeFakeBuddy } from './helpers/fakeBuddy';
+import { drag } from './helpers/pointer';
 
 const ALICE_KEY = 'a1'.repeat(32);
 const ALL_STEPS = buddyTourSteps(true);
@@ -857,10 +858,7 @@ describe('BuddyHost with the walkthrough', () => {
     it('does not save the spot the tour or a drag during it put the buddy in', async () => {
       const { fake } = await showBuddy();
       act(() => startBuddyTour());
-      fireEvent.mouseDown(fake.el, { clientX: 50, clientY: 50 });
-      fake.el.style.left = '300px';
-      fake.el.style.top = '200px';
-      fireEvent.mouseUp(window);
+      drag(fake.el, 250, 150);
       expect(getBuddyPosition()).toBeNull();
     });
 

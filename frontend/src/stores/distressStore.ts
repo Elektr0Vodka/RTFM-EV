@@ -15,6 +15,7 @@ let byMessageId = new Map<number, DistressEvent>();
 let openAlarms: DistressEvent[] = [];
 const listeners = new Set<() => void>();
 const alarmListeners = new Set<(event: DistressEvent) => void>();
+const arrivalListeners = new Set<(event: DistressEvent) => void>();
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
@@ -56,6 +57,22 @@ export function recordDistressEvent(payload: DistressEventPayload): void {
   if (isNew && notify) {
     for (const listener of alarmListeners) listener(event);
   }
+  if (isNew && isOpenAlarm(event)) {
+    for (const listener of arrivalListeners) listener(event);
+  }
+}
+
+/**
+ * Hear each open alarm at the moment it comes in, whether or not it sounds
+ * here. Not for alerts that are read from the server afterwards, and not for
+ * a change to one that was already known: for something that has to give way
+ * when a call arrives (a layer that lies over the banner).
+ */
+export function subscribeDistressArrivals(handler: (event: DistressEvent) => void): () => void {
+  arrivalListeners.add(handler);
+  return () => {
+    arrivalListeners.delete(handler);
+  };
 }
 
 export function markDistressAcknowledged(ids: number[], at = Math.floor(Date.now() / 1000)): void {

@@ -49,10 +49,10 @@ uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 > [!WARNING]
-> **Windows and MQTT.** Python's default Windows event loop does not work with the MQTT libraries. If you use any MQTT integration (including Home Assistant), add `--loop none` to the uvicorn command. Without it the app starts, but MQTT connections fail and the interface shows a message saying so.
+> **Windows and MQTT.** Python's default Windows event loop does not work with the MQTT libraries. If you use any MQTT integration (including Home Assistant), add `--loop asyncio:SelectorEventLoop` to the uvicorn command. Without it the app starts, but MQTT connections fail and the interface shows a message saying so.
 >
 > ```powershell
-> uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --loop none
+> uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --loop asyncio:SelectorEventLoop
 > ```
 
 `app.main:app` runs one radio. To run several radios at once, start `app.asgi:app` instead; see [Multiple radios](../multiple-radios.md).

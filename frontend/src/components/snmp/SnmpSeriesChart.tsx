@@ -1,6 +1,20 @@
-import { CHART_AXIS_TICK, CHART_GRID_PROPS, CHART_TOOLTIP_STYLE } from '../charts/chartTheme';
+import {
+  CHART_AXIS_TICK,
+  CHART_GRID_PROPS,
+  CHART_SHADE_PROPS,
+  CHART_TOOLTIP_STYLE,
+} from '../charts/chartTheme';
 import { useMemo } from 'react';
-import { Area, AreaChart, CartesianGrid, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ReferenceArea,
+  Tooltip as RechartsTooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { loneDot } from '../charts/loneDot';
 import { ResponsiveContainer } from '../charts/ResponsiveContainer';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import type { ChartWindow } from '../../lib/chartZoom';
@@ -10,6 +24,7 @@ import type { ChartMarksInfo } from '../charts/ChartMarks';
 
 const TIME_MIN_SPAN = 30; // smallest zoom window, in seconds
 const DEFAULT_HEIGHT = 120;
+const NONE: readonly never[] = [];
 
 export interface SnmpChartSeries {
   key: string;
@@ -37,6 +52,8 @@ export function mergeSeries(series: SnmpChartSeries[]): Record<string, number>[]
  * Time chart of one or more SNMP series with wheel zoom, drag pan and hover
  * values. A single series is drawn as a filled area, several as lines.
  * `full` sets the time extent; without it the chart spans its own data.
+ * `shaded` marks stretches of time behind the lines, `breaks` are times where every line
+ * has a gap.
  * `tickFormat` shortens the numbers on the value axis (durations, sizes).
  */
 export function SnmpSeriesChart({
@@ -46,6 +63,8 @@ export function SnmpSeriesChart({
   ariaLabel,
   full,
   tickFormat,
+  shaded = NONE,
+  breaks = NONE,
   height = DEFAULT_HEIGHT,
 }: {
   series: SnmpChartSeries[];
@@ -54,9 +73,17 @@ export function SnmpSeriesChart({
   ariaLabel: string;
   full?: ChartWindow;
   tickFormat?: (value: number) => string;
+  shaded?: readonly (readonly [number, number])[];
+  breaks?: readonly number[];
   height?: number;
 }) {
-  const rows = useMemo(() => mergeSeries(series), [series]);
+  const rows = useMemo(
+    () =>
+      [...mergeSeries(series), ...breaks.map((time): Record<string, number> => ({ time }))].sort(
+        (a, b) => a.time - b.time
+      ),
+    [series, breaks]
+  );
   const extent: ChartWindow =
     full ?? (rows.length > 0 ? [rows[0].time, rows[rows.length - 1].time] : [0, 0]);
   const single = series.length === 1;
@@ -101,6 +128,9 @@ export function SnmpSeriesChart({
                 domain={['auto', 'auto']}
                 tickFormatter={tickFormat}
               />
+              {shaded.map(([from, to]) => (
+                <ReferenceArea key={from} x1={from} x2={to} {...CHART_SHADE_PROPS} />
+              ))}
               {!isPanning && (
                 <RechartsTooltip
                   {...CHART_TOOLTIP_STYLE}
@@ -130,8 +160,15 @@ export function SnmpSeriesChart({
                   strokeDasharray={s.dashed ? '4 3' : undefined}
                   fill={s.color}
                   fillOpacity={single ? 0.15 : 0}
-                  dot={false}
-                  connectNulls
+                  dot={
+                    breaks.length > 0
+                      ? loneDot(
+                          rows.map((row) => row[s.key]),
+                          s.color
+                        )
+                      : false
+                  }
+                  connectNulls={breaks.length === 0}
                   isAnimationActive={false}
                 />
               ))}
