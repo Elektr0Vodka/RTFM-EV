@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from app.database import db
 from app.perf.recorders import loops as perf_loops
 from app.repository import AppSettingsRepository
+from app.services.backup_space import is_disk_full
 from app.services.backup_store import (
     BackupDirError,
     auto_backup_filename,
@@ -48,7 +49,12 @@ async def run_scheduled_backup_once(now: datetime | None = None) -> str | None:
         return None
 
     target = os.path.join(dest, auto_backup_filename(now))
-    await db.backup_to(target)
+    try:
+        await db.backup_to(target)
+    except Exception as err:
+        if is_disk_full(err):
+            logger.error("Scheduled backup failed: the disk with the backup folder is full")
+        raise
     deleted = rotate_auto_backups(dest, settings.backup_schedule_keep)
     logger.info(
         "Wrote scheduled backup %s (%d older automatic backup(s) removed)", target, len(deleted)

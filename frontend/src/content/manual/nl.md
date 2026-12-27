@@ -1075,7 +1075,7 @@ Alle gegevens staan in één SQLite-database (standaard `data/meshcore.db`). Beh
 
 ### Back-up
 
-- **Back-up downloaden** slaat een consistente momentopname op in je browser, ook terwijl de app draait.
+- **Back-up downloaden** slaat een consistente momentopname op in je browser, ook terwijl de app draait. De server heeft daarvoor vrije schijfruimte nodig voor één kopie van de database (twee voor de download voor de oorspronkelijke Remote Terminal); is er te weinig, dan meldt de app hoeveel er nodig is.
 - **Back-ups ook opslaan in een serverpad** schrijft dezelfde momentopname naar een map op de server. **Nu back-up naar server maken** doet dat meteen.
 - **Automatisch back-uppen naar het serverpad** maakt elke N uur een back-up en bewaart de nieuwste N bestanden. Alleen automatische back-ups worden rondgedraaid.
 

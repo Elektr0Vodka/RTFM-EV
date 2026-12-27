@@ -1,8 +1,10 @@
 """Backup router: download snapshot and save-to-path behaviour."""
 
+import asyncio
 import io
 import os
 import sqlite3
+from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
@@ -12,13 +14,17 @@ from app.repository import AppSettingsRepository
 from app.routers.backup import (
     RestoreFromServerRequest,
     cancel_restore,
+    check_download,
     download_backup,
+    download_upstream_export,
     get_restore_status,
     list_backup_files_endpoint,
     restore_from_server,
     restore_from_upload,
     save_backup,
 )
+
+MIB = 1024 * 1024
 
 
 @pytest.mark.asyncio
@@ -190,3 +196,169 @@ async def test_upload_rejects_non_database(test_db, live_db_path):
     assert exc.value.status_code == 400
     assert (await get_restore_status()).pending is None
     assert os.listdir(os.path.dirname(live_db_path)) == []
+
+
+# --- Where the download's temporary snapshot goes (issue #669) ---------------
+
+
+@pytest.fixture
+def work_dirs(tmp_path, monkeypatch):
+    """A temp folder and a database folder with a controllable free space."""
+    import app.routers.backup as backup_module
+    import app.services.backup_space as space
+
+    temp = tmp_path / "temp"
+    data = tmp_path / "data"
+    temp.mkdir()
+    data.mkdir()
+    db_file = data / "meshcore.db"
+    db_file.write_bytes(b"x" * (2 * MIB))
+    (data / "meshcore.db-wal").write_bytes(b"x" * MIB)
+    free = {str(temp): 1024 * MIB, str(data): 1024 * MIB}
+    monkeypatch.setattr(space.tempfile, "gettempdir", lambda: str(temp))
+    monkeypatch.setattr(space, "_free_bytes", lambda folder: free[folder])
+    monkeypatch.setattr(backup_module, "_db_path", lambda: str(db_file))
+
+    def set_free(temp_mib: int, data_mib: int) -> None:
+        free[str(temp)] = temp_mib * MIB
+        free[str(data)] = data_mib * MIB
+
+    def leftovers() -> list[str]:
+        names = os.listdir(temp) + os.listdir(data)
+        return sorted(n for n in names if not n.startswith("meshcore.db") or "tmp" in n)
+
+    return SimpleNamespace(temp=temp, data=data, set_free=set_free, leftovers=leftovers)
+
+
+async def _send_response(response, *, disconnect: bool = False) -> None:
+    async def receive():
+        await asyncio.sleep(10)
+        return {"type": "http.disconnect"}
+
+    async def send(message):
+        if disconnect and message["type"] == "http.response.body":
+            raise OSError("client went away")
+
+    scope = {"type": "http", "method": "GET", "headers": [], "asgi": {"spec_version": "2.4"}}
+    await response(scope, receive, send)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("download", [download_backup, download_upstream_export])
+async def test_download_uses_temp_folder_when_it_fits(test_db, work_dirs, download):
+    response = await download()
+    assert str(response.path).startswith(str(work_dirs.temp))
+    await _send_response(response)
+    assert work_dirs.leftovers() == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("download", [download_backup, download_upstream_export])
+async def test_download_falls_back_to_database_folder(test_db, work_dirs, download):
+    work_dirs.set_free(1, 1024)
+    response = await download()
+    folder = os.path.dirname(response.path)
+    assert os.path.dirname(folder) == str(work_dirs.data)
+    assert os.path.basename(folder).startswith("meshcore.db.backup-tmp-")
+    await _send_response(response)
+    assert work_dirs.leftovers() == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("download", [download_backup, download_upstream_export])
+async def test_download_without_room_is_507_and_copies_nothing(
+    test_db, work_dirs, monkeypatch, download
+):
+    async def never(_target):
+        raise AssertionError("the copy must not start")
+
+    monkeypatch.setattr(test_db, "backup_to", never)
+    work_dirs.set_free(1, 2)
+    with pytest.raises(HTTPException) as exc:
+        await download()
+    assert exc.value.status_code == 507
+    assert "needs about" in exc.value.detail
+    assert "1 MB" in exc.value.detail and "2 MB" in exc.value.detail
+    assert str(work_dirs.data) not in exc.value.detail
+    assert work_dirs.leftovers() == []
+
+
+@pytest.mark.asyncio
+async def test_upstream_export_needs_room_for_two_copies(test_db, work_dirs):
+    # 3 MB of database and WAL: one copy fits in 24 MB, the export does not.
+    work_dirs.set_free(21, 21)
+    await _send_response(await download_backup())
+    with pytest.raises(HTTPException) as exc:
+        await download_upstream_export()
+    assert exc.value.status_code == 507
+
+
+def _disk_full_error() -> sqlite3.OperationalError:
+    return sqlite3.OperationalError("database or disk is full")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("download", [download_backup, download_upstream_export])
+async def test_disk_full_during_copy_is_507(test_db, work_dirs, monkeypatch, download):
+    async def fill(target):
+        with open(target, "wb") as partial:
+            partial.write(b"x")
+        raise _disk_full_error()
+
+    monkeypatch.setattr(test_db, "backup_to", fill)
+    with pytest.raises(HTTPException) as exc:
+        await download()
+    assert exc.value.status_code == 507
+    assert "needs about" in exc.value.detail
+    assert work_dirs.leftovers() == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [RuntimeError("boom"), asyncio.CancelledError()])
+async def test_failed_copy_removes_the_folder(test_db, work_dirs, monkeypatch, error):
+    async def fail(_target):
+        raise error
+
+    monkeypatch.setattr(test_db, "backup_to", fail)
+    with pytest.raises((HTTPException, asyncio.CancelledError)):
+        await download_backup()
+    assert work_dirs.leftovers() == []
+
+
+@pytest.mark.asyncio
+async def test_aborted_download_removes_the_folder(test_db, work_dirs):
+    work_dirs.set_free(1, 1024)
+    response = await download_backup()
+    with pytest.raises(OSError, match="client went away"):
+        await _send_response(response, disconnect=True)
+    assert work_dirs.leftovers() == []
+
+
+@pytest.mark.asyncio
+async def test_download_check_reports_room_without_copying(test_db, work_dirs, monkeypatch):
+    async def never(_target):
+        raise AssertionError("the copy must not start")
+
+    monkeypatch.setattr(test_db, "backup_to", never)
+    assert await check_download() == {"ok": True}
+    work_dirs.set_free(1, 1)
+    with pytest.raises(HTTPException) as exc:
+        await check_download(upstream=True)
+    assert exc.value.status_code == 507
+    assert work_dirs.leftovers() == []
+
+
+@pytest.mark.asyncio
+async def test_save_gives_disk_full_reason(test_db, tmp_path, monkeypatch):
+    await AppSettingsRepository.update(
+        backup_to_path_enabled=True, backup_destination_path=str(tmp_path)
+    )
+
+    async def fail(_target):
+        raise _disk_full_error()
+
+    monkeypatch.setattr(test_db, "backup_to", fail)
+    with pytest.raises(HTTPException) as exc:
+        await save_backup()
+    assert exc.value.status_code == 507
+    assert "Not enough free space" in exc.value.detail
