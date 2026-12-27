@@ -30,6 +30,8 @@ export interface VisualizerSettings {
   pruneStaleMinutes: number;
   autoOrbit: boolean;
   showControls: boolean;
+  /** The list of nodes beside the graph. */
+  showList: boolean;
   hidePacketFeed: boolean;
 }
 
@@ -52,6 +54,7 @@ const VISUALIZER_DEFAULTS: VisualizerSettings = {
   pruneStaleMinutes: 5,
   autoOrbit: false,
   showControls: false,
+  showList: false,
   hidePacketFeed: true,
 };
 
@@ -129,6 +132,8 @@ export function getVisualizerSettings(): VisualizerSettings {
         typeof parsed.showControls === 'boolean'
           ? parsed.showControls
           : VISUALIZER_DEFAULTS.showControls,
+      showList:
+        typeof parsed.showList === 'boolean' ? parsed.showList : VISUALIZER_DEFAULTS.showList,
       hidePacketFeed:
         typeof parsed.hidePacketFeed === 'boolean'
           ? parsed.hidePacketFeed

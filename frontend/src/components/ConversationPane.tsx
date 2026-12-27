@@ -49,6 +49,7 @@ import {
   isPrefixOnlyContact,
   isUnknownFullKeyContact,
 } from '../utils/pubkey';
+import type { NodeRoutes } from './visualizer/NodeLinks';
 import { api } from '../api';
 import { useT } from '../i18n';
 import { useConfirm } from './ui/confirm-dialog';
@@ -506,6 +507,31 @@ export function ConversationPane({
       ),
     [activeConversationId]
   );
+  const visualizerRoutes = useMemo<NodeRoutes>(
+    () => ({
+      onDetails: (contact) => onOpenContactInfo(contact.public_key),
+      onLinkWalk: (publicKey) =>
+        onSelectConversation({
+          type: 'mesh-health',
+          id: `link-walk/${publicKey.toLowerCase()}`,
+          name: t('nav_mesh_health'),
+        }),
+      onMap: (contact) =>
+        onSelectConversation({
+          type: 'map',
+          id: 'map',
+          name: t('nav_node_map'),
+          mapFocusKey: contact.public_key,
+        }),
+      onChat: (contact) =>
+        onSelectConversation({
+          type: 'contact',
+          id: contact.public_key,
+          name: getContactDisplayName(contact.name, contact.public_key, contact.last_advert),
+        }),
+    }),
+    [onOpenContactInfo, onSelectConversation, t]
+  );
   const openChannelInRegistry = useCallback(
     (channelKey: string) =>
       onSelectConversation({
@@ -643,7 +669,12 @@ export function ConversationPane({
   if (activeConversation.type === 'visualizer') {
     return (
       <Suspense fallback={<LoadingPane label={t('common_loading_visualizer')} />}>
-        <VisualizerView contacts={contacts} channels={channels} config={config} />
+        <VisualizerView
+          contacts={contacts}
+          channels={channels}
+          config={config}
+          routes={visualizerRoutes}
+        />
       </Suspense>
     );
   }

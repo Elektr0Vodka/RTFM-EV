@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
 import type { PacketNetworkNode } from '../../networkGraph/packetNetworkGraph';
 import { formatRelativeTime } from './shared';
@@ -17,6 +18,10 @@ interface VisualizerTooltipProps {
   /** Its handhelds were opened here. */
   isOpen: boolean;
   onToggleOpen: () => void;
+  /** Show one of the neighbours. */
+  onPick: (id: string) => void;
+  /** Links to the other pages. */
+  children?: ReactNode;
   onClose: () => void;
 }
 
@@ -29,6 +34,8 @@ export function VisualizerTooltip({
   folded,
   isOpen,
   onToggleOpen,
+  onPick,
+  children,
   onClose,
 }: VisualizerTooltipProps) {
   const t = useT();
@@ -60,7 +67,11 @@ export function VisualizerTooltip({
     .filter((neighbor): neighbor is NonNullable<typeof neighbor> => neighbor !== null);
 
   return (
-    <div className="absolute right-2 bottom-2 max-h-[45%] md:right-4 md:top-4 md:bottom-auto md:max-h-[calc(100%-2rem)] bg-background/90 backdrop-blur-xs rounded-lg p-3 text-xs border border-border z-10 max-w-72 overflow-y-auto">
+    <div
+      role="group"
+      aria-label={t('visualizer_card_label')}
+      className="absolute right-2 bottom-2 max-h-[45%] @min-[672px]:right-4 @min-[672px]:top-4 @min-[672px]:bottom-auto @min-[672px]:max-h-[calc(100%-2rem)] bg-background/90 backdrop-blur-xs rounded-lg p-3 text-xs border border-border z-10 max-w-72 overflow-y-auto"
+    >
       <div className="flex flex-col gap-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 break-words font-medium">
@@ -107,6 +118,7 @@ export function VisualizerTooltip({
             )}
           </div>
         )}
+        {children}
         {(folded.length > 0 || isOpen) && (
           <div className="mt-1 flex flex-wrap items-center gap-2 border-t border-border pt-1">
             {folded.length > 0 && (
@@ -123,7 +135,18 @@ export function VisualizerTooltip({
             <ul className="pl-3 flex flex-col gap-0.5">
               {neighbors.map((neighbor) => (
                 <li key={neighbor.id}>
-                  {neighbor.name}
+                  {neighbor.hidden ? (
+                    neighbor.name
+                  ) : (
+                    <Button
+                      variant="link"
+                      size="inline"
+                      onClick={() => onPick(neighbor.id)}
+                      className="text-left text-foreground pointer-coarse:py-1"
+                    >
+                      {neighbor.name}
+                    </Button>
+                  )}
                   {neighbor.count !== undefined && (
                     <span className="text-muted-foreground/60">
                       {' '}

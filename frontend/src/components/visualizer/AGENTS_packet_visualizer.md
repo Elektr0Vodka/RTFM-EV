@@ -64,6 +64,7 @@ Scene creation, render-loop updates, raycasting hover, and click-to-pin interact
 - `LinkLines` (`linkLines.ts`) for links: three's wide lines (`LineSegments2`), one object per width, dash and drawing order, colour per link; buffers grow and are updated in place
 - `THREE.Points` with vertex colors for particles (persistent geometry + circular sprite texture)
 - `nodeAt()` for hover and click: the node right there, else the one whose name is there, else the nearest within 6 px (mouse) or 18 px (finger)
+- `focusNode(id)` pins a node and fits it with its neighbours into the part of the picture the card leaves free. While a node is pinned the rest is mixed towards the background and only its own and its neighbours' names are written; hovering only lights a node up
 
 ### Shared Utilities
 
@@ -83,6 +84,10 @@ Scene creation, render-loop updates, raycasting hover, and click-to-pin interact
   - Over a stored period: the "Seen at least" slider and the legend of the lines
 - `components/visualizer/VisualizerTooltip.tsx`
   - Hovered/pinned node metadata and neighbor list
+- `components/visualizer/NodeFinder.tsx`, `NodeLinks.tsx`
+  - Search box over the graph (combobox), and the links in the node card to other pages; the routes come from `ConversationPane`
+- `components/visualizer/NodeList.tsx`
+  - The nodes as a sortable table. Rows come from `meshNodes()` (`meshNodes.ts`) over `shown`: the nodes and links before companions are folded
 
 ### Type Declarations (`types/d3-force-3d.d.ts`)
 

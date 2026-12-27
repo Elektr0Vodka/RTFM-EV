@@ -31,6 +31,7 @@ describe('VisualizerTooltip', () => {
         folded={[]}
         isOpen={false}
         onToggleOpen={vi.fn()}
+        onPick={vi.fn()}
         onClose={vi.fn()}
       />
     );
@@ -81,6 +82,7 @@ describe('VisualizerTooltip', () => {
         folded={[]}
         isOpen={false}
         onToggleOpen={vi.fn()}
+        onPick={vi.fn()}
         onClose={vi.fn()}
       />
     );

@@ -42,6 +42,7 @@ import {
   type PendingPacket,
 } from '../../utils/visualizerUtils';
 import { normalizePacketTimestampMs, type GraphLink, type GraphNode } from './shared';
+import type { ShownMesh } from './meshNodes';
 import { loadPlaces, savePlaces } from './placesMemory';
 import {
   handheldsOnOneRelay,
@@ -97,6 +98,8 @@ export interface VisualizerData3D {
   rings: Ring[];
   /** Relay to the handhelds that only hang on it and are not drawn. */
   folded: Map<string, string[]>;
+  /** What the page shows, with the folded companions still in it. */
+  shown: ShownMesh;
   /** Forget where the nodes on the rings are, and arrange them again. */
   arrangeAgain: () => void;
   /** Is the layout still moving nodes? */
@@ -208,6 +211,7 @@ export function useVisualizerData3D({
   const savePlacesRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drawnRingsRef = useRef<Ring[]>(NO_RINGS);
   const foldedRef = useRef<Map<string, string[]>>(new Map());
+  const shownRef = useRef<ShownMesh>({ nodes: [], links: [] });
   const [heardSinceMs, setHeardSinceMs] = useState<number | null>(null);
   const [stats, setStats] = useState({ processed: 0, animated: 0, nodes: 0, links: 0 });
   const [, setProjectionVersion] = useState(0);
@@ -399,6 +403,7 @@ export function useVisualizerData3D({
         }
       }
       foldedRef.current = folded;
+      shownRef.current = { nodes, links };
       return hidden;
     },
     [foldHandhelds, handhelds, openRelays]
@@ -849,6 +854,7 @@ export function useVisualizerData3D({
     }
 
     foldedRef.current = new Map();
+    shownRef.current = { nodes: selfNode ? [selfNode] : [], links: [] };
     syncSimulation();
 
     setStats({ processed: 0, animated: 0, nodes: selfNode ? 1 : 0, links: 0 });
@@ -903,6 +909,7 @@ export function useVisualizerData3D({
     heardSinceMs: heardSinceMs === null ? null : Math.max(heardSinceMs, prunedToRef.current),
     rings: rings ? drawnRingsRef.current : NO_RINGS,
     folded: foldedRef.current,
+    shown: shownRef.current,
     arrangeAgain,
     isMoving,
     stats,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Eraser, Maximize, SlidersHorizontal } from 'lucide-react';
+import { Eraser, Maximize, SlidersHorizontal, Table2 } from 'lucide-react';
 
 import { api } from '../api';
 import type { Contact, ContactAdvertPathSummary, RadioConfig, RawPacket } from '../types';
@@ -12,6 +12,12 @@ import {
   type StoredPeriod,
   type VisualizerPeriod,
 } from '../utils/visualizerSettings';
+import { cn } from '@/lib/utils';
+import { useIsSidebarDrawer } from '../map/controls/breakpoints';
+import { meshNodes } from './visualizer/meshNodes';
+import { NodeFinder } from './visualizer/NodeFinder';
+import { NodeLinks, type NodeRoutes } from './visualizer/NodeLinks';
+import { NodeList } from './visualizer/NodeList';
 import { StoredMeshBar } from './visualizer/StoredMeshBar';
 import { addTail, buildStoredGraph, STORED_PERIODS, widthSteps } from './visualizer/storedMesh';
 import { useStoredMesh } from './visualizer/useStoredMesh';
@@ -27,6 +33,8 @@ interface PacketVisualizer3DProps {
   packets: RawPacket[];
   contacts: Contact[];
   config: RadioConfig | null;
+  /** The other pages a node can be opened on. */
+  routes?: NodeRoutes;
 }
 
 /** "14:32", with the day in front when that was not today. */
@@ -54,7 +62,7 @@ const PERIOD_PHRASES: Record<StoredPeriod, string> = {
   '30d': 'visualizer_period_phrase_30d',
 };
 
-export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualizer3DProps) {
+export function PacketVisualizer3D({ packets, contacts, config, routes }: PacketVisualizer3DProps) {
   const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -86,6 +94,12 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
     savedSettings.particleSpeedMultiplier
   );
   const [showControls, setShowControls] = useState(savedSettings.showControls);
+  // Beside the graph the list is a saved choice. On a phone it takes the graph's place,
+  // so there it always starts closed.
+  const phone = useIsSidebarDrawer();
+  const [showList, setShowList] = useState(savedSettings.showList);
+  const [phoneList, setPhoneList] = useState(false);
+  const listOpen = phone ? phoneList : showList;
   const [autoOrbit, setAutoOrbit] = useState(savedSettings.autoOrbit);
   const [pruneStaleNodes, setPruneStaleNodes] = useState(savedSettings.pruneStaleNodes);
   const [pruneStaleMinutes, setPruneStaleMinutes] = useState(savedSettings.pruneStaleMinutes);
@@ -112,6 +126,7 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
       pruneStaleMinutes,
       autoOrbit,
       showControls,
+      showList,
     });
   }, [
     period,
@@ -132,6 +147,7 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
     pruneStaleMinutes,
     autoOrbit,
     showControls,
+    showList,
   ]);
 
   useEffect(() => {
@@ -208,7 +224,7 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
       loose ? t('visualizer_ring_loose') : t('visualizer_ring', { count: hop }),
     [t]
   );
-  const { hoveredNodeId, pinnedNodeId, clearActiveNode, fit } = useVisualizer3DScene({
+  const { hoveredNodeId, pinnedNodeId, clearActiveNode, focusNode, fit } = useVisualizer3DScene({
     containerRef,
     data,
     autoOrbit,
@@ -266,6 +282,37 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
 
   const tooltipNodeId = pinnedNodeId ?? hoveredNodeId;
 
+  const { folded, shown } = data;
+  const showNode = useCallback(
+    (id: string) => {
+      const relay = [...folded].find(([, ids]) => ids.includes(id))?.[0];
+      if (relay) setOpenRelays((open) => new Set(open).add(relay));
+      setPhoneList(false);
+      focusNode(id);
+    },
+    [folded, focusNode]
+  );
+
+  // Escape steps out, unless something on top of the page takes it.
+  useEffect(() => {
+    if (!pinnedNodeId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"][data-state="open"]')) return;
+      clearActiveNode();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [pinnedNodeId, clearActiveNode]);
+
+  const activeContact = useMemo(
+    () =>
+      tooltipNodeId
+        ? contacts.find((c) => c.public_key.toLowerCase().startsWith(tooltipNodeId))
+        : undefined,
+    [contacts, tooltipNodeId]
+  );
+
   const layout = threeD ? '3d' : flatRings ? 'rings' : 'free';
   const setLayout = (next: typeof layout) => {
     setThreeD(next === '3d');
@@ -285,6 +332,19 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
           {scope}
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex w-full items-center gap-1.5 md:w-auto">
+            <NodeFinder getRows={() => meshNodes(shown, folded, contacts)} onPick={showNode} />
+            <Button
+              variant={listOpen ? 'secondary' : 'outline'}
+              size="xs"
+              aria-pressed={listOpen}
+              onClick={() => (phone ? setPhoneList(!listOpen) : setShowList(!listOpen))}
+              title={t('visualizer_list_button_title')}
+            >
+              <Table2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+              {t('visualizer_list_button')}
+            </Button>
+          </div>
           <SegmentedControl
             aria-label={t('visualizer_period_label')}
             value={period}
@@ -404,7 +464,12 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
             />
           </div>
         )}
-        <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+        <div
+          className={cn(
+            '@container relative min-h-0 min-w-0 flex-1 overflow-hidden',
+            phone && listOpen && 'hidden'
+          )}
+        >
           <div
             ref={containerRef}
             className="absolute inset-0"
@@ -425,9 +490,29 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
               if (!next.delete(tooltipNodeId)) next.add(tooltipNodeId);
               setOpenRelays(next);
             }}
+            onPick={showNode}
             onClose={clearActiveNode}
-          />
+          >
+            {activeContact && routes && <NodeLinks contact={activeContact} routes={routes} />}
+          </VisualizerTooltip>
         </div>
+        {listOpen && (
+          <div
+            className={cn(
+              'min-h-0',
+              phone ? 'flex-1' : 'w-[min(32rem,50%)] shrink-0 border-l border-border'
+            )}
+          >
+            <NodeList
+              shown={shown}
+              live={period === 'live'}
+              folded={folded}
+              contacts={contacts}
+              activeId={pinnedNodeId}
+              onPick={showNode}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

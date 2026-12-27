@@ -2,7 +2,11 @@ import { act, renderHook } from '@testing-library/react';
 import type { Camera } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { nodeAt, useVisualizer3DScene } from '../components/visualizer/useVisualizer3DScene';
+import {
+  freeOfCard,
+  nodeAt,
+  useVisualizer3DScene,
+} from '../components/visualizer/useVisualizer3DScene';
 import type { VisualizerData3D } from '../components/visualizer/useVisualizerData3D';
 
 // The real scene and its real mouse and touch controls. Only the drawing itself,
@@ -64,7 +68,10 @@ function openScene() {
     ({ left: 0, top: 0, width: 1000, height: 700 }) as DOMRect;
   const node = (id: string, x: number, y: number) => [id, { id, type: 'repeater', name: id, x, y }];
   const data = {
-    nodes: new Map([node('a', 400, 300), node('b', -400, -300)] as [string, object][]),
+    nodes: new Map([node('a', 400, 300), node('b', -400, -300), node('c', 400, -300)] as [
+      string,
+      object,
+    ][]),
     links: new Map([['a->b', { source: 'a', target: 'b', count: 3, isGuess: false }]]),
     particles: [],
     litLinks: new Map(),
@@ -210,11 +217,27 @@ describe('names and pointing', () => {
   it('writes both names, and opens a node by a click on its name', () => {
     const { result } = openScene();
     const names = written();
-    expect(names.map((name) => name.text).sort()).toEqual(['a', 'b']);
+    expect(names.map((name) => name.text).sort()).toEqual(['a', 'b', 'c']);
     const [x, y] = names.find((name) => name.text === 'a')!.at;
     click(x + 2, y + 5, 'mouse');
     expect(result.current.pinnedNodeId).toBe('a');
     expect(result.current.hoveredNeighborIds).toEqual(['b']);
+  });
+
+  it('goes to a node that is looked for, writes only it and its neighbours, and back', () => {
+    const { result } = openScene();
+    const whole = at();
+    act(() => result.current.focusNode('c'));
+    frame(200);
+    // In the middle of what the card leaves free, not nearer than 1.2 pixels per unit.
+    expect(500 + (400 - at().x) * 1.2).toBeCloseTo((1000 - 304) / 2, 0);
+    expect(freeOfCard(390)).toEqual({ x: 1, y: 0.55 });
+    expect(at().z).toBeLessThan(whole.z);
+    expect(written().map((name) => name.text)).toEqual(['c']);
+    act(() => result.current.clearActiveNode());
+    frame(200);
+    expect(at().distanceTo(whole)).toBeLessThan(2);
+    expect(written()).toHaveLength(3);
   });
 
   it('takes the node itself, then the name, then what is near', () => {
