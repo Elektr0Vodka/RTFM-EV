@@ -49,11 +49,15 @@ import { MessageLayoutProvider } from '../contexts/MessageLayoutContext';
 import { useIsChatListColumnWidth, useIsMobile } from '../map/controls/breakpoints';
 import { ChatListColumn } from './chatlist/ChatListColumn';
 import {
+  getSavedChatListHidden,
   getSavedChatListSort,
   getSavedLastChat,
+  isOpenChat,
+  setSavedChatListHidden,
   setSavedLastChat,
   useChatListMode,
   useChatListCollapsed,
+  useChatListHidden,
 } from '../utils/chatListPreference';
 import { resolveChatToOpen } from '../utils/chatListRows';
 import { useOpenTapGuard } from '../hooks/useOpenTapGuard';
@@ -240,7 +244,8 @@ function AppShellInner({
   // sidebar then shows navigation only); narrower screens keep it in the
   // sidebar, the rail and the drawer. Settings has its own navigation instead.
   // "Only with chats" keeps the column mounted and parks it on every other
-  // page, so its search, scroll position and fold survive.
+  // page, and when "Chats" in the sidebar hides it, so its search, scroll
+  // position and fold survive.
   const chatListMode = useChatListMode();
   const chatListColumnWidth = useIsChatListColumnWidth();
   const chatListInColumn = chatListMode !== 'sidebar' && chatListColumnWidth;
@@ -252,7 +257,8 @@ function AppShellInner({
   const onChatPage =
     !openType || openType === 'channel' || openType === 'contact' || openType === 'contact-info';
   const chatListColumn = chatListInColumn && (chatsOnly || !showSettings);
-  const chatListParked = chatsOnly && (showSettings || !onChatPage);
+  const chatListHidden = useChatListHidden();
+  const chatListParked = chatsOnly && (showSettings || !onChatPage || chatListHidden);
   // Owned here, not by the bar or the sidebar foot that opens it: picking a
   // theme with another layout unmounts whichever of the two opened it.
   const [themeSettingsOpen, setThemeSettingsOpen] = useState(false);
@@ -401,8 +407,15 @@ function AppShellInner({
   sidebarPropsRef.current = sidebarProps;
 
   // Stable references: the Sidebar is a memo boundary and takes these as props.
+  // "Chats": on an open chat it hides or shows the column; from any other page it
+  // goes to a chat, always with the column.
   const openChats = useCallback(() => {
     const props = sidebarPropsRef.current;
+    if (isOpenChat(props.activeConversation)) {
+      setSavedChatListHidden(!getSavedChatListHidden());
+      return;
+    }
+    setSavedChatListHidden(false);
     const chat = resolveChatToOpen(
       {
         contacts: props.contacts,
