@@ -6,10 +6,11 @@
 // unpacked, so a small code cannot fill the memory.
 
 /**
- * So much is unpacked at a time, because a browser may give all that comes out of one
- * piece before it can be stopped. Deflate makes at most 1032 times as much of it.
+ * A code is unpacked in pieces of this part of the limit, because a browser may give all
+ * that comes out of one piece before it can be stopped. Deflate makes at most 1032 times
+ * as much of it: some 8 times the limit. Many more pieces take seconds for a large code.
  */
-const PIECE = 256;
+const PIECES_PER_LIMIT = 128;
 
 export class TextCodeError extends Error {
   constructor(readonly reason: 'too-large' | 'damaged') {
@@ -85,7 +86,12 @@ export async function unpackText(prefix: string, code: string, maxBytes: number)
   if (!whole.startsWith(prefix)) throw new TextCodeError('damaged');
   try {
     const packed = fromBase64Url(whole.slice(prefix.length));
-    const bytes = await pipeBytes(packed, new DecompressionStream('deflate-raw'), maxBytes, PIECE);
+    const bytes = await pipeBytes(
+      packed,
+      new DecompressionStream('deflate-raw'),
+      maxBytes,
+      Math.ceil(maxBytes / PIECES_PER_LIMIT)
+    );
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch (error) {
     throw error instanceof TextCodeError ? error : new TextCodeError('damaged');

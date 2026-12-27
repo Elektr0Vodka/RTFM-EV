@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ThemeTrialBar, useTryTheme } from '../components/themeEditor/ThemeTrialBar';
 import { toast } from '../components/ui/sonner';
+import { useDismiss } from '../hooks/useDismiss';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { resetMadeThemesForTests } from '../lib/themes/madeThemes';
 import { THEME_SCHEMA, type MadeTheme } from '../lib/themes/parseTheme';
@@ -106,10 +107,19 @@ describe('trying an imported theme', () => {
     expect(bar()).toBeNull();
   });
 
-  it('goes back on Escape', () => {
+  it.each([true, false])('goes back on Escape and closes nothing else (skips: %s)', (skips) => {
+    const close = vi.fn();
+    const Panel = () => {
+      useDismiss({ enabled: true, onDismiss: close, inside: [], skipHandledEscape: skips });
+      return null;
+    };
+    render(<Panel />);
     start();
     fireEvent.keyDown(button('Go back'), { key: 'Escape' });
     expect(onPage()).toEqual(BEFORE);
+    expect(close).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(close).toHaveBeenCalledTimes(1);
   });
 
   it('stores and chooses it on "Keep", and does not go back any more', async () => {

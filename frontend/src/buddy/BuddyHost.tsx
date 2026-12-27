@@ -6,7 +6,7 @@ import { useMeshcomodConfig } from '../hooks/useMeshcomodConfig';
 import { useUpdateStatus } from '../hooks/useUpdateStatus';
 import { mvToPercent } from '../utils/batteryDisplay';
 import { requestManualSection } from '../utils/manualNavigation';
-import { getEffectiveTheme, THEME_CHANGE_EVENT } from '../utils/theme';
+import { getSavedTheme, resolveTheme, THEME_CHANGE_EVENT } from '../utils/theme';
 import type { SettingsSection } from '../components/settings/settingsConstants';
 import type { Channel, Contact, Conversation, HealthStatus } from '../types';
 import { isMadeBuddy, loadBuddyAgent, type BuddyAgentId } from './agents';
@@ -160,7 +160,9 @@ export function BuddyHost(props: BuddyHostProps) {
   useEffect(() => {
     const sync = () => {
       // One followed from another browser stays on offer when this one stops following.
-      if (getEffectiveTheme() === BUDDY_THEME_ID || isBuddyShared()) markBuddyDiscovered();
+      // A theme that is only tried or edited is on the page, but was not chosen.
+      const chosen = resolveTheme(getSavedTheme()).base;
+      if (chosen === BUDDY_THEME_ID || isBuddyShared()) markBuddyDiscovered();
       const next = getBuddyAgent();
       // A different buddy (by choice or theme) brings back one that was right-click dismissed.
       if (next !== agentIdRef.current) {

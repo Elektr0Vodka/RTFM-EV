@@ -57,8 +57,10 @@ import {
   unmuteBuddy,
   __resetBuddyMuteForTests,
 } from '../buddy/buddyPrefs';
+import { setMadeTheme } from '../lib/themes/madeThemes';
+import { THEME_SCHEMA, type MadeTheme } from '../lib/themes/parseTheme';
 import { resetSharedSettingsForTests } from '../utils/sharedSettings';
-import { applyTheme } from '../utils/theme';
+import { applyTheme, previewTheme, tryTheme } from '../utils/theme';
 import { setThisDeviceOnly } from '../utils/sharedSettings';
 import { takeManualSection } from '../utils/manualNavigation';
 import { makeFakeBuddy } from './helpers/fakeBuddy';
@@ -70,6 +72,13 @@ const BOB_KEY = 'b2'.repeat(32);
 function contact(publicKey: string, name: string, extra: Partial<Contact> = {}): Contact {
   return { public_key: publicKey, name, last_advert: 1, ...extra } as Contact;
 }
+
+const madeWindows95: MadeTheme = {
+  format: THEME_SCHEMA.format,
+  version: 1,
+  name: 'From a friend',
+  variants: { dark: { base: 'windows-95', colors: {} } },
+};
 
 /** Puts an element the buddy can point at on screen. */
 function addAnchor(anchor: string): HTMLElement {
@@ -261,6 +270,33 @@ describe('BuddyHost', () => {
     // Below the CRT scanline/vignette overlays (themes.css), above app layers.
     expect(fake.el.style.zIndex).toBe('9996');
     expect(fake.balloonEl.style.zIndex).toBe('9996');
+  });
+
+  it('is not unlocked by a theme that is only tried or edited', async () => {
+    const { dark: version } = madeWindows95.variants;
+    const edit = (t: MadeTheme | null) => previewTheme(t && version ? { theme: t, version } : null);
+    loadBuddyAgentMock.mockResolvedValue(makeFakeBuddy().agent);
+    render(<BuddyHost {...hostProps()} />);
+    const before = JSON.stringify({ ...localStorage });
+    for (const show of [tryTheme, edit]) {
+      await act(async () => show(madeWindows95));
+      // It is part of the look, so it is there meanwhile.
+      expect(getBuddyAgent()).toBe('clippy');
+      await act(async () => show(null));
+      expect(getBuddyAgent()).toBeNull();
+      expect(isBuddyDiscovered()).toBe(false);
+      expect(JSON.stringify({ ...localStorage })).toBe(before);
+    }
+    await act(async () => applyTheme('windows-95'));
+    expect(isBuddyDiscovered()).toBe(true);
+  });
+
+  it('is unlocked by a made theme that is chosen', async () => {
+    setMadeTheme('made:n1', madeWindows95);
+    loadBuddyAgentMock.mockResolvedValue(makeFakeBuddy().agent);
+    render(<BuddyHost {...hostProps()} />);
+    await act(async () => applyTheme('made:n1'));
+    expect(isBuddyDiscovered()).toBe(true);
   });
 
   it('stays unloaded when the user turned the buddy off', async () => {

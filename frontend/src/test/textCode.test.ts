@@ -44,7 +44,10 @@ describe('a text code', () => {
     expect(inflate).not.toHaveBeenCalled();
   });
 
-  it('stops while it unpacks, where a browser unpacks all it is given at once', async () => {
+  it.each([
+    ['a theme', LIMIT],
+    ['a dashboard', 1024 * 1024],
+  ])('of %s stops while a browser unpacks all it is given at once', async (_, limit) => {
     let unpacked = 0;
     // Chrome gives everything that comes out of one piece before it can be stopped.
     class Greedy extends TransformStream<Uint8Array, Uint8Array> {
@@ -58,8 +61,26 @@ describe('a text code', () => {
       }
     }
     vi.stubGlobal('DecompressionStream', Greedy);
-    // 30 KB of code, for 30 MB.
-    expect(await reason(PREFIX + 'A'.repeat(40_000))).toBe('too-large');
-    expect(unpacked).toBeLessThan(1024 * 1024);
+    // For a thousand times the limit.
+    expect(await reason(PREFIX + 'A'.repeat(limit * 1.3), limit)).toBe('too-large');
+    expect(unpacked).toBeLessThan(limit * 32);
+  });
+
+  it('is not cut in more pieces for a larger limit, which takes seconds', async () => {
+    let pieces = 0;
+    class Counting extends TransformStream<Uint8Array, Uint8Array> {
+      constructor() {
+        super({
+          transform(piece, controller) {
+            pieces += 1;
+            controller.enqueue(piece);
+          },
+        });
+      }
+    }
+    vi.stubGlobal('DecompressionStream', Counting);
+    const limit = 1024 * 1024;
+    expect(await reason(PREFIX + 'A'.repeat(limit), limit)).toBe('read');
+    expect(pieces).toBeLessThan(150);
   });
 });

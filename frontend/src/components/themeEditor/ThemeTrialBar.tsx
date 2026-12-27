@@ -87,7 +87,12 @@ function Bar({ trial: { theme, endsAt } }: { trial: ThemeTrial }) {
       aria-describedby={id}
       className="made-editor-panel made-trial-bar"
       onKeyDown={(event) => {
-        if (event.key === 'Escape') endThemeTrial();
+        if (event.key === 'Escape') {
+          // Only this: what is open below stays open (see useDismiss).
+          event.preventDefault();
+          event.stopPropagation();
+          endThemeTrial();
+        }
         // The key that started the trial may still be down.
         if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
       }}
