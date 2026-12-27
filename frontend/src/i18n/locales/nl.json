@@ -8307,6 +8307,8 @@
   "lan_obs_filter_would_rate_forged": "Zou zijn weggegooid per uur, verzonnen hops",
   "lan_obs_filter_would_rate_air_gate": "Zou zijn weggegooid per uur, zendtijdpoort",
   "snmp_filter_rules_would_drop": "Zou zijn weggegooid: {count}",
+  "lan_obs_filter_mixed": "Een deel van deze totalen is geteld tijdens proefdraaien en dus niet weggegooid. De repeater telt door in dezelfde tellers als het proefdraaien stopt, tot hij herstart of zijn statistieken worden gewist.",
+  "lan_obs_filter_mixed_dry": "Een deel van deze totalen is echt weggegooid, voordat het proefdraaien begon. De repeater telt door in dezelfde tellers als het proefdraaien begint, tot hij herstart of zijn statistieken worden gewist.",
   "lan_obs_filter_state": "Filter",
   "lan_obs_filter_dry_run": "proefdraaien: geteld, niet weggegooid",
   "lan_obs_filter_dropped": "Weggegooid",

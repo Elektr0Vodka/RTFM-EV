@@ -304,7 +304,7 @@ function answer(path: string, params: URLSearchParams): unknown {
     return [0, 300, 600].map((at) => ({
       data_source: 'lan_observer',
       ...{ bucket: NOW - 900 + at, start: NOW - 1200 + at, time: NOW - 900 + at },
-      ...{ dry_run: false, dropped: at, forged: at / 100, air_gate: 0 },
+      ...{ reset: null, dry_run: false, dropped: at, forged: at / 100, air_gate: 0 },
     }));
   }
   if (path.startsWith('/lan-observers/observers/')) {

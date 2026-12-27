@@ -7,9 +7,9 @@ position in the settings report. The names are those of the DMC observer firmwar
 (``MQTTPayloadBuilder.cpp``, ``MQTTMessageBuilder.cpp``).
 """
 
-from typing import Annotated, ClassVar, Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, computed_field, field_validator
 
 from app.outbound_guard import DataSource
 
@@ -27,8 +27,11 @@ Color = Annotated[str, Field(pattern=r"^#[0-9a-f]{6}$")]
 class _Reported(BaseModel):
     model_config = ConfigDict(strict=True, extra="ignore")
 
-    # For ``check_outbound``. No field: a message cannot say it, and it is not stored.
-    data_source: ClassVar[DataSource] = DataSource.LAN_OBSERVER
+    # For ``check_outbound``, also in what ``model_dump`` gives. A message cannot say it.
+    @computed_field
+    @property
+    def data_source(self) -> Literal[DataSource.LAN_OBSERVER]:
+        return DataSource.LAN_OBSERVER
 
 
 class LanStatus(_Reported):
@@ -138,8 +141,9 @@ class LanFilterTotals(_Reported):
 
     def dropped(self) -> int | None:
         """All drops that were reported, together."""
-        drops = self.model_dump(exclude={"allow"}, exclude_none=True)
-        return sum(drops.values()) if drops else None
+        counts = [getattr(self, name) for name in type(self).model_fields if name != "allow"]
+        drops = [count for count in counts if count is not None]
+        return sum(drops) if drops else None
 
     def reported(self) -> int:
         """Which counters ``dropped`` adds up, a bit each: totals of other counters do not
@@ -381,6 +385,11 @@ class LanFilterRate(LanItem):
         "something in between could not be compared"
     )
     time: int
+    reset: int | None = Field(
+        default=None,
+        description="When the counters last started over, up to `time`, as far as this answer "
+        "goes back: a restart or cleared statistics",
+    )
     dry_run: bool | None = Field(
         default=None, description="True: this would have been dropped, and nothing was"
     )

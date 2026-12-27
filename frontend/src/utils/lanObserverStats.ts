@@ -1,5 +1,6 @@
 /** Figures for the list and the page of a LAN observer. For showing only, as all LAN data. */
 import type {
+  LanFilter,
   LanFilterRate,
   LanFilterTotals,
   LanPacket,
@@ -70,7 +71,8 @@ export function noiseByHour(samples: LanStatusSample[]): {
 
 /** All drops together, of the rules it reported; null when it reported none. */
 export function filterDrops({ allow: _relayed, ...drops }: LanFilterTotals): number | null {
-  const reported = Object.values(drops).filter((value) => value !== null);
+  // Not `data_source`, which the server puts in everything from an observer.
+  const reported = Object.values(drops).filter((value) => typeof value === 'number');
   return reported.length ? reported.reduce((sum, value) => sum + value, 0) : null;
 }
 
@@ -86,7 +88,10 @@ export function rateLine(
     const value = rate[key];
     if (value === null) continue;
     const goesOn: boolean =
-      last !== null && rate.start <= last.time && rate.dry_run === last.dry_run;
+      last !== null &&
+      rate.start <= last.time &&
+      (rate.reset ?? 0) <= last.time &&
+      rate.dry_run === last.dry_run;
     if (last && !goesOn) points.push({ time: (last.time + rate.time) / 2, value: null });
     points.push({ time: rate.time, value });
     if (rate.dry_run) {
@@ -96,6 +101,21 @@ export function rateLine(
     last = rate;
   }
   return { points, shaded };
+}
+
+/**
+ * The totals also count packets from when the dry run was the other way: the firmware goes on
+ * with the same counters, until a restart or until its statistics are cleared.
+ */
+export function mixedTotals(rates: LanFilterRate[], report: LanFilter, receivedAt: number) {
+  if (report.dryrun === null) return false;
+  const since = Math.max(
+    receivedAt - (report.uptime_secs ?? Infinity),
+    ...rates.map(({ reset }) => reset ?? 0)
+  );
+  return rates.some(
+    ({ time, dry_run }) => time > since && dry_run !== null && dry_run !== report.dryrun
+  );
 }
 
 /** What was known, with a newer answer in place of the buckets it has again. */

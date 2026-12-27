@@ -3073,6 +3073,8 @@ export interface LanFilterRate extends LanItem {
   /** Later than the `time` of the one before: something in between did not compare. */
   start: number;
   time: number;
+  /** When the counters last started over, up to `time`; null when this answer has none. */
+  reset: number | null;
   /** True: this would have been dropped, and nothing was. */
   dry_run: boolean | null;
   dropped: number | null;

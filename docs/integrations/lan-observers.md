@@ -91,10 +91,10 @@ These pages show LAN data like all others: no share, no export, no large panel b
 
 With **Read filter statistics** on, the page of a repeater shows what its packet filter reported:
 
-- whether the filter is on, how many packets it dropped since it started or its statistics were cleared, and the send time that saved (an estimate of the firmware). In a **dry run** nothing is dropped or saved: the page then says "would have been dropped" and "would have saved";
+- whether the filter is on, how many packets it dropped since it started or its statistics were cleared, and the send time that saved (an estimate of the firmware). In a **dry run** nothing is dropped or saved: the page then says "would have been dropped" and "would have saved". The repeater goes on with the same counters when a dry run begins or ends, so the totals can hold both; the page says so as long as the history shows it. Clearing the statistics on the repeater starts them over;
 - the rules **Made-up hops** and **Airtime gate** with their settings: how many hashes are listed and how many hops in a row must match, the limit in percent of an hour, and how many neighbours are at that limit now. Then what each one dropped;
 - what every rule dropped, the most first;
-- a graph of drops per hour, and one for each of these two rules once it dropped something. The line has a gap where two reports do not compare: a restart, cleared statistics, a dry run that went on or off, or a report without a counter that the other one has. A dry run is shaded. A long period is drawn as averages, in at most a few hundred points.
+- a graph of drops per hour, and one for each of these two rules once it dropped something. The line has a gap where two reports do not compare: a restart, cleared statistics, a dry run that went on or off, or a report without a counter that the other one has. A dry run is shaded. A long period is drawn in at most a few hundred points, each the average of a stretch of time (6 hours at 90 days), so a short peak is lower there. A restart or cleared statistics still leaves a gap.
 
 **off** is an empty list or a gate that is switched off. **no limit set** is what the repeater itself reported. **unknown** means that its firmware does not report the value; only firmware with these counters has the two rules. It is never shown as 0.
 
