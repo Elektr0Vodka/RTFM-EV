@@ -86,7 +86,7 @@ describe('HostRepeaterFilterTemplates', () => {
     expect(changes.getByText('REQ:').parentElement).toHaveTextContent(
       'was up to 8 hops, 5 per 60 s, becomes up to 24 hops, 10 per 60 s, tapering from 6'
     );
-    expect(screen.getByText(/Ordinary traffic is hit too.*1\.4%/)).toBeInTheDocument();
+    expect(screen.getByText(/Ordinary traffic is hit too.*1\.2%/)).toBeInTheDocument();
     expect(changes.getByText('Loop check:').parentElement).toHaveTextContent('was off, becomes on');
     expect(screen.queryByText(/Skipped, because/)).toBeNull();
     expect(screen.getByText(/Measured without the loop check/)).toBeInTheDocument();
