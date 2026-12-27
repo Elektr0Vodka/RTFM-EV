@@ -168,9 +168,10 @@ export function spreadAngles(wanted: { id: string; angle: number }[], gap: numbe
   });
   const placed = pools.flatMap(({ sum, size }) => Array<number>(size).fill(sum / size));
   // The ends must not meet across the cut either.
-  const length = placed[n - 1] + (n - 1) * step - placed[0];
-  const room = TAU - step;
-  const squeeze = length > room ? (room - (n - 1) * step) / (length - (n - 1) * step) : 1;
+  const spare = placed[n - 1] - placed[0];
+  const room = Math.max(0, TAU - n * step);
+  // On a full ring both are 0, give or take the rounding: nothing to squeeze then.
+  const squeeze = spare > room + 1e-9 ? room / spare : 1;
   const middle = (placed[0] + placed[n - 1]) / 2;
   line.forEach(({ id }, i) => {
     const free = squeeze === 1 ? placed[i] : middle + (placed[i] - middle) * squeeze;

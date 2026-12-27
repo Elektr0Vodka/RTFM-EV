@@ -188,6 +188,19 @@ describe('the ring layout', () => {
     expect(between(spread.get('a')!, spread.get('c')!)).toBeCloseTo(0.3);
   });
 
+  it('has a place for every node on a ring that is full', () => {
+    for (let n = 1; n <= 300; n++) {
+      const wanted = Array.from({ length: n }, (_, i) => ({ id: `n${i}`, angle: (i * i) % 7 }));
+      const spread = [...spreadAngles(wanted, 1).values()].sort((a, b) => a - b);
+      expect(spread).toHaveLength(n);
+      const step = Math.min(1, (2 * Math.PI) / n);
+      spread.forEach((angle, i) => {
+        expect(angle).toBeGreaterThanOrEqual(0);
+        if (i > 0) expect(angle - spread[i - 1]).toBeGreaterThan(step - 1e-6);
+      });
+    }
+  });
+
   it('finds the handhelds that hang on one relay', () => {
     const graph = mesh('self r1', 'r1 h1', 'r1 h2', 'r2 h2', 'r1 r2', 'self h3', 'h4 h5');
     expect([...handheldsOnOneRelay(...graph)]).toEqual([['h1', 'r1']]);
