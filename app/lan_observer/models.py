@@ -390,6 +390,12 @@ class LanFilterRate(LanItem):
         description="When the counters last started over, up to `time`, as far as this answer "
         "goes back: a restart or cleared statistics",
     )
+    switched: int | None = Field(
+        default=None,
+        description="When the dry run was last seen to begin or end with drops around it, up to "
+        "`time`, as far as this answer goes back: they are in no `dropped`, for they can be "
+        "from either side",
+    )
     dry_run: bool | None = Field(
         default=None, description="True: this would have been dropped, and nothing was"
     )

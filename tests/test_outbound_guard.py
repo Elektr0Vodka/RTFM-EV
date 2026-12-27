@@ -1,7 +1,7 @@
 """The outbound guard: LAN observer data is refused at every way out.
 
 Each choke point is tried three ways: with the marker set (refused, counted,
-nothing sent), with a payload of an unknown source (refused), and without the
+nothing sent), with a payload from a LAN observer (refused), and without the
 marker (works as before). Everything is faked; nothing is transmitted.
 """
 
@@ -118,7 +118,7 @@ def test_own_data_passes(payload):
 
 
 def test_a_source_is_found_inside_a_payload():
-    for payload in ({"a": [1, {"b": LAN_PAYLOAD}]}, [LAN_PAYLOAD], {"a": {SOURCE_KEY: "new"}}):
+    for payload in ({"a": [1, {"b": LAN_PAYLOAD}]}, [LAN_PAYLOAD], ({"a": (LAN_PAYLOAD,)},)):
         with pytest.raises(LanDataRefused):
             check_outbound(OutboundPath.FANOUT, payload)
     loop: dict = {"a": 1}
@@ -134,10 +134,50 @@ def test_text_is_not_read_as_a_payload():
     assert refusals() == {}
 
 
+# What an owner can send to their OpenHop node: the names in `objects`, plugin settings and
+# an imported configuration are theirs to choose, so also a key called like ours.
+OWNERS_POLICY = {
+    "enabled": True,
+    "default_action": "allow",
+    "objects": {"data_source": {"import": ["0x9C"]}, "pubkeys": {"friends": ["ab" * 32]}},
+    "rules": [
+        {
+            "id": 10,
+            "data_source": "import",
+            "if": {"all": [{"field": "hop_count", "op": "greater_than", "value": 4}]},
+            "then": {"action": "drop"},
+        }
+    ],
+}
+
+
 @pytest.mark.parametrize(
-    "source", [DataSource.LAN_OBSERVER, "lan_observer", "something_new", "", None, 0, ["own_radio"]]
+    "payload",
+    [
+        OWNERS_POLICY,
+        {"id": "weather", "config": {"data_source": "sqlite", "every": 5}},
+        *({SOURCE_KEY: value} for value in ("import", "", None, 0, ["lan"], {"a": 1})),
+    ],
 )
-def test_any_other_source_is_refused_by_default(source):
+async def test_a_free_dict_of_the_owner_passes(payload):
+    sent: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json={"success": True})
+
+    client = OpenHopClient("http://node", "tok", transport=httpx.MockTransport(handler))
+    await client.update_policy(payload)
+    await client.aclose()
+    assert sent == [payload]
+    assert refusals() == {}
+    with pytest.raises(LanDataRefused):
+        check_outbound(OutboundPath.OPENHOP, {**OWNERS_POLICY, "x": [LAN_PAYLOAD]})
+
+
+@pytest.mark.parametrize("source", ["lan_observer", *(set(DataSource) - {DataSource.OWN_RADIO})])
+def test_every_source_but_our_own_radio_is_refused(source):
+    """Also one that is added to ``DataSource`` later."""
     with pytest.raises(LanDataRefused):
         check_outbound(OutboundPath.FANOUT, {SOURCE_KEY: source})
     with pytest.raises(LanDataRefused):
@@ -166,10 +206,10 @@ def test_a_refusal_is_counted_and_logged_even_when_the_exception_is_lost(caplog)
     assert "secret words" not in caplog.text
 
 
-def test_an_unknown_source_is_not_written_to_the_log(caplog):
+def test_what_is_refused_is_not_written_to_the_log(caplog):
     with caplog.at_level(logging.ERROR, logger="app.outbound_guard"):
         with pytest.raises(LanDataRefused):
-            check_outbound(OutboundPath.FANOUT, {SOURCE_KEY: "secret words"})
+            check_outbound(OutboundPath.FANOUT, LAN_PAYLOAD)
     assert caplog.records and "secret words" not in caplog.text
 
 

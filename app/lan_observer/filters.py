@@ -21,6 +21,7 @@ RATE_POINTS = 360
 # statistics, both have the same counters, and both are a dry run or both are not. ``IS``
 # also holds for two times unknown; counters that are unknown (a row from before they were
 # stored) do not compare. ``reset`` keeps a restart visible inside a bucket of a long period.
+# ``switched`` tells of drops that no point has: the dry run changed between the two reports.
 _RATES = """
 WITH lan_pairs AS (
     SELECT received_at AS at, LAG(received_at) OVER w AS since,
@@ -43,11 +44,13 @@ WITH lan_pairs AS (
         OR COALESCE(forged < 0, 0) OR COALESCE(air_gate < 0, 0) AS over_again
     FROM lan_pairs
 ), lan_resets AS (
-    SELECT *, MAX(CASE WHEN over_again THEN at END) OVER (ORDER BY at) AS reset
+    SELECT *, MAX(CASE WHEN over_again THEN at END) OVER (ORDER BY at) AS reset,
+        MAX(CASE WHEN NOT over_again AND same_counters AND dryrun <> dryrun_was AND dropped > 0
+            THEN at END) OVER (ORDER BY at) AS switched
     FROM lan_started
 )
 SELECT at / :bucket * :bucket AS bucket, MIN(since) AS start, MAX(at) AS time,
-    MAX(reset) AS reset, dryrun AS dry_run,
+    MAX(reset) AS reset, MAX(switched) AS switched, dryrun AS dry_run,
     ROUND(3600.0 * SUM(dropped)
         / SUM(at - since) FILTER (WHERE dropped IS NOT NULL), 2) AS dropped,
     ROUND(3600.0 * SUM(forged)

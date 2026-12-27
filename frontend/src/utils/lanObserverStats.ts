@@ -104,18 +104,26 @@ export function rateLine(
 }
 
 /**
- * The totals also count packets from when the dry run was the other way: the firmware goes on
- * with the same counters, until a restart or until its statistics are cleared.
+ * The totals also count drops from when the dry run was the other way: the firmware goes on
+ * with the same counters, until a restart or until its statistics are cleared. 'maybe' when
+ * the history cannot tell on which side of a switch or a restart the drops were.
  */
-export function mixedTotals(rates: LanFilterRate[], report: LanFilter, receivedAt: number) {
-  if (report.dryrun === null) return false;
+export function mixedTotals(
+  rates: LanFilterRate[],
+  report: LanFilter,
+  receivedAt: number
+): 'sure' | 'maybe' | null {
+  if (report.dryrun === null) return null;
   const since = Math.max(
     receivedAt - (report.uptime_secs ?? Infinity),
     ...rates.map(({ reset }) => reset ?? 0)
   );
-  return rates.some(
-    ({ time, dry_run }) => time > since && dry_run !== null && dry_run !== report.dryrun
+  const other = rates.filter(
+    ({ time, dry_run, dropped }) =>
+      time > since && dry_run !== null && dry_run !== report.dryrun && (dropped ?? 0) > 0
   );
+  if (other.some(({ start }) => start >= since)) return 'sure';
+  return other.length || rates.some(({ switched }) => (switched ?? 0) > since) ? 'maybe' : null;
 }
 
 /** What was known, with a newer answer in place of the buckets it has again. */

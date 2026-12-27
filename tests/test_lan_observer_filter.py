@@ -446,6 +446,23 @@ async def test_rows_without_their_counters_do_not_compare(service, fake_broker, 
     assert [(p.time, p.dropped) for p in points] == [(NOW - 240, 150)]
 
 
+@pytest.mark.parametrize("step", [25, 0])
+async def test_a_short_dry_run_is_told_when_something_was_dropped(service, fake_broker, step):  # noqa: F811
+    """One dry report has no point of its own, and nobody knows on which side a drop was."""
+    await switch_on(service)
+    reports = [
+        {"dryrun": dry, "totals": {"path": 1000 + i * step}}
+        for i, dry in enumerate([False, False, True, False, False])
+    ]
+    await feed(service, reports)
+    points = await service.filter_rates(KEY, hours=24)
+    assert [p.dry_run for p in points] == [False, False]
+    first, last = points
+    assert first.switched is None
+    # Seen in the report before the last one, the first that was no dry run again.
+    assert last.switched == (last.start if step else None)
+
+
 async def fill(test_db, rows: int, now: int) -> None:
     """Reports every 240 s up to ``now``, 10 drops each, with one restart in the middle."""
     async with test_db.tx() as conn:
