@@ -71,6 +71,71 @@ describe('RepeaterConfigHistoryPane', () => {
     expect(screen.getByTestId('config-history-radio_settings')).toHaveTextContent('Radio settings');
   });
 
+  describe('regions and ACL in words', () => {
+    const region = (name: string, depth: number, home = false, flood = true) => ({
+      name,
+      depth,
+      is_home: home,
+      flood_allowed: flood,
+    });
+    const rows = async (kind: 'regions' | 'acl', ...lists: unknown[][]) => {
+      repeaterConfigHistory.mockResolvedValue(
+        lists.map((list, i) => ({ kind, timestamp: 100 - i, data: { [kind]: list } }))
+      );
+      render(<RepeaterConfigHistoryPane publicKey={KEY} />);
+      const block = await screen.findByTestId(`config-history-${kind}`);
+      expect(block.textContent).not.toMatch(/[{}[\]"]/);
+      return [...block.querySelectorAll('ul ul')].map((list) =>
+        [...list.children].map((li) => li.textContent)
+      );
+    };
+
+    it('names the regions that came with a change, and what changed for another', async () => {
+      const [change, first] = await rows(
+        'regions',
+        [region('*', 0), region('nl', 1, true), region('nl-nh', 1), region('be', 1, false, false)],
+        [region('*', 0, true)]
+      );
+      expect(change).toEqual([
+        '∗ (all regions) Home · Flood → Flood',
+        'Added nl Home · Flood',
+        'Added nl-nh Flood',
+        'Added be Blocked',
+      ]);
+      expect(first).toEqual(['∗ (all regions) Home · Flood']);
+    });
+
+    it('names what is gone and what moved, and leaves out what stayed', async () => {
+      const [change] = await rows(
+        'regions',
+        [region('*', 0), region('nl', 1), region('nl-nh', 2)],
+        [region('*', 0), region('nl', 1), region('nl-nh', 1), region('be', 1)]
+      );
+      expect(change).toEqual([
+        'nl-nh Flood · under ∗ (all regions) → Flood · under nl',
+        'Removed be Flood',
+      ]);
+    });
+
+    it('says so when only the order is different', async () => {
+      const [change] = await rows(
+        'regions',
+        [region('nl', 0), region('be', 0)],
+        [region('be', 0), region('nl', 0)]
+      );
+      expect(change).toEqual(['Only the order changed']);
+    });
+
+    it('shows the permission of an ACL entry', async () => {
+      const [change] = await rows(
+        'acl',
+        [{ pubkey_prefix: 'bb', permission: 3 }],
+        [{ pubkey_prefix: 'bb', permission: 1 }]
+      );
+      expect(change).toEqual(['bb Read-only → Admin']);
+    });
+  });
+
   it('explains when nothing is stored yet', async () => {
     repeaterConfigHistory.mockResolvedValue([]);
     render(<RepeaterConfigHistoryPane publicKey={KEY} />);
