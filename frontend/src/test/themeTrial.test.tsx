@@ -77,6 +77,8 @@ describe('trying an imported theme', () => {
     expect(api.createMadeTheme).not.toHaveBeenCalled();
     expect(bar()).toHaveTextContent('From a friend');
     expect(bar()).toHaveTextContent('15');
+    // Nobody else has it yet.
+    expect(bar()).toHaveTextContent('If you keep it, every browser');
   });
 
   it('goes back by itself after 15 seconds, and can be tried again', () => {

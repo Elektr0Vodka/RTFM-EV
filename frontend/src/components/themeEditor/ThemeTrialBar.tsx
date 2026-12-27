@@ -51,6 +51,14 @@ function Bar({ trial: { theme, endsAt } }: { trial: ThemeTrial }) {
   const [left, setLeft] = useState(SECONDS);
 
   useEffect(() => back.current?.focus(), [theme]);
+  useEffect(
+    () => () => {
+      // The button that had the focus is gone: back to the list, unless the user went on.
+      if (document.activeElement && document.activeElement !== document.body) return;
+      document.querySelector<HTMLElement>('[data-made-themes]')?.focus({ preventScroll: true });
+    },
+    []
+  );
   useEffect(() => {
     if (endsAt === null) return;
     const count = () => setLeft(Math.max(1, Math.ceil((endsAt - Date.now()) / 1000)));
@@ -88,7 +96,7 @@ function Bar({ trial: { theme, endsAt } }: { trial: ThemeTrial }) {
         {endsAt === null
           ? t('theme_trial_storing', { name: theme.name })
           : t('theme_trial_seconds', { name: theme.name, count: left })}{' '}
-        {!own && t('theme_editor_save_shared')}
+        {!own && t('theme_trial_shared')}
       </p>
       <div className="flex justify-end gap-2 pt-3">
         <Button ref={back} variant="outline" size="sm" onClick={endThemeTrial}>

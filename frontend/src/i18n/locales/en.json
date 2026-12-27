@@ -11159,6 +11159,7 @@
     "one": "You are trying \"{name}\". It goes away by itself in {count} second.",
     "other": "You are trying \"{name}\". It goes away by itself in {count} seconds."
   },
+  "theme_trial_shared": "If you keep it, every browser that follows the shared theme gets it too.",
   "theme_trial_storing": "\"{name}\" is being saved.",
   "theme_trial_keep": "Keep",
   "theme_trial_back": "Go back",

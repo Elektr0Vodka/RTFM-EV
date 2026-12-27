@@ -11164,6 +11164,7 @@
     "one": "Je probeert \"{name}\" uit. Het gaat vanzelf weg over {count} seconde.",
     "other": "Je probeert \"{name}\" uit. Het gaat vanzelf weg over {count} seconden."
   },
+  "theme_trial_shared": "Als je het houdt, krijgt elke browser die het gedeelde thema volgt het ook.",
   "theme_trial_storing": "\"{name}\" wordt opgeslagen.",
   "theme_trial_keep": "Houden",
   "theme_trial_back": "Terug",

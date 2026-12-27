@@ -129,6 +129,16 @@ describe('importing a theme', () => {
     expect(getSavedTheme()).toBe('light');
   });
 
+  it('names the screen effects that come with the theme it builds on', async () => {
+    show();
+    const dialog = openImport();
+    const variants = { dark: { base: 'crt-green', colors: {} } };
+    paste(await themeCode(theme({ variants, effects: { glow: false } })));
+    expect(await within(dialog).findByText(/^Also changes/)).toHaveTextContent(
+      'Also changes: Scanlines, Screen curvature, Flicker.'
+    );
+  });
+
   it('says what was left out, and which base it got instead', async () => {
     show();
     const dialog = openImport();
@@ -183,6 +193,8 @@ describe('importing a theme', () => {
     fireEvent.click(button('Keep'));
     await waitFor(() => expect(getSavedTheme()).toBe('made:n1'));
     expect(api.createMadeTheme).toHaveBeenCalledWith(theme());
+    // The button that had the focus is gone.
+    expect(screen.getByRole('region', { name: 'Your themes' })).toHaveFocus();
   });
 
   it('opens in the editor without being stored, with what was left out', async () => {

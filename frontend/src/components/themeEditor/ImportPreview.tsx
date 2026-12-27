@@ -17,6 +17,7 @@ import {
   type ThemeVersion,
 } from '../../lib/themes/parseTheme';
 import { safeColors } from '../../lib/themes/safeColors';
+import { isCrtThemeId } from '../../utils/crt';
 import { repaintTheme, THEMES } from '../../utils/theme';
 import { ThemeSwatch } from '../settings/ThemeSelector';
 import { LeftOutNote } from './LeftOutNote';
@@ -33,11 +34,13 @@ const WEAK_SHOWN = 4;
 export function ImportPreview({ theme, leftOut }: { theme: MadeTheme; leftOut: string[] }) {
   const t = useT();
   const { fonts, shape, effects = {} } = theme;
+  // An effect that the theme does not name is as in the one it builds on.
+  const onCrt = THEME_TONES.some((tone) => isCrtThemeId(theme.variants[tone]?.base ?? ''));
   const others = [
     fonts && t('theme_editor_fonts'),
     shape && t('theme_editor_shape'),
     ...THEME_SCHEMA.effects
-      .filter((effect) => effects[effect])
+      .filter((effect) => effects[effect] ?? onCrt)
       .map((effect) => t(`settings_crt_effect_${effect}`)),
   ].filter(Boolean);
   return (

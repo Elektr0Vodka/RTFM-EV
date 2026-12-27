@@ -11164,6 +11164,7 @@
     "one": "Du probierst \"{name}\" aus. Es verschwindet von selbst in {count} Sekunde.",
     "other": "Du probierst \"{name}\" aus. Es verschwindet von selbst in {count} Sekunden."
   },
+  "theme_trial_shared": "Wenn du es behältst, bekommt es auch jeder Browser, der dem gemeinsamen Thema folgt.",
   "theme_trial_storing": "\"{name}\" wird gespeichert.",
   "theme_trial_keep": "Behalten",
   "theme_trial_back": "Zurück",
