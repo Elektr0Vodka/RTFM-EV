@@ -887,6 +887,15 @@ Eine Linie wird nur gezeichnet, wenn ein Paket beweist, dass es diesen Hop genom
 - Über 400 Knoten werden nur die mit dem meisten Verkehr gezeichnet, und die Zeile oben sagt, wie viele fehlen.
 - Es ist, was dein eigenes Funkgerät gehört hat, auch wenn du anderswo in der App durch einen LAN-Observer schaust. Wie weit es zurückreicht, hängt davon ab, wie lange der Verbindungsverlauf aufbewahrt wird.
 
+**Wiedergeben** spielt die gespeicherten Pakete der letzten 1, 3, 12 oder 24 Stunden ab. Es beginnt, wenn du darauf drückst, und **Wiedergabe schließen** führt zurück zu dem Zeitraum, den du gewählt hattest.
+
+- Jeder Knoten dieser Zeit steht von Anfang an im Graphen und behält seinen Platz. Eine Linie erscheint, wenn ein Paket diese Verbindung genutzt hat, und verschwindet, wenn eine Weile keines sie genutzt hat: 10 Minuten, wenn du 1 Stunde abspielst, 15 bei 3 Stunden, 30 bei 12 und 60 bei 24. Der Text auf der Leiste sagt, wofür die Linien stehen.
+- Ziehe die Zeitleiste oder nutze dort die Pfeiltasten. Die **Leertaste** spielt ab und pausiert. **10x** bis **900x** ist, wie viel schneller es läuft als damals; bei den höchsten Geschwindigkeiten bekommt nicht jedes Paket einen Punkt.
+- Ein schraffierter Teil der Leiste ist eine Zeit, in der die App nicht zugehört hat. Beim Abspielen wird sie übersprungen, und der Graph wird abgedeckt, wenn du selbst dorthin gehst: Es ist kein stilles Mesh. Ohne Statistiken deines Funkgeräts kann die App beides nicht unterscheiden, und dann steht dort, dass nichts aufgezeichnet wurde.
+- **Gespeichert ab** ist, wo die gespeicherten Pakete beginnen. Sie werden standardmäßig 2 Tage aufbewahrt (**Relay-Empfänge (Mesh Health)** unter **Datenaufbewahrung**).
+- Was auf der Seite **Ereignisse** steht, erscheint auch auf der Leiste, mit Name und Zeit darunter. Drücke darauf, um zu diesem Moment zu gehen. Kategorien, die du nicht in Diagrammen zeigst, fehlen.
+- **Mindestens gesehen**, die Liste und die Karte eines Knotens gelten für die ganze Zeit, die abgespielt wird. Es ist, was dein eigenes Funkgerät gehört hat, nur aus Flood-Paketen, und es wird nichts gesendet.
+
 Bittet dein Gerät um weniger Bewegung, treibt und kreist nichts, und eine Verbindung leuchtet auf, statt dass ein Punkt darüber wandert.
 
 ### Trace

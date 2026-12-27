@@ -6,7 +6,7 @@ import {
   useVisualizerData3D,
   type UseVisualizerData3DOptions,
 } from '../components/visualizer/useVisualizerData3D';
-import { buildStoredGraph } from '../components/visualizer/storedMesh';
+import { buildStoredGraph, STORED_PERIODS } from '../components/visualizer/storedMesh';
 import type { LinkPair, RadioConfig, RawPacket } from '../types';
 
 vi.mock('../hooks/useSoftResolutions', () => {
@@ -213,7 +213,7 @@ describe('a stored period', () => {
       ownName: 'Base',
       contacts,
       minSeen: 1,
-      period: '24h',
+      ages: STORED_PERIODS['24h'].ages,
       steps: [],
       nowSec: NOW,
     });

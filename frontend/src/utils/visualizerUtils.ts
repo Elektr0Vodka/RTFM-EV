@@ -7,7 +7,7 @@ import { hashString } from './contactAvatar';
 // =============================================================================
 
 export type NodeType = 'self' | 'repeater' | 'client';
-type PacketLabel = 'AD' | 'GT' | 'DM' | 'ACK' | 'TR' | 'RQ' | 'RS' | '?';
+export type PacketLabel = 'AD' | 'GT' | 'DM' | 'ACK' | 'TR' | 'RQ' | 'RS' | '?';
 
 export interface Particle {
   linkKey: string;

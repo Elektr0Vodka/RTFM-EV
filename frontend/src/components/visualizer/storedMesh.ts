@@ -102,6 +102,8 @@ export interface StoredGraph {
   neighbors: Map<string, { id: string; count: number; isGuess: boolean }[]>;
   /** Nodes with a link seen often enough that are not drawn, because there are too many. */
   leftOut: number;
+  /** Played back: a link is only drawn while it is in the moment that is shown. */
+  playback: boolean;
 }
 
 export function buildStoredGraph(
@@ -111,18 +113,20 @@ export function buildStoredGraph(
     ownName,
     contacts,
     minSeen,
-    period,
+    ages,
     steps,
     nowSec,
+    playback = false,
     maxNodes = MAX_STORED_NODES,
   }: {
     ownKey: string;
     ownName: string;
     contacts: Contact[];
     minSeen: number;
-    period: StoredPeriod;
+    ages: PeriodDef['ages'];
     steps: number[];
     nowSec: number;
+    playback?: boolean;
     maxNodes?: number;
   }
 ): StoredGraph {
@@ -173,7 +177,6 @@ export function buildStoredGraph(
       .map(([id]) => id)
   ).add('self');
 
-  const { ages } = STORED_PERIODS[period];
   const shown = new Set(['self']);
   const links = new Map<string, StoredLink>();
   for (const pair of pairs) {
@@ -192,5 +195,5 @@ export function buildStoredGraph(
       ageStep: age <= ages[0] ? 0 : age <= ages[1] ? 1 : 2,
     });
   }
-  return { nodes, shown, links, neighbors, leftOut: wanted - (shown.size - 1) };
+  return { nodes, shown, links, neighbors, leftOut: wanted - (shown.size - 1), playback };
 }

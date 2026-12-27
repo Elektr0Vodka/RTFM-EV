@@ -4719,6 +4719,38 @@
   "visualizer_stored_failed": "De verbindingen {when} konden niet worden gelezen. Zo volgt een nieuwe poging.",
   "visualizer_stored_stale": "De laatste verversing mislukte, dus dit kan verouderd zijn.",
   "visualizer_stored_no_radio": "De opgeslagen verbindingen kunnen worden getekend zodra je radio verbonden is geweest: tot dan weet deze pagina niet welke node dat is.",
+  "visualizer_playback_button": "Terugspelen",
+  "visualizer_playback_button_title": "Speel de opgeslagen pakketten van de laatste uren af. Na het sluiten komt deze periode terug",
+  "visualizer_playback_label": "Terugspelen",
+  "visualizer_playback_close": "Terugspelen sluiten",
+  "visualizer_playback_scope": "Terugspelen van wat {radio} zelf hoorde van {from} tot {to}. Dit is niet de hele mesh.",
+  "visualizer_playback_hours": "Hoe ver terug",
+  "visualizer_playback_hours_value": "{n} u",
+  "visualizer_playback_speed_seconds": {
+    "one": "{count} seconde van toen in elke seconde",
+    "other": "{count} seconden van toen in elke seconde"
+  },
+  "visualizer_playback_speed_minutes": {
+    "one": "{count} minuut van toen in elke seconde",
+    "other": "{count} minuten van toen in elke seconde"
+  },
+  "visualizer_playback_lines": {
+    "one": "Lijnen: pakketten van de {count} minuut voor dit moment.",
+    "other": "Lijnen: pakketten van de {count} minuten voor dit moment."
+  },
+  "visualizer_playback_lines_start": "Lijnen: pakketten sinds {time}, het begin van dit terugspelen.",
+  "visualizer_playback_lines_gap": "Lijnen: pakketten sinds {time}. Daarvoor is niets vastgelegd.",
+  "visualizer_playback_gap": "De app luisterde niet van {from} tot {to}.",
+  "visualizer_playback_gap_unsure": "Van {from} tot {to} is niets vastgelegd: de app luisterde niet, of er was niets te horen.",
+  "visualizer_playback_no_picture": "Geen beeld van dit moment: er is niets vastgelegd.",
+  "visualizer_playback_legend_gap": "luisterde niet",
+  "visualizer_playback_legend_gap_unsure": "niets vastgelegd",
+  "visualizer_playback_stored_from": "Opgeslagen vanaf {time}",
+  "visualizer_playback_events": "Gebeurtenissen in deze tijd",
+  "visualizer_playback_loading": "Opgeslagen pakketten lezen...",
+  "visualizer_playback_failed": "De opgeslagen pakketten konden niet worden gelezen.",
+  "visualizer_playback_retry": "Opnieuw proberen",
+  "visualizer_playback_empty": "Er zijn nog geen opgeslagen pakketten om terug te spelen. Ze worden bewaard vanaf het moment dat je radio ze hoort.",
   "visualizer_min_seen_label": "Minstens gezien",
   "visualizer_min_seen_value": {
     "one": "{count} keer",

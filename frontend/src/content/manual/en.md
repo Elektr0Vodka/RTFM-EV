@@ -887,6 +887,15 @@ A line is drawn only when a packet proves it travelled that hop. Flooded packets
 - Above 400 nodes only the busiest are drawn, and the line at the top says how many are left out.
 - It is what your own radio heard, also when you look through a LAN observer elsewhere in the app. How far back it goes depends on how long the link history is kept.
 
+**Play back** plays the stored packets of the last 1, 3, 12 or 24 hours. It starts when you press it, and **Close playback** returns to the period you had chosen.
+
+- Every node of that time is in the graph from the start and keeps its place. A line appears when a packet used that link, and goes when no packet used it for a while: 10 minutes when you play 1 hour, 15 for 3 hours, 30 for 12 and 60 for 24. The text on the bar says what the lines stand for.
+- Drag the time bar, or use the arrow keys on it. **Space** plays and pauses. **10x** to **900x** is how many times faster than it happened; at the highest speeds not every packet gets a dot.
+- A hatched part of the bar is a time in which the app was not listening. Playing jumps over it, and the graph is covered when you go there yourself: it is not a quiet mesh. Without statistics from your radio the app cannot tell the two apart, and then it says that nothing was recorded.
+- **Stored from** is where the stored packets begin. They are kept 2 days by default (**Relay receptions (Mesh Health)** under **Data retention**).
+- Events from your event log stand on the bar, with their name and time below it. Press one to go to that moment. Categories you do not show on graphs are left out.
+- **Seen at least**, the list and the card of a node are about the whole time that is played. It is what your own radio heard, only from flooded packets, and nothing is sent.
+
 When your device asks for reduced motion nothing drifts or orbits, and a link lights up instead of a dot moving along it.
 
 ### Trace

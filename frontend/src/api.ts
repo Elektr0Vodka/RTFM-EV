@@ -23,6 +23,8 @@ import type {
   LinkSummary,
   LinkTimeseries,
   LinkWalk,
+  PlaybackFloods,
+  PlaybackSpan,
   ObserverPollObserver,
   TrafficLinkEdge,
   AppSettings,
@@ -892,6 +894,10 @@ export const api = {
   /** Every link of our own data since then, also with an end without a position. */
   getLinkPairs: (since: number, signal?: AbortSignal) =>
     fetchJson<LinkPair[]>(`/links?since=${since}`, { signal }),
+  getPlaybackSpan: (hours: number, signal?: AbortSignal) =>
+    fetchJson<PlaybackSpan>(`/links/playback?hours=${hours}`, { signal }),
+  getPlaybackFloods: (start: number, end: number, signal?: AbortSignal) =>
+    fetchJson<PlaybackFloods>(`/links/playback/floods?start=${start}&end=${end}`, { signal }),
   getLinkSummary: (a: string, b: string, w: LinkWindow = {}, signal?: AbortSignal) => {
     const qs = new URLSearchParams();
     setWindow(qs, w);

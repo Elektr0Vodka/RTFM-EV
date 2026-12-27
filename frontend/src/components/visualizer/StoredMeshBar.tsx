@@ -1,8 +1,8 @@
 import { useT, type TFn } from '../../i18n';
-import type { StoredPeriod } from '../../utils/visualizerSettings';
+import { cn } from '@/lib/utils';
 import { Slider } from '../ui/slider';
 import { AGE_SHADES, LINK_WIDTHS, shadeCss } from './shared';
-import { MIN_SEEN_STEPS, STORED_PERIODS } from './storedMesh';
+import { MIN_SEEN_STEPS } from './storedMesh';
 
 function Line({ width = 2, color, dashed }: { width?: number; color: string; dashed?: boolean }) {
   return (
@@ -28,25 +28,33 @@ function duration(t: TFn, seconds: number): string {
 
 /** What the lines of a stored period mean, and how often a link must have been seen to be drawn. */
 export function StoredMeshBar({
-  period,
+  ages,
   steps,
   minSeen,
   onMinSeen,
+  oneRow = false,
 }: {
-  period: StoredPeriod;
+  /** Seconds up to which a line is fresh, and up to which it is not yet old. */
+  ages: readonly [number, number];
   /** Lower bounds of the wider lines (`widthSteps`). */
   steps: number[];
   minSeen: number;
   onMinSeen: (value: number) => void;
+  /** On a phone one row that scrolls sideways, to leave the height to the graph. */
+  oneRow?: boolean;
 }) {
   const t = useT();
-  const { ages } = STORED_PERIODS[period];
   // A number that is not a step (from other settings) shows as the step below it.
   const step = MIN_SEEN_STEPS.filter((value) => value <= minSeen).length - 1;
   const plain = shadeCss(AGE_SHADES[1]);
   const bounds = [1, ...steps];
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b lg:flex-nowrap border-border px-3 py-1.5 text-xs">
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-x-5 gap-y-1 border-b lg:flex-nowrap border-border px-3 py-1.5 text-xs',
+        oneRow && 'max-md:flex-nowrap max-md:overflow-x-auto'
+      )}
+    >
       <Slider
         className="w-44 shrink-0"
         label={t('visualizer_min_seen_label')}
@@ -59,7 +67,10 @@ export function StoredMeshBar({
       />
       <ul
         aria-label={t('visualizer_lines_legend')}
-        className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5"
+        className={cn(
+          'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5',
+          oneRow && 'max-md:shrink-0 max-md:flex-nowrap max-md:whitespace-nowrap'
+        )}
       >
         {bounds.map((bound, i) => (
           <li key={bound} className="flex items-center gap-1.5">

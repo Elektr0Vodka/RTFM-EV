@@ -12,7 +12,7 @@ import {
   type RingLink,
   type RingNode,
 } from '../components/visualizer/ringLayout';
-import { buildStoredGraph } from '../components/visualizer/storedMesh';
+import { buildStoredGraph, STORED_PERIODS } from '../components/visualizer/storedMesh';
 import { useVisualizerData3D } from '../components/visualizer/useVisualizerData3D';
 import type { Contact, LinkPair, RadioConfig } from '../types';
 
@@ -331,7 +331,7 @@ describe('the graph on the rings', () => {
       ownName: 'Base',
       contacts,
       minSeen: 1,
-      period: '24h',
+      ages: STORED_PERIODS['24h'].ages,
       steps: [],
       nowSec: 1_700_000_000,
     });
