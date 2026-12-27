@@ -1,4 +1,4 @@
-import { PayloadType } from '@michaelhart/meshcore-decoder';
+import { PayloadType, RouteType } from '@michaelhart/meshcore-decoder';
 
 import {
   CONTACT_TYPE_REPEATER,
@@ -520,6 +520,61 @@ function resolveNode(
   return nodeId;
 }
 
+/** The payloads a relay floods on, adding its own code (`Mesh::onRecvPacket`). */
+const FLOODED_PAYLOADS: ReadonlySet<number> = new Set([
+  PayloadType.Request,
+  PayloadType.Response,
+  PayloadType.TextMessage,
+  PayloadType.Ack,
+  PayloadType.Advert,
+  PayloadType.GroupText,
+  PayloadType.GroupData,
+  PayloadType.AnonRequest,
+  PayloadType.Path,
+]);
+
+/**
+ * Does the path of this packet say where it has BEEN? Only then is each hop in
+ * it, and the last one to us, a link that was really used. From the firmware
+ * (MeshCore `src/Mesh.cpp`):
+ *
+ * - Flood (with or without transport codes): the sender starts with an empty
+ *   path (`sendFlood`) and every relay ADDS its own code before it sends the
+ *   packet on (`routeRecvPacket`). A record. An empty path means we heard the
+ *   sender itself.
+ * - Direct (with or without transport codes): the sender puts the whole route
+ *   in (`sendDirect`) and every relay REMOVES its own code (`removeSelfFromPath`).
+ *   What we see is the route still to come, so none of it proves a link, and
+ *   whom we heard is not in it. An empty path proves nothing either: the last
+ *   relay has just taken its code out.
+ * - The exception is a direct advert with an empty path: a node's own local
+ *   advert (`sendZeroHop`), as no advert is sent along a route. It says who sent
+ *   it, so we heard that node. A shared advert of ANOTHER node looks the same but
+ *   for its route type: `shareContactZeroHop` sends it with transport codes 0,0
+ *   since MeshCore 7755400a (2025-10-31). Older firmware shares it without, and
+ *   then a link to a node we did not hear can still slip in.
+ * - Trace: always direct. The payload holds the planned route and the path one
+ *   SNR per hop done, no codes. Treated like the other direct packets.
+ * - Other payloads (multipart, control, raw) are never flooded on, so a path in
+ *   a "flooded" one was not written by relays.
+ *
+ * The one place that decides this, for the Mesh Visualizer and the Node Map
+ * (packet lines, live links). The server's rule is `edges_for_packet` in
+ * `app/services/traffic_links.py`.
+ */
+export function provesTravelledPath(
+  parsed: Pick<ParsedPacket, 'payloadType' | 'routeType' | 'pathBytes'>
+): boolean {
+  const flooded =
+    parsed.routeType === RouteType.Flood || parsed.routeType === RouteType.TransportFlood;
+  if (flooded) return FLOODED_PAYLOADS.has(parsed.payloadType);
+  return (
+    parsed.payloadType === PayloadType.Advert &&
+    parsed.routeType === RouteType.Direct &&
+    parsed.pathBytes.length === 0
+  );
+}
+
 export function buildCanonicalPathForPacket(
   state: PacketNetworkState,
   context: PacketNetworkContext,
@@ -629,7 +684,7 @@ export function ingestPacketIntoPacketNetwork(
   packet: RawPacket
 ): PacketNetworkIngestResult | null {
   const parsed = parsePacket(packet.data);
-  if (!parsed) return null;
+  if (!parsed || !provesTravelledPath(parsed)) return null;
 
   const activityAtMs = normalizePacketTimestampMs(packet.timestamp);
   const canonicalPath = buildCanonicalPathForPacket(state, context, parsed, packet, activityAtMs);

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PayloadType } from '@michaelhart/meshcore-decoder';
+import { PayloadType, RouteType } from '@michaelhart/meshcore-decoder';
 
 import {
   buildPacketNetworkContext,
@@ -90,6 +90,7 @@ describe('packetNetworkGraph', () => {
     const aliceKey = 'aaaaaaaaaaaa0000000000000000000000000000000000000000000000000000';
     packetFixtures.set('dm-semantic-hide', {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: 'dm-semantic-hide',
       pathBytes: ['32'],
       srcHash: 'aaaaaaaaaaaa',
@@ -140,6 +141,7 @@ describe('packetNetworkGraph', () => {
 
     packetFixtures.set('dm-hidden-chain', {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: 'dm-hidden-chain',
       pathBytes: ['32', '565656565656'],
       srcHash: 'aaaaaaaaaaaa',
@@ -193,6 +195,7 @@ describe('packetNetworkGraph', () => {
 
     packetFixtures.set('dm-hidden-ambiguous-sender-a', {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: 'dm-hidden-ambiguous-sender-a',
       pathBytes: ['111111111111', '222222222222'],
       srcHash: '32',
@@ -203,6 +206,7 @@ describe('packetNetworkGraph', () => {
     });
     packetFixtures.set('dm-hidden-ambiguous-sender-b', {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: 'dm-hidden-ambiguous-sender-b',
       pathBytes: ['333333333333', '444444444444'],
       srcHash: '32',
@@ -249,6 +253,7 @@ describe('packetNetworkGraph', () => {
 
     packetFixtures.set('dm-third-party-no-dst-node', {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: 'dm-third-party-no-dst-node',
       pathBytes: ['565656565656'],
       srcHash: 'aaaaaaaaaaaa',
@@ -363,6 +368,7 @@ describe('packetNetworkGraph', () => {
 
     packetFixtures.set('graph-ambiguous-sibling', {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: 'graph-ambiguous-sibling',
       pathBytes: ['32', '565656565656'],
       srcHash: 'aaaaaaaaaaaa',
@@ -373,6 +379,7 @@ describe('packetNetworkGraph', () => {
     });
     packetFixtures.set('graph-known-sibling', {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: 'graph-known-sibling',
       pathBytes: ['323232323232', '565656565656'],
       srcHash: 'cccccccccccc',
@@ -432,6 +439,7 @@ describe('packet network soft links (plan 16)', () => {
   ) {
     packetFixtures.set(fixture, {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: fixture,
       pathBytes: [hop],
       srcHash: 'aaaaaaaaaaaa',

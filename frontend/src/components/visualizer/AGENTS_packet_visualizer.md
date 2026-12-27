@@ -1,6 +1,6 @@
 # PacketVisualizer3D Architecture
 
-This document explains the architecture and design of the `PacketVisualizer3D` component, which renders a real-time 3D force-directed graph visualization of mesh network packet traffic using Three.js and `d3-force-3d`.
+This document explains the architecture and design of the `PacketVisualizer3D` component, which renders a real-time force-directed graph (flat or 3D) of mesh network packet traffic using Three.js and `d3-force-3d`.
 
 ## Overview
 
@@ -78,13 +78,19 @@ Scene creation, render-loop updates, raycasting hover, and click-to-pin interact
 ### UI Overlays
 
 - `components/visualizer/VisualizerControls.tsx`
-  - Legends, settings toggles, repulsion/speed controls, reset/stretch actions
+  - Contents of the Controls panel: settings, drift/orbit/stretch under Advanced, legends
 - `components/visualizer/VisualizerTooltip.tsx`
   - Hovered/pinned node metadata and neighbor list
 
 ### Type Declarations (`types/d3-force-3d.d.ts`)
 
 Minimal `.d.ts` file for `d3-force-3d` which has no bundled TypeScript types. Declares `SimulationNodeDatum3D` extending `SimulationNodeDatum` with `z`/`vz`/`fz` properties.
+
+## Which Packets Prove a Link
+
+`provesTravelledPath` (`networkGraph/packetNetworkGraph.ts`) decides it for the visualizer and the Node Map; its comment has the rule with the firmware functions behind it. In short: flooded packets, whose relays add their own code, and a node's own local advert (direct, empty path, no transport codes), which was heard from its sender. The path of a direct packet is the route still to come, and a trace carries its planned route. Those are not ingested at all.
+
+A proven hop is not a proven identity: `resolveNode` takes a short code that fits exactly one contact as that contact, also when an unknown node has the same code.
 
 ## Packet Processing Pipeline
 
@@ -171,13 +177,13 @@ The layout uses `d3-force-3d` with `.numDimensions(3)`:
 | `center`            | Gently pulls graph toward origin (0, 0, 0)     |
 | `selfX/selfY/selfZ` | Anchors self node near origin                  |
 
-### Shuffle Layout
+### Flat and 3D
 
-The "Shuffle layout" button randomizes all node positions in a 3D sphere (radius 200, except self stays at origin) and reheats the simulation to alpha=1.
+Flat (the default, `threeD: false`) is the same scene with `numDimensions(2)`, every node at `z = 0`, seen straight from above; dragging pans. 3D gives the nodes depth and dragging turns.
 
 ### Continuous Drift
 
-When "Let 'em drift" is enabled, `alphaTarget(0.05)` keeps the simulation running indefinitely, allowing the graph to continuously reorganize.
+When "Let 'em drift" is enabled (off by default, and off with reduced motion), `alphaTarget(0.05)` keeps the simulation running indefinitely, allowing the graph to continuously reorganize.
 
 ### Expand/Contract ("Oooh Big Stretch!")
 
@@ -313,43 +319,46 @@ function buildPath(parsed, packet, myPrefix): string[] {
 | ------- | --------- | ---------------------------------------------- |
 | Green   | `#22c55e` | Self node (larger sphere)                      |
 | Blue    | `#3b82f6` | Repeater                                       |
-| White   | `#ffffff` | Client                                         |
+| Text    | theme     | Client (`--foreground`)                        |
 | Gray    | `#9ca3af` | Unknown/ambiguous (not identified as repeater) |
 | Gold    | `#ffd700` | Active (hovered or pinned) node                |
 | Lt Gold | `#fff0b3` | Neighbors of active node                       |
 
+Background, labels, lines, clients and the active and neighbor colours come from `readSceneColors()` and follow the theme (gold becomes brown on a light page). The other node colours and the packet colours are still fixed.
+
 ## Mouse Interactions
 
-| Action                     | Behavior                                    |
-| -------------------------- | ------------------------------------------- |
-| Left-click on node         | Pin: highlight node + links + neighbors     |
-| Left-click pinned node     | Unpin: remove highlights                    |
-| Left-click empty space     | Unpin any pinned node                       |
-| Hover over node            | Shows tooltip with node details + neighbors |
-| Orbit (left-drag on space) | Rotate camera around scene                  |
-| Pan (right-drag)           | Pan the camera                              |
-| Scroll wheel               | Zoom in/out                                 |
+| Action                  | Behavior                                |
+| ----------------------- | --------------------------------------- |
+| Left-click on node      | Pin: highlight node + links + neighbors |
+| Left-click pinned node  | Unpin: remove highlights                |
+| Left-click empty space  | Unpin any pinned node                   |
+| Hover over node (mouse) | Shows its card with details + neighbors |
+| Left-drag on space      | Flat: pan. 3D: rotate around the scene  |
+| Pan (right-drag)        | Pan the camera                          |
+| Scroll wheel            | Zoom in/out                             |
 
-**Click-to-pin:** When a node is pinned, hovering other nodes does not change the highlight. The tooltip shows "Traffic exchanged with:" using canonical packet-network adjacency, not rendered-link adjacency, so hidden repeaters still appear truthfully as hidden neighbors.
+**Click-to-pin:** When a node is pinned, hovering other nodes does not change the highlight. The card shows "Next to this node in packet paths:" using canonical packet-network adjacency, not rendered-link adjacency, so hidden repeaters still appear truthfully as hidden neighbors.
 
 ## Configuration Options
 
-| Option                     | Default | Description                                                 |
-| -------------------------- | ------- | ----------------------------------------------------------- |
-| Ambiguous repeaters        | On      | Show nodes when only partial prefix known                   |
-| Ambiguous sender/recipient | Off     | Show placeholder nodes for unknown senders                  |
-| Advert-path identity hints | On      | Use stored advert paths to label ambiguous repeaters        |
-| Collapse sibling repeaters | On      | Merge likely ambiguous repeater with known sibling repeater |
-| Split by traffic pattern   | Off     | Split ambiguous repeaters by next-hop routing (see above)   |
-| Observation window         | 15 sec  | Wait time for duplicate packets before animating (1-60s)    |
-| Let 'em drift              | On      | Continuous layout optimization                              |
-| Repulsion                  | 200     | Force strength (50-2500)                                    |
-| Packet speed               | 2x      | Particle animation speed multiplier (1x-5x)                 |
-| Shuffle layout             | -       | Button to randomize node positions and reheat sim           |
-| Oooh Big Stretch!          | -       | Button to temporarily increase repulsion then relax         |
-| Clear & Reset              | -       | Button to clear all nodes, links, and packets               |
-| Hide UI                    | Off     | Hide legends and most controls for cleaner view             |
-| Full screen                | Off     | Hide the packet feed panel (desktop only)                   |
+| Option                     | Default | Description                                                  |
+| -------------------------- | ------- | ------------------------------------------------------------ |
+| Ambiguous repeaters        | On      | Show nodes when only partial prefix known                    |
+| Ambiguous sender/recipient | Off     | Show placeholder nodes for unknown senders                   |
+| Advert-path identity hints | On      | Use stored advert paths to label ambiguous repeaters         |
+| Collapse sibling repeaters | On      | Merge likely ambiguous repeater with known sibling repeater  |
+| Split by traffic pattern   | Off     | Split ambiguous repeaters by next-hop routing (see above)    |
+| Observation window         | 15 sec  | Wait time for duplicate packets before animating (1-60s)     |
+| 3D                         | Off     | Flat graph, or one with depth that can be turned             |
+| Let 'em drift              | Off     | Continuous layout optimization                               |
+| Repulsion                  | 200     | Force strength (50-2500)                                     |
+| Packet speed               | 2x      | Particle animation speed multiplier (1x-5x)                  |
+| Oooh Big Stretch!          | -       | Button to temporarily increase repulsion then relax          |
+| Fit                        | -       | Show the whole graph; also at opening, until the user moves  |
+| Clear & reset              | -       | Empty the graph; only packets heard later are drawn          |
+| Controls                   | Off     | Legend and settings, beside the graph                        |
+| Packet feed                | Off     | Beside the graph, on a phone in its place (`VisualizerView`) |
 
 ## File Structure
 
@@ -395,6 +404,7 @@ types/d3-force-3d.d.ts
 
 ## Performance Considerations
 
+- **Draw on change**: a frame is drawn only while something changes; hover testing only while the mouse is over the graph
 - **Observation window**: Configurable (default 15s) to balance latency vs. path aggregation
 - **Persistent geometries**: Links/highlights/particles are created once; buffers are updated per frame to reduce GC/GPU churn
 - **Particle culling**: Particles removed when progress > 1

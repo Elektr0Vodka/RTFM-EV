@@ -517,7 +517,7 @@ Je keuzes zijn dezelfde als in de andere thema's, dus een laag of filter blijft 
 
 ### Pakketten visualiseren
 
-Zet **Pakketten visualiseren** aan om pakketten als geanimeerde bogen en pulsen over de kaart te zien gaan. Met een afspeelbalk kun je afspelen, pauzeren, de snelheid wijzigen, zoeken en terugkeren naar live. De instellingen in **Lagen** regelen pulsen, gloed, afvlakking en **Geigergeluid**; boogbreedte en spoor vervagen staan in **Kaartinstellingen**. Op een telefoon gebruikt de balk twee rijen. **Nodes ontdekken** in **Filters** toont alleen nodes die sinds het aanzetten in live pakketten gehoord zijn; het verstuurt niets.
+Zet **Pakketten visualiseren** aan om pakketten als geanimeerde bogen en pulsen over de kaart te zien gaan. Met een afspeelbalk kun je afspelen, pauzeren, de snelheid wijzigen, zoeken en terugkeren naar live. De instellingen in **Lagen** regelen pulsen, gloed, afvlakking en **Geigergeluid**; boogbreedte en spoor vervagen staan in **Kaartinstellingen**. Op een telefoon gebruikt de balk twee rijen. **Nodes ontdekken** in **Filters** toont alleen nodes die sinds het aanzetten in live pakketten gehoord zijn; het verstuurt niets. De lijn van een pakket heeft een gat bij een repeater waarvan de plek onbekend is. Andere directe pakketten dan een lokale advert, en traces, worden weggelaten: die dragen de route die ze nog moeten afleggen, niet die ze hebben genomen.
 
 ### Startweergave en pop-ups
 
@@ -858,7 +858,17 @@ Elke pakketuitsplitsing (vanuit elk tabblad van Pakketten of vanuit een bericht)
 
 ### Mesh-visualisatie
 
-Een 3D-grafiek van de mesh, opgebouwd uit live pakketten. Nodes zijn bollen en pakketten zijn geanimeerde bogen. Met de bediening stel je in welke nodes je ziet en hoe de grafiek beweegt, en **Wissen & resetten** begint opnieuw.
+Een live grafiek van de nodes die je radio hoorde en de verbindingen die hun pakketten namen. De regel bovenaan zegt wiens beeld het is en over welke periode. Het is niet de hele mesh: twee repeaters zonder lijn ertussen kunnen elkaar best horen.
+
+Een lijn wordt alleen getekend als een pakket bewijst dat het die hop heeft afgelegd. Flood-pakketten doen dat: elke repeater voegt er zijn code aan toe. De lokale advert van een node die je radio zelf hoort ook. Andere directe pakketten en traces dragen de route die ze nog moeten afleggen en worden daarom weggelaten, hier en in de pakketlijnen van de Nodekaart. Een repeatercode kan één byte zijn die meerdere nodes delen, dus een lijn kan nog steeds bij de verkeerde node eindigen; **(?)** markeert een node waarvan bekend is dat het een gok is.
+
+- De grafiek opent plat en passend in beeld, tot je hem zelf verschuift. **Passend** toont hem weer helemaal. **3D** wisselt naar een grafiek die je kunt draaien.
+- **Pakketfeed** opent de pakketten naast de grafiek, op een telefoon in plaats ervan.
+- **Bediening** opent de legenda, het tijdvenster en de andere instellingen. **Laat ze driften**, **Om het mesh cirkelen** (in 3D) en **Oooh Grote Stretch!** staan onder **Geavanceerd**.
+- Wijs een node aan of tik erop voor zijn kaart.
+- **Wissen & resetten** maakt de grafiek leeg. Zolang de pagina open blijft, wordt alleen getekend wat daarna gehoord wordt.
+
+Vraagt je apparaat om minder beweging, dan drijft en draait er niets en licht een verbinding op in plaats van een stip die eroverheen beweegt.
 
 ### Trace
 

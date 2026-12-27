@@ -40,7 +40,7 @@ import {
   PARTICLE_SPEED,
   type PendingPacket,
 } from '../../utils/visualizerUtils';
-import { type GraphLink, type GraphNode } from './shared';
+import { normalizePacketTimestampMs, type GraphLink, type GraphNode } from './shared';
 
 export interface UseVisualizerData3DOptions {
   packets: RawPacket[];
@@ -58,6 +58,10 @@ export interface UseVisualizerData3DOptions {
   observationWindowSec: number;
   pruneStaleNodes: boolean;
   pruneStaleMinutes: number;
+  /** false: every node in one plane. */
+  threeD: boolean;
+  /** No drift, no dots travelling along links; a link that carried a packet lights up. */
+  reducedMotion: boolean;
 }
 
 export interface VisualizerData3D {
@@ -67,12 +71,28 @@ export interface VisualizerData3D {
   canonicalNeighborIds: Map<string, string[]>;
   renderedNodeIds: Set<string>;
   particles: Particle[];
+  /** Link key to the time (ms) until which it is lit. Used with reduced motion only. */
+  litLinks: Map<string, number>;
+  /** Start of what is drawn: the first packet seen on this page, or the last clear. */
+  heardSinceMs: number | null;
+  /** Is the layout still moving nodes? */
+  isMoving: () => boolean;
   stats: { processed: number; animated: number; nodes: number; links: number };
   expandContract: () => void;
   clearAndReset: () => void;
 }
 
-function buildInitialRenderNode(node: PacketNetworkNode): GraphNode {
+/** How long a link stays lit after a packet, with reduced motion. */
+const LIT_MS = 1500;
+
+/** What "Clear & reset" leaves out from then on. */
+interface Cleared {
+  keys: Set<string>;
+  /** Newest packet time at the click, by the server's clock like every packet time. */
+  newest: number;
+}
+
+function buildInitialRenderNode(node: PacketNetworkNode, threeD: boolean): GraphNode {
   if (node.id === 'self') {
     return {
       ...node,
@@ -89,13 +109,13 @@ function buildInitialRenderNode(node: PacketNetworkNode): GraphNode {
   }
 
   const theta = Math.random() * Math.PI * 2;
-  const phi = Math.acos(2 * Math.random() - 1);
+  const phi = threeD ? Math.acos(2 * Math.random() - 1) : Math.PI / 2;
   const r = 80 + Math.random() * 100;
   return {
     ...node,
     x: r * Math.sin(phi) * Math.cos(theta),
     y: r * Math.sin(phi) * Math.sin(theta),
-    z: r * Math.cos(phi),
+    z: threeD ? r * Math.cos(phi) : 0,
   };
 }
 
@@ -115,6 +135,8 @@ export function useVisualizerData3D({
   observationWindowSec,
   pruneStaleNodes,
   pruneStaleMinutes,
+  threeD,
+  reducedMotion,
 }: UseVisualizerData3DOptions): VisualizerData3D {
   const networkStateRef = useRef(createPacketNetworkState(config?.name || 'Me'));
   const nodesRef = useRef<Map<string, GraphNode>>(new Map());
@@ -127,6 +149,15 @@ export function useVisualizerData3D({
   const speedMultiplierRef = useRef(particleSpeedMultiplier);
   const observationWindowRef = useRef(observationWindowSec * 1000);
   const stretchRafRef = useRef<number | null>(null);
+  const litLinksRef = useRef<Map<string, number>>(new Map());
+  const clearedRef = useRef<Cleared | null>(null);
+  // Everything before this has been taken out of the graph. A wider window does
+  // not bring it back, so the graph starts here.
+  const prunedToRef = useRef(0);
+  const packetsRef = useRef(packets);
+  const threeDRef = useRef(threeD);
+  const reducedMotionRef = useRef(reducedMotion);
+  const [heardSinceMs, setHeardSinceMs] = useState<number | null>(null);
   const [stats, setStats] = useState({ processed: 0, animated: 0, nodes: 0, links: 0 });
   const [, setProjectionVersion] = useState(0);
 
@@ -150,12 +181,21 @@ export function useVisualizerData3D({
   }, [particleSpeedMultiplier]);
 
   useEffect(() => {
+    packetsRef.current = packets;
+  }, [packets]);
+
+  useEffect(() => {
+    reducedMotionRef.current = reducedMotion;
+    if (reducedMotion) particlesRef.current.length = 0;
+  }, [reducedMotion]);
+
+  useEffect(() => {
     observationWindowRef.current = observationWindowSec * 1000;
   }, [observationWindowSec]);
 
   useEffect(() => {
     const sim = forceSimulation<GraphNode, GraphLink>([])
-      .numDimensions(3)
+      .numDimensions(threeDRef.current ? 3 : 2)
       .force(
         'link',
         forceLink<GraphNode, GraphLink>([])
@@ -208,8 +248,22 @@ export function useVisualizerData3D({
   useEffect(() => {
     const sim = simulationRef.current;
     if (!sim) return;
-    sim.alphaTarget(letEmDrift ? 0.05 : 0);
-  }, [letEmDrift]);
+    sim.alphaTarget(letEmDrift && !reducedMotion ? 0.05 : 0);
+    sim.alpha(Math.max(sim.alpha(), 0.05)).restart();
+  }, [letEmDrift, reducedMotion]);
+
+  useEffect(() => {
+    const sim = simulationRef.current;
+    if (!sim || threeDRef.current === threeD) return;
+    threeDRef.current = threeD;
+    for (const node of nodesRef.current.values()) {
+      if (node.id === 'self') continue;
+      node.z = threeD ? (Math.random() - 0.5) * 100 : 0;
+      node.vz = 0;
+    }
+    sim.numDimensions(threeD ? 3 : 2);
+    sim.alpha(0.5).restart();
+  }, [threeD]);
 
   const syncSimulation = useCallback(() => {
     const sim = simulationRef.current;
@@ -235,7 +289,7 @@ export function useVisualizerData3D({
   const upsertRenderNode = useCallback(
     (node: PacketNetworkNode, existing?: GraphNode): GraphNode => {
       if (!existing) {
-        return buildInitialRenderNode(node);
+        return buildInitialRenderNode(node, threeDRef.current);
       }
 
       existing.name = node.name;
@@ -310,6 +364,7 @@ export function useVisualizerData3D({
   }, [config?.name, syncSimulation, upsertRenderNode]);
 
   useEffect(() => {
+    prunedToRef.current = 0;
     processedRef.current.clear();
     clearPacketNetworkState(networkStateRef.current, { selfName: config?.name || 'Me' });
     nodesRef.current.clear();
@@ -345,6 +400,17 @@ export function useVisualizerData3D({
       const dedupedPath = dedupeConsecutive(path.nodes);
       if (dedupedPath.length < 2) continue;
 
+      if (reducedMotionRef.current) {
+        for (let i = 0; i < dedupedPath.length - 1; i++) {
+          litLinksRef.current.set(
+            buildLinkKey(dedupedPath[i], dedupedPath[i + 1]),
+            Date.now() + LIT_MS
+          );
+        }
+        setProjectionVersion((prev) => prev + 1);
+        continue;
+      }
+
       for (let i = 0; i < dedupedPath.length - 1; i++) {
         particlesRef.current.push({
           linkKey: buildLinkKey(dedupedPath[i], dedupedPath[i + 1]),
@@ -363,12 +429,18 @@ export function useVisualizerData3D({
     let newProcessed = 0;
     let newAnimated = 0;
     let needsProjectionRebuild = false;
+    let firstMs = Infinity;
+    const cleared = clearedRef.current;
 
     for (const packet of packets) {
       const observationKey = getRawPacketObservationKey(packet);
       if (processedRef.current.has(observationKey)) continue;
+      if (cleared && (cleared.keys.has(observationKey) || packet.timestamp < cleared.newest)) {
+        continue;
+      }
       processedRef.current.add(observationKey);
       newProcessed++;
+      firstMs = Math.min(firstMs, normalizePacketTimestampMs(packet.timestamp));
 
       if (processedRef.current.size > 1000) {
         processedRef.current = new Set(Array.from(processedRef.current).slice(-500));
@@ -439,6 +511,7 @@ export function useVisualizerData3D({
       rebuildRenderProjection();
     }
     if (newProcessed > 0) {
+      if (!cleared) setHeardSinceMs((prev) => Math.min(prev ?? Infinity, firstMs));
       setStats((prev) => ({
         ...prev,
         processed: prev.processed + newProcessed,
@@ -543,6 +616,14 @@ export function useVisualizerData3D({
     pendingRef.current.clear();
     processedRef.current.clear();
     particlesRef.current.length = 0;
+    litLinksRef.current.clear();
+    // The stored packets are still in the page's list. Without this the next
+    // packet would bring them all back.
+    clearedRef.current = {
+      keys: new Set(packetsRef.current.map(getRawPacketObservationKey)),
+      newest: packetsRef.current.reduce((max, packet) => Math.max(max, packet.timestamp), 0),
+    };
+    setHeardSinceMs(Date.now());
     clearPacketNetworkState(networkStateRef.current, { selfName: config?.name || 'Me' });
 
     linksRef.current.clear();
@@ -587,6 +668,7 @@ export function useVisualizerData3D({
 
     const interval = setInterval(() => {
       const cutoff = Date.now() - staleMs;
+      prunedToRef.current = Math.max(prunedToRef.current, cutoff);
       if (prunePacketNetworkState(networkStateRef.current, cutoff)) {
         rebuildRenderProjection();
       }
@@ -595,6 +677,11 @@ export function useVisualizerData3D({
     return () => clearInterval(interval);
   }, [pruneStaleMinutes, pruneStaleNodes, rebuildRenderProjection]);
 
+  const isMoving = useCallback(() => {
+    const sim = simulationRef.current;
+    return !!sim && sim.alpha() >= sim.alphaMin();
+  }, []);
+
   return {
     nodes: nodesRef.current,
     links: linksRef.current,
@@ -602,6 +689,9 @@ export function useVisualizerData3D({
     canonicalNeighborIds: snapshotNeighborIds(networkStateRef.current),
     renderedNodeIds: new Set(nodesRef.current.keys()),
     particles: particlesRef.current,
+    litLinks: litLinksRef.current,
+    heardSinceMs: heardSinceMs === null ? null : Math.max(heardSinceMs, prunedToRef.current),
+    isMoving,
     stats,
     expandContract,
     clearAndReset,

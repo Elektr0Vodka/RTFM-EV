@@ -29,6 +29,7 @@ function contact(overrides: Partial<Contact>): Contact {
 function parsed(overrides: Partial<ParsedPacket>): ParsedPacket {
   return {
     payloadType: 0,
+    routeType: 1,
     messageHash: null,
     pathBytes: [],
     srcHash: null,

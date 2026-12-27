@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PayloadType } from '@michaelhart/meshcore-decoder';
+import { PayloadType, RouteType } from '@michaelhart/meshcore-decoder';
 
 import type { Contact, ContactAdvertPathSummary, RadioConfig, RawPacket } from '../types';
 import { CONTACT_TYPE_REPEATER } from '../types';
@@ -116,6 +116,8 @@ function renderVisualizerData({
       observationWindowSec: 15,
       pruneStaleNodes: false,
       pruneStaleMinutes: 5,
+      threeD: true,
+      reducedMotion: false,
     })
   );
 }
@@ -155,6 +157,7 @@ describe('useVisualizerData3D', () => {
     const aliceKey = 'aaaaaaaaaaaa0000000000000000000000000000000000000000000000000000';
     packetFixtures.set('dm-canonical-stable', {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: 'dm-canonical-stable',
       pathBytes: ['32'],
       srcHash: 'aaaaaaaaaaaa',
@@ -201,6 +204,7 @@ describe('useVisualizerData3D', () => {
 
     packetFixtures.set('dm-hidden-hop', {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: 'dm-hidden-hop',
       pathBytes: ['32'],
       srcHash: 'aaaaaaaaaaaa',
@@ -234,6 +238,7 @@ describe('useVisualizerData3D', () => {
 
     packetFixtures.set('dm-outgoing-known-dst', {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: 'dm-outgoing-known-dst',
       pathBytes: ['323232323232'],
       srcHash: 'ffffffffffff',
@@ -269,6 +274,7 @@ describe('useVisualizerData3D', () => {
 
     packetFixtures.set('dm-third-party-known-dst', {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: 'dm-third-party-known-dst',
       pathBytes: ['323232323232'],
       srcHash: 'aaaaaaaaaaaa',
@@ -307,6 +313,7 @@ describe('useVisualizerData3D', () => {
 
     packetFixtures.set('dm-ambiguous-sibling', {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: 'dm-ambiguous-sibling',
       pathBytes: ['32', '565656565656'],
       srcHash: 'aaaaaaaaaaaa',
@@ -317,6 +324,7 @@ describe('useVisualizerData3D', () => {
     });
     packetFixtures.set('dm-known-sibling', {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: 'dm-known-sibling',
       pathBytes: ['323232323232', '565656565656'],
       srcHash: 'cccccccccccc',
@@ -390,6 +398,7 @@ describe('useVisualizerData3D', () => {
 
     packetFixtures.set('dm-hidden-then-known', {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: 'dm-hidden-then-known',
       pathBytes: ['32', '565656565656'],
       srcHash: 'aaaaaaaaaaaa',
@@ -426,6 +435,7 @@ describe('useVisualizerData3D', () => {
 
     packetFixtures.set('dm-outgoing-unknown-dst', {
       payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
       messageHash: 'dm-outgoing-unknown-dst',
       pathBytes: [],
       srcHash: 'ffffffffffff',

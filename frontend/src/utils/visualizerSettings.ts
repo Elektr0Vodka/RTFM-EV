@@ -1,6 +1,6 @@
-import { SIDEBAR_DRAWER_QUERY } from '../map/controls/breakpoints';
-
 const VISUALIZER_SETTINGS_KEY = 'remoteterm-visualizer-settings';
+/** 2: the page opens with the graph alone, at rest. Before it nothing was written. */
+const VISUALIZER_SETTINGS_VERSION = 2;
 
 export interface VisualizerSettings {
   showAmbiguousPaths: boolean;
@@ -10,6 +10,8 @@ export interface VisualizerSettings {
   splitAmbiguousByTraffic: boolean;
   chargeStrength: number;
   observationWindowSec: number;
+  /** false: flat, seen from above. */
+  threeD: boolean;
   letEmDrift: boolean;
   particleSpeedMultiplier: number;
   pruneStaleNodes: boolean;
@@ -27,27 +29,28 @@ const VISUALIZER_DEFAULTS: VisualizerSettings = {
   splitAmbiguousByTraffic: true,
   chargeStrength: -200,
   observationWindowSec: 15,
-  letEmDrift: true,
+  threeD: false,
+  letEmDrift: false,
   particleSpeedMultiplier: 2,
   pruneStaleNodes: true,
   pruneStaleMinutes: 5,
   autoOrbit: false,
-  showControls: true,
-  hidePacketFeed: false,
+  showControls: false,
+  hidePacketFeed: true,
 };
-
-/** On a phone the legend and the controls cover the whole graph, so they start closed. */
-function defaultSettings(): VisualizerSettings {
-  const phone =
-    typeof window !== 'undefined' && window.matchMedia?.(SIDEBAR_DRAWER_QUERY).matches === true;
-  return { ...VISUALIZER_DEFAULTS, showControls: !phone };
-}
 
 export function getVisualizerSettings(): VisualizerSettings {
   try {
     const raw = localStorage.getItem(VISUALIZER_SETTINGS_KEY);
-    if (!raw) return defaultSettings();
-    const parsed = JSON.parse(raw) as Partial<VisualizerSettings>;
+    if (!raw) return { ...VISUALIZER_DEFAULTS };
+    const parsed = JSON.parse(raw) as Partial<VisualizerSettings> & { version?: number };
+    if (parsed.version === undefined) {
+      // The page always wrote every field, so these three say nothing about a
+      // choice when they equal the old default. The next save sets the version.
+      if (parsed.letEmDrift === true) delete parsed.letEmDrift;
+      if (parsed.showControls === true) delete parsed.showControls;
+      if (parsed.hidePacketFeed === false) delete parsed.hidePacketFeed;
+    }
     return {
       showAmbiguousPaths:
         typeof parsed.showAmbiguousPaths === 'boolean'
@@ -77,6 +80,7 @@ export function getVisualizerSettings(): VisualizerSettings {
         typeof parsed.observationWindowSec === 'number'
           ? parsed.observationWindowSec
           : VISUALIZER_DEFAULTS.observationWindowSec,
+      threeD: typeof parsed.threeD === 'boolean' ? parsed.threeD : VISUALIZER_DEFAULTS.threeD,
       letEmDrift:
         typeof parsed.letEmDrift === 'boolean' ? parsed.letEmDrift : VISUALIZER_DEFAULTS.letEmDrift,
       particleSpeedMultiplier:
@@ -96,20 +100,23 @@ export function getVisualizerSettings(): VisualizerSettings {
       showControls:
         typeof parsed.showControls === 'boolean'
           ? parsed.showControls
-          : defaultSettings().showControls,
+          : VISUALIZER_DEFAULTS.showControls,
       hidePacketFeed:
         typeof parsed.hidePacketFeed === 'boolean'
           ? parsed.hidePacketFeed
           : VISUALIZER_DEFAULTS.hidePacketFeed,
     };
   } catch {
-    return defaultSettings();
+    return { ...VISUALIZER_DEFAULTS };
   }
 }
 
 export function saveVisualizerSettings(settings: VisualizerSettings): void {
   try {
-    localStorage.setItem(VISUALIZER_SETTINGS_KEY, JSON.stringify(settings));
+    localStorage.setItem(
+      VISUALIZER_SETTINGS_KEY,
+      JSON.stringify({ ...settings, version: VISUALIZER_SETTINGS_VERSION })
+    );
   } catch {
     // localStorage may be unavailable
   }
