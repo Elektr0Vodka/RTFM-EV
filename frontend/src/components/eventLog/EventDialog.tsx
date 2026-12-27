@@ -1,4 +1,6 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
+
+import { ArrowLeftRight } from 'lucide-react';
 
 import { api } from '../../api';
 import { categoryName, eventSubject } from '../../eventMarks/labels';
@@ -35,6 +37,11 @@ import { Select } from '../ui/select';
 import { toast } from '../ui/sonner';
 import { Textarea } from '../ui/textarea';
 import { EventMarksSettings } from './EventMarksSettings';
+
+// With the charts it draws, so only fetched when asked for.
+const ImpactDialog = lazy(() =>
+  import('./ImpactDialog').then((m) => ({ default: m.ImpactDialog }))
+);
 
 export type EventDraft = Pick<
   EventMarkInput,
@@ -105,6 +112,7 @@ export function EventDialog({
   const [opened] = useState(event);
   const openedNote = useRef(event?.note ?? '');
   const [managing, setManaging] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const [categoryId, setCategoryId] = useState<number | null>(event?.category_id ?? null);
   const [now] = useState(() => Math.floor(Date.now() / 1000));
   const given = event ?? initial;
@@ -262,6 +270,12 @@ export function EventDialog({
             <DialogTitle>{heading}</DialogTitle>
             <DialogDescription className="text-xs">{t('event_dialog_hint')}</DialogDescription>
           </DialogHeader>
+          {event && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setComparing(true)}>
+              <ArrowLeftRight className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+              {t('event_impact_open')}
+            </Button>
+          )}
           <div className="space-y-1">
             <Label htmlFor={`${id}-title`}>{t('event_title')}</Label>
             <Input
@@ -446,6 +460,11 @@ export function EventDialog({
             <EventMarksSettings />
           </DialogContent>
         </Dialog>
+        {event && comparing && (
+          <Suspense fallback={null}>
+            <ImpactDialog event={event} onClose={() => setComparing(false)} />
+          </Suspense>
+        )}
         <ConfirmDialog
           open={asking}
           destructive

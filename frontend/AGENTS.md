@@ -838,6 +838,10 @@ type="number">` and hides its tooltip while `isPanning`. `RepeaterTelemetry`-
   - `chartMarksCoverage.test.ts` fails when a chart is drawn outside the wrappers or passes
     `marks={null}` without a listed reason. Other tests: `eventMarksPure`, `eventMarksCharts`
     (with a render count), `eventLog`.
+- **Before and after an event** (`components/eventLog/ImpactDialog.tsx`, lazy; opened from an event
+  row and from `EventDialog`): metric names, units and difference texts in `eventMarks/impactLabels.ts`,
+  the graph is `SnmpSeriesChart` with `graph: 'event-impact'`. Nothing is ticked until the user ticks it,
+  and no text may read as a cause. Test: `eventImpact.test.tsx`.
 - **Large panel (`components/charts/ChartExpand.tsx`).** Every chart has a "+"
   in its top-right corner that opens it in `ChartPanelDialog` with the same
   controls and a Share button (share card 6). `ZoomableChart` and

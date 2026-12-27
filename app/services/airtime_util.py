@@ -12,8 +12,31 @@ deltas of the pairs in it, with the same reset / gap rules; ``None`` when no
 pair in the bin had the counter on both samples.
 """
 
+from collections.abc import Iterator
+
 # Drop a pair whose wall-clock gap exceeds this multiple of the sample interval.
 GAP_SANITY_MULTIPLE = 5
+
+
+def counter_pairs(
+    samples: list[dict], max_gap: int, counters: tuple[str, ...]
+) -> Iterator[tuple[dict, dict, int]]:
+    """``(earlier, later, seconds)`` for each pair of consecutive samples whose
+    cumulative counters can be subtracted.
+
+    Left out: a pair further apart than ``max_gap``, one from two different
+    radios (``radio_identity_id``, plan 18), and one where any of ``counters``
+    went down (the counter started again).
+    """
+    for a, b in zip(samples, samples[1:], strict=False):
+        dt = b["timestamp"] - a["timestamp"]
+        if dt <= 0 or dt > max_gap:
+            continue
+        if a.get("radio_identity_id") != b.get("radio_identity_id"):
+            continue  # counters from two different radios (plan 18)
+        if any(b[key] < a[key] for key in counters):
+            continue  # counter reset / reboot
+        yield a, b, dt
 
 
 def compute_airtime_utilization(
@@ -30,16 +53,9 @@ def compute_airtime_utilization(
     max_gap = GAP_SANITY_MULTIPLE * sample_interval
     acc: dict[int, dict] = {}
 
-    for a, b in zip(samples, samples[1:], strict=False):
-        dt = b["timestamp"] - a["timestamp"]
-        if dt <= 0 or dt > max_gap:
-            continue
-        if a.get("radio_identity_id") != b.get("radio_identity_id"):
-            continue  # counters from two different radios (plan 18)
+    for a, b, dt in counter_pairs(samples, max_gap, ("tx_air_secs", "rx_air_secs")):
         d_tx = b["tx_air_secs"] - a["tx_air_secs"]
         d_rx = b["rx_air_secs"] - a["rx_air_secs"]
-        if d_tx < 0 or d_rx < 0:
-            continue  # counter reset / reboot
         tx_pct = min(100.0, 100.0 * d_tx / dt)
         rx_pct = min(100.0, 100.0 * d_rx / dt)
         # Bin each pair by its start timestamp: the interval (a, b] belongs to
