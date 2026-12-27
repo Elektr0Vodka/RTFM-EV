@@ -10,6 +10,7 @@ import {
 import { createPacketTimeline } from '../map/packets/packetTimeline';
 import type { Contact, RadioConfig, RawPacket } from '../types';
 import { parsePacket } from '../utils/visualizerUtils';
+import { REAL_ADVERT, REAL_ADVERT_KEY } from './wardrive/decodeVectors';
 
 // Real frames, read by the real decoder: header, [transport codes], path length,
 // path, payload. The path says "aa, then bb", with one byte per relay.
@@ -54,6 +55,7 @@ const contacts = [
   { public_key: key('aa1111111111'), name: 'Relay A', type: 2, lat: 52, lon: 5 },
   { public_key: key('bb2222222222'), name: 'Relay B', type: 2, lat: 52.1, lon: 5.1 },
   { public_key: key('cc3333333333'), name: 'Relay C', type: 2, lat: 52.2, lon: 5.2 },
+  { public_key: REAL_ADVERT_KEY, name: 'Beacon', type: 2, lat: 52.4, lon: 5.4 },
   { public_key: 'ee'.repeat(32), name: 'Far friend', type: 1, lat: 52.3, lon: 5.3 },
 ] as unknown as Contact[];
 const context = buildPacketNetworkContext({
@@ -113,6 +115,28 @@ describe('which packets prove a link', () => {
     const shared = '13' + '00000000' + '00' + PAYLOADS[PayloadType.Advert];
     expect(parsePacket(shared)?.advertPubkey?.toLowerCase()).toBe('ee'.repeat(32));
     expect(linksOf(shared)).toEqual([]);
+  });
+
+  describe('the local advert of a repeater, as heard on air', () => {
+    // The same signed advert as a companion sends it on with Share: only the
+    // route changes, with codes 0,0 (`shareContactZeroHop`).
+    const shared = '13' + '00000000' + REAL_ADVERT.slice(2);
+
+    it('is direct with an empty path, and links the repeater to my radio', () => {
+      expect(parsePacket(REAL_ADVERT)).toMatchObject({
+        payloadType: PayloadType.Advert,
+        routeType: RouteType.Direct,
+        pathBytes: [],
+      });
+      expect(linksOf(REAL_ADVERT)).toEqual(['Beacon > Me']);
+    });
+
+    it('gives no link when somebody else shared it', () => {
+      const parsed = parsePacket(shared);
+      expect(parsed).toMatchObject({ routeType: RouteType.TransportDirect, pathBytes: [] });
+      expect(parsed?.advertPubkey?.toLowerCase()).toBe(REAL_ADVERT_KEY);
+      expect(linksOf(shared)).toEqual([]);
+    });
   });
 
   it('a flooded packet without relays was heard from its sender', () => {
