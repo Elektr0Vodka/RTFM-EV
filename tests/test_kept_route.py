@@ -2,6 +2,7 @@
 
 import asyncio
 from contextlib import asynccontextmanager
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -218,11 +219,31 @@ class TestWriteBack:
 
 
 class TestRateLimit:
+    @pytest.fixture
+    def interval(self, monkeypatch):
+        """The wait of the worker, held until ``release``: no clock, so a busy
+        machine cannot let the interval pass during a check."""
+        gate = asyncio.Event()
+        waits: list[float] = []
+
+        async def held(seconds: float) -> None:
+            waits.append(seconds)
+            await gate.wait()
+
+        async def reached() -> None:
+            async with asyncio.timeout(10):
+                while not waits:
+                    await asyncio.sleep(0.005)
+
+        fake = SimpleNamespace(**{**vars(asyncio), "sleep": held})
+        monkeypatch.setattr(kept_route, "asyncio", fake)
+        yield SimpleNamespace(waits=waits, reached=reached, release=gate.set)
+        gate.set()
+
     @pytest.mark.asyncio
     async def test_burst_gives_one_write_now_and_one_after_the_interval(
-        self, test_db, radio, monkeypatch
+        self, test_db, radio, interval
     ):
-        monkeypatch.setattr(kept_route, "CHECK_INTERVAL_SECONDS", 0.3)
         await _contact()
         radio.put("77", 1, 0)
         kept_route.request_check(KEY, path_updated_at=1)
@@ -232,10 +253,11 @@ class TestRateLimit:
         for _ in range(20):
             radio.put("88", 1, 0)
             kept_route.request_check(KEY, path_updated_at=2)
-        await asyncio.sleep(0.05)
+        await interval.reached()
         assert radio.mc.commands.add_contact.await_count == 1
         assert radio.route() == ("88", 1)
 
+        interval.release()
         await _settle()
         assert radio.mc.commands.add_contact.await_count == 2
         assert radio.mc.commands.get_contact_by_key.await_count == 2
@@ -243,8 +265,7 @@ class TestRateLimit:
         assert (await ContactRepository.get_by_key(KEY)).route_replaced_at == 2
 
     @pytest.mark.asyncio
-    async def test_interval_also_holds_after_the_worker_finished(self, test_db, radio, monkeypatch):
-        monkeypatch.setattr(kept_route, "CHECK_INTERVAL_SECONDS", 0.3)
+    async def test_interval_also_holds_after_the_worker_finished(self, test_db, radio, interval):
         await _contact()
         radio.put("77", 1, 0)
         kept_route.request_check(KEY)
@@ -252,8 +273,10 @@ class TestRateLimit:
 
         radio.put("88", 1, 0)
         kept_route.request_check(KEY)
-        await asyncio.sleep(0.05)
+        await interval.reached()
         assert radio.mc.commands.add_contact.await_count == 1
+        assert 0 < interval.waits[0] <= kept_route.CHECK_INTERVAL_SECONDS
+        interval.release()
         await _settle()
         assert radio.mc.commands.add_contact.await_count == 2
 
