@@ -31,13 +31,13 @@
         "hops": 24
       },
       {
-        "hops": 20,
+        "hops": 24,
         "rateLimit": 10,
         "rateSecs": 60,
         "soft": 6
       },
       {
-        "hops": 24
+        "hops": 32
       },
       {
         "hops": 12

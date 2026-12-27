@@ -41,8 +41,8 @@ RTFM-EV can judge every packet its radio receives the way a repeater would: Mesh
     | Direct-message floods | 10 direct messages a minute, tapering from 6 | 0.9-1.3% |
     | 1-byte flood emergency | Minimum path hash size 2; only while such a flood runs | 12-15% |
     | Entry area | 8 direct messages a minute, persona names, malformed scan | 1.4% |
-    | Busy city repeater | 10 direct messages a minute, persona names, malformed scan | 1.4% |
-    | High site | As the city, with lower hop limits for three packet types | 1.3% |
+    | Busy city repeater | 10 direct messages a minute, persona names, malformed scan | 1.2% |
+    | High site | As the city, with lower hop limits for direct messages, acknowledgements and logins | 1.3% |
     | Rural relay | As the city, with a hop limit of 32 for channel messages and paths | 0.4% |
 
   - Five of the templates also turn on the loop check. The shares in the table were measured before the host repeater had it, so without it. Settings the host repeater does not have are skipped and named. Private channel keys in a file are never taken over.

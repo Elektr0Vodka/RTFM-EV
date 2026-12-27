@@ -291,7 +291,7 @@ export const ORDINARY_STOPPED: Record<string, [number, number]> = {
   'spam-dm-floods': [0.9, 1.3],
   'spam-1-byte-floods': [12, 15],
   'spam-entry-area': [1.4, 1.4],
-  'spam-city-hub': [1.4, 1.4],
+  'spam-city-hub': [1.2, 1.2],
   'spam-high-site': [1.3, 1.3],
   'spam-rural-relay': [0.4, 0.4],
 };

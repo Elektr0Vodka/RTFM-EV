@@ -9,9 +9,9 @@
     "de": "Spam: hoher Standort"
   },
   "description": {
-    "en": "For a high repeater that hears a whole region, such as a mast. Lower hop limits for direct messages, responses and logins, since ordinary traffic arrived there on shorter routes. Flooded direct messages and requests limited to 10 a minute (tapering from 6). Drops the persona names on Public, malformed Public messages and looped floods. Try it in dry-run first.",
-    "nl": "Voor een hoge repeater die een hele regio hoort, zoals een mast. Lagere hoplimieten voor directe berichten, antwoorden en logins, omdat gewoon verkeer daar via kortere routes binnenkwam. Directe berichten als flood en verzoeken beperkt tot 10 per minuut (aflopend vanaf 6). Gooit de persona-namen op Public, ongeldige Public-berichten en floods in een loop weg. Probeer het eerst in dry-run.",
-    "de": "Für einen hohen Repeater, der eine Region hört, etwa am Mast. Niedrigere Hop-Limits für Direktnachrichten, Antworten und Logins: Dort kam gewöhnlicher Verkehr über kürzere Routen. Geflutete Direktnachrichten und Anfragen: höchstens 10 pro Minute (abfallend ab 6). Verwirft die Persona-Namen auf Public, fehlerhafte Public-Nachrichten und Floods in einer Schleife. Probiere es zuerst im Dry-run."
+    "en": "For a high repeater that hears a whole region, such as a mast. Lower hop limits for direct messages and logins, since ordinary traffic arrived there on shorter routes. Flooded direct messages and requests limited to 10 a minute (tapering from 6). Drops the persona names on Public, malformed Public messages and looped floods. Try it in dry-run first.",
+    "nl": "Voor een hoge repeater die een hele regio hoort, zoals een mast. Lagere hoplimieten voor directe berichten en logins, omdat gewoon verkeer daar via kortere routes binnenkwam. Directe berichten als flood en verzoeken beperkt tot 10 per minuut (aflopend vanaf 6). Gooit de persona-namen op Public, ongeldige Public-berichten en floods in een loop weg. Probeer het eerst in dry-run.",
+    "de": "Für einen hohen Repeater, der eine Region hört, etwa am Mast. Niedrigere Hop-Limits für Direktnachrichten und Logins: Dort kam gewöhnlicher Verkehr über kürzere Routen. Geflutete Direktnachrichten und Anfragen: höchstens 10 pro Minute (abfallend ab 6). Verwirft die Persona-Namen auf Public, fehlerhafte Public-Nachrichten und Floods in einer Schleife. Probiere es zuerst im Dry-run."
   },
   "author": "EU MeshCore Analyzer spam study",
   "minFirmware": "v1.19.0.1-dev",
@@ -28,7 +28,7 @@
         "soft": 6
       },
       {
-        "hops": 20
+        "hops": 24
       },
       {
         "hops": 20,
