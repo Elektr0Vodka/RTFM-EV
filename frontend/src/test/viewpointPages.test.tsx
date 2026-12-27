@@ -354,7 +354,6 @@ const READS = [
   /^GET \/packets\/history$/,
   /^GET \/packets\/type-traffic$/,
   // The status beside an observer's: stored data, no poll.
-  /^GET \/lan-observers$/,
   /^GET \/snmp\/nodes$/,
 ];
 

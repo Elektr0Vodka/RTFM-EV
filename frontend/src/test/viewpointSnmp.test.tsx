@@ -1,7 +1,17 @@
 /** SNMP beside a LAN observer's status, and SNMP-only nodes as a limited viewpoint. */
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useRefreshed } from '../components/lanObservers/useRefreshed';
 import { ViewpointSwitch } from '../components/viewpoint/ViewpointSwitch';
 import { OwnRadioOnly } from '../components/viewpoint/OwnRadioOnly';
 import { MeshHealthView } from '../components/MeshHealthView';
@@ -17,7 +27,7 @@ import {
 } from '../stores/viewpointStore';
 import type { LanStatus, SnmpNodeOverview } from '../types';
 import { mqttAsSnmp, snmpNodeFor, snmpOnlyNodes } from '../utils/viewpointSnmp';
-import { ATTIC, SHED, lanOverview, lanTraffic } from './viewpointFixtures';
+import { ATTIC, SHED, lanFilter, lanOverview, lanTraffic } from './viewpointFixtures';
 
 const NOW = Math.floor(Date.now() / 1000);
 const REPEATER = 'e7'.repeat(32);
@@ -80,16 +90,27 @@ function snmpNode(key: string, changes: Partial<SnmpNodeOverview> = {}): SnmpNod
 
 let nodes: SnmpNodeOverview[] = [];
 let calls: string[] = [];
+let failing: string[] = [];
+let filterReported = false;
 
 function answer(path: string): unknown {
   if (path === '/snmp/nodes') return nodes;
   if (path === '/lan-observers') {
     const overview = lanOverview();
     overview.observers[1].status = {
+      data_source: 'lan_observer',
       received_at: NOW - 2 * 3600,
       reported_at: null,
       data: status(),
     };
+    if (filterReported) {
+      overview.observers[1].filter = {
+        data_source: 'lan_observer',
+        received_at: NOW - 3600,
+        reported_at: null,
+        data: lanFilter(),
+      };
+    }
     return overview;
   }
   if (path === '/lan-observers/traffic') return lanTraffic();
@@ -103,12 +124,15 @@ beforeEach(() => {
   applyViewpointOverview(lanOverview());
   nodes = [];
   calls = [];
+  failing = [];
+  filterReported = false;
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: string, init?: RequestInit) => {
       const path = new URL(input, 'http://app.test/').pathname.replace(/^\/api/, '');
       calls.push(`${init?.method ?? 'GET'} ${path}`);
       return new Response(JSON.stringify(answer(path)), {
+        status: failing.includes(path) ? 500 : 200,
         headers: { 'Content-Type': 'application/json' },
       });
     })
@@ -178,6 +202,45 @@ describe('an observer view', () => {
     expect(panel()).toBeNull();
   });
 
+  it('shows the filter counters of both sources, never added together', async () => {
+    filterReported = true;
+    nodes = [
+      snmpNode(SHED, {
+        latest: {
+          timestamp: NOW - 3 * 3600,
+          values: { filter_enabled: 1, filter_dry_run: 0, filter_hop_limit_drops: 4321 },
+        },
+      }),
+    ];
+    await show();
+    const found = await screen.findByTestId('viewpoint-filter');
+    const total = lanFilter().totals.hops!;
+    const row = within(found).getByTestId('viewpoint-row-filter_hop_limit_drops');
+    expect(row).toHaveTextContent(String(total));
+    expect(row).toHaveTextContent('4321');
+    expect(found).not.toHaveTextContent(String(total + 4321));
+    // Only MQTT has this one.
+    expect(within(found).getByTestId('viewpoint-row-filter_rate_limit_drops')).toHaveTextContent(
+      'unknown'
+    );
+  });
+
+  it('says when SNMP could not be read, instead of showing nothing', async () => {
+    failing = ['/snmp/nodes'];
+    await show();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The SNMP values could not be loaded.'
+    );
+  });
+
+  it('says when the MQTT status could not be read', async () => {
+    nodes = [snmpNode(SHED)];
+    failing = ['/lan-observers'];
+    setViewpoint({ kind: 'observer', key: SHED });
+    render(<ViewpointTrends />);
+    expect(await screen.findByText('The MQTT status could not be read.')).toBeInTheDocument();
+  });
+
   it('says so when no poll has succeeded', async () => {
     nodes = [snmpNode(SHED, { latest: null, last_ok_at: null, last_error: 'timeout' })];
     await show();
@@ -185,6 +248,41 @@ describe('an observer view', () => {
     expect(within(found).getByTestId('viewpoint-snmp-error')).toHaveTextContent('timeout');
     expect(within(found).getByTestId('viewpoint-source-snmp')).toHaveTextContent('SNMP · unknown');
     expect(found).not.toHaveTextContent(/\b0 V\b/);
+  });
+});
+
+describe('a later request that fails', () => {
+  it('keeps the older value and says it is older', async () => {
+    let fail = false;
+    const load = async () => {
+      if (fail) throw new Error('500');
+      return 'first';
+    };
+    const { result, rerender } = renderHook(({ tick }) => useRefreshed(load, tick), {
+      initialProps: { tick: 1 },
+    });
+    await waitFor(() => expect(result.current.value).toBe('first'));
+    expect(result.current.stale).toBe(false);
+    fail = true;
+    rerender({ tick: 2 });
+    await waitFor(() => expect(result.current.stale).toBe(true));
+    expect(result.current.value).toBe('first');
+    expect(result.current.error).toBeNull();
+  });
+});
+
+describe('asking SNMP with the option on', () => {
+  const asked = () => calls.filter((call) => call === 'GET /snmp/nodes').length;
+
+  it('does not ask again for every observer message', async () => {
+    setSnmpViewpoints(true);
+    await waitFor(() => expect(asked()).toBe(1));
+    for (let i = 0; i < 20; i++) applyViewpointOverview(lanOverview());
+    expect(asked()).toBe(1);
+    const fewer = lanOverview();
+    fewer.observers = fewer.observers.slice(0, 1);
+    applyViewpointOverview(fewer);
+    expect(asked()).toBe(2);
   });
 });
 

@@ -885,7 +885,8 @@ export function supportsViewpoints(type: string | null | undefined, snmpOnly = f
 
 /**
  * What a viewpoint of an SNMP-only node can show: Mesh Health (its Trends tab has the
- * node's values), and the pages that show no observer's data at all.
+ * node's values), the User Guide and Knowledge base, and the LAN Observers page, which
+ * shows the observers' data whatever the viewpoint is.
  */
 const SNMP_ONLY_PAGES: ReadonlySet<string> = new Set([
   'mesh-health',

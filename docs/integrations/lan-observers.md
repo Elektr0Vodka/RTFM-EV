@@ -222,7 +222,11 @@ If an observer is also a contact with [SNMP set up](snmp-agent.md) (the same pub
 
 Your browser does this joining: it asks the observers' data and your stored SNMP polls separately. Nothing is polled for it and nothing is sent. As on every viewpoint page, nothing can be shared or exported.
 
-SNMP reports only *how many* neighbours a node has, not which ones, so SNMP adds no links to the map.
+With **Read filter statistics** on, the packet filter counters an observer reports are shown the same way, MQTT beside SNMP, and never added together.
+
+**No SNMP neighbours on the map:** the firmware serves only a neighbour count over SNMP (`.8.1.0`), not who the neighbours are.
+
+If a request for either source fails, the panel says so, and keeps older values when it has them.
 
 ### SNMP-only nodes
 

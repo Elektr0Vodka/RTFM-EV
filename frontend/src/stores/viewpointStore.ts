@@ -96,6 +96,10 @@ const initial = (): State => ({
   walkNode: null,
 });
 
+const SNMP_REFRESH_MS = 30_000;
+/** When SNMP was last asked, and about which observers. */
+const snmpAsked = { at: 0, about: '' };
+
 let state = initial();
 const listeners = new Set<() => void>();
 
@@ -143,12 +147,19 @@ export function applyViewpointOverview({
     (key) => JSON.stringify(next[key]) === JSON.stringify(state[key])
   );
   if (!same) update(next);
-  void refreshSnmpViewpoints();
+  // This runs with every observer message, and each question costs the server a query
+  // per SNMP node: ask again only for other observers, or after a while.
+  const about = JSON.stringify([state.available, [...state.observerKeys, ...state.ownKeys].sort()]);
+  if (about !== snmpAsked.about || Date.now() - snmpAsked.at >= SNMP_REFRESH_MS) {
+    snmpAsked.about = about;
+    void refreshSnmpViewpoints();
+  }
 }
 
 /** Ask which nodes answer SNMP, while the option is on. It reads stored polls only. */
 export async function refreshSnmpViewpoints(): Promise<void> {
   if (!state.snmpOption || !state.available) return;
+  snmpAsked.at = Date.now();
   try {
     const nodes = await api.snmpNodes();
     // The answer can come after the option or the viewpoints were switched off.
@@ -225,6 +236,7 @@ export function setMergedSource(source: string, on: boolean): void {
 
 export function resetViewpointStore(): void {
   state = initial();
+  Object.assign(snmpAsked, { at: 0, about: '' });
   for (const listener of listeners) listener();
 }
 

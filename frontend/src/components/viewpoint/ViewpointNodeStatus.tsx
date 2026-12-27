@@ -8,14 +8,28 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { api } from '../../api';
 import { useT } from '../../i18n';
-import type { LanObserver, SnmpNodeOverview } from '../../types';
+import type { LanObserver, SnmpNodeOverview, SnmpValues } from '../../types';
 import { setVisibleInterval } from '../../utils/visibleInterval';
-import { SHARED_KEYS, mqttAsSnmp, snmpNodeFor } from '../../utils/viewpointSnmp';
+import {
+  FILTER_SHARED_KEYS,
+  SHARED_KEYS,
+  mqttAsSnmp,
+  mqttFilterAsSnmp,
+  snmpNodeFor,
+} from '../../utils/viewpointSnmp';
+import { FilterRules } from '../filterRules/FilterRules';
 import { ago } from '../lanObservers/LanObserverTitle';
 import { useRefreshed } from '../lanObservers/useRefreshed';
 import { SnmpClockState, ntpSyncedFromValues } from '../snmp/SnmpClockState';
 import { SnmpValueGroups } from '../snmp/SnmpValueGroups';
-import { SNMP_FIELDS, formatSnmpValue, isSnmpSentinel, snmpValueServed } from '../snmp/snmpFields';
+import {
+  SNMP_FIELDS,
+  formatSnmpValue,
+  isFilterDryRun,
+  isSnmpSentinel,
+  snmpLabelKey,
+  snmpValueServed,
+} from '../snmp/snmpFields';
 import { Loading } from '../ui/loading';
 import {
   Table,
@@ -39,9 +53,12 @@ function useTick(): number {
 
 export interface ObserverSources {
   observers: LanObserver[] | null;
-  /** Null until answered; a failed question leaves it so, and the panel says unknown. */
   snmp: SnmpNodeOverview[] | null;
+  /** The first request failed, so there is nothing; or a later one, so it is older. */
+  lanFailed: boolean;
+  lanStale: boolean;
   snmpFailed: boolean;
+  snmpStale: boolean;
 }
 
 /** The observers' latest status and the SNMP nodes, each from its own API. */
@@ -53,7 +70,24 @@ export function useObserverSources(): ObserverSources {
   const loadSnmp = useCallback((signal: AbortSignal) => api.snmpNodes(signal), []);
   const lan = useRefreshed(loadLan, tick);
   const snmp = useRefreshed(loadSnmp, tick);
-  return { observers: lan.value, snmp: snmp.value, snmpFailed: snmp.error !== null };
+  return {
+    observers: lan.value,
+    snmp: snmp.value,
+    lanFailed: lan.error !== null,
+    lanStale: lan.stale,
+    snmpFailed: snmp.error !== null,
+    snmpStale: snmp.stale,
+  };
+}
+
+/** A request of the browser failed. Not the same as a value nobody reported. */
+function ReadError({ text }: { text: string }) {
+  const t = useT();
+  return (
+    <p className="text-xs text-destructive" role="alert">
+      {t(text)}
+    </p>
+  );
 }
 
 /** When the last poll was, and why the newest one failed. */
@@ -94,6 +128,7 @@ function SnmpAll({ node }: { node: SnmpNodeOverview }) {
         <>
           <SnmpValueGroups
             values={node.latest.values}
+            unknown={t('viewpoint_unknown_value')}
             className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
           />
           {snmpValueServed(
@@ -108,6 +143,66 @@ function SnmpAll({ node }: { node: SnmpNodeOverview }) {
   );
 }
 
+/** What both sources report, side by side. A row neither has is left out. */
+function Comparison({
+  keys,
+  mqtt,
+  snmp,
+  mqttAt,
+  snmpAt,
+  testId,
+}: {
+  keys: readonly string[];
+  mqtt: SnmpValues;
+  snmp: SnmpValues;
+  mqttAt: number | undefined;
+  snmpAt: number | undefined;
+  testId: string;
+}) {
+  const t = useT();
+  const label = useSourceLabel();
+  // In a dry run of either source a row is named by its rule, not as a count of drops.
+  const dry: SnmpValues = isFilterDryRun(mqtt) || isFilterDryRun(snmp) ? { filter_dry_run: 1 } : {};
+  const rows = keys.flatMap((key) => {
+    const field = SNMP_FIELDS.find((candidate) => candidate.key === key)!;
+    if (!snmpValueServed(field, mqtt) && !snmpValueServed(field, snmp)) return [];
+    const text = (values: SnmpValues) =>
+      snmpValueServed(field, values) && !isSnmpSentinel(field, values[key])
+        ? formatSnmpValue(field, values, t)
+        : t('viewpoint_unknown_value');
+    return [{ key, label: t(snmpLabelKey(field, dry)), mqtt: text(mqtt), snmp: text(snmp) }];
+  });
+  if (rows.length === 0) return null;
+  return (
+    <TableScroll data-testid={testId}>
+      <Table className="table-fixed">
+        <TableHeader>
+          <TableRow className="text-muted-foreground">
+            <TableHead className="w-2/5 px-0" />
+            <TableHead className="text-right" data-testid="viewpoint-source-mqtt">
+              {label('MQTT', mqttAt)}
+            </TableHead>
+            <TableHead className="text-right" data-testid="viewpoint-source-snmp">
+              {label('SNMP', snmpAt)}
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.key} data-testid={`viewpoint-row-${row.key}`}>
+              <TableHead scope="row" className="px-0 text-left font-normal text-muted-foreground">
+                {row.label}
+              </TableHead>
+              <TableCell className="break-words text-right font-mono">{row.mqtt}</TableCell>
+              <TableCell className="break-words text-right font-mono">{row.snmp}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableScroll>
+  );
+}
+
 /** One observer: its MQTT status beside SNMP. Nothing when it has no SNMP set up. */
 export function ViewpointNodeStatus({
   publicKey,
@@ -118,54 +213,57 @@ export function ViewpointNodeStatus({
 }) {
   const t = useT();
   const label = useSourceLabel();
+  // Without an answer it is not known whether this node has SNMP at all.
+  if (sources.snmpFailed) return <ReadError text="viewpoint_snmp_load_failed" />;
   const node = sources.snmp ? snmpNodeFor(publicKey, sources.snmp) : undefined;
   if (!node) return null;
-  const status = sources.observers?.find((o) => o.public_key === publicKey)?.status;
-  const mqtt = mqttAsSnmp(status?.data);
+  const observer = sources.observers?.find((o) => o.public_key === publicKey);
+  const status = observer?.status;
+  const filter = observer?.filter;
   const snmp = node.latest?.values ?? {};
-  const rows = SHARED_KEYS.flatMap((key) => {
-    const field = SNMP_FIELDS.find((candidate) => candidate.key === key)!;
-    if (!snmpValueServed(field, mqtt) && !snmpValueServed(field, snmp)) return [];
-    const text = (values: typeof mqtt) =>
-      snmpValueServed(field, values) && !isSnmpSentinel(field, values[key])
-        ? formatSnmpValue(field, values, t)
-        : t('viewpoint_unknown_value');
-    return [{ key, label: t(field.labelKey), mqtt: text(mqtt), snmp: text(snmp) }];
-  });
+  const at = { mqttAt: status?.received_at, snmpAt: node.latest?.timestamp };
 
   return (
     <div className="mb-3 space-y-3" data-testid="viewpoint-node-status">
+      {sources.lanFailed && <ReadError text="viewpoint_mqtt_load_failed" />}
+      {sources.lanStale && <ReadError text="viewpoint_mqtt_stale" />}
+      {sources.snmpStale && <ReadError text="viewpoint_snmp_stale" />}
       <PollNotes node={node} />
-      {rows.length > 0 && (
-        <TableScroll>
-          <Table className="table-fixed">
-            <TableHeader>
-              <TableRow className="text-muted-foreground">
-                <TableHead className="w-2/5 px-0" />
-                <TableHead className="text-right" data-testid="viewpoint-source-mqtt">
-                  {label('MQTT', status?.received_at)}
-                </TableHead>
-                <TableHead className="text-right" data-testid="viewpoint-source-snmp">
-                  {label('SNMP', node.latest?.timestamp)}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.key} data-testid={`viewpoint-row-${row.key}`}>
-                  <TableHead
-                    scope="row"
-                    className="px-0 text-left font-normal text-muted-foreground"
-                  >
-                    {row.label}
-                  </TableHead>
-                  <TableCell className="break-words text-right font-mono">{row.mqtt}</TableCell>
-                  <TableCell className="break-words text-right font-mono">{row.snmp}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableScroll>
+      <Comparison
+        testId="viewpoint-compare-status"
+        keys={SHARED_KEYS}
+        mqtt={mqttAsSnmp(status?.data)}
+        snmp={snmp}
+        {...at}
+      />
+      {filter && (
+        <div className="space-y-2" data-testid="viewpoint-filter">
+          <h4 className="text-xs font-medium text-muted-foreground">{t('snmp_group_filter')}</h4>
+          <Comparison
+            testId="viewpoint-compare-filter"
+            keys={FILTER_SHARED_KEYS}
+            mqtt={mqttFilterAsSnmp(filter.data)}
+            snmp={snmp}
+            mqttAt={filter.received_at}
+            snmpAt={at.snmpAt}
+          />
+          {/* The block of the MQTT report; that of SNMP is with its values below. */}
+          <p className="text-xs font-medium text-muted-foreground">
+            {label('MQTT', filter.received_at)}
+          </p>
+          <FilterRules
+            idPrefix="viewpoint-mqtt"
+            filterOn={filter.data.enabled}
+            dryRun={filter.data.dryrun}
+            forged={{ ...filter.data.forged, drops: filter.data.totals.forged }}
+            airGate={{
+              enabled: filter.data.air_gate.enabled,
+              limit: filter.data.air_gate.no_limit ? 'none' : filter.data.air_gate.limit,
+              over: filter.data.air_gate.over,
+              drops: filter.data.totals.air_gate,
+            }}
+          />
+        </div>
       )}
       <SnmpAll node={node} />
     </div>
@@ -177,19 +275,14 @@ export function ViewpointSnmpView({ publicKey }: { publicKey: string }) {
   const t = useT();
   const tick = useTick();
   const load = useCallback((signal: AbortSignal) => api.snmpNodes(signal), []);
-  const { value, error } = useRefreshed(load, tick);
-  if (error !== null) {
-    return (
-      <p className="text-xs text-destructive" role="alert">
-        {t('viewpoint_snmp_load_failed')}
-      </p>
-    );
-  }
+  const { value, error, stale } = useRefreshed(load, tick);
+  if (error !== null) return <ReadError text="viewpoint_snmp_load_failed" />;
   if (value === null) return <Loading />;
   const node = snmpNodeFor(publicKey, value);
   return (
     <div className="space-y-3" data-testid="viewpoint-snmp-view">
       <p className="text-xs text-muted-foreground">{t('viewpoint_snmp_caption')}</p>
+      {stale && <ReadError text="viewpoint_snmp_stale" />}
       {node ? (
         <>
           <PollNotes node={node} />
