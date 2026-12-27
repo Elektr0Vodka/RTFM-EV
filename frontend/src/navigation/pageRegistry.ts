@@ -877,10 +877,22 @@ export function pageConversation(
  * The page may show while the viewpoint is not our own radio; see PageDef.viewpoints. Of
  * the chats only channels: observers' direct messages are not read.
  */
-export function supportsViewpoints(type: string | null | undefined): boolean {
+export function supportsViewpoints(type: string | null | undefined, snmpOnly = false): boolean {
+  if (snmpOnly) return type != null && SNMP_ONLY_PAGES.has(type);
   if (type === 'channel') return true;
   return type != null && isPageType(type) && PAGES[type].viewpoints === true;
 }
+
+/**
+ * What a viewpoint of an SNMP-only node can show: Mesh Health (its Trends tab has the
+ * node's values), and the pages that show no observer's data at all.
+ */
+const SNMP_ONLY_PAGES: ReadonlySet<string> = new Set([
+  'mesh-health',
+  'lan-observers',
+  'knowledge-base',
+  'manual',
+]);
 
 /** True when `conv` is the page (or a sub-page of it) a menu entry opens. */
 export function isPageActive(page: PageDef, conv: Conversation | null | undefined): boolean {

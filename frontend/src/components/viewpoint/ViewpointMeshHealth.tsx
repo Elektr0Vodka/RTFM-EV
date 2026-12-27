@@ -13,6 +13,7 @@ import { ViewpointLinkWalk } from './ViewpointLinkWalk';
 import { ViewpointPacketTypes } from './ViewpointPacketTypes';
 import { ViewpointPrefixes } from './ViewpointPrefixes';
 import { ViewpointRelays } from './ViewpointRelays';
+import { ViewpointSnmpView } from './ViewpointNodeStatus';
 import { ViewpointTrends } from './ViewpointTrends';
 
 // Observers are counted per hour: a shorter window would have too few points.
@@ -42,7 +43,18 @@ export function ViewpointMeshHealth({
   config: RadioConfig | null;
 }) {
   const t = useT();
-  const { historyDays } = useViewpoint();
+  const { historyDays, view } = useViewpoint();
+  if (view.kind === 'snmp') {
+    return tab === 'trends' ? (
+      <PageBody>
+        <ViewpointSnmpView publicKey={view.key} />
+      </PageBody>
+    ) : (
+      <PageBody className="flex flex-col">
+        <OwnRadioOnly>{null}</OwnRadioOnly>
+      </PageBody>
+    );
+  }
   if (tab === 'trends') {
     return (
       <PageBody padded={false} scroll={false}>

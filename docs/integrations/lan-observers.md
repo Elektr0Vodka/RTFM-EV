@@ -214,6 +214,18 @@ RTFM-EV never acts by itself on something only an observer heard. What you do wi
 
 Other things, such as a trace to such a node, work once it is a contact. Sharing and exporting stay off, without a switch.
 
+### SNMP beside an observer
+
+If an observer is also a contact with [SNMP set up](snmp-agent.md) (the same public key), its status on **Mesh Health, Trends** gets a second column. What both report (firmware, uptime, battery, noise floor, airtime, packet counts, errors, faults, MQTT queue and brokers) is shown side by side, **MQTT** and **SNMP**, each with its age. Neither is preferred and nothing is added up. Below it are all values of the newest SNMP poll, the packet filter included. A value a source does not report reads **unknown**, never 0, and a failed poll is named with its error.
+
+Your browser does this joining: it asks the observers' data and your stored SNMP polls separately. Nothing is polled for it and nothing is sent. As on every viewpoint page, nothing can be shared or exported.
+
+SNMP reports only *how many* neighbours a node has, not which ones, so SNMP adds no links to the map.
+
+### SNMP-only nodes
+
+A node that answers SNMP but is not an observer can be a limited viewpoint: its status, counters and neighbour count, and no packets, map or chat. It holds nothing from LAN observers. Switch on **Offer SNMP-only nodes as a viewpoint** under **Viewpoints** in the broker settings. It is off by default, kept in this browser and applies at once, without **Save**. A node is offered once a poll of it has succeeded, shows on **Mesh Health, Trends**, and every other page that needs packets, chat or a map says that the node only answers SNMP. Viewpoints must be on, with at least one observer.
+
 ### With Viewpoints off
 
 There is no switch in the top bar, nothing is counted, and every page shows your own radio as before. The LAN Observers page is the accepted exception. These changes came with Viewpoints, apply whether it is on or off, and are meant to be there:
