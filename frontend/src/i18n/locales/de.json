@@ -159,6 +159,12 @@
   "nav_contacts_pill_all": "Alle",
   "nav_contacts_pill_companions": "Companions",
   "nav_contacts_pill_sensors": "Sensoren",
+  "nav_contacts_pill_blocked": "Blockiert",
+  "nav_blocked_manage": "In der Kontaktübersicht verwalten",
+  "nav_blocked_unmatched": {
+    "one": "{count} Sperre ohne Kontakt: siehe Kontaktübersicht",
+    "other": "{count} Sperren ohne Kontakt: siehe Kontaktübersicht"
+  },
   "a11y_contacts_filter": "Kontakte nach Typ filtern",
   "nav_expand_section": "{section} ausklappen",
   "nav_favorites_heading": "Favoriten",

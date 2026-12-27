@@ -7,7 +7,9 @@ import {
   loadContactPill,
   saveContactPill,
   type ContactPill,
+  type ContactTypePill,
 } from '../../utils/contactPillPreference';
+import { useOnBlockedFilterLeft } from '../../utils/blockedFilter';
 import { getStateKey } from '../../utils/conversationState';
 import { getContactDisplayName } from '../../utils/pubkey';
 import { ALL_FAVORITE_CHAT_GROUP_KEYS, type FavoriteChatGroupKey } from '../../utils/sidebarLayout';
@@ -45,11 +47,13 @@ interface UseSidebarRowsArgs {
   isConversationNotificationsEnabled: SidebarProps['isConversationNotificationsEnabled'];
   ownPublicKey: string | null;
   ownedKeys: string[] | undefined;
+  /** Offer the Blocked pill: our own viewpoint, with the Contacts section shown. */
+  listBlocked: boolean;
 }
 
 /**
  * The rows of every chat section, with unread and mention state, and the two
- * filters of the Contacts section (type pill and "Heard on" SF).
+ * filters of the Contacts section (type or Blocked pill and "Heard on" SF).
  */
 export function useSidebarRows({
   lists,
@@ -58,6 +62,7 @@ export function useSidebarRows({
   isConversationNotificationsEnabled,
   ownPublicKey,
   ownedKeys,
+  listBlocked,
 }: UseSidebarRowsArgs) {
   const t = useT();
   const {
@@ -82,12 +87,13 @@ export function useSidebarRows({
     saveContactSfFilter(value);
   };
 
-  // Active type filter for the merged Contacts section (persisted).
+  // Active filter pill of the merged Contacts section (persisted).
   const [contactPill, setContactPill] = useState<ContactPill>(loadContactPill);
   const handleContactPill = (pill: ContactPill) => {
     setContactPill(pill);
     saveContactPill(pill);
   };
+  useOnBlockedFilterLeft(() => setContactPill((pill) => (pill === 'blocked' ? 'all' : pill)));
 
   // Get unread count for a conversation
   const getUnreadCount = (type: 'channel' | 'contact', id: string): number => {
@@ -194,7 +200,7 @@ export function useSidebarRows({
           (c) => !!c.owner_key && ownKeysLower.has(c.owner_key.toLowerCase())
         )
       : [];
-  const ownedRowsFor = (pill: Exclude<ContactPill, 'all'>): ConversationRow[] =>
+  const ownedRowsFor = (pill: ContactTypePill): ConversationRow[] =>
     ownedContacts.filter((c) => contactPillFor(c) === pill).map((c) => buildContactRow(c, 'owned'));
   const ownedBuckets: ContactPillBucket[] = (
     [
@@ -210,6 +216,32 @@ export function useSidebarRows({
   ).filter((bucket) => bucket.rows.length > 0);
   const ownedRows = ownedBuckets.flatMap((bucket) => bucket.rows);
 
+  // Blocked contacts, for their own pill only: nothing about them is unread,
+  // new or notified here either.
+  const blockedRows: ConversationRow[] = listBlocked
+    ? lists.blockedContacts.map((contact) => ({
+        ...buildContactRow(contact, 'blocked'),
+        unreadCount: 0,
+        isMention: false,
+        notificationsEnabled: false,
+        blocked: true,
+      }))
+    : [];
+  const blockedRowsFor = (pill: ContactTypePill): ConversationRow[] =>
+    blockedRows.filter((row) => row.contact && contactPillFor(row.contact) === pill);
+  const blockedBuckets: ContactPillBucket[] = (
+    [
+      {
+        pill: 'companions',
+        label: t('nav_contacts_pill_companions'),
+        rows: blockedRowsFor('companions'),
+      },
+      { pill: 'sensors', label: t('nav_contacts_pill_sensors'), rows: blockedRowsFor('sensors') },
+      { pill: 'repeaters', label: t('nav_repeaters_heading'), rows: blockedRowsFor('repeaters') },
+      { pill: 'rooms', label: t('nav_room_servers_heading'), rows: blockedRowsFor('rooms') },
+    ] satisfies ContactPillBucket[]
+  ).filter((bucket) => bucket.rows.length > 0);
+
   const contactPillOptions: SegmentedOption[] = [
     {
       value: 'all',
@@ -223,6 +255,16 @@ export function useSidebarRows({
       count: bucket.rows.length,
       unread: unreadState(bucket.rows),
     })),
+    ...(blockedRows.length > 0
+      ? [
+          {
+            value: 'blocked',
+            label: t('nav_contacts_pill_blocked'),
+            count: blockedRows.length,
+            unread: 'none' as const,
+          },
+        ]
+      : []),
   ];
 
   // Fall back to All when the persisted pill points at a now-empty bucket.
@@ -235,7 +277,8 @@ export function useSidebarRows({
     const seen = row.contact ? allSightings[row.contact.public_key.toLowerCase()] : undefined;
     return seen && seen.length > 0 ? [...new Set(seen.map((s) => s.sf))] : [0];
   };
-  const contactSfOptions = [...new Set(allContactRows.flatMap(sfBucketsOf))].sort((a, b) =>
+  const pickedRows = effectiveContactPill === 'blocked' ? blockedRows : allContactRows;
+  const contactSfOptions = [...new Set(pickedRows.flatMap(sfBucketsOf))].sort((a, b) =>
     a === 0 ? 1 : b === 0 ? -1 : a - b
   );
   const showContactSfFilter = contactSfOptions.length > 1;
@@ -245,8 +288,8 @@ export function useSidebarRows({
     effectiveContactSf === 'all' || sfBucketsOf(row).includes(Number(effectiveContactSf));
 
   const activeContactRows = (
-    effectiveContactPill === 'all'
-      ? allContactRows
+    effectiveContactPill === 'all' || effectiveContactPill === 'blocked'
+      ? pickedRows
       : (contactPillBuckets.find((bucket) => bucket.pill === effectiveContactPill)?.rows ?? [])
   ).filter(sfVisible);
 
@@ -287,6 +330,8 @@ export function useSidebarRows({
     channelRows,
     allContactRows,
     contactPillBuckets,
+    blockedRows,
+    blockedBuckets,
     contactPillOptions,
     effectiveContactPill,
     handleContactPill,

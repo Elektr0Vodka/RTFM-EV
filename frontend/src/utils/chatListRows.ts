@@ -11,6 +11,7 @@ import type { ChatListSort } from './chatListPreference';
 import { getStateKey, type ConversationTimes } from './conversationState';
 import { contactMatchesQuery, getContactDisplayName } from './pubkey';
 import { nameListed } from './meshNames';
+import { blockedContactKeys } from './blockedContacts';
 
 /** One conversation in the chat list column. */
 export interface ChatListEntry {
@@ -30,6 +31,8 @@ export interface ChatListEntry {
   highlight: boolean;
   /** Last message time (seconds), 0 when there is none. */
   time: number;
+  /** Listed by the Blocked filter only: no preview, time, unread or new mark. */
+  blocked?: boolean;
 }
 
 export interface ChatListInput {
@@ -51,7 +54,7 @@ export interface ChatListPill {
 
 const nameCollator = new Intl.Collator(undefined, { sensitivity: 'base' });
 
-/** Every conversation the column can show, unfiltered and unsorted. */
+/** Every conversation the column can show (not the blocked ones), unsorted. */
 export function buildChatListEntries(input: ChatListInput): ChatListEntry[] {
   const { contacts, channels, lastMessageTimes, unreadCounts, mentions } = input;
   const blockedKeys = new Set(input.blockedKeys);
@@ -111,13 +114,53 @@ export function buildChatListEntries(input: ChatListInput): ChatListEntry[] {
   return entries;
 }
 
+/**
+ * The blocked contacts (by key or by name), for the Blocked filter. Nothing
+ * about their messages is carried: no count, mention or time.
+ */
+export function buildBlockedChatListEntries(
+  input: Pick<ChatListInput, 'contacts' | 'blockedKeys' | 'blockedNames'>
+): ChatListEntry[] {
+  const blocked = blockedContactKeys(input.contacts, input.blockedKeys, input.blockedNames);
+  const entries: ChatListEntry[] = [];
+  for (const contact of input.contacts) {
+    // Each key once; a stored contact without a key has no page to open.
+    if (!contact.public_key || !blocked.delete(contact.public_key.toLowerCase())) continue;
+    entries.push({
+      key: getStateKey('contact', contact.public_key),
+      type: 'contact',
+      id: contact.public_key,
+      name: getContactDisplayName(
+        contact.name,
+        contact.public_key,
+        contact.last_advert,
+        contact.nickname
+      ),
+      contact,
+      favorite: !!contact.favorite,
+      muted: false,
+      unreadCount: 0,
+      isMention: false,
+      highlight: false,
+      time: 0,
+      blocked: true,
+    });
+  }
+  return entries;
+}
+
 function inGroup(entry: ChatListEntry, group: ContactGroup): boolean {
   if (entry.type === 'channel') return group.channel_keys.includes(entry.id);
   return group.contact_keys.includes(entry.id);
 }
 
 /** True when `filter` names a pill that exists ('all' for an unknown group). */
-export function resolveChatListFilter(filter: string, groups: ContactGroup[]): string {
+export function resolveChatListFilter(
+  filter: string,
+  groups: ContactGroup[],
+  hasBlocked = false
+): string {
+  if (filter === 'blocked' && hasBlocked) return filter;
   if (filter === 'all' || filter === 'channels' || filter === 'contacts') return filter;
   if (filter === 'favorites') return filter;
   if (filter.startsWith('group:') && groups.some((g) => `group:${g.id}` === filter)) return filter;

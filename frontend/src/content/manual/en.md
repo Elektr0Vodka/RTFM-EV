@@ -156,7 +156,7 @@ The sidebar is the main navigation. Its sections, in default order:
 - **Favorites:** favorite channels and contacts, split into Favorite Channels, Favorite Companions, Favorite Repeaters, Favorite Room Servers and Favorite Sensors, plus **Favorite tools**: the pages from Tools you gave a star (see Customize the sidebar).
 - **Owned:** contacts whose owner is your own radio, or a radio it replaced when that link carries **Owned nodes**. Only shown when there is at least one.
 - **Channels:** your channels. An icon next to the heading opens channel import and export.
-- **Contacts:** all contacts, with filter pills for All, Companions, Sensors, Repeaters and Room Servers.
+- **Contacts:** all contacts, with filter pills for All, Companions, Sensors, Repeaters and Room Servers. While a contact is blocked there is also a **Blocked** pill with their number: it lists the blocked contacts by type, and clicking one opens its page. The other pills leave them out. Nothing they send shows there: no unread count, no mark, no notification. The line under the list opens the Contact Manager, which also has the blocked names and keys that belong to no contact.
 - Any **Contact groups** you create.
 - **Tools:** the analysis and utility views (see Tools). It starts collapsed; click the heading to open it.
 
@@ -174,7 +174,7 @@ On a screen 1100 pixels or wider your chats have their own column between the si
 
 The column lists every channel and contact, newest message first, with your favorites on top. Each row shows the contact's avatar or a colored tile with the channel's initials, the name (your local name for a contact when you gave one), the time of the last message, and that message on one line as "sender: text" (**You:** for your own). Unread messages show as a count, red for a direct message or a mention. A muted channel shows a crossed-out bell. With an MCEU theme contact avatars, here and everywhere else in the app, are rounded squares with a ring in the color of the node type.
 
-- The pills **All**, **Channels**, **Contacts** and **Favorites**, plus one per contact group, filter the list. The search box filters by name, local name or the start of the key.
+- The pills **All**, **Channels**, **Contacts** and **Favorites**, plus one per contact group, filter the list. While a contact is blocked, a **Blocked** pill lists the blocked contacts, without their messages. The search box filters by name, local name or the start of the key.
 - The sort button switches between **Recent activity** and **Name**.
 - **Mark all as read** (the double check mark) clears every unread count.
 - The arrow keys move through the list, Home and End jump to the ends, and Enter opens the chat. From the search box, the Down arrow moves into the list.

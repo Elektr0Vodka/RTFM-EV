@@ -79,8 +79,10 @@ export const ChatListRow = memo(function ChatListRow({
   const t = useT();
   const preview = useConversationPreview(entry.key);
   const now = useMinuteNow();
-  const line = preview ? buildChatPreviewLine(preview, entry.type, entry.name, t) : null;
-  const time = preview?.received_at || entry.time;
+  // Nothing a blocked contact sent is shown: no preview and no time.
+  const shown = entry.blocked ? undefined : preview;
+  const line = shown ? buildChatPreviewLine(shown, entry.type, entry.name, t) : null;
+  const time = shown?.received_at || entry.time;
   const unread = entry.unreadCount > 0;
 
   return (
@@ -147,7 +149,9 @@ export const ChatListRow = memo(function ChatListRow({
                 {line.text}
               </>
             ) : (
-              <span className="italic opacity-70">{t('chat_list_no_messages')}</span>
+              <span className="italic opacity-70">
+                {entry.blocked ? t('nav_contacts_pill_blocked') : t('chat_list_no_messages')}
+              </span>
             )}
           </span>
           {isNew && (

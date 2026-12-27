@@ -4,18 +4,10 @@ import { useT } from '../../i18n';
 import { SidebarActionRow } from './SidebarActionRow';
 
 /**
- * "Blocked (n)": the way to the contacts that blocking took out of the lists.
- * A link to the Contact Manager's Blocked view, not a list of its own.
+ * "Blocked (n)" as an icon, for the collapsed rail and the collapsed chat list
+ * strip, which have no filter pills: a link to the Contact Manager's Blocked view.
  */
-export function BlockedContactsEntry({
-  count,
-  onOpen,
-  iconOnly = false,
-}: {
-  count: number;
-  onOpen: () => void;
-  iconOnly?: boolean;
-}) {
+export function BlockedContactsEntry({ count, onOpen }: { count: number; onOpen: () => void }) {
   const t = useT();
   return (
     <SidebarActionRow
@@ -24,7 +16,7 @@ export function BlockedContactsEntry({
       icon={<ShieldBan className="h-4 w-4" />}
       label={t('contacts_page_blocked_toggle', { count })}
       onClick={onOpen}
-      iconOnly={iconOnly}
+      iconOnly
       className="text-muted-foreground"
     />
   );
