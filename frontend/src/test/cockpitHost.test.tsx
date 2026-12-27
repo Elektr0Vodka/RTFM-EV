@@ -4,7 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CockpitAppData } from '../cockpit/cockpitAppData';
 import { CockpitHost } from '../cockpit/CockpitHost';
-import { setCockpitPrefs, setIdleMinutes, setScreensaverChoice } from '../cockpit/cockpitSettings';
+import {
+  effectiveMotion,
+  getCockpitPrefs,
+  getScreensaverChoice,
+  setCockpitPrefs,
+  setIdleMinutes,
+  setScreensaverChoice,
+} from '../cockpit/cockpitSettings';
+import { CockpitSettingsPanel } from '../cockpit/CockpitSettingsPanel';
+import { startCockpitScreensaver } from '../cockpit/startNow';
 import { MessageInput } from '../components/MessageInput';
 import { setMapScreensaverRunning } from '../map/screensaverRunning';
 import { stopAllWakeGuards } from '../cockpit/wakeGuard';
@@ -1076,6 +1085,329 @@ describe('cockpit screensaver: Enter and Space held with a slow repeat', () => {
   }
 });
 
+describe('cockpit screensaver: started by hand', () => {
+  const start = (options?: { fullScreen?: boolean }) => {
+    let result = '';
+    act(() => {
+      result = startCockpitScreensaver(options);
+    });
+    return result;
+  };
+
+  it('starts at once, with the screensaver setting off, and changes no setting', async () => {
+    const view = render(<App />);
+    const box = view.getByLabelText('message') as HTMLTextAreaElement;
+    box.focus();
+    box.setSelectionRange(4, 4);
+    expect(getScreensaverChoice()).toBe('off');
+    expect(start()).toBe('started');
+    await pass(10);
+    expect(saver()?.dataset.state).toBe('on');
+    expect(stage()).not.toBeNull();
+    expect(document.activeElement).toBe(saver());
+    expect(view.container.closest('[inert]') ?? document.querySelector('[inert]')).not.toBeNull();
+    // It runs on: nothing ends it but an input.
+    await pass(10 * MINUTE);
+    expect(saver()?.dataset.state).toBe('on');
+    expect(getScreensaverChoice()).toBe('off');
+    // Any key ends it, is not typed, and the cursor is back where it was.
+    expect(key('keydown', 'a')).toBe(false);
+    key('keyup', 'a');
+    await pass(2000);
+    expect(saver()).toBeNull();
+    expect(document.activeElement).toBe(box);
+    expect(box.value).toBe('half a mess');
+    expect(box.selectionStart).toBe(4);
+    expect(mounts).toBe(1);
+    // The next one is the idle clock's again: with the setting off there is none.
+    await pass(10 * MINUTE);
+    expect(saver()).toBeNull();
+  });
+
+  it('also while the choice is the map camera', async () => {
+    setScreensaverChoice('map');
+    render(<App />);
+    expect(start()).toBe('started');
+    await pass(10);
+    expect(stage()).not.toBeNull();
+    expect(getScreensaverChoice()).toBe('map');
+  });
+
+  it('the click that starts it does not end it; the next one does, and presses nothing', async () => {
+    const onKey = vi.fn();
+    const view = render(<App onKey={onKey} />);
+    const send = view.getByText('send');
+    // What follows the click on a start button: a second click of a double click, the mouse moving off.
+    expect(start()).toBe('started');
+    await pass(10);
+    mouseClick(saver() as Element);
+    act(() => {
+      fireEvent.pointerMove(window, { clientX: 300, clientY: 300 });
+      fireEvent.pointerMove(window, { clientX: 340, clientY: 320 });
+    });
+    await pass(200);
+    expect(saver()?.dataset.state).toBe('on');
+    await pass(1500);
+    expect(saver()?.dataset.state).toBe('on');
+    mouseClick(send);
+    expect(saver()?.dataset.state).toBe('shield');
+    await pass(2000);
+    expect(saver()).toBeNull();
+    expect(onKey).not.toHaveBeenCalled();
+  });
+
+  it('Enter that starts it is not what ends it, and does not send', async () => {
+    const onKey = vi.fn();
+    render(<App onKey={onKey} />);
+    expect(start()).toBe('started');
+    await pass(10);
+    expect(key('keydown', 'Enter', true)).toBe(false);
+    expect(key('keyup', 'Enter')).toBe(false);
+    await pass(1500);
+    expect(saver()?.dataset.state).toBe('on');
+    expect(onKey).not.toHaveBeenCalled();
+  });
+
+  it('a distress call ends it like any other run', async () => {
+    render(<App />);
+    start();
+    await pass(10);
+    act(() => mergeDistressEvents([alarm(3)]));
+    expect(stage()).toBeNull();
+    await pass(6000);
+    expect(saver()).toBeNull();
+  });
+
+  it('is refused, with the reason, where it could not be seen or would end at once', async () => {
+    render(<App />);
+    webgl.available = false;
+    expect(start()).toBe('no-webgl');
+    webgl.available = true;
+    act(() => mergeDistressEvents([alarm(1)]));
+    expect(start()).toBe('distress');
+    act(() => resetDistressStore());
+    setMapScreensaverRunning(true);
+    expect(start()).toBe('map-screensaver');
+    setMapScreensaverRunning(false);
+    const part = document.createElement('div');
+    document.body.appendChild(part);
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => part });
+    expect(start()).toBe('full-screen');
+    await pass(10);
+    expect(saver()).toBeNull();
+    part.remove();
+    // The whole window in full screen is no reason.
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => document.documentElement,
+    });
+    expect(start()).toBe('started');
+  });
+
+  it('starts over an open dialog and with the cursor in a settings field: the user asked', async () => {
+    const view = render(<App />);
+    const field = document.createElement('input');
+    field.type = 'number';
+    view.container.appendChild(field);
+    field.focus();
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    document.body.appendChild(dialog);
+    try {
+      expect(start()).toBe('started');
+      await pass(10);
+      expect(saver()?.dataset.state).toBe('on');
+      expect(dialog.hasAttribute('inert')).toBe(true);
+    } finally {
+      dialog.remove();
+    }
+  });
+
+  it('under a system that asks for less motion it starts all the same (and calm, by the motion rule)', async () => {
+    reducedMotion = true;
+    setScreensaverChoice('cockpit');
+    setIdleMinutes(1);
+    render(<App />);
+    // By itself it waits for a motion choice.
+    await pass(3 * MINUTE);
+    expect(saver()).toBeNull();
+    expect(start()).toBe('started');
+    await pass(10);
+    expect(stage()).not.toBeNull();
+    expect(effectiveMotion(getCockpitPrefs(), true)).toBe('calm');
+  });
+
+  it('in full screen: asks the browser from the start, and leaves full screen again when it ends', async () => {
+    const request = vi.fn(async () => {});
+    const exit = vi.fn(async () => {});
+    Object.assign(document.documentElement, { requestFullscreen: request });
+    Object.assign(document, { exitFullscreen: exit });
+    try {
+      render(<App />);
+      expect(start({ fullScreen: true })).toBe('started');
+      expect(request).toHaveBeenCalledTimes(1);
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        get: () => document.documentElement,
+      });
+      await pass(1200);
+      key('keydown', 'a');
+      key('keyup', 'a');
+      await pass(2000);
+      expect(saver()).toBeNull();
+      expect(exit).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (document.documentElement as { requestFullscreen?: unknown }).requestFullscreen;
+      delete (document as { exitFullscreen?: unknown }).exitFullscreen;
+    }
+  });
+
+  it('a browser that refuses full screen: it starts in the window, and leaves nothing later', async () => {
+    const request = vi.fn(async () => {
+      throw new Error('no');
+    });
+    const exit = vi.fn(async () => {});
+    Object.assign(document.documentElement, { requestFullscreen: request });
+    Object.assign(document, { exitFullscreen: exit });
+    try {
+      render(<App />);
+      expect(start({ fullScreen: true })).toBe('started');
+      await pass(1200);
+      expect(saver()?.dataset.state).toBe('on');
+      key('keydown', 'a');
+      key('keyup', 'a');
+      await pass(2000);
+      expect(exit).not.toHaveBeenCalled();
+    } finally {
+      delete (document.documentElement as { requestFullscreen?: unknown }).requestFullscreen;
+      delete (document as { exitFullscreen?: unknown }).exitFullscreen;
+    }
+  });
+
+  it('a call during a run started from the Cockpit page is said at once, and the page gives way to the banner', async () => {
+    const onClose = vi.fn();
+    render(<App pageOpen onClosePage={onClose} />);
+    await pass(10);
+    mouseClick(screen.getByTestId('cockpit-start-now'));
+    await pass(1500);
+    expect(saver()?.dataset.state).toBe('on');
+    // Everything the announcer says from here on, whether or not it is still there later.
+    const said: string[] = [];
+    const watch = new MutationObserver(() => {
+      const text = screen.queryByTestId('cockpit-alarm-announce')?.textContent ?? '';
+      if (text) said.push(text);
+    });
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+    act(() => mergeDistressEvents([alarm(9)]));
+    await pass(50);
+    watch.disconnect();
+    expect(said.join('|')).toMatch(/Distress call from Ann/);
+    expect(screen.getByTestId('cockpit-alarm-announce').textContent).toMatch(/Ann/);
+    // The Cockpit page would lie over the distress banner: it is left.
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('a new call while the Cockpit page is open leaves the page, so the banner is seen', async () => {
+    const onClose = vi.fn();
+    render(<App pageOpen onClosePage={onClose} />);
+    await pass(10);
+    act(() => mergeDistressEvents([alarm(4)]));
+    await pass(10);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('a call that was already open does not keep the Cockpit page from being opened', async () => {
+    const onClose = vi.fn();
+    act(() => mergeDistressEvents([alarm(4)]));
+    render(<App pageOpen onClosePage={onClose} />);
+    await pass(50);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('cockpit-page-layer')).toBeTruthy();
+  });
+
+  it('leaving the full screen it asked for (Escape, which the page never sees) ends it at once', async () => {
+    const onKey = vi.fn();
+    const request = vi.fn(async () => {});
+    const exit = vi.fn(async () => {});
+    Object.assign(document.documentElement, { requestFullscreen: request });
+    Object.assign(document, { exitFullscreen: exit });
+    const fullScreen = (element: Element | null) => {
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        get: () => element,
+      });
+      act(() => {
+        document.dispatchEvent(new Event('fullscreenchange'));
+      });
+    };
+    try {
+      const view = render(<App onKey={onKey} />);
+      expect(start({ fullScreen: true })).toBe('started');
+      await pass(100);
+      fullScreen(document.documentElement);
+      await pass(2000);
+      expect(saver()?.dataset.state).toBe('on');
+      // The browser takes Escape for itself: only this reaches the page.
+      fullScreen(null);
+      await pass(10);
+      expect(saver()).toBeNull();
+      expect(exit).not.toHaveBeenCalled();
+      // The app is back at once: the next click is the user's.
+      mouseClick(view.getByText('send'));
+      expect(onKey).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (document.documentElement as { requestFullscreen?: unknown }).requestFullscreen;
+      delete (document as { exitFullscreen?: unknown }).exitFullscreen;
+    }
+  });
+
+  it('full screen that arrives after the run has ended is left again', async () => {
+    const request = vi.fn(async () => {});
+    const exit = vi.fn(async () => {});
+    Object.assign(document.documentElement, { requestFullscreen: request });
+    Object.assign(document, { exitFullscreen: exit });
+    try {
+      render(<App />);
+      expect(start({ fullScreen: true })).toBe('started');
+      await pass(50);
+      // A call ends the run before the browser has gone full screen.
+      act(() => mergeDistressEvents([alarm(5)]));
+      await pass(6000);
+      expect(saver()).toBeNull();
+      expect(exit).not.toHaveBeenCalled();
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        get: () => document.documentElement,
+      });
+      act(() => {
+        document.dispatchEvent(new Event('fullscreenchange'));
+      });
+      expect(exit).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (document.documentElement as { requestFullscreen?: unknown }).requestFullscreen;
+      delete (document as { exitFullscreen?: unknown }).exitFullscreen;
+    }
+  });
+
+  it('the buttons in the settings start it', async () => {
+    render(
+      <>
+        <App />
+        <CockpitSettingsPanel />
+      </>
+    );
+    // There with the choice off, next to where the idle minutes go.
+    fireEvent.click(screen.getByTestId('cockpit-set-start-now'));
+    await pass(10);
+    expect(saver()?.dataset.state).toBe('on');
+  });
+
+  it('without the app around it nothing starts, and that is said', () => {
+    expect(startCockpitScreensaver()).toBe('no-host');
+  });
+});
+
 describe('the Cockpit page', () => {
   it('covers the window until the user leaves', async () => {
     const onClose = vi.fn();
@@ -1139,6 +1471,32 @@ describe('the Cockpit page', () => {
     } finally {
       Object.assign(window, { innerWidth: before.width, innerHeight: before.height });
     }
+  });
+
+  it('Start screensaver now on the page covers the page, and waking brings the page back', async () => {
+    const onClose = vi.fn();
+    // The screensaver setting is off: a start by hand does not ask it.
+    render(<App pageOpen onClosePage={onClose} />);
+    await pass(10);
+    expect(saver()).toBeNull();
+    mouseClick(screen.getByTestId('cockpit-start-now'));
+    await pass(10);
+    expect(saver()?.dataset.state).toBe('on');
+    expect(screen.queryByTestId('cockpit-page-layer')).toBeNull();
+    expect(stage()).not.toBeNull();
+    // It stays: it does not follow the setting, and the open page does not end it.
+    await pass(5 * MINUTE);
+    expect(saver()?.dataset.state).toBe('on');
+    // Escape ends the screensaver, not the page under it.
+    expect(key('keydown', 'Escape')).toBe(false);
+    key('keyup', 'Escape');
+    await pass(2000);
+    expect(saver()).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('cockpit-page-layer')).toBe(document.activeElement);
+    // The page's own Escape works again.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('takes the focus and gives it back', async () => {

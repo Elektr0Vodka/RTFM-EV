@@ -35,6 +35,17 @@ import { IdleTracker } from './idleTracker';
  * - or `WAKE_HARD_MS` have gone by since the wake (or since the window came
  *   back from the background), whatever is still down.
  *
+ * **Started by hand.** When the screensaver is started with a click, a tap or
+ * a key (`byHand`), that input is still going on when the guard comes up: the
+ * release follows, a held key repeats, a double click has a second click, the
+ * hand moves the mouse as it lets go. None of that is a wake. The guard waits
+ * `WAKE_START_MIN_MS`, and then until nothing was pressed, let go or moved for
+ * `WAKE_START_QUIET_MS` (at most `WAKE_START_MAX_MS` in all); a key still down
+ * then is no wake until it is let go, and is followed on after the guard has
+ * gone if it is still down then. A repeat of a key the guard never saw go down
+ * is that starting key too (a slow repeat setting sends the first one late).
+ * An alarm ends that wait at once.
+ *
  * **What is carried over.** The stale time is a guess: a held key repeats as
  * slowly as the system is set to (seconds, with the slow-keys settings some
  * people need). So a key that does harm when it lands by itself (Enter and
@@ -79,6 +90,17 @@ export const WAKE_CARRY_MS = 30_000;
 export const WAKE_WHEEL_GAP_MS = 150;
 /** A spin is waited for this long at most: about as long as the momentum of a trackpad lasts. */
 export const WAKE_WHEEL_MAX_MS = 2000;
+/**
+ * A screensaver started by hand (a click, a tap, Enter on a button or in the
+ * command list) must not be ended by that same input: its release, its key
+ * repeat, the second click of a double click, the hand coming off the mouse.
+ * The guard takes nothing as a wake for at least this long after such a start.
+ */
+export const WAKE_START_MIN_MS = 700;
+/** And until nothing was pressed, let go or moved for this long. */
+export const WAKE_START_QUIET_MS = 300;
+/** But never longer than this: somebody who keeps moving the mouse means to wake it. */
+export const WAKE_START_MAX_MS = 3000;
 const CHECK_MS = 40;
 
 /**
@@ -114,6 +136,14 @@ export interface WakeGuardOptions {
   onWake: () => void;
   /** The waking input has settled: the guard is gone, the app can be used again. */
   onClear: () => void;
+  /**
+   * The screensaver was started by a click, tap or key press. The guard first
+   * waits for that input to be over (see `WAKE_START_MIN_MS`): until then it
+   * swallows everything as always and wakes on nothing. A key that is still
+   * down when that wait ends is not a wake while it stays down, and the
+   * pointer counts from where it is then.
+   */
+  byHand?: boolean;
   target?: Window;
   now?: () => number;
 }
@@ -231,10 +261,21 @@ function carryKeys(codes: Set<string>, target: Window, now: () => number, away: 
 export function installWakeGuard({
   onWake,
   onClear,
+  byHand = false,
   target = window,
   now = steadyNow,
 }: WakeGuardOptions): WakeGuard {
   let wokeAt: number | null = null;
+  /** Started by hand, and the starting input is not over yet. */
+  let starting = byHand;
+  const startedAt = now();
+  /** The last input of any kind while starting. */
+  let startInputAt = startedAt;
+  let startTimer = 0;
+  /** Keys that were down when the start was over: no wake until their release. */
+  const heldFromStart = new Set<string>();
+  /** Keys this guard saw go down (a keydown that is not a repeat). */
+  const pressedHere = new Set<string>();
   /** The last key or press event, down or up. */
   let lastAt = -Infinity;
   let wheelAt = -Infinity;
@@ -277,11 +318,32 @@ export function installWakeGuard({
     target.removeEventListener('blur', onAway);
     target.removeEventListener('focus', onBack);
     target.document?.removeEventListener('visibilitychange', onVisibility);
+    target.document?.removeEventListener('fullscreenchange', onFullScreen);
     if (timer) target.clearInterval(timer);
     timer = 0;
+    if (startTimer) target.clearInterval(startTimer);
+    startTimer = 0;
     active.delete(detach);
   };
   active.add(detach);
+
+  /** The input that started the screensaver is over: from here an input is a wake. */
+  const endStart = () => {
+    if (!starting) return;
+    starting = false;
+    if (startTimer) target.clearInterval(startTimer);
+    startTimer = 0;
+    // The pointer counts from where it is at its next move.
+    moves.forgetPointer();
+  };
+  if (starting) {
+    startTimer = target.setInterval(() => {
+      const at = now();
+      const since = at - startedAt;
+      if (since >= WAKE_START_MAX_MS) endStart();
+      else if (since >= WAKE_START_MIN_MS && at - startInputAt >= WAKE_START_QUIET_MS) endStart();
+    }, CHECK_MS);
+  }
 
   const settled = (at: number): boolean => {
     if (wokeAt === null) return false;
@@ -312,6 +374,10 @@ export function installWakeGuard({
   const check = () => {
     if (!settled(now())) return;
     detach();
+    // A key that was down from the start by hand and never let go is still
+    // down: it is followed on like any key held through the wake, or its next
+    // repeat would press the button that started the screensaver again.
+    for (const code of heldFromStart) carry.add(code);
     if (carry.size > 0) carryKeys(carry, target, now, away);
     onClear();
   };
@@ -333,6 +399,7 @@ export function installWakeGuard({
   // Also for an alarm that comes while an earlier wake is still settling:
   // whoever reaches for a key because of it means to wake the screen.
   const wakeWithoutInput = () => {
+    endStart();
     if (wokeAt === null) wake();
     waitsForInput = true;
     alarmAt = now();
@@ -342,6 +409,32 @@ export function installWakeGuard({
     swallow(event);
     const at = now();
     const code = codeOf(event);
+    if (starting) {
+      // The key that started it, its repeats and its release: kept from the page, no wake.
+      startInputAt = at;
+      if (event.type === 'keydown') heldFromStart.add(code);
+      else if (event.type === 'keyup') heldFromStart.delete(code);
+      return;
+    }
+    if (heldFromStart.has(code)) {
+      // Still the key that started it, held on: its release ends that.
+      if (event.type === 'keyup') heldFromStart.delete(code);
+      return;
+    }
+    if (
+      byHand &&
+      wokeAt === null &&
+      event.type === 'keydown' &&
+      (event as KeyboardEvent).repeat &&
+      !pressedHere.has(code)
+    ) {
+      // A repeat of a key this guard never saw go down: it was down before the
+      // start, and a system set to repeat slowly sends its first repeat only
+      // now. It is the starting key, not a wake.
+      heldFromStart.add(code);
+      return;
+    }
+    if (event.type === 'keydown' && !(event as KeyboardEvent).repeat) pressedHere.add(code);
     if (event.type === 'keydown') {
       const key = event as KeyboardEvent;
       const under = key.metaKey && !isMeta(event);
@@ -380,6 +473,10 @@ export function installWakeGuard({
     // It cannot be stopped from landing where it goes; with the focus on the
     // layer it has no field to land in. Kept from the page all the same.
     event.stopPropagation();
+    if (starting) {
+      startInputAt = now();
+      return;
+    }
     wake();
     lastAt = now();
   };
@@ -391,6 +488,11 @@ export function installWakeGuard({
     // press that follows it away, and that one is what must be cancelled.
     if (event.type === 'pointerdown') event.stopPropagation();
     else swallow(event);
+    if (starting) {
+      // The release of the starting click or tap, or the second click of a double click.
+      startInputAt = at;
+      return;
+    }
     if (kind) presses.set(kind, at);
     if (up) {
       const touches = (event as TouchEvent).touches;
@@ -403,11 +505,20 @@ export function installWakeGuard({
   };
   const onWheel = (event: Event) => {
     swallow(event);
+    if (starting) {
+      startInputAt = now();
+      return;
+    }
     wake();
     wheelAt = now();
   };
   const onMove = (event: Event) => {
     const move = event as PointerEvent;
+    if (starting) {
+      // The hand coming off the mouse after the click.
+      startInputAt = now();
+      return;
+    }
     if (waitsForInput) {
       // After an alarm a real move of the mouse is the waking input.
       if (moves.pointerMove(move.clientX, move.clientY, now(), { anchorOnly: true })) {
@@ -432,6 +543,15 @@ export function installWakeGuard({
   function onAway() {
     away = true;
     presses.clear();
+    // A starting key that is let go in another window is let go unseen. If it
+    // is still down on return, its repeats say so.
+    heldFromStart.clear();
+  }
+  // The page is laid out again when the window enters or leaves full screen,
+  // and a pointer that rests is then reported at another place: no move.
+  function onFullScreen() {
+    moves.forgetPointer();
+    if (starting) startInputAt = now();
   }
   function onBack() {
     if (!away) return;
@@ -459,6 +579,7 @@ export function installWakeGuard({
   target.addEventListener('blur', onAway);
   target.addEventListener('focus', onBack);
   target.document?.addEventListener('visibilitychange', onVisibility);
+  target.document?.addEventListener('fullscreenchange', onFullScreen);
 
   return { stop: detach, wake: wakeWithoutInput };
 }
