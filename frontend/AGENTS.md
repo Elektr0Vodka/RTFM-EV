@@ -156,7 +156,8 @@ frontend/src/
 │   ├── pathHopWidthPreference.ts # LocalStorage persistence for hop-width display toggle
 │   ├── messageHopFilterPreference.ts # Chat "Hide unscoped" filter (localStorage) + read/clear of the legacy local "Hide by hop size" key (the hop filter now lives in app_settings.hidden_hop_widths; useAppSettings migrates the old key once)
 │   ├── richPayloadPreference.ts  # LocalStorage persistence for rich payload rendering toggle
-│   ├── visualizerUtils.ts      # 3D visualizer node types, particles; packet colors of the Node Map's animation
+│   ├── packetMarkColors.ts     # Colours of packets that move, Mesh Visualizer and Node Map, and their legends
+│   ├── visualizerUtils.ts      # 3D visualizer node types, particles
 │   ├── visualizerSettings.ts   # LocalStorage persistence for visualizer options
 │   ├── a11y.ts                 # Keyboard activation for clickable elements and table rows; prefersReducedMotion()
 │   ├── distanceUnits.ts        # Browser-local distance unit persistence/helpers
@@ -1625,7 +1626,8 @@ The colours that tell things apart in charts and lists have one source: `chart-1
 - On a canvas or a map, which cannot read CSS: `paintedPacketColor(type)`, `themeRoleColors()`, `ownRadioColor()`, or `themeDataColor(token) ?? own` (`lib/themes/paintTheme.ts`). Read them through `usePaintedColors(read)`, which reads again on a theme that is chosen, tried or edited, on the colourblind mode and on a picked role colour, and gives the same object back when nothing changed. Never read them at import.
 - Two hooks for the colourblind palette: `useSeriesColor()` for the series of a chart (the theme's `chart-<n>`, or the palette) and `useCvdColor()` for colours that mean something by themselves (packet types, a status, a colour somebody picked).
 - The Mesh Visualizer reads all of this, and the page's tokens, in `components/visualizer/sceneColors.ts`: one object of plain `#rrggbb` that the canvas and the legend share. `seenOn` keeps every node and packet colour at 3:1 on the background.
-- Still with their own colours: packet animation, routes, hops and signal on the maps, Wardrive, line of sight, the cockpit.
+- Packets that move, in the Mesh Visualizer and on the Node Map, take their colours from `utils/packetMarkColors.ts`, as do both legends. The map asks for them by the tone of its basemap (`useMapPacketColors`), measured against `BASEMAP_GROUND`, and the timeline looks them up per frame.
+- Still with their own colours: routes, hops and signal on the maps, Wardrive, line of sight, the cockpit.
 
 ### Chart theme (`components/charts/chartTheme.ts`)
 

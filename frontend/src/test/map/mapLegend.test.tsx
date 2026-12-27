@@ -7,6 +7,16 @@ import { PacketLegend } from '../../map/controls/legend/PacketLegend';
 import { NODE_RECENCY_COLORS } from '../../map/layers/nodesLayer';
 import { DEFAULT_NODE_ROLE_COLORS, MCEU_ROLE_COLORS } from '../../map/layers/nodeRoleColors';
 
+const packetColors = {
+  AD: '#000001',
+  GT: '#000002',
+  DM: '#000003',
+  ACK: '#000004',
+  RQ: '#000005',
+  RS: '#000006',
+  '?': '#000007',
+};
+
 function swatchFor(label: RegExp): HTMLElement {
   const row = screen.getByText(label).parentElement!;
   return row.querySelector('span[aria-hidden]') as HTMLElement;
@@ -42,16 +52,29 @@ describe('PacketLegend SNR gradient', () => {
   it('keeps today’s ramp by default', () => {
     render(
       <I18nProvider>
-        <PacketLegend />
+        <PacketLegend typeColors={packetColors} />
       </I18nProvider>
     );
     expect(gradient()).toContain('rgb(245, 158, 11)');
   });
 
+  it('shows the packet colours it is given', () => {
+    render(
+      <I18nProvider>
+        <PacketLegend typeColors={packetColors} />
+      </I18nProvider>
+    );
+    expect(swatchFor(/^Advert/).style.backgroundColor).toBe('rgb(0, 0, 1)');
+    expect(swatchFor(/^Acknowledgment/).style.backgroundColor).toBe('rgb(0, 0, 4)');
+  });
+
   it('draws the ramp from the signal stops it is given', () => {
     render(
       <I18nProvider>
-        <PacketLegend signalColors={{ bad: '#010203', mid: '#040506', good: '#0a0b0c' }} />
+        <PacketLegend
+          typeColors={packetColors}
+          signalColors={{ bad: '#010203', mid: '#040506', good: '#0a0b0c' }}
+        />
       </I18nProvider>
     );
     expect(gradient()).toContain('rgb(1, 2, 3)');
@@ -116,6 +139,7 @@ describe('MapLegend unknown nodes', () => {
           layers={['nodes']}
           roleColors={MCEU_ROLE_COLORS.dark}
           recencyColors={NODE_RECENCY_COLORS}
+          packetColors={packetColors}
           signalColors={{ bad: '#010203', mid: '#040506', good: '#0a0b0c' }}
           antennaBand="868"
         />

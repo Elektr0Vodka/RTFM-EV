@@ -9,6 +9,7 @@ import {
 } from '../networkGraph/packetNetworkGraph';
 import { createPacketTimeline } from '../map/packets/packetTimeline';
 import type { Contact, RadioConfig, RawPacket } from '../types';
+import { BASEMAP_GROUND, readPacketMarkColors } from '../utils/packetMarkColors';
 import { parsePacket } from '../utils/visualizerUtils';
 import { REAL_ADVERT, REAL_ADVERT_KEY } from './wardrive/decodeVectors';
 
@@ -162,6 +163,7 @@ describe('which packets prove a link', () => {
     const arcs = (data: string) => {
       const timeline = createPacketTimeline({
         state: createPacketNetworkState('Me'),
+        getTypeColors: () => readPacketMarkColors(BASEMAP_GROUND.dark, 'dark'),
         getContext: () => context,
         resolveCoord: (id) => {
           const c = places.get(id);

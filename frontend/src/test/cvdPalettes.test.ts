@@ -12,13 +12,14 @@ import {
 import { MCEU_ROLE_COLORS } from '../map/layers/nodeRoleColors';
 import { NODE_RECENCY_COLORS, NODE_TYPE_STROKE } from '../map/layers/nodesLayer';
 import { HOP_COLORS, RECEIVER_COLOR, SENDER_COLOR } from '../map/routeMapVisuals';
+import { BASEMAP_GROUND } from '../utils/packetMarkColors';
 import { FOLLOW_OS_THEME_ID, THEMES } from '../utils/theme';
 
 const MODES = ['protan', 'deutan', 'tritan'] as const;
 const TONES: Tone[] = ['dark', 'light'];
 
-/** Basemap reference colours for the map contrast rule (my call; adjustable). */
-const BASEMAP_REF: Record<Tone, string> = { light: '#f2efe9', dark: '#1b1b1d' };
+/** Basemap reference colours for the map contrast rule. */
+const BASEMAP_REF = BASEMAP_GROUND;
 
 function pairs<T>(xs: T[]): Array<[T, T]> {
   const out: Array<[T, T]> = [];
