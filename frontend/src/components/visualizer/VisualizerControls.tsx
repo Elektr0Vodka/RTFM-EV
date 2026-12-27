@@ -3,19 +3,10 @@ import { Checkbox } from '../ui/checkbox';
 import { LIVE_SHADES, shadeCss } from './shared';
 import { NodeMark } from './NodeMark';
 import { NODE_ROLES, type NodeRole } from './nodeRoles';
-import { inkOn, PACKET_LABELS, type SceneColors } from './sceneColors';
+import { PACKET_LABELS, PACKET_LEGEND_KEYS } from '../../utils/packetMarkColors';
+import { inkOn, type SceneColors } from './sceneColors';
 import { useT } from '../../i18n';
 import { Button } from '../ui/button';
-
-const PACKET_LEGEND_KEYS: Record<(typeof PACKET_LABELS)[number], string> = {
-  AD: 'visualizer_legend_packet_advertisement',
-  GT: 'visualizer_legend_packet_group_text',
-  DM: 'visualizer_legend_packet_direct_message',
-  ACK: 'visualizer_legend_packet_acknowledgment',
-  RQ: 'visualizer_legend_packet_request',
-  RS: 'visualizer_legend_packet_response',
-  '?': 'visualizer_legend_packet_other',
-};
 
 const NODE_LEGEND_KEYS: Record<NodeRole, string> = {
   self: 'common_you',

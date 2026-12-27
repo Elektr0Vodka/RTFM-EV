@@ -25,6 +25,7 @@ import {
   CONTACT_TYPE_ROOM,
   CONTACT_TYPE_SENSOR,
 } from '../../../types';
+import type { PacketMarkColors } from '../../../utils/packetMarkColors';
 import { PacketLegend } from './PacketLegend';
 
 function Dot({ color, ring }: { color: string; ring?: string }) {
@@ -179,12 +180,14 @@ export function MapLayerLegend({
   layers,
   roleColors,
   recencyColors,
+  packetColors,
   signalColors,
   antennaBand,
 }: {
   layers: readonly string[];
   roleColors: Record<number, string>;
   recencyColors: Record<RecencyTier, string>;
+  packetColors: PacketMarkColors;
   signalColors: { bad: string; mid: string; good: string };
   antennaBand: '868' | '433';
 }) {
@@ -200,7 +203,9 @@ export function MapLayerLegend({
       {layers.includes('nodes') && (
         <NodeRows roleColors={roleColors} recencyColors={recencyColors} />
       )}
-      {layers.includes('packets') && <PacketLegend signalColors={signalColors} />}
+      {layers.includes('packets') && (
+        <PacketLegend typeColors={packetColors} signalColors={signalColors} />
+      )}
       <LayerRows layers={flags} title={t('map_legend')} />
     </div>
   );

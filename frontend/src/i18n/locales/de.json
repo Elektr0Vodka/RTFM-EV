@@ -11258,7 +11258,7 @@
   "theme_editor_alike_hint": "Die ähnlichsten stehen oben. In Diagrammen und Listen steht der Name immer bei der Farbe, es liest sich dadurch nur langsamer.",
   "theme_editor_example": "{group}: ein Beispiel",
   "theme_editor_charts_hint": "Die Linien und Balken eines Diagramms, der Reihe nach. Eine Farbe, die du nicht setzt, folgt in den meisten Diagrammen den Kategorien; manche haben eine andere Reihenfolge. Farben mit einer Bedeutung, etwa Fehler, kommen aus Status oder Kategorien.",
-  "theme_editor_packets_hint": "Pakettypen in Diagrammen und Listen und die Lichter der Klanglandschaft. Pakete, die sich über die Karte oder im Mesh Visualizer bewegen, behalten ihre eigenen Farben.",
+  "theme_editor_packets_hint": "Pakettypen in Diagrammen und Listen, die Lichter der Klanglandschaft und Pakete, die sich über die Knotenkarte oder im Mesh Visualizer bewegen.",
   "theme_editor_nodes_hint": "Der Ring eines Knotens auf der Karte und in der Legende. Eine Farbe, die auf der Karte selbst gewählt wurde, geht vor. Dein eigenes Funkgerät ist auf der kleinen Karte mit den Nachbarn eines Repeaters.",
   "theme_editor_save": "Speichern und benutzen",
   "theme_editor_save_weak_title": "Ein schwer lesbares Thema speichern?",

@@ -1,16 +1,9 @@
 import { useT } from '../../../i18n';
-import { PACKET_LEGEND_ITEMS } from '../../../utils/visualizerUtils';
-
-// i18n keys for packet-type labels, shared with the 3D visualizer legend.
-const PACKET_LEGEND_KEYS: Record<string, string> = {
-  AD: 'visualizer_legend_packet_advertisement',
-  GT: 'visualizer_legend_packet_group_text',
-  DM: 'visualizer_legend_packet_direct_message',
-  ACK: 'visualizer_legend_packet_acknowledgment',
-  RQ: 'visualizer_legend_packet_request',
-  RS: 'visualizer_legend_packet_response',
-  '?': 'visualizer_legend_packet_other',
-};
+import {
+  PACKET_LABELS,
+  PACKET_LEGEND_KEYS,
+  type PacketMarkColors,
+} from '../../../utils/packetMarkColors';
 
 const SECTION = 'mb-1 text-tiny font-semibold uppercase tracking-wide text-muted-foreground';
 const ROW = 'flex items-center gap-2 py-0.5 text-xs text-muted-foreground';
@@ -19,11 +12,14 @@ const ROW = 'flex items-center gap-2 py-0.5 text-xs text-muted-foreground';
  *  gradient, and the witnessed-vs-inferred line-style key. Appended to MapLegend
  *  (as its `extra`) while packet visualization is on. */
 export function PacketLegend({
+  typeColors,
   signalColors,
 }: {
+  /** As the map draws them. */
+  typeColors: PacketMarkColors;
   /** Colourblind SNR stops (bad / mid / good); today's ramp when unset. */
   signalColors?: { bad: string; mid: string; good: string };
-} = {}) {
+}) {
   const snrGradient = signalColors
     ? `linear-gradient(to right, ${signalColors.bad}, ${signalColors.mid}, ${signalColors.good})`
     : 'linear-gradient(to right, rgb(245,158,11), rgb(59,130,246), rgb(34,197,94))';
@@ -32,14 +28,14 @@ export function PacketLegend({
     <>
       <div role="group" aria-label={t('packet_types_title')}>
         <div className={SECTION}>{t('packet_types_title')}</div>
-        {PACKET_LEGEND_ITEMS.map((item) => (
-          <div key={item.label} className={ROW}>
+        {PACKET_LABELS.map((label) => (
+          <div key={label} className={ROW}>
             <span
               aria-hidden
               className="inline-block h-3 w-3 rounded-full"
-              style={{ backgroundColor: item.color }}
+              style={{ backgroundColor: typeColors[label] }}
             />
-            <span>{t(PACKET_LEGEND_KEYS[item.label] ?? item.description)}</span>
+            <span>{t(PACKET_LEGEND_KEYS[label])}</span>
           </div>
         ))}
       </div>

@@ -344,7 +344,7 @@ function buildPath(parsed, packet, myPrefix): string[] {
 | RS    | Response       | `response`                        |
 | ?     | Any other      | `unknown`                         |
 
-Traces (`TR`) are never drawn. A dot has a label, not a colour: the colour is looked up when it is drawn, so dots on their way change too. In colourblind mode the usual colours are too close together (CIEDE2000 6 to 7), and the seven take the first seven of the `hops` palette (at least 14). `COLORS`, `PARTICLE_COLOR_MAP` and `PACKET_LEGEND_ITEMS` in `utils/visualizerUtils.ts` are only for the Node Map's animation.
+Traces (`TR`) are never drawn. A dot has a label, not a colour: the colour is looked up when it is drawn, so dots on their way change too. In colourblind mode the usual colours are too close together (CIEDE2000 6 to 7), and the seven take the first seven of the `hops` palette (at least 14). The colours come from `utils/packetMarkColors.ts`, which the Node Map's animation uses too.
 
 ### Sender Extraction by Packet Type
 
@@ -434,7 +434,7 @@ PacketVisualizer3D.tsx
 
 utils/visualizerUtils.ts
 ├── Types (NodeType, PacketLabel, Particle, PendingPacket, ParsedPacket, etc.)
-├── Constants (COLORS, PARTICLE_COLOR_MAP, PARTICLE_SPEED, PACKET_LEGEND_ITEMS)
+├── Constants (PARTICLE_SPEED, traffic analysis thresholds)
 └── Functions (parsePacket, generatePacketKey, analyzeRepeaterTraffic, etc.)
 
 networkGraph/packetNetworkGraph.ts
