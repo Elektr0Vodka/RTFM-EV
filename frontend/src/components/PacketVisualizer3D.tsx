@@ -186,7 +186,7 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
             {t('visualizer_3d_switch')}
           </Button>
           <Button variant="outline" size="xs" onClick={fit} title={t('visualizer_fit_title')}>
-            <Maximize size={14} aria-hidden />
+            <Maximize className="mr-1.5 h-3.5 w-3.5" aria-hidden />
             {t('visualizer_fit_button')}
           </Button>
           <Button
@@ -195,7 +195,7 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
             onClick={handleClear}
             title={t('visualizer_controls_clear_reset_title')}
           >
-            <Eraser size={14} aria-hidden />
+            <Eraser className="mr-1.5 h-3.5 w-3.5" aria-hidden />
             {t('visualizer_controls_clear_reset_button')}
           </Button>
           <Button
@@ -205,7 +205,7 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
             onClick={() => setShowControls((on) => !on)}
             title={t('visualizer_controls_toggle_title')}
           >
-            <SlidersHorizontal size={14} aria-hidden />
+            <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" aria-hidden />
             {t('visualizer_controls_toggle_button')}
           </Button>
         </div>

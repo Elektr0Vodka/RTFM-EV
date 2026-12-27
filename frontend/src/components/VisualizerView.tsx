@@ -74,7 +74,7 @@ export function VisualizerView({ contacts, channels, config }: VisualizerViewPro
               onClick={() => (phone ? setPhoneFeed(!feedOpen) : setHidePacketFeed(feedOpen))}
               title={t('visualizer_controls_packet_feed_sidebar_title')}
             >
-              <List size={14} aria-hidden />
+              <List className="mr-1.5 h-3.5 w-3.5" aria-hidden />
               {t('nav_packet_feed')}
             </Button>
             <button
