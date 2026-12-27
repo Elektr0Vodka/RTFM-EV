@@ -1,5 +1,6 @@
 """DatabaseManager.backup_to produces a consistent, valid snapshot."""
 
+import asyncio
 import errno
 import sqlite3
 
@@ -7,6 +8,7 @@ import pytest
 
 from app.database import Database
 from app.services import backup_space
+from tests.backup_helpers import fill_disk_during_vacuum
 
 
 @pytest.mark.asyncio
@@ -37,6 +39,7 @@ async def test_backup_to_rejects_existing_target(tmp_path):
     with pytest.raises(sqlite3.DatabaseError):
         await db.backup_to(str(target))
     await db.disconnect()
+    assert target.read_text() == "occupied"
 
 
 def test_is_disk_full():
@@ -93,3 +96,58 @@ def test_work_dir_for_memory_database_uses_the_temp_folder(tmp_path, monkeypatch
     monkeypatch.setattr(backup_space.tempfile, "gettempdir", lambda: str(tmp_path))
     work = backup_space.make_work_dir(":memory:", copies=1)
     assert work.path.startswith(str(tmp_path))
+
+
+async def _database_with_rows() -> Database:
+    db = Database(":memory:")
+    await db.connect()
+    async with db.tx() as conn:
+        await conn.execute("CREATE TABLE widget (name TEXT)")
+        await conn.execute("INSERT INTO widget (name) VALUES ('a')")
+    return db
+
+
+@pytest.mark.asyncio
+async def test_backup_to_failure_removes_what_it_wrote(tmp_path, monkeypatch):
+    db = await _database_with_rows()
+    other = tmp_path / "older.db"
+    other.write_text("older backup")
+    fill_disk_during_vacuum(db, monkeypatch)
+
+    with pytest.raises(sqlite3.OperationalError, match="disk is full"):
+        await db.backup_to(str(tmp_path / "snapshot.db"))
+    await db.disconnect()
+
+    assert [p.name for p in tmp_path.iterdir()] == ["older.db"]
+    assert other.read_text() == "older backup"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("cancels", [1, 2])
+async def test_cancelled_backup_waits_for_the_copy_and_removes_it(tmp_path, monkeypatch, cancels):
+    db = await _database_with_rows()
+    target = tmp_path / "snapshot.db"
+    started, finish = asyncio.Event(), asyncio.Event()
+    real = db.conn.execute
+
+    async def slow_vacuum(sql, *args):
+        if not sql.startswith("VACUUM INTO"):
+            return await real(sql, *args)
+        started.set()
+        await finish.wait()
+        # The thread keeps writing after the caller gave up.
+        return await real(sql, *args)
+
+    monkeypatch.setattr(db.conn, "execute", slow_vacuum)
+    task = asyncio.create_task(db.backup_to(str(target)))
+    await started.wait()
+    for _ in range(cancels):
+        task.cancel()
+        await asyncio.sleep(0.01)
+    assert not task.done()  # still holding the lock while the copy runs
+    finish.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    await db.disconnect()
+
+    assert list(tmp_path.iterdir()) == []

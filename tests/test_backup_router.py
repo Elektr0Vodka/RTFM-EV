@@ -23,6 +23,7 @@ from app.routers.backup import (
     restore_from_upload,
     save_backup,
 )
+from tests.backup_helpers import fill_disk_during_vacuum
 
 MIB = 1024 * 1024
 
@@ -349,16 +350,17 @@ async def test_download_check_reports_room_without_copying(test_db, work_dirs, m
 
 
 @pytest.mark.asyncio
-async def test_save_gives_disk_full_reason(test_db, tmp_path, monkeypatch):
+async def test_save_gives_disk_full_reason_and_leaves_no_file(test_db, tmp_path, monkeypatch):
+    backups = tmp_path / "backups"
+    backups.mkdir()
+    (backups / "meshcore-auto-20200101-000000.db").write_bytes(b"older")
     await AppSettingsRepository.update(
-        backup_to_path_enabled=True, backup_destination_path=str(tmp_path)
+        backup_to_path_enabled=True, backup_destination_path=str(backups)
     )
+    fill_disk_during_vacuum(test_db, monkeypatch)
 
-    async def fail(_target):
-        raise _disk_full_error()
-
-    monkeypatch.setattr(test_db, "backup_to", fail)
     with pytest.raises(HTTPException) as exc:
         await save_backup()
     assert exc.value.status_code == 507
     assert "Not enough free space" in exc.value.detail
+    assert [p.name for p in backups.iterdir()] == ["meshcore-auto-20200101-000000.db"]

@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import os
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -382,6 +383,15 @@ _PENDING_ANALYSIS_SQL = """
 _PoolItem = tuple[int, int, aiosqlite.Connection]
 
 
+def _remove_partial(path: str) -> None:
+    try:
+        os.remove(path)
+    except FileNotFoundError:
+        pass
+    except OSError as err:
+        logger.warning("Could not remove the unfinished backup %s: %s", path, err)
+
+
 class Database:
     """aiosqlite wrapper: one locked writer connection plus a reader pool.
 
@@ -548,12 +558,33 @@ class Database:
         ``target_path`` MUST NOT already exist (VACUUM INTO refuses to overwrite).
         A ``commit()`` first clears any stray implicit transaction, since VACUUM
         cannot run inside one.
+
+        A failed or cancelled run removes what it wrote (the file and its
+        journal), never a file that was there before. Cancelling waits for the
+        copy to end first: it runs on in the SQLite thread, which would keep
+        writing the file, or only then create it.
         """
         async with self._lock:
             if self._connection is None:
                 raise RuntimeError("Database not connected")
             await self._connection.commit()
-            await self._connection.execute("VACUUM INTO ?", (target_path,))
+            written = [
+                path for path in (target_path, f"{target_path}-journal") if not os.path.exists(path)
+            ]
+            copy = asyncio.ensure_future(self._connection.execute("VACUUM INTO ?", (target_path,)))
+            try:
+                await asyncio.shield(copy)
+            except BaseException:
+                while not copy.done():
+                    try:
+                        await asyncio.wait([copy])
+                    except asyncio.CancelledError:
+                        pass  # asked again; the file still has to go
+                if not copy.cancelled():
+                    copy.exception()  # seen, so asyncio does not report it
+                for path in written:
+                    _remove_partial(path)
+                raise
 
     async def optimize(self) -> None:
         """Refresh planner statistics on the writer.
