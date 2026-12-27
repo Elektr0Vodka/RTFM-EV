@@ -82,6 +82,8 @@ Scene creation, render-loop updates, raycasting hover, and click-to-pin interact
   - Contents of the Controls panel: settings, drift/orbit/stretch under Advanced, legends
 - `components/visualizer/StoredMeshBar.tsx`
   - Over a stored period: the "Seen at least" slider and the legend of the lines
+- `components/visualizer/PlaybackBar.tsx`
+  - Under the graph while playing back: play, time bar, speed, how far back, events
 - `components/visualizer/VisualizerTooltip.tsx`
   - Hovered/pinned node metadata and neighbor list
 - `components/visualizer/NodeFinder.tsx`, `NodeLinks.tsx`
@@ -105,6 +107,18 @@ Minimal `.d.ts` file for `d3-force-3d` which has no bundled TypeScript types. De
 - LAN observer packets are never in it: the link log is our own radio's.
 
 A guess is dashed, in Live too. There a link is a guess (`ProjectedPacketNetworkLink.isGuess`) unless a packet went between two nodes that were both known for sure.
+
+## Playback
+
+Off until the button is pressed; not a saved setting.
+
+- `usePlaybackSource` asks for the span (`GET /api/links/playback`) and for every link of it (`GET /api/links?since=`). The links give one `buildStoredGraph` with `playback: true`: the nodes, their places, the folding, the list and what is a guess are those of the whole span and do not change while it plays.
+- `usePlaybackClock` runs the clock of the Node Map (`map/packets/playbackController.ts` and `playbackStore.ts`, both unchanged) from a timer of 100 ms, or steps of 1 s with reduced motion. The time given to it only passes while the packets are there, so loading is not caught up. Only the bar reads the store, so the page does not render on every tick.
+- `createFloodParts` (`playback.ts`) loads the copies in parts as long as the trail, one request at a time: the part of the clock first, then about 10 seconds of playing ahead. It keeps 16 parts.
+- `stretchAt` says from when on the lines at a moment count: the trail, cut at the start and at the last gap. Inside a gap there is no picture; playing jumps to its end.
+- `momentOf` gives width and age per link; `showMoment` writes them into the links that are there (`stored.quiet` is a link without a line) and raises `moment.version`, which makes the scene draw. No React and no layout is involved. `playFloods` sends the dots, up to about 1200 at once.
+- New packets draw nothing over a playback.
+- `PlaybackBar` has the slider, gaps and event marks. Marks follow the event mark settings under the graph name `mesh-playback`.
 
 ## Which Packets Prove a Link
 

@@ -140,8 +140,11 @@ export function useSidebarLists({
     (items: Contact[], order: SortOrder) =>
       [...items].sort((a, b) => {
         // Unread DM contacts always float to the top
-        const unreadA = unreadCounts[getStateKey('contact', a.public_key)] || 0;
-        const unreadB = unreadCounts[getStateKey('contact', b.public_key)] || 0;
+        // A blocked contact has no unread messages to show.
+        const unreadOf = (c: Contact) =>
+          isContactBlocked(c) ? 0 : unreadCounts[getStateKey('contact', c.public_key)] || 0;
+        const unreadA = unreadOf(a);
+        const unreadB = unreadOf(b);
         if (unreadA > 0 && unreadB === 0) return -1;
         if (unreadA === 0 && unreadB > 0) return 1;
 
@@ -154,7 +157,7 @@ export function useSidebarLists({
         }
         return nameCollator.compare(contactSortName(a), contactSortName(b));
       }),
-    [getContactRecentTime, unreadCounts]
+    [getContactRecentTime, unreadCounts, isContactBlocked]
   );
 
   const sortRepeatersByOrder = useCallback(
@@ -265,6 +268,15 @@ export function useSidebarLists({
     return query ? visible.filter((c) => contactMatchesQuery(c, query)) : visible;
   }, [sortedRepeaters, query, isContactBlocked]);
 
+  // What blocking takes out of every other list, for the Blocked pill: each
+  // type in the order it has in the Contacts section.
+  const blockedContacts = useMemo(() => {
+    const blocked = [...sortedNonRepeaterContacts, ...sortedRepeaters, ...sortedRooms].filter(
+      isContactBlocked
+    );
+    return query ? blocked.filter((c) => contactMatchesQuery(c, query)) : blocked;
+  }, [sortedNonRepeaterContacts, sortedRepeaters, sortedRooms, query, isContactBlocked]);
+
   // Combined, already search+block-filtered contact pool (every type) used to
   // resolve a custom group's contact members regardless of their pill/type.
   const allFilteredContactsPool = useMemo(
@@ -354,6 +366,7 @@ export function useSidebarLists({
     nonFavoriteContacts,
     nonFavoriteRooms,
     nonFavoriteRepeaters,
+    blockedContacts,
     getLastMessageTime,
     getContactRecentTime,
   };

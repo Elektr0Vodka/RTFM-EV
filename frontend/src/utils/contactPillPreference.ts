@@ -1,9 +1,10 @@
 import type { Contact } from '../types';
 import { CONTACT_TYPE_REPEATER, CONTACT_TYPE_ROOM, CONTACT_TYPE_SENSOR } from '../types';
 
-// The type filter selection for the merged Contacts sidebar section.
-export type ContactPill = 'all' | 'companions' | 'sensors' | 'repeaters' | 'rooms';
-export type ContactTypePill = Exclude<ContactPill, 'all'>;
+// The filter selection for the merged Contacts sidebar section: a node type,
+// or the blocked contacts that every other filter leaves out.
+export type ContactTypePill = 'companions' | 'sensors' | 'repeaters' | 'rooms';
+export type ContactPill = 'all' | ContactTypePill | 'blocked';
 
 export const CONTACT_PILL_KEYS: ContactPill[] = [
   'all',
@@ -11,6 +12,7 @@ export const CONTACT_PILL_KEYS: ContactPill[] = [
   'sensors',
   'repeaters',
   'rooms',
+  'blocked',
 ];
 
 const CONTACT_PILL_STORAGE_KEY = 'remoteterm-sidebar-contacts-pill';

@@ -13,17 +13,21 @@ import { sortOrderDescription, sortOrderLabel, type SectionSort } from './sideba
  * what it holds: 1 is a section (Favorites, Tools), 2 a group inside one
  * (Favorite channels, Monitor, Repeaters). `sidebar-heading-1` and `-2` are the
  * hooks for a theme with headings of its own (MCEU).
+ *
+ * Names are written in small caps. Faked small caps (shrunken capitals) are off:
+ * in a font without its own, as most reading and theme fonts are, the name shows
+ * as written at the same size.
  */
 const LEVELS = {
   1: {
     ariaLevel: 2,
     row: 'sidebar-heading-1 mt-1 min-h-9 bg-accent/60 hover:bg-accent pointer-coarse:min-h-12',
-    label: 'dd-section-label text-compact font-bold',
+    label: 'dd-section-label text-base font-bold',
   },
   2: {
     ariaLevel: 3,
     row: 'sidebar-heading-2 min-h-8 hover:bg-accent/60 pointer-coarse:min-h-11',
-    label: 'text-compact font-medium',
+    label: 'text-base font-medium',
   },
 } as const;
 
@@ -81,7 +85,8 @@ export function SidebarSectionHeader({
           <button
             type="button"
             className={cn(
-              'sidebar-heading-label flex min-w-0 items-center gap-1.5 rounded text-left uppercase tracking-wide before:absolute before:inset-0',
+              'sidebar-heading-label flex min-w-0 items-center gap-1 rounded text-left before:absolute before:inset-0',
+              '[font-synthesis-small-caps:none] [font-variant-caps:small-caps]',
               look.label,
               isSearching && 'cursor-default'
             )}

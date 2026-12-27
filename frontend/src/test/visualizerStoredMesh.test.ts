@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { addTail, buildStoredGraph, widthSteps } from '../components/visualizer/storedMesh';
+import {
+  addTail,
+  buildStoredGraph,
+  STORED_PERIODS,
+  widthSteps,
+} from '../components/visualizer/storedMesh';
 import type { Contact, LinkPair } from '../types';
 import { buildLinkKey } from '../utils/visualizerUtils';
 
@@ -22,7 +27,7 @@ const build = (pairs: LinkPair[], over: Partial<Parameters<typeof buildStoredGra
     ownName: 'Base',
     contacts: [],
     minSeen: 1,
-    period: '24h',
+    ages: STORED_PERIODS['24h'].ages,
     steps: [],
     nowSec: NOW,
     ...over,

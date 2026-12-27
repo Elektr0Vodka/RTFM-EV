@@ -159,6 +159,12 @@
   "nav_contacts_pill_all": "Alle",
   "nav_contacts_pill_companions": "Companions",
   "nav_contacts_pill_sensors": "Sensoren",
+  "nav_contacts_pill_blocked": "Blockiert",
+  "nav_blocked_manage": "In der Kontaktübersicht verwalten",
+  "nav_blocked_unmatched": {
+    "one": "{count} Sperre ohne Kontakt: siehe Kontaktübersicht",
+    "other": "{count} Sperren ohne Kontakt: siehe Kontaktübersicht"
+  },
   "a11y_contacts_filter": "Kontakte nach Typ filtern",
   "nav_expand_section": "{section} ausklappen",
   "nav_favorites_heading": "Favoriten",
@@ -4719,6 +4725,38 @@
   "visualizer_stored_failed": "Die Verbindungen {when} konnten nicht gelesen werden. Gleich folgt ein neuer Versuch.",
   "visualizer_stored_stale": "Die letzte Aktualisierung ist fehlgeschlagen, daher kann das veraltet sein.",
   "visualizer_stored_no_radio": "Die gespeicherten Verbindungen können gezeichnet werden, sobald dein Funkgerät verbunden war: Bis dahin weiß diese Seite nicht, welcher Knoten es ist.",
+  "visualizer_playback_button": "Wiedergeben",
+  "visualizer_playback_button_title": "Die gespeicherten Pakete der letzten Stunden wiedergeben. Nach dem Schließen kommt dieser Zeitraum zurück",
+  "visualizer_playback_label": "Wiedergabe",
+  "visualizer_playback_close": "Wiedergabe schließen",
+  "visualizer_playback_scope": "Wiedergabe dessen, was {radio} selbst von {from} bis {to} gehört hat. Das ist nicht das ganze Mesh.",
+  "visualizer_playback_hours": "Wie weit zurück",
+  "visualizer_playback_hours_value": "{n} Std.",
+  "visualizer_playback_speed_seconds": {
+    "one": "{count} Sekunde von damals in jeder Sekunde",
+    "other": "{count} Sekunden von damals in jeder Sekunde"
+  },
+  "visualizer_playback_speed_minutes": {
+    "one": "{count} Minute von damals in jeder Sekunde",
+    "other": "{count} Minuten von damals in jeder Sekunde"
+  },
+  "visualizer_playback_lines": {
+    "one": "Linien: Pakete der {count} Minute vor diesem Moment.",
+    "other": "Linien: Pakete der {count} Minuten vor diesem Moment."
+  },
+  "visualizer_playback_lines_start": "Linien: Pakete seit {time}, dem Anfang dieser Wiedergabe.",
+  "visualizer_playback_lines_gap": "Linien: Pakete seit {time}. Davor wurde nichts aufgezeichnet.",
+  "visualizer_playback_gap": "Die App hat von {from} bis {to} nicht zugehört.",
+  "visualizer_playback_gap_unsure": "Von {from} bis {to} wurde nichts aufgezeichnet: Die App hat nicht zugehört, oder es gab nichts zu hören.",
+  "visualizer_playback_no_picture": "Kein Bild von diesem Moment: Es wurde nichts aufgezeichnet.",
+  "visualizer_playback_legend_gap": "nicht zugehört",
+  "visualizer_playback_legend_gap_unsure": "nichts aufgezeichnet",
+  "visualizer_playback_stored_from": "Gespeichert ab {time}",
+  "visualizer_playback_events": "Ereignisse in dieser Zeit",
+  "visualizer_playback_loading": "Gespeicherte Pakete werden gelesen...",
+  "visualizer_playback_failed": "Die gespeicherten Pakete konnten nicht gelesen werden.",
+  "visualizer_playback_retry": "Erneut versuchen",
+  "visualizer_playback_empty": "Es gibt noch keine gespeicherten Pakete zum Wiedergeben. Sie werden aufbewahrt, sobald dein Funkgerät sie hört.",
   "visualizer_min_seen_label": "Mindestens gesehen",
   "visualizer_min_seen_value": {
     "one": "{count}-mal",

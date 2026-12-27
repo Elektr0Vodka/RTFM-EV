@@ -36,6 +36,7 @@ import {
   buildLinkKey,
   dedupeConsecutive,
   generatePacketKey,
+  type PacketLabel,
   type Particle,
   PARTICLE_COLOR_MAP,
   PARTICLE_SPEED,
@@ -43,6 +44,7 @@ import {
 } from '../../utils/visualizerUtils';
 import { normalizePacketTimestampMs, type GraphLink, type GraphNode } from './shared';
 import type { ShownMesh } from './meshNodes';
+import { NO_LINKS, type Flood, type Moment } from './playback';
 import { loadPlaces, savePlaces } from './placesMemory';
 import {
   handheldsOnOneRelay,
@@ -104,6 +106,13 @@ export interface VisualizerData3D {
   arrangeAgain: () => void;
   /** Is the layout still moving nodes? */
   isMoving: () => boolean;
+  /** Playback only: draw the links as they were at one moment. `jumped`: not the next one,
+   *  so the dots that are on their way go. */
+  showMoment: (links: Moment, jumped: boolean) => void;
+  /** Counts the moments shown, and the last one that was drawn. */
+  moment: { version: number; drawn: number };
+  /** Playback only: send a dot along the links of each. Nothing with reduced motion. */
+  playFloods: (floods: Flood[]) => void;
   stats: { processed: number; animated: number; nodes: number; links: number };
   expandContract: () => void;
   clearAndReset: () => void;
@@ -120,12 +129,21 @@ const SAVE_PLACES_MS = 2000;
 /** How long a link stays lit after a packet, with reduced motion. */
 const LIT_MS = 1500;
 
+/** Above this many dots at once a fast playback leaves the rest out. */
+const MAX_PLAYED_DOTS = 1200;
+
 /** What "Clear & reset" leaves out from then on. */
 interface Cleared {
   keys: Set<string>;
   /** Newest packet time at the click, by the server's clock like every packet time. */
   newest: number;
 }
+
+const QUIET = { widthStep: 0, ageStep: 2, quiet: true } as const;
+const lookAt = (links: Moment, key: string): GraphLink['stored'] => {
+  const look = links.get(key);
+  return look ? { ...look, quiet: false } : QUIET;
+};
 
 const endId = (end: string | GraphNode) => (typeof end === 'string' ? end : end.id);
 const toRingLink = ({ source, target, count, isGuess }: GraphLink): RingLink => ({
@@ -207,6 +225,8 @@ export function useVisualizerData3D({
   const ownKeyRef = useRef<string | undefined>(undefined);
   const reducedMotionRef = useRef(reducedMotion);
   const storedRef = useRef(stored);
+  const momentLinksRef = useRef<Moment>(NO_LINKS);
+  const momentRef = useRef({ version: 0, drawn: 0 });
   const placesRef = useRef<RingMemory | undefined>(undefined);
   const savePlacesRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drawnRingsRef = useRef<Ring[]>(NO_RINGS);
@@ -479,7 +499,9 @@ export function useVisualizerData3D({
           hiddenHopLabels: [],
           count: link.count,
           isGuess: link.isGuess,
-          stored: { widthStep: link.widthStep, ageStep: link.ageStep },
+          stored: graph.playback
+            ? lookAt(momentLinksRef.current, key)
+            : { widthStep: link.widthStep, ageStep: link.ageStep, quiet: false },
         };
         const known = links.get(key);
         if (known) {
@@ -593,47 +615,87 @@ export function useVisualizerData3D({
     rebuildRenderProjection();
   }, [rebuildRenderProjection, stored]);
 
-  const publishPacket = useCallback((packetKey: string) => {
-    const pending = pendingRef.current.get(packetKey);
-    if (!pending) return;
+  // Dots of now and dots of then never share a picture.
+  const playback = stored?.playback ?? false;
+  useEffect(() => {
+    particlesRef.current.length = 0;
+    litLinksRef.current.clear();
+    return () => {
+      momentLinksRef.current = NO_LINKS;
+    };
+  }, [playback]);
 
-    pendingRef.current.delete(packetKey);
-    timersRef.current.delete(packetKey);
-
-    if (document.hidden) return;
-
+  const travel = useCallback((hops: Flood['hops'], label: PacketLabel, sent?: Set<string>) => {
+    if (hops.length === 0) return;
     // Over a stored mesh a packet only travels links that are drawn: which links
     // there are is up to the server.
-    const travels = (key: string) => !storedRef.current || linksRef.current.has(key);
-
-    for (const path of pending.paths) {
-      const dedupedPath = dedupeConsecutive(path.nodes);
-      if (dedupedPath.length < 2) continue;
-
-      if (reducedMotionRef.current) {
-        for (let i = 0; i < dedupedPath.length - 1; i++) {
-          const key = buildLinkKey(dedupedPath[i], dedupedPath[i + 1]);
-          if (travels(key)) litLinksRef.current.set(key, Date.now() + LIT_MS);
-        }
-        setProjectionVersion((prev) => prev + 1);
-        continue;
+    const drawn = (key: string) => !storedRef.current || linksRef.current.has(key);
+    if (reducedMotionRef.current) {
+      for (const [from, to] of hops) {
+        const key = buildLinkKey(from, to);
+        if (drawn(key)) litLinksRef.current.set(key, Date.now() + LIT_MS);
       }
-
-      for (let i = 0; i < dedupedPath.length - 1; i++) {
-        const linkKey = buildLinkKey(dedupedPath[i], dedupedPath[i + 1]);
-        if (!travels(linkKey)) continue;
-        particlesRef.current.push({
-          linkKey,
-          progress: -i,
-          speed: PARTICLE_SPEED * speedMultiplierRef.current,
-          color: PARTICLE_COLOR_MAP[pending.label],
-          label: pending.label,
-          fromNodeId: dedupedPath[i],
-          toNodeId: dedupedPath[i + 1],
-        });
-      }
+      setProjectionVersion((prev) => prev + 1);
+      return;
     }
+    hops.forEach(([from, to], i) => {
+      const linkKey = buildLinkKey(from, to);
+      if (!drawn(linkKey) || sent?.has(linkKey)) return;
+      sent?.add(linkKey);
+      particlesRef.current.push({
+        linkKey,
+        progress: -i,
+        speed: PARTICLE_SPEED * speedMultiplierRef.current,
+        color: PARTICLE_COLOR_MAP[label],
+        label,
+        fromNodeId: from,
+        toNodeId: to,
+      });
+    });
   }, []);
+
+  const showMoment = useCallback((shown: Moment, jumped: boolean) => {
+    if (jumped) particlesRef.current.length = 0;
+    momentLinksRef.current = shown;
+    momentRef.current.version++;
+    for (const [key, link] of linksRef.current) link.stored = lookAt(shown, key);
+  }, []);
+
+  const playFloods = useCallback(
+    (floods: Flood[]) => {
+      if (reducedMotionRef.current) return;
+      // Copies of one packet that share a link are one dot on it.
+      const sent = new Map<number, Set<string>>();
+      for (const { packet, hops, label } of floods) {
+        if (particlesRef.current.length > MAX_PLAYED_DOTS) return;
+        const links = sent.get(packet) ?? new Set();
+        sent.set(packet, links);
+        travel(hops, label, links);
+      }
+    },
+    [travel]
+  );
+
+  const publishPacket = useCallback(
+    (packetKey: string) => {
+      const pending = pendingRef.current.get(packetKey);
+      if (!pending) return;
+
+      pendingRef.current.delete(packetKey);
+      timersRef.current.delete(packetKey);
+
+      if (document.hidden || storedRef.current?.playback) return;
+
+      for (const path of pending.paths) {
+        const nodes = dedupeConsecutive(path.nodes);
+        travel(
+          nodes.slice(1).map((to, i) => [nodes[i], to]),
+          pending.label
+        );
+      }
+    },
+    [travel]
+  );
 
   useEffect(() => {
     let newProcessed = 0;
@@ -910,6 +972,9 @@ export function useVisualizerData3D({
     rings: rings ? drawnRingsRef.current : NO_RINGS,
     folded: foldedRef.current,
     shown: shownRef.current,
+    showMoment,
+    moment: momentRef.current,
+    playFloods,
     arrangeAgain,
     isMoving,
     stats,

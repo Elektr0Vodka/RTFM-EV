@@ -25,11 +25,13 @@ import {
   useChatListCollapsed,
   type ChatListSort,
 } from '../../utils/chatListPreference';
-import { blockedContactKeys } from '../../utils/blockedContacts';
+import { useOnBlockedFilterLeft } from '../../utils/blockedFilter';
+import { unmatchedBlocks } from '../../utils/contactsTable';
 import { BlockedContactsEntry } from '../sidebar/BlockedContactsEntry';
 import { useColumnWidth } from '../../utils/sidebarWidth';
 import { SidebarResizeHandle } from '../sidebar/SidebarResizeHandle';
 import {
+  buildBlockedChatListEntries,
   buildChatListEntries,
   buildChatListPills,
   matchesChatListFilter,
@@ -71,7 +73,7 @@ export interface ChatListColumnProps {
   blockedKeys?: string[];
   blockedNames?: string[];
   contactGroups?: ContactGroup[];
-  /** Opens the Contact Manager on its Blocked view; absent: no "Blocked (n)". */
+  /** Opens the Contact Manager on its Blocked view; absent: no Blocked filter. */
   onOpenBlocked?: () => void;
 }
 
@@ -85,7 +87,8 @@ function sameEntry(a: ChatListEntry, b: ChatListEntry): boolean {
     a.unreadCount === b.unreadCount &&
     a.isMention === b.isMention &&
     a.highlight === b.highlight &&
-    a.time === b.time
+    a.time === b.time &&
+    a.blocked === b.blocked
   );
 }
 
@@ -122,13 +125,14 @@ export const ChatListColumn = memo(function ChatListColumn({
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => retainConversationPreviews(), []);
+  useOnBlockedFilterLeft(() => setFilterPref((value) => (value === 'blocked' ? 'all' : value)));
 
-  const filter = resolveChatListFilter(filterPref, contactGroups);
+  const listBlocked = !!onOpenBlocked;
   const normalizedQuery = query.toLowerCase().trim();
 
   // Entries keep their object while unchanged, so memoised rows can skip.
   const entryCache = useRef(new Map<string, ChatListEntry>());
-  const entries = useMemo(() => {
+  const built = useMemo(() => {
     const next = buildChatListEntries({
       contacts,
       channels,
@@ -138,6 +142,9 @@ export const ChatListColumn = memo(function ChatListColumn({
       blockedKeys,
       blockedNames,
     });
+    if (listBlocked) {
+      next.push(...buildBlockedChatListEntries({ contacts, blockedKeys, blockedNames }));
+    }
     const cache = entryCache.current;
     const nextCache = new Map<string, ChatListEntry>();
     const stable = next.map((entry) => {
@@ -148,44 +155,65 @@ export const ChatListColumn = memo(function ChatListColumn({
     });
     entryCache.current = nextCache;
     return stable;
-  }, [contacts, channels, lastMessageTimes, unreadCounts, mentions, blockedKeys, blockedNames]);
+  }, [
+    contacts,
+    channels,
+    lastMessageTimes,
+    unreadCounts,
+    mentions,
+    blockedKeys,
+    blockedNames,
+    listBlocked,
+  ]);
+  // Blocked contacts are in the list of their own filter and nowhere else.
+  const entries = useMemo(() => built.filter((e) => !e.blocked), [built]);
+  const searchedBlocked = useMemo(
+    () =>
+      built.filter(
+        (e) => e.blocked && (!normalizedQuery || matchesChatListQuery(e, normalizedQuery))
+      ),
+    [built, normalizedQuery]
+  );
 
   const searched = useMemo(
     () =>
       normalizedQuery ? entries.filter((e) => matchesChatListQuery(e, normalizedQuery)) : entries,
     [entries, normalizedQuery]
   );
+  const filter = resolveChatListFilter(filterPref, contactGroups, searchedBlocked.length > 0);
   const rows = useMemo(
     () =>
       sortChatListEntries(
-        searched.filter((e) => matchesChatListFilter(e, filter, contactGroups)),
+        filter === 'blocked'
+          ? searchedBlocked
+          : searched.filter((e) => matchesChatListFilter(e, filter, contactGroups)),
         sort
       ),
-    [searched, filter, contactGroups, sort]
+    [searched, searchedBlocked, filter, contactGroups, sort]
   );
-  const blockedCount = useMemo(
-    () => blockedContactKeys(contacts, blockedKeys, blockedNames).size,
-    [contacts, blockedKeys, blockedNames]
-  );
-  // Where contacts are listed, the way to the ones blocking took out.
-  const blockedEntry = (iconOnly: boolean) =>
-    onOpenBlocked &&
-    blockedCount > 0 &&
-    (filter === 'all' || filter === 'contacts') &&
-    !normalizedQuery && (
-      <BlockedContactsEntry count={blockedCount} onOpen={onOpenBlocked} iconOnly={iconOnly} />
-    );
+  const blockedCount = built.length - entries.length;
+  const unmatchedBlockCount = useMemo(() => {
+    const unmatched = unmatchedBlocks(contacts, blockedKeys, blockedNames);
+    return unmatched.keys.length + unmatched.names.length;
+  }, [contacts, blockedKeys, blockedNames]);
 
-  const pills = useMemo(
-    () =>
-      buildChatListPills(searched, contactGroups, {
-        all: t('chat_list_filter_all'),
-        channels: t('chat_list_filter_channels'),
-        contacts: t('chat_list_filter_contacts'),
-        favorites: t('chat_list_filter_favorites'),
-      }),
-    [searched, contactGroups, t]
-  );
+  const pills = useMemo(() => {
+    const chatPills = buildChatListPills(searched, contactGroups, {
+      all: t('chat_list_filter_all'),
+      channels: t('chat_list_filter_channels'),
+      contacts: t('chat_list_filter_contacts'),
+      favorites: t('chat_list_filter_favorites'),
+    });
+    if (searchedBlocked.length > 0) {
+      chatPills.push({
+        value: 'blocked',
+        label: t('nav_contacts_pill_blocked'),
+        count: searchedBlocked.length,
+        unread: 'none',
+      });
+    }
+    return chatPills;
+  }, [searched, searchedBlocked, contactGroups, t]);
   const anyUnread = useMemo(() => entries.some((e) => e.unreadCount > 0), [entries]);
 
   const allIdentities = useMemo(() => entries.map((e) => e.key), [entries]);
@@ -312,9 +340,10 @@ export const ChatListColumn = memo(function ChatListColumn({
                 <ChatListRow
                   entry={entry}
                   active={entry.key === activeKey}
-                  isNew={isNew(entry.key)}
+                  isNew={!entry.blocked && isNew(entry.key)}
                   notificationsEnabled={
-                    isConversationNotificationsEnabled?.(entry.type, entry.id) ?? false
+                    !entry.blocked &&
+                    (isConversationNotificationsEnabled?.(entry.type, entry.id) ?? false)
                   }
                   focusable={entry.key === tabStopKey}
                   onSelect={handleSelect}
@@ -356,7 +385,11 @@ export const ChatListColumn = memo(function ChatListColumn({
             <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
-        {blockedEntry(true)}
+        {/* No pills on the strip: the icon leads to the Contact Manager. */}
+        {onOpenBlocked &&
+          blockedCount > 0 &&
+          (filter === 'all' || filter === 'contacts' || filter === 'blocked') &&
+          !normalizedQuery && <BlockedContactsEntry count={blockedCount} onOpen={onOpenBlocked} />}
         {list}
       </aside>
     );
@@ -455,8 +488,21 @@ export const ChatListColumn = memo(function ChatListColumn({
           onChange={changeFilter}
           className="shrink-0 flex-nowrap overflow-x-auto px-3 pb-2 pt-1 [scrollbar-width:thin]"
         />
-        {blockedEntry(false)}
         {list}
+        {filter === 'blocked' && (
+          <Button
+            type="button"
+            variant="link"
+            size="inline"
+            data-testid="chat-list-blocked-manage"
+            className="shrink-0 border-t border-border w-full justify-start whitespace-normal rounded-none px-3 py-1.5 text-left text-tiny text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
+            onClick={onOpenBlocked}
+          >
+            {unmatchedBlockCount > 0
+              ? t('nav_blocked_unmatched', { count: unmatchedBlockCount })
+              : t('nav_blocked_manage')}
+          </Button>
+        )}
       </aside>
       <SidebarResizeHandle column="chatlist" width={width} />
     </>

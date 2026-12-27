@@ -76,6 +76,7 @@ import { useViewpoint } from '../stores/viewpointStore';
 import { blockedContactKeys } from '../utils/blockedContacts';
 import { requestBlockedView } from '../utils/blockedViewNavigation';
 import { BlockedContactsEntry } from './sidebar/BlockedContactsEntry';
+import { unmatchedBlocks } from '../utils/contactsTable';
 
 // Rail: at most this many favourites (of tools and of chats) and recent conversations.
 const RAIL_MAX_FAVORITES = 12;
@@ -233,7 +234,13 @@ export const Sidebar = memo(function Sidebar({
     isConversationNotificationsEnabled,
     ownPublicKey,
     ownedKeys,
+    // The pill goes where the Contacts section goes: hidden with it.
+    listBlocked: isOwnViewpoint && !(layout.hidden.sections as string[]).includes('contacts'),
   });
+  const unmatchedBlockCount = useMemo(() => {
+    const unmatched = unmatchedBlocks(contacts, blockedKeys, blockedNames);
+    return unmatched.keys.length + unmatched.names.length;
+  }, [contacts, blockedKeys, blockedNames]);
 
   // Clear a section: mark its unread conversations read and all its items seen.
   const clearSection = (sectionRows: ConversationRow[]) => {
@@ -363,23 +370,13 @@ export const Sidebar = memo(function Sidebar({
     />
   );
 
-  // Goes where the Contacts section goes: hidden with it.
+  // The rail has no pills: its icon leads to the Contact Manager.
   const showBlockedEntry =
     blockedCount > 0 && isOwnViewpoint && !(hidden.sections as string[]).includes('contacts');
-  const blockedEntry = (iconOnly: boolean) => (
-    <BlockedContactsEntry
-      count={blockedCount}
-      iconOnly={iconOnly}
-      onOpen={() => {
-        requestBlockedView();
-        handleSelectConversation(pageConversation('contacts', t));
-      }}
-    />
-  );
-  const listedBlockedEntry =
-    showBlockedEntry &&
-    (!isSearching ||
-      t('contacts_page_blocked_toggle', { count: blockedCount }).toLowerCase().includes(query));
+  const openBlockedView = () => {
+    requestBlockedView();
+    handleSelectConversation(pageConversation('contacts', t));
+  };
 
   const chatSection: ChatSectionShared = {
     isSearching,
@@ -388,7 +385,7 @@ export const Sidebar = memo(function Sidebar({
         key={row.key}
         row={row}
         active={activeConversation?.type === row.type && activeConversation?.id === row.id}
-        isNew={isNew(getStateKey(row.type, row.id))}
+        isNew={!row.blocked && isNew(getStateKey(row.type, row.id))}
         onSelect={handleSelectConversation}
       />
     ),
@@ -492,7 +489,7 @@ export const Sidebar = memo(function Sidebar({
           />
         ) : null;
       case 'contacts':
-        return rows.allContactRows.length > 0 || listedBlockedEntry ? (
+        return rows.allContactRows.length > 0 || rows.blockedRows.length > 0 ? (
           <ContactsSection
             key="sec-contacts"
             rows={rows}
@@ -500,7 +497,8 @@ export const Sidebar = memo(function Sidebar({
             collapsed={collapsed.contacts}
             onToggle={() => toggleCollapsed('contacts')}
             sort={sectionSort('contacts')}
-            lead={listedBlockedEntry && blockedEntry(false)}
+            unmatchedBlocks={unmatchedBlockCount}
+            onManageBlocked={openBlockedView}
           />
         ) : null;
       case 'owned':
@@ -550,7 +548,10 @@ export const Sidebar = memo(function Sidebar({
           toolRow={toolRow}
           favoriteTools={shownFavoriteTools.slice(0, RAIL_MAX_FAVORITES)}
           chats={railLists}
-          blockedEntry={showBlockedEntry && !chatsInColumn && blockedEntry(true)}
+          blockedEntry={
+            showBlockedEntry &&
+            !chatsInColumn && <BlockedContactsEntry count={blockedCount} onOpen={openBlockedView} />
+          }
         />
       ) : (
         <>
@@ -671,7 +672,8 @@ export const Sidebar = memo(function Sidebar({
                 lists.nonFavoriteRooms.length === 0 &&
                 lists.nonFavoriteChannels.length === 0 &&
                 lists.nonFavoriteRepeaters.length === 0 &&
-                lists.favoriteItems.length === 0 && (
+                lists.favoriteItems.length === 0 &&
+                rows.blockedRows.length === 0 && (
                   <div className="p-5 text-center text-muted-foreground">
                     {query ? t('common_no_matches_found') : t('common_no_conversations_yet')}
                   </div>

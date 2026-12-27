@@ -159,7 +159,7 @@ The sidebar is the main navigation. Its sections, in default order:
 - **Favorites:** favorite channels and contacts, split into Favorite Channels, Favorite Companions, Favorite Repeaters, Favorite Room Servers and Favorite Sensors, plus **Favorite tools**: the pages from Tools you gave a star (see Customize the sidebar).
 - **Owned:** contacts whose owner is your own radio, or a radio it replaced when that link carries **Owned nodes**. Only shown when there is at least one.
 - **Channels:** your channels. An icon next to the heading opens channel import and export.
-- **Contacts:** all contacts, with filter pills for All, Companions, Sensors, Repeaters and Room Servers.
+- **Contacts:** all contacts, with filter pills for All, Companions, Sensors, Repeaters and Room Servers. While a contact is blocked there is also a **Blocked** pill with their number: it lists the blocked contacts by type, and clicking one opens its page. The other pills leave them out. Nothing they send shows there: no unread count, no mark, no notification. The line under the list opens the Contact Manager, which also has the blocked names and keys that belong to no contact.
 - Any **Contact groups** you create.
 - **Tools:** the analysis and utility views (see Tools). It starts collapsed; click the heading to open it.
 
@@ -177,7 +177,7 @@ On a screen 1100 pixels or wider your chats have their own column between the si
 
 The column lists every channel and contact, newest message first, with your favorites on top. Each row shows the contact's avatar or a colored tile with the channel's initials, the name (your local name for a contact when you gave one), the time of the last message, and that message on one line as "sender: text" (**You:** for your own). Unread messages show as a count, red for a direct message or a mention. A muted channel shows a crossed-out bell. With an MCEU theme contact avatars, here and everywhere else in the app, are rounded squares with a ring in the color of the node type.
 
-- The pills **All**, **Channels**, **Contacts** and **Favorites**, plus one per contact group, filter the list. The search box filters by name, local name or the start of the key.
+- The pills **All**, **Channels**, **Contacts** and **Favorites**, plus one per contact group, filter the list. While a contact is blocked, a **Blocked** pill lists the blocked contacts, without their messages. The search box filters by name, local name or the start of the key.
 - The sort button switches between **Recent activity** and **Name**.
 - **Mark all as read** (the double check mark) clears every unread count.
 - The arrow keys move through the list, Home and End jump to the ends, and Enter opens the chat. From the search box, the Down arrow moves into the list.
@@ -887,6 +887,15 @@ A line is drawn only when a packet proves it travelled that hop. Flooded packets
 - **Seen at least** hides the links that fewer packets used. A link seen once is more often a mistake than one seen many times.
 - Above 400 nodes only the busiest are drawn, and the line at the top says how many are left out.
 - It is what your own radio heard, also when you look through a LAN observer elsewhere in the app. How far back it goes depends on how long the link history is kept.
+
+**Play back** plays the stored packets of the last 1, 3, 12 or 24 hours. It starts when you press it, and **Close playback** returns to the period you had chosen.
+
+- Every node of that time is in the graph from the start and keeps its place. A line appears when a packet used that link, and goes when no packet used it for a while: 10 minutes when you play 1 hour, 15 for 3 hours, 30 for 12 and 60 for 24. The text on the bar says what the lines stand for.
+- Drag the time bar, or use the arrow keys on it. **Space** plays and pauses. **10x** to **900x** is how many times faster than it happened; at the highest speeds not every packet gets a dot.
+- A hatched part of the bar is a time in which the app was not listening. Playing jumps over it, and the graph is covered when you go there yourself: it is not a quiet mesh. Without statistics from your radio the app cannot tell the two apart, and then it says that nothing was recorded.
+- **Stored from** is where the stored packets begin. They are kept 2 days by default (**Relay receptions (Mesh Health)** under **Data retention**).
+- Events from your event log stand on the bar, with their name and time below it. Press one to go to that moment. Categories you do not show on graphs are left out.
+- **Seen at least**, the list and the card of a node are about the whole time that is played. It is what your own radio heard, only from flooded packets, and nothing is sent.
 
 When your device asks for reduced motion nothing drifts or orbits, and a link lights up instead of a dot moving along it.
 

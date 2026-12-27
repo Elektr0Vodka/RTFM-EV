@@ -75,6 +75,7 @@ function openScene() {
     links: new Map([['a->b', { source: 'a', target: 'b', count: 3, isGuess: false }]]),
     particles: [],
     litLinks: new Map(),
+    moment: { version: 0, drawn: 0 },
     rings: [],
     folded: new Map(),
     isMoving: () => false,

@@ -1224,6 +1224,17 @@
   background: linear-gradient(180deg, #df2020, #f4f4f5 50%, #1976e8);
 }
 
+/* DarkDutch writes its sidebar headings in capitals, at the size of the rows
+   (#617): Aldrich has no small caps, and capitals at the size the other themes
+   use are too wide for the sidebar. */
+[data-theme='darkdutch'] .sidebar-heading-label {
+  column-gap: 0.375rem;
+  font-size: var(--text-compact);
+  font-variant-caps: normal;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
 /* DarkDutch: Aldrich display type on brand + section/conversation headers only */
 [data-theme='darkdutch'] .app-statusbar h1,
 [data-theme='darkdutch'] .conversation-header h2,

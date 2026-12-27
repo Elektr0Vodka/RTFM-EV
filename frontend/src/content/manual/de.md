@@ -159,7 +159,7 @@ Die Seitenleiste ist die Hauptnavigation. Ihre Abschnitte in der Standardreihenf
 - **Favoriten:** favorisierte Kanäle und Kontakte, aufgeteilt in Favorisierte Kanäle, Favorisierte Companions, Favorisierte Repeater, Favorisierte Room-Server und Favorisierte Sensoren, dazu **Favorisierte Werkzeuge**: die Seiten aus Werkzeuge, denen du einen Stern gegeben hast (siehe Seitenleiste anpassen).
 - **Eigene Nodes:** Kontakte, deren Besitzer dein eigenes Funkgerät ist, oder ein Funkgerät, das es ersetzt hat, wenn diese Verknüpfung **Eigene Knoten** übernimmt. Nur sichtbar, wenn es mindestens einen gibt.
 - **Kanäle:** deine Kanäle. Ein Symbol neben der Überschrift öffnet Import und Export von Kanälen.
-- **Kontakte:** alle Kontakte, mit Filterschaltern für Alle, Companions, Sensoren, Repeater und Raumserver.
+- **Kontakte:** alle Kontakte, mit Filterschaltern für Alle, Companions, Sensoren, Repeater und Raumserver. Solange ein Kontakt blockiert ist, gibt es auch den Schalter **Blockiert** mit der Anzahl: Er listet die blockierten Kontakte nach Typ, ein Klick öffnet die Seite des Kontakts. Die anderen Schalter lassen sie weg. Von dem, was sie senden, erscheint dort nichts: kein Ungelesen-Zähler, keine Markierung, keine Benachrichtigung. Die Zeile unter der Liste öffnet die Kontaktübersicht, wo auch die blockierten Namen und Schlüssel stehen, die zu keinem Kontakt gehören.
 - Die **Kontaktgruppen**, die du selbst anlegst.
 - **Werkzeuge:** die Analyse- und Hilfsansichten (siehe Werkzeuge). Der Abschnitt ist zuerst eingeklappt; klicke auf die Überschrift, um ihn zu öffnen.
 
@@ -177,7 +177,7 @@ Auf einem Bildschirm ab 1100 Pixel Breite haben deine Chats eine eigene Spalte z
 
 Die Spalte zeigt jeden Kanal und Kontakt, die neueste Nachricht zuerst, mit deinen Favoriten oben. Jede Zeile zeigt den Avatar des Kontakts oder eine farbige Kachel mit den Anfangsbuchstaben des Kanals, den Namen (deinen eigenen Namen für einen Kontakt, wenn du einen vergeben hast), die Zeit der letzten Nachricht und diese Nachricht in einer Zeile als "Absender: Text" (**Du:** für deine eigene). Ungelesene Nachrichten erscheinen als Zahl, rot bei einer Direktnachricht oder einer Erwähnung. Ein stummgeschalteter Kanal zeigt eine durchgestrichene Glocke. Mit einem MCEU-Design sind die Avatare der Kontakte, hier und überall in der App, abgerundete Quadrate mit einem Ring in der Farbe des Knotentyps.
 
-- Die Schaltflächen **Alle**, **Kanäle**, **Kontakte** und **Favoriten**, dazu eine pro Kontaktgruppe, filtern die Liste. Das Suchfeld filtert nach Name, eigenem Namen oder dem Anfang des Schlüssels.
+- Die Schaltflächen **Alle**, **Kanäle**, **Kontakte** und **Favoriten**, dazu eine pro Kontaktgruppe, filtern die Liste. Solange ein Kontakt blockiert ist, listet der Schalter **Blockiert** die blockierten Kontakte, ohne ihre Nachrichten. Das Suchfeld filtert nach Name, eigenem Namen oder dem Anfang des Schlüssels.
 - Die Sortierschaltfläche wechselt zwischen **Letzte Aktivität** und **Name**.
 - **Alle als gelesen markieren** (das doppelte Häkchen) löscht alle Zähler für ungelesene Nachrichten.
 - Mit den Pfeiltasten bewegst du dich durch die Liste, Pos1 und Ende springen an Anfang und Ende, und Enter öffnet den Chat. Aus dem Suchfeld bringt dich die Pfeiltaste nach unten in die Liste.
@@ -887,6 +887,15 @@ Eine Linie wird nur gezeichnet, wenn ein Paket beweist, dass es diesen Hop genom
 - **Mindestens gesehen** blendet Verbindungen aus, die weniger Pakete genutzt haben. Eine einmal gesehene Verbindung stimmt öfter nicht als eine oft gesehene.
 - Über 400 Knoten werden nur die mit dem meisten Verkehr gezeichnet, und die Zeile oben sagt, wie viele fehlen.
 - Es ist, was dein eigenes Funkgerät gehört hat, auch wenn du anderswo in der App durch einen LAN-Observer schaust. Wie weit es zurückreicht, hängt davon ab, wie lange der Verbindungsverlauf aufbewahrt wird.
+
+**Wiedergeben** spielt die gespeicherten Pakete der letzten 1, 3, 12 oder 24 Stunden ab. Es beginnt, wenn du darauf drückst, und **Wiedergabe schließen** führt zurück zu dem Zeitraum, den du gewählt hattest.
+
+- Jeder Knoten dieser Zeit steht von Anfang an im Graphen und behält seinen Platz. Eine Linie erscheint, wenn ein Paket diese Verbindung genutzt hat, und verschwindet, wenn eine Weile keines sie genutzt hat: 10 Minuten, wenn du 1 Stunde abspielst, 15 bei 3 Stunden, 30 bei 12 und 60 bei 24. Der Text auf der Leiste sagt, wofür die Linien stehen.
+- Ziehe die Zeitleiste oder nutze dort die Pfeiltasten. Die **Leertaste** spielt ab und pausiert. **10x** bis **900x** ist, wie viel schneller es läuft als damals; bei den höchsten Geschwindigkeiten bekommt nicht jedes Paket einen Punkt.
+- Ein schraffierter Teil der Leiste ist eine Zeit, in der die App nicht zugehört hat. Beim Abspielen wird sie übersprungen, und der Graph wird abgedeckt, wenn du selbst dorthin gehst: Es ist kein stilles Mesh. Ohne Statistiken deines Funkgeräts kann die App beides nicht unterscheiden, und dann steht dort, dass nichts aufgezeichnet wurde.
+- **Gespeichert ab** ist, wo die gespeicherten Pakete beginnen. Sie werden standardmäßig 2 Tage aufbewahrt (**Relay-Empfänge (Mesh Health)** unter **Datenaufbewahrung**).
+- Was auf der Seite **Ereignisse** steht, erscheint auch auf der Leiste, mit Name und Zeit darunter. Drücke darauf, um zu diesem Moment zu gehen. Kategorien, die du nicht in Diagrammen zeigst, fehlen.
+- **Mindestens gesehen**, die Liste und die Karte eines Knotens gelten für die ganze Zeit, die abgespielt wird. Es ist, was dein eigenes Funkgerät gehört hat, nur aus Flood-Paketen, und es wird nichts gesendet.
 
 Bittet dein Gerät um weniger Bewegung, treibt und kreist nichts, und eine Verbindung leuchtet auf, statt dass ein Punkt darüber wandert.
 

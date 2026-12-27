@@ -63,7 +63,19 @@ describe('contactPillPreference', () => {
     expect(loadContactPill()).toBe('all');
   });
 
-  it('exposes the canonical pill order', () => {
-    expect(CONTACT_PILL_KEYS).toEqual(['all', 'companions', 'sensors', 'repeaters', 'rooms']);
+  it('remembers the Blocked pill like the node types (#645)', () => {
+    saveContactPill('blocked');
+    expect(loadContactPill()).toBe('blocked');
+  });
+
+  it('exposes the canonical pill order, Blocked last', () => {
+    expect(CONTACT_PILL_KEYS).toEqual([
+      'all',
+      'companions',
+      'sensors',
+      'repeaters',
+      'rooms',
+      'blocked',
+    ]);
   });
 });

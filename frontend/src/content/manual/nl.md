@@ -159,7 +159,7 @@ De zijbalk is de hoofdnavigatie. De secties, in de standaardvolgorde:
 - **Favorieten:** favoriete kanalen en contacten, verdeeld over Favoriete kanalen, Favoriete companions, Favoriete repeaters, Favoriete roomservers en Favoriete sensoren, en **Favoriete hulpmiddelen**: de pagina's uit Hulpmiddelen die je een ster gaf (zie De zijbalk aanpassen).
 - **Eigen nodes:** contacten waarvan je eigen radio de eigenaar is, of een radio die hij vervangen heeft als die koppeling **Eigen nodes** overneemt. Alleen zichtbaar als er minstens één is.
 - **Kanalen:** je kanalen. Een pictogram naast de kop opent het importeren en exporteren van kanalen.
-- **Contacten:** alle contacten, met filterknoppen voor Alle, Companions, Sensoren, Repeaters en Roomservers.
+- **Contacten:** alle contacten, met filterknoppen voor Alle, Companions, Sensoren, Repeaters en Roomservers. Zolang er een contact geblokkeerd is, is er ook een knop **Geblokkeerd** met het aantal: die toont de geblokkeerde contacten per type, en klikken op een contact opent de pagina ervan. De andere knoppen laten ze weg. Er verschijnt daar niets van wat ze sturen: geen teller voor ongelezen, geen markering, geen melding. De regel onder de lijst opent het Contactenoverzicht, waar ook de geblokkeerde namen en sleutels staan die bij geen contact horen.
 - De **Contactgroepen** die je zelf aanmaakt.
 - **Hulpmiddelen:** de analyse- en hulpweergaven (zie Hulpmiddelen). Deze sectie is eerst ingeklapt; klik op de kop om hem te openen.
 
@@ -177,7 +177,7 @@ Op een scherm van 1100 pixels of breder hebben je chats een eigen kolom tussen d
 
 De kolom toont elk kanaal en contact, nieuwste bericht eerst, met je favorieten bovenaan. Elke rij toont de avatar van het contact of een gekleurd vlak met de beginletters van het kanaal, de naam (je eigen naam voor een contact als je die gaf), de tijd van het laatste bericht en dat bericht op één regel als "afzender: tekst" (**Jij:** voor je eigen bericht). Ongelezen berichten staan als aantal, rood bij een direct bericht of een vermelding. Een gedempt kanaal toont een doorgestreepte bel. Met een MCEU-thema zijn avatars van contacten, hier en overal in de app, afgeronde vierkanten met een ring in de kleur van het nodetype.
 
-- De knoppen **Alle**, **Kanalen**, **Contacten** en **Favorieten**, plus één per contactgroep, filteren de lijst. Het zoekvak filtert op naam, eigen naam of het begin van de sleutel.
+- De knoppen **Alle**, **Kanalen**, **Contacten** en **Favorieten**, plus één per contactgroep, filteren de lijst. Zolang er een contact geblokkeerd is, toont de knop **Geblokkeerd** de geblokkeerde contacten, zonder hun berichten. Het zoekvak filtert op naam, eigen naam of het begin van de sleutel.
 - De sorteerknop wisselt tussen **Recente activiteit** en **Naam**.
 - **Alles als gelezen markeren** (het dubbele vinkje) wist alle aantallen ongelezen berichten.
 - Met de pijltjestoetsen ga je door de lijst, Home en End springen naar begin en eind, en Enter opent de chat. Vanuit het zoekvak brengt de pijl omlaag je in de lijst.
@@ -887,6 +887,15 @@ Een lijn wordt alleen getekend als een pakket bewijst dat het die hop heeft afge
 - **Minstens gezien** verbergt de verbindingen die door minder pakketten zijn gebruikt. Een verbinding die één keer is gezien, klopt vaker niet dan een die vaak is gezien.
 - Boven de 400 nodes worden alleen de drukste getekend, en de regel bovenaan zegt hoeveel er weggelaten zijn.
 - Het is wat je eigen radio hoorde, ook als je elders in de app door een LAN-observer kijkt. Hoe ver het teruggaat, hangt af van hoe lang de verbindingsgeschiedenis bewaard wordt.
+
+**Terugspelen** speelt de opgeslagen pakketten van de laatste 1, 3, 12 of 24 uur af. Het begint als je erop drukt, en **Terugspelen sluiten** gaat terug naar de periode die je had gekozen.
+
+- Elke node van die tijd staat vanaf het begin in de grafiek en houdt zijn plek. Een lijn verschijnt als een pakket die verbinding gebruikte, en verdwijnt als geen pakket haar een tijd lang gebruikte: 10 minuten als je 1 uur afspeelt, 15 bij 3 uur, 30 bij 12 en 60 bij 24. De tekst op de balk zegt waar de lijnen voor staan.
+- Versleep de tijdbalk of gebruik er de pijltjestoetsen. **Spatie** speelt af en pauzeert. **10x** tot **900x** is hoeveel keer sneller dan het gebeurde; bij de hoogste snelheden krijgt niet elk pakket een stip.
+- Een gearceerd deel van de balk is een tijd waarin de app niet luisterde. Bij het afspelen wordt die overgeslagen, en de grafiek wordt afgedekt als je er zelf heen gaat: het is geen stille mesh. Zonder statistieken van je radio kan de app die twee niet onderscheiden, en dan staat er dat er niets is vastgelegd.
+- **Opgeslagen vanaf** is waar de opgeslagen pakketten beginnen. Ze worden standaard 2 dagen bewaard (**Relay-ontvangsten (Mesh Health)** onder **Databewaring**).
+- Wat op de pagina **Gebeurtenissen** staat, staat ook op de balk, met naam en tijd eronder. Druk erop om naar dat moment te gaan. Categorieën die je niet op grafieken toont, blijven weg.
+- **Minstens gezien**, de lijst en de kaart van een node gaan over de hele tijd die wordt afgespeeld. Het is wat je eigen radio hoorde, alleen uit flood-pakketten, en er wordt niets verstuurd.
 
 Vraagt je apparaat om minder beweging, dan drijft en draait er niets en licht een verbinding op in plaats van een stip die eroverheen beweegt.
 

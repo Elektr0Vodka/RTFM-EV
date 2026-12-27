@@ -7,7 +7,7 @@ import type {
   Conversation,
   SidebarFavoriteSortOrders,
 } from '../../types';
-import type { ContactPill } from '../../utils/contactPillPreference';
+import type { ContactTypePill } from '../../utils/contactPillPreference';
 import type { ConversationTimes } from '../../utils/conversationState';
 
 export interface SidebarProps {
@@ -97,11 +97,13 @@ export type ConversationRow = {
   notificationsEnabled: boolean;
   muted?: boolean;
   contact?: Contact;
+  /** Blocked: listed under the Blocked pill only, with no unread or new mark. */
+  blocked?: boolean;
 };
 
 /** One contact type with its rows (Companions, Sensors, Repeaters, Rooms). */
 export type ContactPillBucket = {
-  pill: Exclude<ContactPill, 'all'>;
+  pill: ContactTypePill;
   label: string;
   rows: ConversationRow[];
 };

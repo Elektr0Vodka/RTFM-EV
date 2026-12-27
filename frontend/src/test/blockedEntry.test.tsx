@@ -1,4 +1,4 @@
-/** The ways to the Blocked view of the Contact Manager: sidebar, rail, Ctrl+K. */
+/** The ways to the Blocked view of the Contact Manager: rail and Ctrl+K. */
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -92,38 +92,30 @@ function renderSidebar(props: Partial<ComponentProps<typeof Sidebar>> = {}) {
 }
 
 const entry = () => screen.queryByRole('button', { name: /^Blocked \(/ });
+const toRail = () => fireEvent.click(screen.getByTestId('sidebar-rail-toggle'));
 
-describe('sidebar Blocked entry', () => {
+// The expanded sidebar has a Blocked pill instead (blockedPill.test.tsx).
+describe('rail Blocked entry', () => {
   it('is absent while no contact is blocked', () => {
     renderSidebar({ blockedKeys: [], blockedNames: ['Ghost'] });
+    toRail();
     expect(entry()).toBeNull();
   });
 
   it('shows the count and opens the Contact Manager on its Blocked view', () => {
     const { onSelectConversation } = renderSidebar();
-    expect(entry()).toHaveTextContent('Blocked (3)');
-    fireEvent.click(entry()!);
+    toRail();
+    fireEvent.click(screen.getByRole('button', { name: 'Blocked (3)' }));
     expect(onSelectConversation).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'contacts', id: 'contacts' })
     );
     expect(takeBlockedViewRequest()).toBe(true);
   });
 
-  it('stays when every contact is blocked', () => {
-    renderSidebar({ contacts: [contacts[2]] });
-    expect(entry()).toHaveTextContent('Blocked (1)');
-  });
-
   it('goes with the Contacts section when that is hidden', () => {
     renderSidebar({ sidebarHidden: { sections: ['contacts'], tools: [], favorites: [] } });
+    toRail();
     expect(entry()).toBeNull();
-  });
-
-  it('is on the collapsed rail', () => {
-    renderSidebar();
-    fireEvent.click(screen.getByTestId('sidebar-rail-toggle'));
-    fireEvent.click(screen.getByRole('button', { name: 'Blocked (3)' }));
-    expect(takeBlockedViewRequest()).toBe(true);
   });
 });
 

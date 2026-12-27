@@ -564,13 +564,15 @@ export function useVisualizer3DScene({
         return;
       }
 
-      const { nodes, links, particles, litLinks, rings, folded, isMoving } = dataRef.current;
+      const { nodes, links, particles, litLinks, rings, folded, isMoving, moment } =
+        dataRef.current;
       const now = Date.now();
       const moving = isMoving();
       const cameraMoved = controls.update();
       let changed = dirtyRef.current || moving || wasMoving || cameraMoved || gliding;
       dirtyRef.current = false;
-      if (litLinks.size > 0) changed = true;
+      if (litLinks.size > 0 || moment.drawn !== moment.version) changed = true;
+      moment.drawn = moment.version;
       for (const [key, until] of litLinks) if (until < now) litLinks.delete(key);
       if (!changed && particles.length === 0) return;
       // Only dots travel: what stands still does not have to be worked out again.
@@ -716,7 +718,10 @@ export function useVisualizer3DScene({
           const to = drawn.get(targetId);
           if (!from || !to) continue;
 
+          const active = !!activeId && (sourceId === activeId || targetId === activeId);
+          if (active) connectedIds?.add(sourceId === activeId ? targetId : sourceId);
           const { stored, isGuess } = link;
+          if (stored?.quiet) continue;
           lines.add(
             {
               width: LINK_WIDTHS[stored?.widthStep ?? 0],
@@ -729,8 +734,6 @@ export function useVisualizer3DScene({
             stored ? ages[stored.ageStep] : live[isGuess ? 1 : 0]
           );
 
-          const active = !!activeId && (sourceId === activeId || targetId === activeId);
-          if (active) connectedIds?.add(sourceId === activeId ? targetId : sourceId);
           if (active || litLinks.has(key)) {
             lines.add({ width: 2, dashed: false, order: HIGHLIGHT_ORDER }, from, to, highlight);
           }
