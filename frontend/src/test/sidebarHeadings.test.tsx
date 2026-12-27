@@ -158,13 +158,20 @@ describe('sidebar heading levels', () => {
     }
   });
 
-  it('has no theme that turns the sidebar headings back into capitals', () => {
+  it('keeps the capitals of DarkDutch, at the size of the entries', () => {
     // Vitest serves CSS imports empty, so read the file from disk.
     const css = readFileSync(resolve(__dirname, '../themes.css'), 'utf8');
     const rules = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)];
-    const onHeadings = rules.filter(([, selector]) => selector.includes('.dd-section-label'));
-    expect(onHeadings.length).toBeGreaterThan(0);
-    for (const [, , body] of onHeadings) expect(body).not.toMatch(/text-transform|letter-spacing/);
+    const onHeadings = rules.filter(([, selector]) =>
+      /\.dd-section-label|\.sidebar-heading/.test(selector)
+    );
+    // No other theme in this file has headings of its own.
+    for (const [, selector] of onHeadings) expect(selector).toContain("[data-theme='darkdutch']");
+    const all = onHeadings.find(([, selector]) => selector.includes('.sidebar-heading-label'));
+    expect(all?.[2]).toMatch(/text-transform: uppercase/);
+    // Capitals at the larger size of the small caps do not fit the sidebar.
+    expect(all?.[2]).toMatch(/font-size: var\(--text-compact\)/);
+    expect(all?.[2]).toMatch(/font-variant-caps: normal/);
   });
 
   it('colours the unread count of a heading, and keeps red for mentions', () => {

@@ -10,8 +10,8 @@ export default {
     de: 'Neue Titel in der Seitenleiste',
   },
   text: {
-    en: 'The titles in the sidebar are a bit larger and in small capitals instead of all capitals. A font without small capitals shows them as written. The MCEU themes keep their own titles.',
-    nl: 'De titels in de zijbalk zijn iets groter en staan in kleinkapitalen in plaats van hoofdletters. Een lettertype zonder kleinkapitalen toont ze gewoon zoals geschreven. De MCEU-thema’s houden hun eigen titels.',
-    de: 'Die Titel in der Seitenleiste sind etwas größer und stehen in Kapitälchen statt in Großbuchstaben. Eine Schrift ohne Kapitälchen zeigt sie wie geschrieben. Die MCEU-Designs behalten ihre eigenen Titel.',
+    en: 'The titles in the sidebar are a bit larger and in small capitals instead of all capitals. A font without small capitals shows them as written. DarkDutch and the MCEU themes keep their own titles.',
+    nl: 'De titels in de zijbalk zijn iets groter en staan in kleinkapitalen in plaats van hoofdletters. Een lettertype zonder kleinkapitalen toont ze gewoon zoals geschreven. DarkDutch en de MCEU-thema’s houden hun eigen titels.',
+    de: 'Die Titel in der Seitenleiste sind etwas größer und stehen in Kapitälchen statt in Großbuchstaben. Eine Schrift ohne Kapitälchen zeigt sie wie geschrieben. DarkDutch und die MCEU-Designs behalten ihre eigenen Titel.',
   },
 } satisfies WhatsNewEntry;
