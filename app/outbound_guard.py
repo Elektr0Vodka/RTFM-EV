@@ -92,9 +92,10 @@ def check_outbound(path: OutboundPath, payload: Any = None) -> None:
     """Raise ``LanDataRefused`` when this must not go out over ``path``.
 
     A payload without a source is our own: everything that existed before LAN
-    observers has none. A source that is named must be ``OWN_RADIO``; a value
-    this function does not know is refused. It is also looked for in what the payload
-    holds: dicts, lists and pydantic models, at any depth.
+    observers has none. A source of ``DataSource`` that is not ``OWN_RADIO`` is refused.
+    Any other value is no source of ours: the owner may use the same key in a free dict,
+    such as an OpenHop policy. It is also looked for in what the payload holds: dicts,
+    lists and pydantic models, at any depth.
 
     Text is not read, also when it is JSON: anyone on the mesh can write such a text in a
     message, and it would stop our own traffic. A number or text taken out of LAN data has
@@ -125,7 +126,8 @@ def _is_ours(payload: Any) -> bool:
             source = getattr(part, SOURCE_KEY, DataSource.OWN_RADIO)
             if isinstance(part, BaseModel):
                 todo.extend(vars(part).values())
-        if source != DataSource.OWN_RADIO:
+        # By equality: the value can be anything, also a list.
+        if source != DataSource.OWN_RADIO and source in list(DataSource):
             return False
     return True
 

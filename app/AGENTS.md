@@ -521,7 +521,7 @@ preference, the same way `message` broadcasts do.
 Data read from a LAN observer (`app/lan_observer/`: nodes on the user's own network whose MQTT output we read) never leaves RTFM-EV again: not over the radio, not to an integration, phone app, push service or another node. There is no setting for it. Three layers:
 
 1. **Import rules** (`tests/test_lan_observer_imports.py`): allowlists for what the package and its router may import, and for who may import the package. LAN tables are named `lan_*`; nothing else reads them.
-2. **Marker and check.** LAN data is handled inside `handling_lan_data()`, a context variable that every task started there inherits. `check_outbound(path, payload)` sits at each way out and raises `LanDataRefused` when the marker is set, or when the payload names a `data_source` other than `own_radio` (unknown values are refused, no value means our own; it looks inside dicts, lists and pydantic models, but never reads text: a message from the mesh could imitate it). Each refusal is counted (`refusals()`) and logged without content.
+2. **Marker and check.** LAN data is handled inside `handling_lan_data()`, a context variable that every task started there inherits. `check_outbound(path, payload)` sits at each way out and raises `LanDataRefused` when the marker is set, or when the payload names a `data_source` of `DataSource` other than `own_radio` (any other value is the owner's own, such as a key in an OpenHop policy, so a new source belongs in `DataSource`; it looks inside dicts, lists and pydantic models, but never reads text: a message from the mesh could imitate it). Each refusal is counted (`refusals()`) and logged without content.
 3. **Source tests** (`tests/test_outbound_paths.py`): reviewed lists of every transmitting command outside a lock block, every lock entry, every module that uses the network and every `.publish(` call. A new one fails until it is classified.
 
 | Way out | Check |
@@ -538,6 +538,7 @@ Data read from a LAN observer (`app/lan_observer/`: nodes on the user's own netw
 
 - Adding a way out: call `check_outbound()` first, before any "not connected" or "nothing configured" return, so a mistake shows on every install. Add a test to `tests/test_outbound_guard.py`. A new integration only needs a config in `tests/test_outbound_guard_fanout_walk.py`.
 - The marker does not follow data through a queue, an event or the database to a task that already runs, nor into `run_in_executor`. Check where something is put in, not where the worker takes it out.
+- The check looks inside dicts, lists, tuples, sets and declared fields of pydantic models. It does not look inside dataclasses, `SimpleNamespace`, `deque`, `dict.values()`, generators, `MappingProxyType` or the extra fields of a model with `extra="allow"`. SQL on `lan_*` tables is found by its text, in the common forms only: no quoted, joined by comma, lower case or composed names. No code does any of this; keep it so and send plain dicts.
 - `LanDataRefused` is a `BaseException`, so an `except Exception` around sending code does not swallow it. `gather(return_exceptions=True)` still does; the counter and the log line do not depend on it.
 
 ### LAN observers (`app/lan_observer/`, migrations `_199`, `_201`, `_204`, `_205`, `_212`, `_214`)

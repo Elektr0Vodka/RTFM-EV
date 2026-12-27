@@ -134,10 +134,14 @@ function MixedTotals({ observer, historyDays }: { observer: LanObserver; history
   const t = useT();
   const { value: rates } = useFilterRates(observer.public_key, historyDays * 24);
   const report = observer.filter;
-  if (!report || !rates || !mixedTotals(rates, report.data, report.received_at)) return null;
+  const mixed = report && rates && mixedTotals(rates, report.data, report.received_at);
+  if (!mixed) return null;
+  const dry = report.data.dryrun;
   return (
     <p data-testid="lan-filter-mixed" className="text-xs text-muted-foreground">
-      {t(report.data.dryrun ? 'lan_obs_filter_mixed_dry' : 'lan_obs_filter_mixed')}
+      {mixed === 'sure'
+        ? t(dry ? 'lan_obs_filter_mixed_dry' : 'lan_obs_filter_mixed')
+        : t(dry ? 'lan_obs_filter_maybe_mixed_dry' : 'lan_obs_filter_maybe_mixed')}
     </p>
   );
 }

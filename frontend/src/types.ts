@@ -3075,6 +3075,8 @@ export interface LanFilterRate extends LanItem {
   time: number;
   /** When the counters last started over, up to `time`; null when this answer has none. */
   reset: number | null;
+  /** When the dry run last began or ended with drops around it that are in no `dropped`. */
+  switched: number | null;
   /** True: this would have been dropped, and nothing was. */
   dry_run: boolean | null;
   dropped: number | null;

@@ -26,6 +26,7 @@ const rate = (at: number, changes: Partial<LanFilterRate> = {}): LanFilterRate =
   start: at - 300,
   time: at,
   reset: null,
+  switched: null,
   dry_run: false,
   dropped: 0,
   forged: 0,
@@ -211,12 +212,21 @@ describe('the packet filter of an observer', () => {
 
   it('says that the totals mix a dry run with real drops, also from before the chosen period', async () => {
     mocks.lanFilterHistory.mockImplementation(async (_key: string, hours: number) =>
-      hours > 24 ? [rate(NOW - 2 * 86400, { dry_run: true }), rate(NOW - 300)] : [rate(NOW - 300)]
+      hours > 24
+        ? [rate(NOW - 2 * 86400, { dry_run: true, dropped: 6 }), rate(NOW - 300)]
+        : [rate(NOW - 300)]
     );
     await show(lanFilter({ dryrun: false, uptime_secs: 5 * 86400 }));
     expect(await screen.findByTestId('lan-filter-mixed')).toHaveTextContent(
-      'Part of these totals was counted in a dry run'
+      'These totals include packets counted in a dry run'
     );
+  });
+
+  it('says "may include" when that is all it knows', async () => {
+    mocks.lanFilterHistory.mockResolvedValue([rate(NOW - 300, { switched: NOW - 600 })]);
+    await show(lanFilter({ dryrun: false }));
+    const line = await screen.findByTestId('lan-filter-mixed');
+    expect(line).toHaveTextContent('These totals may include packets counted in a dry run');
   });
 
   it('asks only for what is new when it looks again', async () => {
@@ -280,20 +290,36 @@ describe('rateLine', () => {
 
 describe('mixedTotals', () => {
   const report = lanFilter({ dryrun: false, uptime_secs: 5000 });
-  const dry = rate(9000, { dry_run: true });
+  const dry = rate(9000, { dry_run: true, dropped: 6 });
+  const real = rate(9000, { dropped: 6 });
+  const inDry = { ...report, dryrun: true };
 
-  it('is so while a dry run lies after the last start over', () => {
-    expect(mixedTotals([dry, rate(9300)], report, 10_000)).toBe(true);
-    expect(mixedTotals([rate(9000)], { ...report, dryrun: true }, 10_000)).toBe(true);
+  it('is sure when the other kind counted drops after the last start over', () => {
+    expect(mixedTotals([dry, rate(9300)], report, 10_000)).toBe('sure');
+    expect(mixedTotals([real], inDry, 10_000)).toBe('sure');
+  });
+
+  it('is only possible when the drops cannot be told apart', () => {
+    // A dry run too short for a point of its own.
+    expect(mixedTotals([rate(9300, { switched: 9200 })], report, 10_000)).toBe('maybe');
+    // Drops from before or after a start over in the same stretch.
+    expect(mixedTotals([{ ...dry, reset: 8900 }], report, 10_000)).toBe('maybe');
   });
 
   it.each([
-    ['nothing changed', [rate(9000)], report],
+    ['nothing changed', [real], report],
+    ['the dry run counted nothing', [{ ...dry, dropped: 0 }, real], report],
+    ['nothing was dropped before the dry run', [rate(9000)], inDry],
+    ['its drops were not reported', [{ ...dry, dropped: null }], report],
     ['it is unknown which it is now', [dry], { ...report, dryrun: null }],
-    ['its statistics were cleared since', [dry, rate(9600, { reset: 9300 })], report],
-    ['it restarted since', [dry], { ...report, uptime_secs: 500 }],
+    [
+      'its statistics were cleared since',
+      [{ ...dry, switched: 9000 }, rate(9600, { reset: 9300, switched: 9000 })],
+      report,
+    ],
+    ['it restarted since', [dry, rate(9300, { switched: 9100 })], { ...report, uptime_secs: 500 }],
   ])('is not so when %s', (_name, rates, now) => {
-    expect(mixedTotals(rates, now, 10_000)).toBe(false);
+    expect(mixedTotals(rates, now, 10_000)).toBeNull();
   });
 });
 
