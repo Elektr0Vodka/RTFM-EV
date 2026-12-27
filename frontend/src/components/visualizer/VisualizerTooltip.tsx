@@ -1,12 +1,15 @@
+import { X } from 'lucide-react';
 import type { PacketNetworkNode } from '../../networkGraph/packetNetworkGraph';
 import { formatRelativeTime } from './shared';
 import { useT } from '../../i18n';
+import { Button } from '../ui/button';
 
 interface VisualizerTooltipProps {
   activeNodeId: string | null;
   canonicalNodes: Map<string, PacketNetworkNode>;
   canonicalNeighborIds: Map<string, string[]>;
   renderedNodeIds: Set<string>;
+  onClose: () => void;
 }
 
 export function VisualizerTooltip({
@@ -14,6 +17,7 @@ export function VisualizerTooltip({
   canonicalNodes,
   canonicalNeighborIds,
   renderedNodeIds,
+  onClose,
 }: VisualizerTooltipProps) {
   const t = useT();
   if (!activeNodeId) return null;
@@ -39,11 +43,22 @@ export function VisualizerTooltip({
     .filter((neighbor): neighbor is NonNullable<typeof neighbor> => neighbor !== null);
 
   return (
-    <div className="absolute top-4 right-4 bg-background/90 backdrop-blur-xs rounded-lg p-3 text-xs border border-border z-10 max-w-72 max-h-[calc(100%-2rem)] overflow-y-auto">
+    <div className="absolute right-2 bottom-2 max-h-[45%] md:right-4 md:top-4 md:bottom-auto md:max-h-[calc(100%-2rem)] bg-background/90 backdrop-blur-xs rounded-lg p-3 text-xs border border-border z-10 max-w-72 overflow-y-auto">
       <div className="flex flex-col gap-1">
-        <div className="font-medium">
-          {node.name ||
-            (node.type === 'self' ? t('visualizer_tooltip_self_label') : node.id.slice(0, 8))}
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 break-words font-medium">
+            {node.name ||
+              (node.type === 'self' ? t('visualizer_tooltip_self_label') : node.id.slice(0, 8))}
+          </div>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            onClick={onClose}
+            aria-label={t('common_close')}
+            className="-mt-1 -mr-1"
+          >
+            <X size={14} aria-hidden />
+          </Button>
         </div>
         <div className="text-muted-foreground">{t('visualizer_tooltip_id', { id: node.id })}</div>
         <div className="text-muted-foreground">

@@ -38,7 +38,20 @@ With [Viewpoints](../integrations/lan-observers.md#the-mesh-as-seen) on, the Nod
 
 ## Mesh Visualizer
 
-A 3D graph of the mesh built from the packets your radio hears.
+A live graph of nodes and links, built from the packets your radio hears. The line above it says whose view it is and over which period. It is never the whole mesh: two relays without a line between them may well hear each other.
+
+**What counts as a link.** A line is drawn only where a packet proves that it travelled that hop. The Node Map's packet lines and live links follow the same rule.
+
+| Packet | What its path says | Drawn |
+| --- | --- | --- |
+| Flooded: messages, channel messages and data, adverts, requests, responses, acknowledgments, returned paths | Every relay **adds** its code, so the path is where the packet has been. The last relay, or the sender when there is none, is whom your radio heard | Yes |
+| Direct, any kind | The sender puts the whole route in and every relay **removes** its code, so the path is where the packet still has to go. Whom your radio heard is not in it | No |
+| Direct with an empty path | The last relay took its code out, or it was sent without relays. An advert like that can be somebody sharing another node's advert | No |
+| Trace | Always direct. It carries the planned route and one SNR per hop done | No |
+
+A relay code can be 1 byte, and then several nodes can have the same one. When only one of them is in your contacts, the graph takes that one, so with 1-byte codes a line can still end at the wrong node. **Collapse likely sibling repeaters** (Controls, on by default) also draws a likely match as the known repeater. Switch it off to see such guesses apart, marked **(?)**.
+
+**On the page.** The graph opens flat and fitted into view, and stays fitted until you move it; **Fit** does it again. **3D** switches to a graph you can turn. **Packet Feed** and **Controls** (with the legend) open beside the graph, on a phone above it or in its place. Point at a node or tap it for its card. **Clear & reset** empties the graph for as long as the page is open: only what is heard after it is drawn. **Let 'em drift**, **Orbit the mesh** and **Oooh Big Stretch!** are under **Advanced**. When your device asks for reduced motion these are off, and a link lights up instead of a dot moving along it. Your choices are kept in the browser.
 
 ## Wardrive
 

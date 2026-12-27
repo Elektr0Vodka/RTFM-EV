@@ -1,34 +1,74 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 
-import { COLORS, getLinkId } from '../../utils/visualizerUtils';
+import { THEME_CHANGE_EVENT } from '../../utils/theme';
+import { buildLinkKey, getLinkId } from '../../utils/visualizerUtils';
 import type { VisualizerData3D } from './useVisualizerData3D';
 import {
   arraysEqual,
   getBaseNodeColor,
   getSceneNodeLabel,
   growFloat32Buffer,
+  readSceneColors,
   type NodeMeshData,
+  type SceneColors,
 } from './shared';
+
+/** With reduced motion a moving layout is redrawn at most this often, and when it is done. */
+const STILL_MS = 4000;
+const MIN_FIT_DISTANCE = 300;
+const MAX_DISTANCE = 8000;
+/** Room around the outermost nodes for their labels, in pixels. */
+const FIT_MARGIN_PX = 40;
+
+/** Where the camera has to look, and from how far, to have every point in view. */
+export function fitView(
+  points: Iterable<THREE.Vector3>,
+  camera: { fov: number; aspect: number },
+  heightPx: number,
+  threeD: boolean
+): { center: THREE.Vector3; distance: number } {
+  const box = new THREE.Box3().setFromPoints([...points]);
+  const center = box.getCenter(new THREE.Vector3());
+  const half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+  // The same distance fits from every side in 3D, so turning never loses a node.
+  const [x, y, depth] = threeD
+    ? [half.length(), half.length(), half.length()]
+    : [half.x, half.y, 0];
+  const usable = Math.max(0.4, 1 - (2 * FIT_MARGIN_PX) / Math.max(heightPx, 1));
+  const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * usable;
+  const usableX = Math.max(0.4, 1 - (2 * FIT_MARGIN_PX) / Math.max(heightPx * camera.aspect, 1));
+  const tanX = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * usableX;
+  const distance = depth + Math.max(y / tan, x / tanX);
+  return { center, distance: Math.min(MAX_DISTANCE, Math.max(MIN_FIT_DISTANCE, distance)) };
+}
 
 interface UseVisualizer3DSceneArgs {
   containerRef: RefObject<HTMLDivElement | null>;
   data: VisualizerData3D;
   autoOrbit: boolean;
+  threeD: boolean;
+  reducedMotion: boolean;
 }
 
 interface UseVisualizer3DSceneResult {
   hoveredNodeId: string | null;
   hoveredNeighborIds: string[];
   pinnedNodeId: string | null;
+  /** Close the card of the node pointed at or tapped. */
+  clearActiveNode: () => void;
+  /** Show the whole graph, and keep it in view until the user moves the picture. */
+  fit: () => void;
 }
 
 export function useVisualizer3DScene({
   containerRef,
   data,
   autoOrbit,
+  threeD,
+  reducedMotion,
 }: UseVisualizer3DSceneArgs): UseVisualizer3DSceneResult {
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const cssRendererRef = useRef<CSS2DRenderer | null>(null);
@@ -48,7 +88,17 @@ export function useVisualizer3DScene({
   const particlePositionBufferRef = useRef<Float32Array>(new Float32Array(0));
   const particleColorBufferRef = useRef<Float32Array>(new Float32Array(0));
   const raycasterRef = useRef(new THREE.Raycaster());
-  const mouseRef = useRef(new THREE.Vector2());
+  // null: the mouse is not over the graph, so nothing is pointed at.
+  const mouseRef = useRef<THREE.Vector2 | null>(null);
+  // Where each node is drawn. Its layout position, but held still for a while
+  // with reduced motion.
+  const drawnRef = useRef<Map<string, THREE.Vector3>>(new Map());
+  const colorsRef = useRef<SceneColors | null>(null);
+  // Draw a frame only when something changed.
+  const dirtyRef = useRef(true);
+  const fittingRef = useRef(true);
+  const threeDRef = useRef(threeD);
+  const reducedMotionRef = useRef(reducedMotion);
   const dataRef = useRef(data);
 
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
@@ -60,17 +110,25 @@ export function useVisualizer3DScene({
 
   useEffect(() => {
     dataRef.current = data;
+    dirtyRef.current = true;
   }, [data]);
+
+  useEffect(() => {
+    reducedMotionRef.current = reducedMotion;
+    dirtyRef.current = true;
+  }, [reducedMotion]);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(COLORS.background);
+    const colors = readSceneColors();
+    colorsRef.current = colors;
+    scene.background = new THREE.Color(colors.background);
     sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(60, 1, 1, 5000);
+    const camera = new THREE.PerspectiveCamera(60, 1, 1, 2 * MAX_DISTANCE);
     camera.position.set(0, 0, 400);
     cameraRef.current = camera;
 
@@ -120,14 +178,20 @@ export function useVisualizer3DScene({
     controls.enableDamping = true;
     controls.dampingFactor = 0.1;
     controls.minDistance = 50;
-    controls.maxDistance = 2000;
+    controls.maxDistance = MAX_DISTANCE;
     controlsRef.current = controls;
+    // A drag, pan or zoom by the user ends the fitting; a click on a node does not.
+    const before = new THREE.Vector3();
+    controls.addEventListener('start', () => before.copy(camera.position));
+    controls.addEventListener('end', () => {
+      if (before.distanceToSquared(camera.position) > 1e-6) fittingRef.current = false;
+    });
 
     const linkGeometry = new THREE.BufferGeometry();
     const linkMaterial = new THREE.LineBasicMaterial({
-      color: COLORS.link,
+      color: colors.muted,
       transparent: true,
-      opacity: 0.6,
+      opacity: 0.45,
     });
     const linkSegments = new THREE.LineSegments(linkGeometry, linkMaterial);
     linkSegments.visible = false;
@@ -136,7 +200,7 @@ export function useVisualizer3DScene({
 
     const dashedLinkGeometry = new THREE.BufferGeometry();
     const dashedLinkMaterial = new THREE.LineDashedMaterial({
-      color: 0x94a3b8,
+      color: colors.muted,
       transparent: true,
       opacity: 0.85,
       dashSize: 16,
@@ -149,7 +213,7 @@ export function useVisualizer3DScene({
 
     const highlightGeometry = new THREE.BufferGeometry();
     const highlightMaterial = new THREE.LineBasicMaterial({
-      color: 0xffd700,
+      color: colors.active,
       transparent: true,
       opacity: 1,
       linewidth: 2,
@@ -174,26 +238,40 @@ export function useVisualizer3DScene({
     scene.add(particlePoints);
     particlePointsRef.current = particlePoints;
 
+    const setSize = (width: number, height: number) => {
+      // Hidden (the packet feed is open on a phone): no size, so no aspect either.
+      if (width === 0 || height === 0) return;
+      renderer.setSize(width, height);
+      cssRenderer.setSize(width, height);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      dirtyRef.current = true;
+    };
     const rect = container.getBoundingClientRect();
-    renderer.setSize(rect.width, rect.height);
-    cssRenderer.setSize(rect.width, rect.height);
-    camera.aspect = rect.width / rect.height;
-    camera.updateProjectionMatrix();
+    setSize(rect.width, rect.height);
 
     const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const { width, height } = entry.contentRect;
-        if (width === 0 || height === 0) continue;
-        renderer.setSize(width, height);
-        cssRenderer.setSize(width, height);
-        camera.aspect = width / height;
-        camera.updateProjectionMatrix();
-      }
+      for (const entry of entries) setSize(entry.contentRect.width, entry.contentRect.height);
     });
     observer.observe(container);
 
+    const followTheme = () => {
+      const next = readSceneColors();
+      colorsRef.current = next;
+      scene.background = new THREE.Color(next.background);
+      linkMaterial.color.set(next.muted);
+      dashedLinkMaterial.color.set(next.muted);
+      highlightMaterial.color.set(next.active);
+      dirtyRef.current = true;
+    };
+    const systemTheme = window.matchMedia('(prefers-color-scheme: light)');
+    window.addEventListener(THEME_CHANGE_EVENT, followTheme);
+    systemTheme.addEventListener?.('change', followTheme);
+
     const nodeMeshes = nodeMeshesRef.current;
     return () => {
+      window.removeEventListener(THEME_CHANGE_EVENT, followTheme);
+      systemTheme.removeEventListener?.('change', followTheme);
       observer.disconnect();
       controls.dispose();
       renderer.dispose();
@@ -255,19 +333,66 @@ export function useVisualizer3DScene({
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
-    controls.autoRotate = autoOrbit;
+    controls.autoRotate = autoOrbit && threeD && !reducedMotion;
     controls.autoRotateSpeed = -0.5;
-  }, [autoOrbit]);
+    dirtyRef.current = true;
+  }, [autoOrbit, threeD, reducedMotion]);
+
+  // Flat is the same scene seen straight from above: dragging moves the picture.
+  useEffect(() => {
+    threeDRef.current = threeD;
+    const controls = controlsRef.current;
+    const camera = cameraRef.current;
+    if (!controls || !camera) return;
+    controls.enableRotate = threeD;
+    controls.mouseButtons.LEFT = threeD ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+    controls.touches.ONE = threeD ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN;
+    if (!threeD) {
+      // Without damping an update drops what is left of a turn.
+      controls.enableDamping = false;
+      controls.update();
+      controls.enableDamping = true;
+      const distance = camera.position.distanceTo(controls.target);
+      controls.target.z = 0;
+      camera.position.copy(controls.target).setZ(distance);
+      controls.update();
+    }
+    fittingRef.current = true;
+    dirtyRef.current = true;
+  }, [threeD]);
+
+  const clearActiveNode = useCallback(() => {
+    mouseRef.current = null;
+    pinnedNodeIdRef.current = null;
+    hoveredNodeIdRef.current = null;
+    setPinnedNodeId(null);
+    setHoveredNodeId(null);
+    dirtyRef.current = true;
+  }, []);
+
+  const fit = useCallback(() => {
+    fittingRef.current = true;
+    dirtyRef.current = true;
+  }, []);
 
   useEffect(() => {
     const renderer = rendererRef.current;
     const camera = cameraRef.current;
     if (!renderer || !camera) return;
 
-    const onMouseMove = (event: MouseEvent) => {
+    // A finger does not hover: a tap is a click, below.
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return;
       const rect = renderer.domElement.getBoundingClientRect();
-      mouseRef.current.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      mouseRef.current.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      mouseRef.current = new THREE.Vector2(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      dirtyRef.current = true;
+    };
+    const onPointerLeave = () => {
+      mouseRef.current = null;
+      dirtyRef.current = true;
     };
 
     let mouseDownPos = { x: 0, y: 0 };
@@ -303,13 +428,16 @@ export function useVisualizer3DScene({
         pinnedNodeIdRef.current = null;
         setPinnedNodeId(null);
       }
+      dirtyRef.current = true;
     };
 
-    renderer.domElement.addEventListener('mousemove', onMouseMove);
+    renderer.domElement.addEventListener('pointermove', onPointerMove);
+    renderer.domElement.addEventListener('pointerleave', onPointerLeave);
     renderer.domElement.addEventListener('mousedown', onMouseDown);
     renderer.domElement.addEventListener('mouseup', onMouseUp);
     return () => {
-      renderer.domElement.removeEventListener('mousemove', onMouseMove);
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
       renderer.domElement.removeEventListener('mousedown', onMouseDown);
       renderer.domElement.removeEventListener('mouseup', onMouseUp);
     };
@@ -324,14 +452,71 @@ export function useVisualizer3DScene({
     if (!scene || !camera || !renderer || !cssRenderer || !controls) return;
 
     let running = true;
+    let wasMoving = false;
+    let heldSince = 0;
 
     const animate = () => {
       if (!running) return;
       requestAnimationFrame(animate);
 
-      controls.update();
+      const colors = colorsRef.current;
+      // Hidden by the packet feed on a phone: nothing to draw, and no dots to
+      // save up for when it is back.
+      if (!colors || !renderer.domElement.parentElement?.clientWidth) {
+        dataRef.current.particles.length = 0;
+        return;
+      }
 
-      const { nodes, links, particles } = dataRef.current;
+      const { nodes, links, particles, litLinks, isMoving } = dataRef.current;
+      const now = Date.now();
+      const moving = isMoving();
+      const cameraMoved = controls.update();
+      if (
+        !dirtyRef.current &&
+        !moving &&
+        !wasMoving &&
+        !cameraMoved &&
+        particles.length === 0 &&
+        litLinks.size === 0
+      ) {
+        return;
+      }
+      dirtyRef.current = false;
+
+      for (const [key, until] of litLinks) if (until < now) litLinks.delete(key);
+
+      const drawn = drawnRef.current;
+      const hold = reducedMotionRef.current && moving && now - heldSince < STILL_MS;
+      if (!hold) heldSince = now;
+      wasMoving = moving;
+      for (const node of nodes.values()) {
+        const at = drawn.get(node.id);
+        if (!at) drawn.set(node.id, new THREE.Vector3(node.x ?? 0, node.y ?? 0, node.z ?? 0));
+        else if (!hold) at.set(node.x ?? 0, node.y ?? 0, node.z ?? 0);
+      }
+      for (const id of drawn.keys()) if (!nodes.has(id)) drawn.delete(id);
+
+      if (fittingRef.current && drawn.size > 0) {
+        const goal = fitView(
+          drawn.values(),
+          camera,
+          renderer.domElement.clientHeight,
+          threeDRef.current
+        );
+        const offset = camera.position.clone().sub(controls.target);
+        const wanted = goal.center.clone().add(offset.clone().setLength(goal.distance));
+        const off = Math.max(
+          wanted.distanceTo(camera.position),
+          goal.center.distanceTo(controls.target)
+        );
+        // Glide there, or be there at once with reduced motion.
+        const step = reducedMotionRef.current || off < 1 ? 1 : 0.12;
+        controls.target.lerp(goal.center, step);
+        camera.position.lerp(wanted, step);
+        controls.update();
+        if (step < 1) dirtyRef.current = true;
+      }
+
       const currentNodeIds = new Set<string>();
 
       for (const node of nodes.values()) {
@@ -342,18 +527,20 @@ export function useVisualizer3DScene({
           const isSelf = node.type === 'self';
           const radius = isSelf ? 12 : 6;
           const geometry = new THREE.SphereGeometry(radius, 16, 12);
-          const material = new THREE.MeshBasicMaterial({ color: getBaseNodeColor(node) });
+          const material = new THREE.MeshBasicMaterial({
+            color: getBaseNodeColor(node, colors),
+          });
           const mesh = new THREE.Mesh(geometry, material);
           mesh.userData.nodeId = node.id;
           scene.add(mesh);
 
           const labelDiv = document.createElement('div');
-          labelDiv.style.color = node.isAmbiguous ? COLORS.ambiguous : '#e5e7eb';
           labelDiv.style.fontSize = '11px';
           labelDiv.style.fontFamily = 'sans-serif';
           labelDiv.style.textAlign = 'center';
           labelDiv.style.whiteSpace = 'nowrap';
-          labelDiv.style.textShadow = '0 0 4px #000, 0 0 2px #000';
+          labelDiv.style.textShadow =
+            '0 0 4px hsl(var(--background)), 0 0 2px hsl(var(--background))';
           const label = new CSS2DObject(labelDiv);
           label.position.set(0, -(radius + 6), 0);
           mesh.add(label);
@@ -363,8 +550,10 @@ export function useVisualizer3DScene({
           raycastTargetsRef.current.push(mesh);
         }
 
-        nd.mesh.position.set(node.x ?? 0, node.y ?? 0, node.z ?? 0);
-        const labelColor = node.isAmbiguous ? COLORS.ambiguous : '#e5e7eb';
+        nd.mesh.position.copy(drawn.get(node.id)!);
+        const labelColor = node.isAmbiguous
+          ? 'hsl(var(--muted-foreground))'
+          : 'hsl(var(--foreground))';
         if (nd.labelDiv.style.color !== labelColor) {
           nd.labelDiv.style.color = labelColor;
         }
@@ -387,9 +576,12 @@ export function useVisualizer3DScene({
         }
       }
 
-      raycasterRef.current.setFromCamera(mouseRef.current, camera);
-      const intersects = raycasterRef.current.intersectObjects(raycastTargetsRef.current, false);
-      const hitObject = intersects[0]?.object as THREE.Mesh | undefined;
+      let hitObject: THREE.Mesh | undefined;
+      if (mouseRef.current) {
+        raycasterRef.current.setFromCamera(mouseRef.current, camera);
+        const intersects = raycasterRef.current.intersectObjects(raycastTargetsRef.current, false);
+        hitObject = intersects[0]?.object as THREE.Mesh | undefined;
+      }
       const hitId = (hitObject?.userData?.nodeId as string | undefined) ?? null;
       if (hitId !== hoveredNodeIdRef.current) {
         hoveredNodeIdRef.current = hitId;
@@ -451,16 +643,12 @@ export function useVisualizer3DScene({
 
         for (const link of solidLinks) {
           const { sourceId, targetId } = getLinkId(link);
-          const sNode = nodes.get(sourceId);
-          const tNode = nodes.get(targetId);
+          const sNode = drawn.get(sourceId);
+          const tNode = drawn.get(targetId);
           if (!sNode || !tNode) continue;
 
-          const sx = sNode.x ?? 0;
-          const sy = sNode.y ?? 0;
-          const sz = sNode.z ?? 0;
-          const tx = tNode.x ?? 0;
-          const ty = tNode.y ?? 0;
-          const tz = tNode.z ?? 0;
+          const { x: sx, y: sy, z: sz } = sNode;
+          const { x: tx, y: ty, z: tz } = tNode;
 
           positions[idx++] = sx;
           positions[idx++] = sy;
@@ -469,8 +657,9 @@ export function useVisualizer3DScene({
           positions[idx++] = ty;
           positions[idx++] = tz;
 
-          if (activeId && (sourceId === activeId || targetId === activeId)) {
-            connectedIds?.add(sourceId === activeId ? targetId : sourceId);
+          const active = !!activeId && (sourceId === activeId || targetId === activeId);
+          if (active) connectedIds?.add(sourceId === activeId ? targetId : sourceId);
+          if (active || (litLinks.size > 0 && litLinks.has(buildLinkKey(sourceId, targetId)))) {
             hlPositions[hlIdx++] = sx;
             hlPositions[hlIdx++] = sy;
             hlPositions[hlIdx++] = sz;
@@ -482,18 +671,19 @@ export function useVisualizer3DScene({
 
         for (const link of dashedLinks) {
           const { sourceId, targetId } = getLinkId(link);
-          if (activeId && (sourceId === activeId || targetId === activeId)) {
-            const sNode = nodes.get(sourceId);
-            const tNode = nodes.get(targetId);
+          const active = !!activeId && (sourceId === activeId || targetId === activeId);
+          if (active || (litLinks.size > 0 && litLinks.has(buildLinkKey(sourceId, targetId)))) {
+            const sNode = drawn.get(sourceId);
+            const tNode = drawn.get(targetId);
             if (!sNode || !tNode) continue;
 
-            connectedIds?.add(sourceId === activeId ? targetId : sourceId);
-            hlPositions[hlIdx++] = sNode.x ?? 0;
-            hlPositions[hlIdx++] = sNode.y ?? 0;
-            hlPositions[hlIdx++] = sNode.z ?? 0;
-            hlPositions[hlIdx++] = tNode.x ?? 0;
-            hlPositions[hlIdx++] = tNode.y ?? 0;
-            hlPositions[hlIdx++] = tNode.z ?? 0;
+            if (active) connectedIds?.add(sourceId === activeId ? targetId : sourceId);
+            hlPositions[hlIdx++] = sNode.x;
+            hlPositions[hlIdx++] = sNode.y;
+            hlPositions[hlIdx++] = sNode.z;
+            hlPositions[hlIdx++] = tNode.x;
+            hlPositions[hlIdx++] = tNode.y;
+            hlPositions[hlIdx++] = tNode.z;
           }
         }
 
@@ -537,16 +727,16 @@ export function useVisualizer3DScene({
 
         for (const link of dashedLinks) {
           const { sourceId, targetId } = getLinkId(link);
-          const sNode = nodes.get(sourceId);
-          const tNode = nodes.get(targetId);
+          const sNode = drawn.get(sourceId);
+          const tNode = drawn.get(targetId);
           if (!sNode || !tNode) continue;
 
-          positions[idx++] = sNode.x ?? 0;
-          positions[idx++] = sNode.y ?? 0;
-          positions[idx++] = sNode.z ?? 0;
-          positions[idx++] = tNode.x ?? 0;
-          positions[idx++] = tNode.y ?? 0;
-          positions[idx++] = tNode.z ?? 0;
+          positions[idx++] = sNode.x;
+          positions[idx++] = sNode.y;
+          positions[idx++] = sNode.z;
+          positions[idx++] = tNode.x;
+          positions[idx++] = tNode.y;
+          positions[idx++] = tNode.z;
         }
 
         const positionAttr = geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
@@ -609,14 +799,14 @@ export function useVisualizer3DScene({
           if (p.progress < 0) continue;
           if (!currentNodeIds.has(p.fromNodeId) || !currentNodeIds.has(p.toNodeId)) continue;
 
-          const fromNode = nodes.get(p.fromNodeId);
-          const toNode = nodes.get(p.toNodeId);
+          const fromNode = drawn.get(p.fromNodeId);
+          const toNode = drawn.get(p.toNodeId);
           if (!fromNode || !toNode) continue;
 
           const t = p.progress;
-          const x = (fromNode.x ?? 0) + ((toNode.x ?? 0) - (fromNode.x ?? 0)) * t;
-          const y = (fromNode.y ?? 0) + ((toNode.y ?? 0) - (fromNode.y ?? 0)) * t;
-          const z = (fromNode.z ?? 0) + ((toNode.z ?? 0) - (fromNode.z ?? 0)) * t;
+          const x = fromNode.x + (toNode.x - fromNode.x) * t;
+          const y = fromNode.y + (toNode.y - fromNode.y) * t;
+          const z = fromNode.z + (toNode.z - fromNode.z) * t;
 
           pPositions[visibleCount * 3] = x;
           pPositions[visibleCount * 3 + 1] = y;
@@ -652,11 +842,11 @@ export function useVisualizer3DScene({
         if (!node) continue;
         const mat = nd.mesh.material as THREE.MeshBasicMaterial;
         if (id === activeId) {
-          mat.color.set(0xffd700);
+          mat.color.set(colors.active);
         } else if (connectedIds?.has(id)) {
-          mat.color.set(0xfff0b3);
+          mat.color.set(colors.neighbor);
         } else {
-          mat.color.set(getBaseNodeColor(node));
+          mat.color.set(getBaseNodeColor(node, colors));
         }
       }
 
@@ -670,5 +860,5 @@ export function useVisualizer3DScene({
     };
   }, []);
 
-  return { hoveredNodeId, hoveredNeighborIds, pinnedNodeId };
+  return { hoveredNodeId, hoveredNeighborIds, pinnedNodeId, clearActiveNode, fit };
 }

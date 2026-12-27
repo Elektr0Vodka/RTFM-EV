@@ -856,7 +856,17 @@ Jede Paketaufschlüsselung (aus jedem Tab von Pakete oder aus einer Nachricht) h
 
 ### Mesh-Visualisierung
 
-Ein 3D-Graph des Mesh, aufgebaut aus Live-Paketen. Knoten sind Kugeln, Pakete sind animierte Bögen. Mit den Bedienelementen legst du fest, welche Knoten angezeigt werden und wie sich der Graph bewegt, und **Löschen & zurücksetzen** beginnt von vorn.
+Ein Live-Graph der Knoten, die dein Funkgerät gehört hat, und der Verbindungen, die ihre Pakete genommen haben. Die Zeile oben sagt, wessen Sicht das ist und über welchen Zeitraum. Es ist nicht das ganze Mesh: Zwei Repeater ohne Linie dazwischen können sich durchaus hören.
+
+Eine Linie wird nur gezeichnet, wenn ein Paket beweist, dass es diesen Hop genommen hat. Flood-Pakete tun das: Jeder Repeater fügt ihnen seinen Code hinzu. Direkte Pakete und Traces tragen die Route, die noch vor ihnen liegt, und werden deshalb weggelassen, hier und bei den Paketlinien der Knotenkarte. Ein Repeater-Code kann ein einzelnes Byte sein, das mehrere Knoten teilen, also kann eine Linie immer noch beim falschen Knoten enden; **(?)** markiert einen Knoten, von dem bekannt ist, dass er geraten ist.
+
+- Der Graph öffnet flach und eingepasst, bis du ihn selbst bewegst. **Einpassen** zeigt ihn wieder ganz. **3D** wechselt zu einem Graphen, den du drehen kannst.
+- **Paket-Feed** öffnet die Pakete neben dem Graphen, auf einem Telefon an seiner Stelle.
+- **Bedienelemente** öffnet die Legende, das Zeitfenster und die anderen Einstellungen. **Treiben lassen**, **Um das Mesh kreisen** (in 3D) und **Oooh, große Dehnung!** stehen unter **Erweitert**.
+- Zeige auf einen Knoten oder tippe ihn an, um seine Karte zu sehen.
+- **Löschen & zurücksetzen** leert den Graphen. Solange die Seite offen bleibt, wird nur gezeichnet, was danach gehört wird.
+
+Bittet dein Gerät um weniger Bewegung, treibt und kreist nichts, und eine Verbindung leuchtet auf, statt dass ein Punkt darüber wandert.
 
 ### Trace
 

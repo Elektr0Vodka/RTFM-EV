@@ -93,6 +93,21 @@ export function formatShortDateTime(unixSeconds: number): string {
   });
 }
 
+// Making an Intl formatter costs about 50 times what using one does, and a list of
+// packets asks for the same two for every row. The app has a few dozen formats. A
+// formatter keeps the time zone it was made in, so a device that moves gets new ones.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatterFor(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${locale}|${new Date().getTimezoneOffset()}|${JSON.stringify(options)}`;
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    formatters.set(key, formatter);
+  }
+  return formatter;
+}
+
 /**
  * Format a date/time value using the active format. Pass the same
  * `Intl.DateTimeFormatOptions` you would give `toLocale*String`; the active
@@ -107,5 +122,5 @@ export function formatDateTime(
   if (opts.hour !== undefined || opts.minute !== undefined || opts.second !== undefined) {
     opts.hour12 = activeFormat.hour12;
   }
-  return new Intl.DateTimeFormat(activeFormat.locale, opts).format(value);
+  return formatterFor(activeFormat.locale, opts).format(value);
 }

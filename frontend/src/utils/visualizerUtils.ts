@@ -35,6 +35,8 @@ export interface PendingPacket {
 
 export interface ParsedPacket {
   payloadType: number;
+  /** Flood or direct: whether `pathBytes` is a record or a plan. */
+  routeType: number;
   messageHash: string | null;
   pathBytes: string[];
   srcHash: string | null;
@@ -68,9 +70,6 @@ interface RepeaterSplitAnalysis {
 // =============================================================================
 
 export const COLORS = {
-  background: '#0a0a0a',
-  link: '#4b5563',
-  ambiguous: '#9ca3af',
   particleAD: '#f59e0b', // amber - advertisements
   particleGT: '#06b6d4', // cyan - group text
   particleDM: '#8b5cf6', // purple - direct messages
@@ -99,12 +98,12 @@ const MIN_OBSERVATIONS_TO_SPLIT = 20; // Need at least this many unique sources 
 const MAX_TRAFFIC_OBSERVATIONS = 200; // Per ambiguous prefix, to limit memory
 const TRAFFIC_OBSERVATION_MAX_AGE_MS = 30 * 60 * 1000; // 30 minutes - old observations are pruned
 
+/** What the Mesh Visualizer and the Node Map animate: no traces (`provesTravelledPath`). */
 export const PACKET_LEGEND_ITEMS = [
   { label: 'AD', color: COLORS.particleAD, description: 'Advertisement' },
   { label: 'GT', color: COLORS.particleGT, description: 'Group Text' },
   { label: 'DM', color: COLORS.particleDM, description: 'Direct Message' },
   { label: 'ACK', color: COLORS.particleACK, description: 'Acknowledgment' },
-  { label: 'TR', color: COLORS.particleTR, description: 'Trace' },
   { label: 'RQ', color: COLORS.particleRQ, description: 'Request' },
   { label: 'RS', color: COLORS.particleRS, description: 'Response' },
   { label: '?', color: COLORS.particleUnknown, description: 'Other' },
@@ -156,6 +155,7 @@ export function parsePacket(hexData: string): ParsedPacket | null {
 
     const result: ParsedPacket = {
       payloadType: decoded.payloadType,
+      routeType: decoded.routeType,
       messageHash: decoded.messageHash || null,
       // TRACE reuses the outer packet path field for SNR samples, not hop identities.
       // For visualization, use the trace payload's actual node hashes instead.

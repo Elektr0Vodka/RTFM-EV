@@ -1,5 +1,3 @@
-import { SIDEBAR_DRAWER_QUERY } from '../map/controls/breakpoints';
-
 const VISUALIZER_SETTINGS_KEY = 'remoteterm-visualizer-settings';
 
 export interface VisualizerSettings {
@@ -10,6 +8,8 @@ export interface VisualizerSettings {
   splitAmbiguousByTraffic: boolean;
   chargeStrength: number;
   observationWindowSec: number;
+  /** false: flat, seen from above. */
+  threeD: boolean;
   letEmDrift: boolean;
   particleSpeedMultiplier: number;
   pruneStaleNodes: boolean;
@@ -27,26 +27,20 @@ const VISUALIZER_DEFAULTS: VisualizerSettings = {
   splitAmbiguousByTraffic: true,
   chargeStrength: -200,
   observationWindowSec: 15,
-  letEmDrift: true,
+  threeD: false,
+  letEmDrift: false,
   particleSpeedMultiplier: 2,
   pruneStaleNodes: true,
   pruneStaleMinutes: 5,
   autoOrbit: false,
-  showControls: true,
-  hidePacketFeed: false,
+  showControls: false,
+  hidePacketFeed: true,
 };
-
-/** On a phone the legend and the controls cover the whole graph, so they start closed. */
-function defaultSettings(): VisualizerSettings {
-  const phone =
-    typeof window !== 'undefined' && window.matchMedia?.(SIDEBAR_DRAWER_QUERY).matches === true;
-  return { ...VISUALIZER_DEFAULTS, showControls: !phone };
-}
 
 export function getVisualizerSettings(): VisualizerSettings {
   try {
     const raw = localStorage.getItem(VISUALIZER_SETTINGS_KEY);
-    if (!raw) return defaultSettings();
+    if (!raw) return { ...VISUALIZER_DEFAULTS };
     const parsed = JSON.parse(raw) as Partial<VisualizerSettings>;
     return {
       showAmbiguousPaths:
@@ -77,6 +71,7 @@ export function getVisualizerSettings(): VisualizerSettings {
         typeof parsed.observationWindowSec === 'number'
           ? parsed.observationWindowSec
           : VISUALIZER_DEFAULTS.observationWindowSec,
+      threeD: typeof parsed.threeD === 'boolean' ? parsed.threeD : VISUALIZER_DEFAULTS.threeD,
       letEmDrift:
         typeof parsed.letEmDrift === 'boolean' ? parsed.letEmDrift : VISUALIZER_DEFAULTS.letEmDrift,
       particleSpeedMultiplier:
@@ -96,14 +91,14 @@ export function getVisualizerSettings(): VisualizerSettings {
       showControls:
         typeof parsed.showControls === 'boolean'
           ? parsed.showControls
-          : defaultSettings().showControls,
+          : VISUALIZER_DEFAULTS.showControls,
       hidePacketFeed:
         typeof parsed.hidePacketFeed === 'boolean'
           ? parsed.hidePacketFeed
           : VISUALIZER_DEFAULTS.hidePacketFeed,
     };
   } catch {
-    return defaultSettings();
+    return { ...VISUALIZER_DEFAULTS };
   }
 }
 

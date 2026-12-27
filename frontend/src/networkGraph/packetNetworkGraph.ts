@@ -1,4 +1,4 @@
-import { PayloadType } from '@michaelhart/meshcore-decoder';
+import { PayloadType, RouteType } from '@michaelhart/meshcore-decoder';
 
 import {
   CONTACT_TYPE_REPEATER,
@@ -520,6 +520,51 @@ function resolveNode(
   return nodeId;
 }
 
+/** The payloads a relay floods on, adding its own code (`Mesh::onRecvPacket`). */
+const FLOODED_PAYLOADS: ReadonlySet<number> = new Set([
+  PayloadType.Request,
+  PayloadType.Response,
+  PayloadType.TextMessage,
+  PayloadType.Ack,
+  PayloadType.Advert,
+  PayloadType.GroupText,
+  PayloadType.GroupData,
+  PayloadType.AnonRequest,
+  PayloadType.Path,
+]);
+
+/**
+ * Does the path of this packet say where it has BEEN? Only then is each hop in
+ * it, and the last one to us, a link that was really used. From the firmware
+ * (MeshCore `src/Mesh.cpp`):
+ *
+ * - Flood (with or without transport codes): the sender starts with an empty
+ *   path (`sendFlood`) and every relay ADDS its own code before it sends the
+ *   packet on (`routeRecvPacket`). A record. An empty path means we heard the
+ *   sender itself.
+ * - Direct (with or without transport codes): the sender puts the whole route
+ *   in (`sendDirect`) and every relay REMOVES its own code (`removeSelfFromPath`).
+ *   What we see is the route still to come, so none of it proves a link, and
+ *   whom we heard is not in it. An empty path proves nothing either: the last
+ *   relay has just taken its code out, or it is a zero-hop send, and a zero-hop
+ *   advert can be somebody sharing another node's advert (`shareContactZeroHop`).
+ * - Trace: always direct. The payload holds the planned route and the path one
+ *   SNR per hop done, no codes. Treated like the other direct packets.
+ * - Other payloads (multipart, control, raw) are never flooded on, so a path in
+ *   a "flooded" one was not written by relays.
+ *
+ * The one place that decides this, for the Mesh Visualizer and the Node Map
+ * (packet lines, live links). The server's rule is `edges_for_packet` in
+ * `app/services/traffic_links.py`.
+ */
+export function provesTravelledPath(
+  parsed: Pick<ParsedPacket, 'payloadType' | 'routeType'>
+): boolean {
+  const flooded =
+    parsed.routeType === RouteType.Flood || parsed.routeType === RouteType.TransportFlood;
+  return flooded && FLOODED_PAYLOADS.has(parsed.payloadType);
+}
+
 export function buildCanonicalPathForPacket(
   state: PacketNetworkState,
   context: PacketNetworkContext,
@@ -629,7 +674,7 @@ export function ingestPacketIntoPacketNetwork(
   packet: RawPacket
 ): PacketNetworkIngestResult | null {
   const parsed = parsePacket(packet.data);
-  if (!parsed) return null;
+  if (!parsed || !provesTravelledPath(parsed)) return null;
 
   const activityAtMs = normalizePacketTimestampMs(packet.timestamp);
   const canonicalPath = buildCanonicalPathForPacket(state, context, parsed, packet, activityAtMs);

@@ -1,5 +1,6 @@
 import {
   Fragment,
+  memo,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -11,9 +12,17 @@ import { ChevronsDown, ChevronsUp } from 'lucide-react';
 import type { Channel, Contact, RawPacket } from '../types';
 import { getRawPacketObservationKey } from '../utils/rawPacketIdentity';
 import { foldPacketsByContent } from '../utils/rawPacketContent';
-import { createDecoderOptions, decodePacketSummary } from '../utils/rawPacketInspector';
+import {
+  createDecoderOptions,
+  decodePacketSummary,
+  type RawPacketSummary,
+} from '../utils/rawPacketInspector';
 import { resolvePathHopNames } from '../utils/pathHopNames';
-import { formatDateTime } from '../utils/dateTimeFormat';
+import {
+  formatDateTime,
+  getActiveDateTimeFormat,
+  type ResolvedDateTimeFormat,
+} from '../utils/dateTimeFormat';
 import { isDamaged } from '../utils/damagedFrames';
 import { cn } from '@/lib/utils';
 import { useT } from '../i18n';
@@ -142,6 +151,152 @@ function getRouteTypeLabel(routeType: string): string {
   }
 }
 
+interface PacketCardContentProps {
+  packet: RawPacket;
+  decoded: RawPacketSummary;
+  contacts?: Contact[];
+  isDirect: boolean;
+  copies: number;
+  showDate: boolean;
+  /** Not read here: a new one redraws the stamps after the setting changed. */
+  dateFormat: ResolvedDateTimeFormat;
+}
+
+/** What one card shows. Memoized: a new packet must not write the other rows again. */
+const PacketCardContent = memo(function PacketCardContent({
+  packet,
+  decoded,
+  contacts,
+  isDirect,
+  copies,
+  showDate,
+}: PacketCardContentProps) {
+  const t = useT();
+  return (
+    <>
+      <div className="flex items-center gap-2">
+        {/* Route type badge */}
+        <span
+          className={`text-micro font-mono px-1.5 py-0.5 rounded ${getRouteTypeColor(decoded.routeType)}`}
+          title={decoded.routeType}
+        >
+          {getRouteTypeLabel(decoded.routeType)}
+        </span>
+
+        {/* Copy count when folding repeats of the same content together */}
+        {copies > 1 && (
+          <span
+            className="text-micro font-mono px-1.5 py-0.5 rounded bg-primary/15 text-primary"
+            title={t('packet_fold_copies', { count: copies })}
+          >
+            ×{copies}
+          </span>
+        )}
+
+        {/* Direct (0-hop) marker: sender is within direct radio range */}
+        {isDirect && (
+          <span
+            className="text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-status-connected/15 text-status-connected"
+            title={t('chat_scope_direct_title')}
+          >
+            {t('chat_scope_direct')}
+          </span>
+        )}
+
+        {/* Encryption status */}
+        {!packet.decrypted &&
+          !isDamaged(packet) &&
+          (decoded.notEncrypted ? (
+            <span className="sr-only">{t('packet_status_not_encrypted')}</span>
+          ) : (
+            <>
+              <span aria-hidden="true">🔒</span>
+              <span className="sr-only">{t('packet_status_encrypted')}</span>
+            </>
+          ))}
+
+        {/* Summary */}
+        <span
+          className={cn(
+            'text-compact',
+            packet.decrypted
+              ? 'text-primary'
+              : isDamaged(packet)
+                ? 'text-muted-foreground'
+                : 'text-foreground'
+          )}
+        >
+          {decoded.summary}
+        </span>
+
+        {/* Date and time (the history view, which can span days, names the month) */}
+        <span className="text-muted-foreground ml-auto text-xs tabular-nums">
+          {showDate
+            ? `${formatDate(packet.timestamp)} ${formatTime(packet.timestamp)}`
+            : `${formatNumericDate(packet.timestamp)} ${formatTime(packet.timestamp)}`}
+        </span>
+      </div>
+
+      {/* Heard on settings other than the normal ones (temporary radio settings) */}
+      {packet.radio_stamp && (
+        <div className="mt-0.5 text-right">
+          <MessageSfPill stamp={packet.radio_stamp} />
+        </div>
+      )}
+
+      {/* The OpenHop policy rule that decides this packet (an indication) */}
+      {packet.policy && (
+        <div
+          className={cn(
+            'mt-0.5 text-right text-tiny wrap-break-word',
+            packet.policy.action === 'drop'
+              ? 'font-medium text-destructive'
+              : 'text-muted-foreground'
+          )}
+          title={t('packet_policy_title')}
+          data-testid="packet-policy"
+        >
+          {packet.policy.rule === null
+            ? t('packet_policy_default_drop')
+            : t(POLICY_KEYS[packet.policy.action], { rule: packet.policy.rule })}
+        </div>
+      )}
+
+      {/* Signal info */}
+      {(packet.snr !== null || packet.rssi !== null) && (
+        <div className="text-tiny text-muted-foreground mt-0.5 tabular-nums">
+          {formatSignalInfo(packet)}
+        </div>
+      )}
+
+      {/* Resolved path: hop hex prefixes with known contacts named. */}
+      {decoded.pathTokens && decoded.pathTokens.length > 0 && (
+        <div className="mt-1 flex flex-wrap items-center gap-1 text-micro">
+          {resolvePathHopNames(decoded.pathTokens, contacts ?? []).map((hop, i) => (
+            <span
+              key={`${hop.hex}-${i}`}
+              title={hop.resolved ? hop.hex : undefined}
+              className={cn(
+                'max-w-40 truncate rounded px-1 py-0.5 font-mono',
+                hop.resolved
+                  ? 'bg-primary/15 text-primary'
+                  : 'bg-background/60 text-muted-foreground'
+              )}
+            >
+              {hop.resolved ? hop.name : hop.hex.toUpperCase()}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Raw hex data (always visible) */}
+      <div className="font-mono text-micro break-all text-muted-foreground mt-1.5 p-1.5 bg-background/60 rounded">
+        {packet.data.toUpperCase()}
+      </div>
+    </>
+  );
+});
+
 export function RawPacketList({
   packets,
   extraRows = NO_EXTRA_ROWS,
@@ -160,6 +315,7 @@ export function RawPacketList({
   onToggleSelect,
 }: RawPacketListProps) {
   const t = useT();
+  const dateFormat = getActiveDateTimeFormat();
   const listRef = useRef<HTMLDivElement>(null);
   const [canScrollUp, setCanScrollUp] = useState(false);
   const [canScrollDown, setCanScrollDown] = useState(false);
@@ -180,13 +336,22 @@ export function RawPacketList({
     return { basePackets: folded.map((group) => group.packet), copyCounts: counts };
   }, [groupByContent, packets]);
 
-  // Decode all packets (memoized to avoid re-decoding on every render)
+  // Decode each packet once: the list is a new array for every packet that comes in,
+  // the packets in it are the same objects. New channel keys start over.
+  const summaries = useMemo(() => {
+    void decoderOptions;
+    return new WeakMap<RawPacket, RawPacketSummary>();
+  }, [decoderOptions]);
   const decodedPackets = useMemo(() => {
-    return basePackets.map((packet) => ({
-      packet,
-      decoded: decodePacketSummary(packet, decoderOptions),
-    }));
-  }, [decoderOptions, basePackets]);
+    return basePackets.map((packet) => {
+      let decoded = summaries.get(packet);
+      if (!decoded) {
+        decoded = decodePacketSummary(packet, decoderOptions);
+        summaries.set(packet, decoded);
+      }
+      return { packet, decoded };
+    });
+  }, [decoderOptions, basePackets, summaries]);
 
   // Sort packets by timestamp: ascending (oldest first) by default, descending
   // (newest first) when newestFirst is set.
@@ -270,127 +435,15 @@ export function RawPacketList({
         const isDirect = directPacketKeys?.has(getRawPacketObservationKey(packet)) ?? false;
         const copies = copyCounts?.get(getRawPacketObservationKey(packet)) ?? 1;
         const cardContent = (
-          <>
-            <div className="flex items-center gap-2">
-              {/* Route type badge */}
-              <span
-                className={`text-micro font-mono px-1.5 py-0.5 rounded ${getRouteTypeColor(decoded.routeType)}`}
-                title={decoded.routeType}
-              >
-                {getRouteTypeLabel(decoded.routeType)}
-              </span>
-
-              {/* Copy count when folding repeats of the same content together */}
-              {copies > 1 && (
-                <span
-                  className="text-micro font-mono px-1.5 py-0.5 rounded bg-primary/15 text-primary"
-                  title={t('packet_fold_copies', { count: copies })}
-                >
-                  ×{copies}
-                </span>
-              )}
-
-              {/* Direct (0-hop) marker: sender is within direct radio range */}
-              {isDirect && (
-                <span
-                  className="text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-status-connected/15 text-status-connected"
-                  title={t('chat_scope_direct_title')}
-                >
-                  {t('chat_scope_direct')}
-                </span>
-              )}
-
-              {/* Encryption status */}
-              {!packet.decrypted &&
-                !isDamaged(packet) &&
-                (decoded.notEncrypted ? (
-                  <span className="sr-only">{t('packet_status_not_encrypted')}</span>
-                ) : (
-                  <>
-                    <span aria-hidden="true">🔒</span>
-                    <span className="sr-only">{t('packet_status_encrypted')}</span>
-                  </>
-                ))}
-
-              {/* Summary */}
-              <span
-                className={cn(
-                  'text-compact',
-                  packet.decrypted
-                    ? 'text-primary'
-                    : isDamaged(packet)
-                      ? 'text-muted-foreground'
-                      : 'text-foreground'
-                )}
-              >
-                {decoded.summary}
-              </span>
-
-              {/* Date and time (the history view, which can span days, names the month) */}
-              <span className="text-muted-foreground ml-auto text-xs tabular-nums">
-                {showDate
-                  ? `${formatDate(packet.timestamp)} ${formatTime(packet.timestamp)}`
-                  : `${formatNumericDate(packet.timestamp)} ${formatTime(packet.timestamp)}`}
-              </span>
-            </div>
-
-            {/* Heard on settings other than the normal ones (temporary radio settings) */}
-            {packet.radio_stamp && (
-              <div className="mt-0.5 text-right">
-                <MessageSfPill stamp={packet.radio_stamp} />
-              </div>
-            )}
-
-            {/* The OpenHop policy rule that decides this packet (an indication) */}
-            {packet.policy && (
-              <div
-                className={cn(
-                  'mt-0.5 text-right text-tiny wrap-break-word',
-                  packet.policy.action === 'drop'
-                    ? 'font-medium text-destructive'
-                    : 'text-muted-foreground'
-                )}
-                title={t('packet_policy_title')}
-                data-testid="packet-policy"
-              >
-                {packet.policy.rule === null
-                  ? t('packet_policy_default_drop')
-                  : t(POLICY_KEYS[packet.policy.action], { rule: packet.policy.rule })}
-              </div>
-            )}
-
-            {/* Signal info */}
-            {(packet.snr !== null || packet.rssi !== null) && (
-              <div className="text-tiny text-muted-foreground mt-0.5 tabular-nums">
-                {formatSignalInfo(packet)}
-              </div>
-            )}
-
-            {/* Resolved path: hop hex prefixes with known contacts named. */}
-            {decoded.pathTokens && decoded.pathTokens.length > 0 && (
-              <div className="mt-1 flex flex-wrap items-center gap-1 text-micro">
-                {resolvePathHopNames(decoded.pathTokens, contacts ?? []).map((hop, i) => (
-                  <span
-                    key={`${hop.hex}-${i}`}
-                    title={hop.resolved ? hop.hex : undefined}
-                    className={cn(
-                      'max-w-40 truncate rounded px-1 py-0.5 font-mono',
-                      hop.resolved
-                        ? 'bg-primary/15 text-primary'
-                        : 'bg-background/60 text-muted-foreground'
-                    )}
-                  >
-                    {hop.resolved ? hop.name : hop.hex.toUpperCase()}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {/* Raw hex data (always visible) */}
-            <div className="font-mono text-micro break-all text-muted-foreground mt-1.5 p-1.5 bg-background/60 rounded">
-              {packet.data.toUpperCase()}
-            </div>
-          </>
+          <PacketCardContent
+            packet={packet}
+            decoded={decoded}
+            contacts={contacts}
+            isDirect={isDirect}
+            copies={copies}
+            showDate={showDate}
+            dateFormat={dateFormat}
+          />
         );
 
         const key = getRawPacketObservationKey(packet);

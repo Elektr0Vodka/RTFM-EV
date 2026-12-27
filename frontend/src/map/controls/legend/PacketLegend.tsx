@@ -7,7 +7,6 @@ const PACKET_LEGEND_KEYS: Record<string, string> = {
   GT: 'visualizer_legend_packet_group_text',
   DM: 'visualizer_legend_packet_direct_message',
   ACK: 'visualizer_legend_packet_acknowledgment',
-  TR: 'nav_trace',
   RQ: 'visualizer_legend_packet_request',
   RS: 'visualizer_legend_packet_response',
   '?': 'visualizer_legend_packet_other',

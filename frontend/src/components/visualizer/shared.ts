@@ -5,6 +5,7 @@ import type { SimulationNodeDatum3D } from 'd3-force-3d';
 import type { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 
 import type { NodeType } from '../../utils/visualizerUtils';
+import { isDarkTheme } from '../../utils/theme';
 
 export interface GraphNode extends SimulationNodeDatum3D {
   id: string;
@@ -33,24 +34,53 @@ export interface NodeMeshData {
   labelDiv: HTMLDivElement;
 }
 
-export const NODE_COLORS = {
+const NODE_COLORS = {
   self: 0x22c55e,
   repeater: 0x3b82f6,
-  client: 0xffffff,
   ambiguous: 0x9ca3af,
 } as const;
+
+/** The parts of the picture that have to be read against the page of the theme. */
+export interface SceneColors {
+  background: string;
+  /** Labels, and the nodes that are neither a repeater nor a guess. */
+  text: string;
+  /** Lines, and the labels of guessed nodes. */
+  muted: string;
+  /** The node pointed at or tapped, its links, and links lit by a packet. */
+  active: string;
+  neighbor: string;
+}
+
+export function readSceneColors(): SceneColors {
+  const style = getComputedStyle(document.documentElement);
+  // The tokens are HSL triplets without commas, which three.js does not read.
+  const token = (name: string) =>
+    `hsl(${style.getPropertyValue(name).trim().split(/\s+/).join(', ')})`;
+  const dark = isDarkTheme();
+  return {
+    background: token('--background'),
+    text: token('--foreground'),
+    muted: token('--muted-foreground'),
+    active: dark ? '#ffd700' : '#b45309',
+    neighbor: dark ? '#fff0b3' : '#d97706',
+  };
+}
 
 export const NODE_LEGEND_ITEMS = [
   { color: '#22c55e', label: 'You', size: 14 },
   { color: '#3b82f6', label: 'Repeater', size: 10 },
-  { color: '#ffffff', label: 'Node', size: 10 },
+  { color: 'hsl(var(--foreground))', label: 'Node', size: 10 },
   { color: '#9ca3af', label: 'Ambiguous', size: 10 },
 ] as const;
 
-export function getBaseNodeColor(node: Pick<GraphNode, 'type' | 'isAmbiguous'>): number {
+export function getBaseNodeColor(
+  node: Pick<GraphNode, 'type' | 'isAmbiguous'>,
+  colors: SceneColors
+): number | string {
   if (node.type === 'self') return NODE_COLORS.self;
   if (node.type === 'repeater') return NODE_COLORS.repeater;
-  return node.isAmbiguous ? NODE_COLORS.ambiguous : NODE_COLORS.client;
+  return node.isAmbiguous ? NODE_COLORS.ambiguous : colors.text;
 }
 
 export function growFloat32Buffer(current: Float32Array, requiredLength: number): Float32Array {

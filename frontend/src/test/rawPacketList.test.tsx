@@ -1,8 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RawPacketList } from '../components/RawPacketList';
 import type { RawPacket } from '../types';
+import * as inspector from '../utils/rawPacketInspector';
+import {
+  formatDateTime,
+  resolveDateTimeFormat,
+  setActiveDateTimeFormat,
+} from '../utils/dateTimeFormat';
 
 function createPacket(overrides: Partial<RawPacket> = {}): RawPacket {
   return {
@@ -291,5 +297,50 @@ describe('RawPacketList policy verdict', () => {
   it('adds no line to a packet without a verdict', () => {
     render(<RawPacketList packets={[createPacket(), createPacket({ id: 2, policy: null })]} />);
     expect(screen.queryByTestId('packet-policy')).toBeNull();
+  });
+});
+
+describe('the cost of one more packet', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    setActiveDateTimeFormat(resolveDateTimeFormat('auto', 'en'));
+  });
+
+  it('makes one date formatter per format, not one per date', () => {
+    const made = vi.spyOn(Intl, 'DateTimeFormat');
+    // Options no other test uses, so nothing was kept from before.
+    const options = { weekday: 'long', hour: '2-digit', second: '2-digit' } as const;
+    for (let i = 0; i < 20; i++) formatDateTime(1_700_000_000_000 + i, options);
+    expect(made).toHaveBeenCalledTimes(1);
+    setActiveDateTimeFormat(resolveDateTimeFormat('24h_dmy', 'en'));
+    formatDateTime(1_700_000_000_000, options);
+    expect(made).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads and writes only the new packet, not the rows already there', () => {
+    const packets = [1, 2, 3].map((id) =>
+      createPacket({ id, observation_id: id, data: `${id}`.repeat(12) })
+    );
+    const { rerender } = render(<RawPacketList packets={packets} />);
+    const decoded = vi.spyOn(inspector, 'decodePacketSummary');
+    const stamped = vi.spyOn(
+      Intl.DateTimeFormat.prototype as unknown as { readonly format: unknown },
+      'format',
+      'get'
+    );
+    const next = createPacket({ id: 4, observation_id: 4, data: '444444444444' });
+    rerender(<RawPacketList packets={[...packets, next]} />);
+    expect(screen.getByText('444444444444')).toBeInTheDocument();
+    expect(decoded).toHaveBeenCalledTimes(1);
+    expect(stamped).toHaveBeenCalledTimes(2); // its date and its time
+  });
+
+  it('writes the stamps again when the date format setting changes', () => {
+    const packets = [createPacket({ timestamp: 1_700_050_000 })];
+    const { rerender, container } = render(<RawPacketList packets={packets} />);
+    expect(container.textContent).toMatch(/AM|PM/);
+    setActiveDateTimeFormat(resolveDateTimeFormat('24h_dmy', 'en'));
+    rerender(<RawPacketList packets={packets} />);
+    expect(container.textContent).not.toMatch(/AM|PM/);
   });
 });

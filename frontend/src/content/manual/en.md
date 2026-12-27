@@ -856,7 +856,17 @@ Every packet breakdown (from any tab of Packets or from a message) has a **Who h
 
 ### Mesh Visualizer
 
-A 3D graph of the mesh built from live packets. Nodes are spheres and packets are animated arcs. Controls tune which nodes are shown and how the graph moves, and **Clear & Reset** starts over.
+A live graph of the nodes your radio heard and the links their packets took. The line at the top says whose view it is and over which period. It is not the whole mesh: two repeaters without a line between them may well hear each other.
+
+A line is drawn only when a packet proves it travelled that hop. Flooded packets do: every repeater adds its code to them. Direct packets and traces carry the route they still have to go, so they are left out, here and in the packet lines of the Node Map. A repeater code can be a single byte that several nodes share, so a line can still end at the wrong node; **(?)** marks a node that is known to be a guess.
+
+- The graph opens flat and fitted into view, until you move it yourself. **Fit** shows all of it again. **3D** switches to a graph you can turn.
+- **Packet Feed** opens the packets beside the graph, on a phone in its place.
+- **Controls** opens the legend, the time window and the other settings. **Let 'em drift**, **Orbit the mesh** (in 3D) and **Oooh Big Stretch!** are under **Advanced**.
+- Point at a node or tap it for its card.
+- **Clear & reset** empties the graph. While the page stays open, only what is heard after that is drawn.
+
+When your device asks for reduced motion nothing drifts or orbits, and a link lights up instead of a dot moving along it.
 
 ### Trace
 

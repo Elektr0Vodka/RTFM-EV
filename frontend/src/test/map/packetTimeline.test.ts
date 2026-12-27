@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PayloadType } from '@michaelhart/meshcore-decoder';
+import { PayloadType, RouteType } from '@michaelhart/meshcore-decoder';
 
 import {
   buildPacketNetworkContext,
@@ -32,6 +32,7 @@ const ALICE_KEY = 'aaaaaaaaaaaa0000000000000000000000000000000000000000000000000
 
 packetFixtures.set('dm-direct', {
   payloadType: PayloadType.TextMessage,
+  routeType: RouteType.Flood,
   messageHash: 'dm-direct',
   pathBytes: [],
   srcHash: 'aaaaaaaaaaaa',
@@ -43,6 +44,7 @@ packetFixtures.set('dm-direct', {
 
 packetFixtures.set('dm-relay', {
   payloadType: PayloadType.TextMessage,
+  routeType: RouteType.Flood,
   messageHash: 'dm-relay',
   pathBytes: ['32'],
   srcHash: 'aaaaaaaaaaaa',
