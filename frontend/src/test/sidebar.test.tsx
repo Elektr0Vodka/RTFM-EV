@@ -2092,3 +2092,101 @@ describe('Sidebar dashboards row', () => {
     spy.mockRestore();
   });
 });
+
+describe('Sidebar sub-heading counts (#670)', () => {
+  const fav = { favorite: true };
+  const flight = { ...makeChannel('BB'.repeat(16), '#flight'), favorite: true };
+  const hushed = { ...makeChannel('DD'.repeat(16), '#hushed'), favorite: true, muted: true };
+  const alice = makeContact('11'.repeat(32), 'Alice', CONTACT_TYPE_CLIENT, fav);
+  const tower = makeContact('44'.repeat(32), 'Tower', CONTACT_TYPE_REPEATER, fav);
+  const bob = makeContact('55'.repeat(32), 'Bob');
+  const relay = makeContact('22'.repeat(32), 'Relay', CONTACT_TYPE_REPEATER);
+  const spare = makeContact('66'.repeat(32), 'Spare', CONTACT_TYPE_REPEATER);
+  const contacts = [alice, tower, bob, relay, spare];
+  const channels = [flight, hushed];
+  const unreadCounts = {
+    [getStateKey('channel', flight.key)]: 2,
+    [getStateKey('channel', hushed.key)]: 9,
+    [getStateKey('contact', alice.public_key)]: 3,
+    [getStateKey('contact', tower.public_key)]: 4,
+    [getStateKey('contact', bob.public_key)]: 6,
+    [getStateKey('contact', relay.public_key)]: 7,
+  };
+
+  // Everything is seen except Spare, a repeater.
+  beforeEach(() => {
+    localStorage.setItem(
+      'remoteterm-sidebar-seen-items',
+      JSON.stringify([
+        ...channels.map((c) => getStateKey('channel', c.key)),
+        ...[alice, tower, bob, relay].map((c) => getStateKey('contact', c.public_key)),
+      ])
+    );
+  });
+
+  const render = (extra: Parameters<typeof renderSidebar>[0] = {}) =>
+    renderSidebar({ contacts, channels, unreadCounts, ...extra });
+  const header = (title: string) => within(getSectionHeaderContainer(title));
+  const badges = (title: string) =>
+    header(title)
+      .queryAllByLabelText(/^\d+ (unread|new)$/)
+      .map((el) => el.getAttribute('aria-label'));
+
+  it('counts the unread chats of each favorite group, without muted channels', () => {
+    render();
+    expect(badges('Favorite channels')).toEqual(['2 unread']);
+    expect(badges('Favorite companions')).toEqual(['3 unread']);
+    expect(badges('Favorite repeaters')).toEqual(['4 unread']);
+    expect(badges('Favorites')).toEqual(['9 unread']);
+  });
+
+  it('counts unread and new per node type inside Contacts', () => {
+    render();
+    expect(badges('Companions')).toEqual(['6 unread']);
+    expect(badges('Repeaters')).toEqual(['1 new', '7 unread']);
+    expect(badges('Contacts')).toEqual(['1 new', '13 unread']);
+  });
+
+  it('counts per node type inside Owned', () => {
+    const own = 'ff'.repeat(32);
+    render({
+      ownPublicKey: own,
+      contacts: [
+        { ...bob, owner_key: own },
+        { ...relay, owner_key: own },
+      ],
+      sidebarHidden: { sections: ['contacts'], tools: [], favorites: [] },
+    });
+    expect(badges('Companions')).toEqual(['6 unread']);
+    expect(badges('Repeaters')).toEqual(['7 unread']);
+  });
+
+  it('turns only the sub-heading with a mention red', () => {
+    render({ mentions: { [getStateKey('contact', relay.public_key)]: true } });
+    expect(header('Repeaters').getByLabelText('7 unread')).toHaveClass('bg-badge-mention');
+    expect(header('Companions').getByLabelText('6 unread')).not.toHaveClass('bg-badge-mention');
+  });
+
+  it('keeps the counts on a folded sub-heading and follows a search', () => {
+    render();
+    fireEvent.click(header('Repeaters').getByRole('button', { name: 'Repeaters' }));
+    expect(badges('Repeaters')).toEqual(['1 new', '7 unread']);
+    fireEvent.change(screen.getByLabelText('Search conversations'), { target: { value: 'spare' } });
+    expect(badges('Contacts')).toEqual(['1 new']);
+  });
+
+  it('keeps counting a hidden favorite group on the section heading', () => {
+    render({ sidebarHidden: { sections: [], tools: [], favorites: ['repeaters'] } });
+    expect(screen.queryByRole('button', { name: 'Favorite repeaters' })).toBeNull();
+    expect(badges('Favorites')).toEqual(['9 unread']);
+  });
+
+  it('says in a tooltip what each number is, on both heading levels', () => {
+    render();
+    for (const title of ['Contacts', 'Repeaters']) {
+      for (const badge of header(title).getAllByLabelText(/^\d+ (unread|new)$/)) {
+        expect(badge).toHaveAttribute('title', badge.getAttribute('aria-label'));
+      }
+    }
+  });
+});

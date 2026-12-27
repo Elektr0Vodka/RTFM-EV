@@ -32,6 +32,15 @@ export interface ChatSectionShared {
   onToggleTypeGroup: (key: string) => void;
 }
 
+/** The unread, mention and new counts a heading shows for the rows it holds. */
+function rowCounts(rows: ConversationRow[], shared: ChatSectionShared) {
+  return {
+    unreadCount: getSectionUnreadCount(rows),
+    highlightUnread: sectionHasMention(rows),
+    newCount: shared.countNew(identitiesOf(rows)),
+  };
+}
+
 /** Section heading with the unread, mention and new counts of its rows. */
 function RowsHeader({
   title,
@@ -53,8 +62,7 @@ function RowsHeader({
   /** Entries of the section that are not chats. */
   extraCount?: number;
 }) {
-  const unreadCount = getSectionUnreadCount(rows);
-  const newCount = shared.countNew(identitiesOf(rows));
+  const counts = rowCounts(rows, shared);
   return (
     <SidebarSectionHeader
       title={title}
@@ -62,12 +70,10 @@ function RowsHeader({
       onToggle={onToggle}
       isSearching={shared.isSearching}
       sort={sort}
-      unreadCount={unreadCount}
-      highlightUnread={sectionHasMention(rows)}
+      {...counts}
       action={action}
       totalCount={rows.length + extraCount}
-      newCount={newCount}
-      onClear={unreadCount > 0 || newCount > 0 ? () => shared.onClear(rows) : null}
+      onClear={counts.unreadCount > 0 || counts.newCount > 0 ? () => shared.onClear(rows) : null}
     />
   );
 }
@@ -160,6 +166,7 @@ export function FavoritesSection({
                   onToggle={() => onToggle(meta.collapseKey)}
                   isSearching={isSearching}
                   sort={groupSort(sortOrders[group], () => onToggleSort(group))}
+                  {...rowCounts(groupRows, shared)}
                 />
                 {(isSearching || !groupCollapsed) && groupRows.map(renderRow)}
               </Fragment>
@@ -196,6 +203,7 @@ function TypeGroups({
             collapsed={collapsed}
             onToggle={() => shared.onToggleTypeGroup(key)}
             isSearching={shared.isSearching}
+            {...rowCounts(bucket.rows, shared)}
           />
           {(shared.isSearching || !collapsed) && bucket.rows.map(shared.renderRow)}
         </div>

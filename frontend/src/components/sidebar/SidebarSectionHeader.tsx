@@ -148,6 +148,7 @@ export function SidebarSectionHeader({
             <span
               className="text-micro font-medium px-1.5 py-0.5 rounded-full bg-badge-new/15 text-badge-new"
               aria-label={t('a11y_new_count', { count: newCount })}
+              title={t('a11y_new_count', { count: newCount })}
             >
               {newCount}
             </span>
@@ -161,6 +162,7 @@ export function SidebarSectionHeader({
                   : 'bg-badge-unread/90 text-badge-unread-foreground'
               )}
               aria-label={t('a11y_unread_count', { count: unreadCount })}
+              title={t('a11y_unread_count', { count: unreadCount })}
             >
               {highlightUnread && <MentionAt />}
               {unreadCount}
