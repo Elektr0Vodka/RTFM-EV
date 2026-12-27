@@ -6,6 +6,7 @@ marker (works as before). Everything is faked; nothing is transmitted.
 """
 
 import asyncio
+import json
 import logging
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -114,6 +115,22 @@ async def test_marker_is_inherited_by_everything_started_inside():
 )
 def test_own_data_passes(payload):
     check_outbound(OutboundPath.FANOUT, payload)
+
+
+def test_a_source_is_found_inside_a_payload():
+    for payload in ({"a": [1, {"b": LAN_PAYLOAD}]}, [LAN_PAYLOAD], {"a": {SOURCE_KEY: "new"}}):
+        with pytest.raises(LanDataRefused):
+            check_outbound(OutboundPath.FANOUT, payload)
+    loop: dict = {"a": 1}
+    loop["self"] = [loop]
+    check_outbound(OutboundPath.FANOUT, loop)
+
+
+def test_text_is_not_read_as_a_payload():
+    """Anyone on the mesh can write this in a message; it may not stop our own traffic."""
+    text = json.dumps(LAN_PAYLOAD)
+    check_outbound(OutboundPath.FANOUT, {"type": "CHAN", "text": text})
+    check_outbound(OutboundPath.FANOUT, text)
     assert refusals() == {}
 
 

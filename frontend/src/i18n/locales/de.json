@@ -8291,6 +8291,8 @@
   "lan_obs_filter_would_rate_forged": "Wäre verworfen worden pro Stunde, erfundene Hops",
   "lan_obs_filter_would_rate_air_gate": "Wäre verworfen worden pro Stunde, Sendezeitsperre",
   "snmp_filter_rules_would_drop": "Wäre verworfen worden: {count}",
+  "lan_obs_filter_mixed": "Ein Teil dieser Summen wurde in einem Probelauf gezählt und nicht verworfen. Der Repeater zählt mit denselben Zählern weiter, wenn ein Probelauf endet, bis er neu startet oder seine Statistik gelöscht wird.",
+  "lan_obs_filter_mixed_dry": "Ein Teil dieser Summen wurde wirklich verworfen, bevor der Probelauf begann. Der Repeater zählt mit denselben Zählern weiter, wenn ein Probelauf beginnt, bis er neu startet oder seine Statistik gelöscht wird.",
   "lan_obs_filter_state": "Filter",
   "lan_obs_filter_dry_run": "Probelauf: gezählt, nicht verworfen",
   "lan_obs_filter_dropped": "Verworfen",

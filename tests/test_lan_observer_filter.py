@@ -58,6 +58,12 @@ def read(payload: bytes):
     return messages.read_filter(payload, KEY).data
 
 
+def values(dumped: dict) -> dict:
+    """What the observer reported, without the source that is put with it."""
+    assert dumped["data_source"] == "lan_observer"
+    return {name: value for name, value in dumped.items() if name != "data_source"}
+
+
 async def switch_on(service, **changes):  # noqa: F811
     fields = {"enabled": True, "broker_host": "broker.lan", "read_filter": True} | changes
     await service.save_settings(LanObserverSettingsUpdate(**fields))
@@ -78,9 +84,9 @@ def test_all_fields():
         214500,
     )
     # Every counter of the firmware is known here, and none is mixed up.
-    assert data.totals.model_dump() == json.loads(fixture("filter.json"))["totals"]
-    assert data.forged.model_dump() == {"listed": 52, "run": 3}
-    assert data.air_gate.model_dump() == {
+    assert values(data.totals.model_dump()) == json.loads(fixture("filter.json"))["totals"]
+    assert values(data.forged.model_dump()) == {"listed": 52, "run": 3}
+    assert values(data.air_gate.model_dump()) == {
         "enabled": True,
         "limit": 10.5,
         "no_limit": False,
@@ -97,8 +103,8 @@ def test_names_patterns_and_keys_are_not_kept():
 def test_older_firmware_reads_as_unknown_not_as_zero():
     data = read(older_firmware())
     assert data.totals.forged is data.totals.air_gate is None
-    assert data.forged.model_dump() == {"listed": None, "run": None}
-    assert set(data.air_gate.model_dump().values()) == {None}
+    assert values(data.forged.model_dump()) == {"listed": None, "run": None}
+    assert set(values(data.air_gate.model_dump()).values()) == {None}
     assert data.totals.path == 412
 
 
@@ -133,7 +139,7 @@ def test_no_limit_is_not_the_same_as_unknown(gate, limit, no_limit):
 
 def test_part_of_a_rule_leaves_the_rest_unknown():
     data = read(message(forged={"listed": 4}, totals={"forged": None}))
-    assert data.forged.model_dump() == {"listed": 4, "run": None}
+    assert values(data.forged.model_dump()) == {"listed": 4, "run": None}
     assert data.totals.forged is None
 
 
@@ -277,7 +283,7 @@ async def test_the_newest_values_over_the_api(service, fake_broker, api):  # noq
     shown = observer["filter"]
     assert (shown["received_at"], shown["reported_at"]) == (NOW, 1798107334)
     assert shown["data"]["totals"]["forged"] == 17
-    assert shown["data"]["forged"] == {"listed": 52, "run": 3}
+    assert values(shown["data"]["forged"]) == {"listed": 52, "run": 3}
     assert shown["data"]["air_gate"]["limit"] == 10.5
 
 
@@ -287,8 +293,13 @@ async def test_unknown_is_never_zero_from_message_to_api(service, fake_broker, a
     [observer] = (await api.get("/api/lan-observers")).json()["observers"]
     data = observer["filter"]["data"]
     assert data["totals"]["forged"] is data["totals"]["air_gate"] is None
-    assert data["forged"] == {"listed": None, "run": None}
-    assert data["air_gate"] == {"enabled": None, "limit": None, "no_limit": None, "over": None}
+    assert values(data["forged"]) == {"listed": None, "run": None}
+    assert values(data["air_gate"]) == {
+        "enabled": None,
+        "limit": None,
+        "no_limit": None,
+        "over": None,
+    }
     service.test_clock.now += 300
     await service.handle(TOPIC, older_firmware(totals={"path": 512}))
     [row] = (await api.get(f"/api/lan-observers/observers/{KEY}/filter-history")).json()
@@ -417,6 +428,24 @@ async def test_a_dry_run_is_a_stretch_of_its_own(service, fake_broker):  # noqa:
     ]
 
 
+async def test_rows_without_their_counters_do_not_compare(service, fake_broker, test_db):  # noqa: F811
+    """From before they were stored: a report that lacked some made a spike."""
+    await switch_on(service)
+    async with test_db.tx() as conn:
+        await conn.executemany(
+            "INSERT INTO lan_filter_history (public_key, received_at, dropped, counters) "
+            "VALUES (?, ?, ?, ?)",
+            [
+                (KEY, NOW - 1200 + i * 240, dropped, counters)
+                for i, (dropped, counters) in enumerate(
+                    [(100_000, None), (200, None), (100_010, None), (100_020, 1), (100_030, 1)]
+                )
+            ],
+        )
+    points = await service.filter_rates(KEY, hours=24)
+    assert [(p.time, p.dropped) for p in points] == [(NOW - 240, 150)]
+
+
 async def fill(test_db, rows: int, now: int) -> None:
     """Reports every 240 s up to ``now``, 10 drops each, with one restart in the middle."""
     async with test_db.tx() as conn:
@@ -438,12 +467,17 @@ async def test_a_long_period_is_a_few_hundred_points(service, fake_broker, test_
     points = answer.json()
     assert 300 < len(points) <= filters.RATE_POINTS + 1
     assert len(answer.content) < 100_000
+    # The restart in the middle is still there, in every period.
+    restart = NOW - (32_400 - 1 - 16_200) * 240
+    assert {p["reset"] for p in points} == {None, restart}
+    first = next(p for p in points if p["reset"])
+    assert first["bucket"] <= restart <= first["time"]
     # Averages, so nothing is lost or counted twice.
     assert {p["dropped"] for p in points} == {150}
     assert {p["forged"] for p in points} == {15}
     # Only new ones: the last bucket again, because it was not full.
     newer = (await api.get(f"{path}&after={points[-1]['bucket']}")).json()
-    assert newer == points[-1:]
+    assert newer == [points[-1] | {"reset": None}]  # the restart is not in this answer
 
 
 async def test_asking_again_gives_the_same_as_asking_once(service, fake_broker, test_db):  # noqa: F811
@@ -462,7 +496,13 @@ async def test_asking_again_gives_the_same_as_asking_once(service, fake_broker, 
     newer = await service.filter_rates(KEY, hours=48, after=last)
     whole = await service.filter_rates(KEY, hours=48)
     since = whole[0].bucket
-    assert [p for p in first if since <= p.bucket < last] + newer == whole
+
+    def without_reset(points):  # an answer only knows those in its own time
+        return [p.model_copy(update={"reset": None}) for p in points]
+
+    joined = [p for p in first if since <= p.bucket < last] + newer
+    assert without_reset(joined) == without_reset(whole)
+    assert max(p.reset or 0 for p in joined) == max(p.reset or 0 for p in whole) > 0
 
 
 async def test_removing_old_rows_uses_the_key(test_db):
@@ -681,9 +721,13 @@ async def test_other_tables_stay_untouched(service, fake_broker, test_db):  # no
 def test_what_is_read_says_where_it_came_from():
     """So the guard refuses it by its content as well."""
     row = models.LanFilterRate(bucket=0, start=1, time=2)
-    for payload in (row, row.model_dump(), read(message()), read(message()).totals):
-        with pytest.raises(outbound_guard.LanDataRefused):
-            check_outbound(OutboundPath.MQTT_PUBLISH, payload)
+    report = read(message())
+    status = models.LanStatus(battery_mv=4000)
+    for part in (row, report, report.totals, report.forged, status):
+        dumped = part.model_dump(mode="json")
+        for payload in (part, dumped, {"a": [{"b": dumped}]}, {"a": (part,)}, [part]):
+            with pytest.raises(outbound_guard.LanDataRefused):
+                check_outbound(OutboundPath.MQTT_PUBLISH, payload)
 
 
 def test_a_message_cannot_say_another_source():
@@ -717,8 +761,7 @@ def test_everything_that_holds_something_an_observer_sent_names_its_source():
     silent = {
         model.__name__
         for model in every - ours
-        if getattr(model, "data_source", None) != "lan_observer"
-        and "data_source" not in model.model_fields
+        if "data_source" not in model.model_fields | model.model_computed_fields
     }
     assert silent == set()
     # What is handed on as a dict has only its fields.
@@ -733,7 +776,7 @@ async def test_the_newest_report_is_refused_outside_the_handler(service, fake_br
     await service.handle(STATUS_TOPIC, fixture("status.json"))
     observer = await only_observer(service)
     for part in (observer.filter, observer.status):
-        for payload in (part, part.model_dump(), part.data):
+        for payload in (part, part.model_dump(), part.data, part.data.model_dump()):
             with pytest.raises(outbound_guard.LanDataRefused):
                 await FanoutManager().broadcast_raw(payload)
 

@@ -5,7 +5,7 @@ import { LanObserversView } from '../components/lanObservers/LanObserversView';
 import { ConfirmProvider } from '../components/ui/confirm-dialog';
 import { I18nProvider } from '../i18n';
 import type { LanFilter, LanFilterRate } from '../types';
-import { addRates, filterDrops, rateLine } from '../utils/lanObserverStats';
+import { addRates, filterDrops, mixedTotals, rateLine } from '../utils/lanObserverStats';
 import { ATTIC, lanFilter, lanOverview, lanTraffic } from './viewpointFixtures';
 
 const mocks = vi.hoisted(() => ({
@@ -25,6 +25,7 @@ const rate = (at: number, changes: Partial<LanFilterRate> = {}): LanFilterRate =
   bucket: at,
   start: at - 300,
   time: at,
+  reset: null,
   dry_run: false,
   dropped: 0,
   forged: 0,
@@ -200,9 +201,22 @@ describe('the packet filter of an observer', () => {
       within(section).queryByRole('img', { name: 'Dropped per hour, airtime gate' })
     ).not.toBeInTheDocument();
     await waitFor(() =>
-      expect(mocks.lanFilterHistory.mock.calls[0].slice(0, 2)).toEqual([ATTIC, 24])
+      expect(mocks.lanFilterHistory.mock.calls.map(([key, hours]) => [key, hours])).toContainEqual([
+        ATTIC,
+        24,
+      ])
     );
     expect(section).not.toHaveTextContent('dry run');
+  });
+
+  it('says that the totals mix a dry run with real drops, also from before the chosen period', async () => {
+    mocks.lanFilterHistory.mockImplementation(async (_key: string, hours: number) =>
+      hours > 24 ? [rate(NOW - 2 * 86400, { dry_run: true }), rate(NOW - 300)] : [rate(NOW - 300)]
+    );
+    await show(lanFilter({ dryrun: false, uptime_secs: 5 * 86400 }));
+    expect(await screen.findByTestId('lan-filter-mixed')).toHaveTextContent(
+      'Part of these totals was counted in a dry run'
+    );
   });
 
   it('asks only for what is new when it looks again', async () => {
@@ -213,7 +227,7 @@ describe('the packet filter of an observer', () => {
       await within(section).findByRole('img', { name: 'Dropped per hour, all rules' });
       mocks.lanFilterHistory.mockClear();
       await act(() => vi.advanceTimersByTimeAsync(300_000));
-      expect(mocks.lanFilterHistory.mock.calls[0]).toEqual([
+      expect(mocks.lanFilterHistory.mock.calls).toContainEqual([
         ATTIC,
         24,
         expect.anything(),
@@ -241,6 +255,14 @@ describe('rateLine', () => {
     expect(points.map(({ value }) => value)).toEqual([0, null, 0]);
   });
 
+  it('has a gap where the counters started over inside a bucket', () => {
+    const { points } = rateLine(
+      [rate(300), rate(600, { reset: 450 }), rate(900, { reset: 450 })],
+      'dropped'
+    );
+    expect(points.map(({ value }) => value)).toEqual([0, null, 0, 0]);
+  });
+
   it('has a gap where the dry run went on or off, and marks the dry run', () => {
     const dry = [false, true, true, false];
     const { points, shaded } = rateLine(
@@ -256,6 +278,25 @@ describe('rateLine', () => {
   });
 });
 
+describe('mixedTotals', () => {
+  const report = lanFilter({ dryrun: false, uptime_secs: 5000 });
+  const dry = rate(9000, { dry_run: true });
+
+  it('is so while a dry run lies after the last start over', () => {
+    expect(mixedTotals([dry, rate(9300)], report, 10_000)).toBe(true);
+    expect(mixedTotals([rate(9000)], { ...report, dryrun: true }, 10_000)).toBe(true);
+  });
+
+  it.each([
+    ['nothing changed', [rate(9000)], report],
+    ['it is unknown which it is now', [dry], { ...report, dryrun: null }],
+    ['its statistics were cleared since', [dry, rate(9600, { reset: 9300 })], report],
+    ['it restarted since', [dry], { ...report, uptime_secs: 500 }],
+  ])('is not so when %s', (_name, rates, now) => {
+    expect(mixedTotals(rates, now, 10_000)).toBe(false);
+  });
+});
+
 describe('addRates', () => {
   it('replaces the last bucket and drops what is too old', () => {
     const known = [rate(300), rate(600), rate(900, { dropped: 1 })];
@@ -268,7 +309,12 @@ describe('filterDrops', () => {
   it('leaves out exceptions and what was not reported', () => {
     const { totals } = lanFilter();
     const none = Object.fromEntries(Object.keys(totals).map((key) => [key, null]));
-    expect(filterDrops({ ...(none as typeof totals), hops: 2, forged: 3, allow: 9 })).toBe(5);
+    expect(
+      filterDrops({
+        ...(none as typeof totals),
+        ...{ hops: 2, forged: 3, allow: 9, data_source: 'lan_observer' },
+      })
+    ).toBe(5);
     expect(filterDrops(none as typeof totals)).toBeNull();
   });
 });

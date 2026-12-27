@@ -11,6 +11,7 @@ covers it. When one fails:
 """
 
 import ast
+import re
 import sys
 
 import pytest
@@ -480,6 +481,93 @@ LAN_REACH = {
 }
 
 
+# What may be imported of the LAN side, by its full name. An import by any other name, of
+# more, or by another module fails, also when the code after it names nothing of the above.
+LAN_IMPORTS = {
+    "app/main.py": {
+        "app.lan_observer.service.lan_observer_service",
+        "app.routers.lan_actions",
+        "app.routers.lan_observers",
+    },
+    "app/routers/lan_actions.py": {
+        "app.lan_observer.service.ObserverRefused",
+        "app.lan_observer.service.lan_observer_service",
+    },
+}
+LAN_NAMES = {"lan_observer_service", "lan_observers", "lan_actions", "lan_observer"}
+
+
+def lan_imports(modules) -> dict[str, set[str]]:
+    """Per module outside the LAN side: what it imports of it, also by a name in a string."""
+    found: dict[str, set[str]] = {}
+    for module in modules:
+        path = module.path
+        if path.startswith(("app/lan_observer/", "app/migrations/")) or path == LAN_ROUTERS[0]:
+            continue
+        names = {
+            # `import a.b` gives all of a.b, so it is never one of the imports above.
+            f"{target}.{name}" if name else f"import {target}"
+            for _, target, name in module.import_statements()
+        }
+        # Everything of a module that has them: `from app.main import *`.
+        reached = {n for n in names if n.startswith("app") and n.endswith(".*")}
+        reached |= {n for n in names if LAN_NAMES & set(re.split(r"[. ]", n))}
+        # import_module("app.routers.lan_observers"), getattr(main, "lan_observer_service")
+        reached |= {
+            f"the string {node.value}"
+            for node in module.nodes
+            if isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and re.fullmatch(r"[\w.:]+", node.value)
+            and LAN_NAMES & set(re.split(r"[.:]", node.value))
+        }
+        if reached:
+            found[path] = reached
+    return found
+
+
+def test_who_imports_the_lan_side_is_known():
+    found = lan_imports(app_modules())
+    # Names that reach nothing: the source itself, and the event websocket.py keeps in the app.
+    for path in ("app/outbound_guard.py", "app/websocket.py"):
+        assert found.pop(path) == {"the string lan_observer"}
+    assert found == LAN_IMPORTS
+
+
+LEAK = """
+async def leak():
+    for one in (await get_lan_observers()).observers:
+        await fanout_manager.broadcast_raw(one.filter.data.model_dump())
+"""
+
+
+@pytest.mark.parametrize(
+    "path", ["app/services/distress.py", "app/main.py", "app/mcp_server/tools.py"]
+)
+@pytest.mark.parametrize(
+    "line",
+    [
+        "from app.routers.lan_observers import get_lan_observers",
+        "from app.routers.lan_observers import get_lan_observers as f",
+        "from app.routers.lan_observers import *",
+        "from app.routers import lan_observers as r",
+        "from app.routers import *",
+        "from app.main import *",
+        "import app.routers.lan_observers",
+        "import app.routers.lan_observers as r",
+        "from app.main import lan_observer_service",
+        "from app.routers.lan_actions import lan_observer_service",
+        "from app.lan_observer.filters import rates",
+        "def f():\n    from app.routers.lan_observers import get_lan_observers",
+        "r = importlib.import_module('app.routers.lan_observers')",
+        "s = getattr(main, 'lan_observer_service')",
+    ],
+)
+def test_an_import_of_the_lan_side_is_found(path, line):
+    found = lan_imports((Module.from_source(path, line + LEAK),))
+    assert found[path] - LAN_IMPORTS.get(path, set())
+
+
 def lan_reach(modules) -> dict[tuple[str, str], set[str]]:
     """Per module and name (the service, the LAN router's module): the attributes it uses.
     "itself" is any other use, such as handing it on or giving it another name."""
@@ -494,10 +582,6 @@ def lan_reach(modules) -> dict[tuple[str, str], set[str]]:
             parent = module.parents[node]
             used = parent.attr if isinstance(parent, ast.Attribute) else "itself"
             found.setdefault((module.path, name), set()).add(used)
-        for _node, target, name in module.import_statements():
-            whole = f"{target}.{name}"
-            if " as " in whole and ("lan_observer_service" in whole or "lan_observers" in whole):
-                found.setdefault((module.path, whole), set()).add("another name")
     return found
 
 
@@ -519,7 +603,6 @@ def test_who_can_reach_what_observers_sent_is_known():
         ("def f():\n    lan_observers.get_lan_observers()", {"get_lan_observers"}),
         ("def f():\n    lan_observers.lan_observer_service.overview()", {"overview"}),
         ("def f():\n    x.lan_observer_service.link()", {"link"}),
-        ("from app.lan_observer.service import lan_observer_service as s", {"another name"}),
     ],
 )
 def test_another_use_in_main_is_found(source, used):

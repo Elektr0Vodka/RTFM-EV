@@ -8,7 +8,7 @@ import { useMemo } from 'react';
 import { api } from '../../api';
 import { useLocale, useT } from '../../i18n';
 import type { LanFilter, LanFilterRate, LanFilterTotals, LanObserver } from '../../types';
-import { addRates, filterDrops, rateLine } from '../../utils/lanObserverStats';
+import { addRates, filterDrops, mixedTotals, rateLine } from '../../utils/lanObserverStats';
 import { formatNumber } from '../../utils/localeFormat';
 import { FilterRules } from '../filterRules/FilterRules';
 import { formatDuration } from '../repeater/repeaterPaneShared';
@@ -68,10 +68,12 @@ const CHARTS = [
 export function LanFilterStats({
   observer,
   hours,
+  historyDays,
   nowSec,
 }: {
   observer: LanObserver;
   hours: number;
+  historyDays: number;
   nowSec: number;
 }) {
   const t = useT();
@@ -105,6 +107,7 @@ export function LanFilterStats({
           />
         )}
       </div>
+      <MixedTotals observer={observer} historyDays={historyDays} />
       <FilterRules
         idPrefix="lan-filter"
         filterOn={data.enabled}
@@ -123,6 +126,19 @@ export function LanFilterStats({
         {t('lan_obs_filter_caption', { ago: ago(t, report.received_at, nowSec) })}
       </p>
     </div>
+  );
+}
+
+/** Over the whole history, not the chosen period: the totals go back further than that. */
+function MixedTotals({ observer, historyDays }: { observer: LanObserver; historyDays: number }) {
+  const t = useT();
+  const { value: rates } = useFilterRates(observer.public_key, historyDays * 24);
+  const report = observer.filter;
+  if (!report || !rates || !mixedTotals(rates, report.data, report.received_at)) return null;
+  return (
+    <p data-testid="lan-filter-mixed" className="text-xs text-muted-foreground">
+      {t(report.data.dryrun ? 'lan_obs_filter_mixed_dry' : 'lan_obs_filter_mixed')}
+    </p>
   );
 }
 
@@ -168,9 +184,7 @@ function Drops({ totals, dryRun }: { totals: LanFilter['totals']; dryRun: boolea
   );
 }
 
-function Rates({ publicKey, hours }: { publicKey: string; hours: number }) {
-  const t = useT();
-  const { locale } = useLocale();
+function useFilterRates(publicKey: string, hours: number) {
   // Asked again it only fetches what is new; `known` starts empty with another period.
   const load = useMemo(() => {
     let known: LanFilterRate[] = [];
@@ -182,7 +196,13 @@ function Rates({ publicKey, hours }: { publicKey: string; hours: number }) {
       return known;
     };
   }, [publicKey, hours]);
-  const { value: rates, error } = useRefreshed(load);
+  return useRefreshed(load);
+}
+
+function Rates({ publicKey, hours }: { publicKey: string; hours: number }) {
+  const t = useT();
+  const { locale } = useLocale();
+  const { value: rates, error } = useFilterRates(publicKey, hours);
   const charts = useMemo(
     () =>
       CHARTS.map((chart) => ({ ...chart, ...rateLine(rates ?? [], chart.key) })).filter(

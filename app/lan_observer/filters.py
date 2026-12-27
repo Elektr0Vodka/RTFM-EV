@@ -19,14 +19,15 @@ RATE_POINTS = 360
 
 # Two reports compare when nothing started over in between, neither the observer nor its
 # statistics, both have the same counters, and both are a dry run or both are not. ``IS``
-# also holds for two times unknown.
+# also holds for two times unknown; counters that are unknown (a row from before they were
+# stored) do not compare. ``reset`` keeps a restart visible inside a bucket of a long period.
 _RATES = """
 WITH lan_pairs AS (
     SELECT received_at AS at, LAG(received_at) OVER w AS since,
         boot_id, LAG(boot_id) OVER w AS boot_id_was,
         uptime_secs, LAG(uptime_secs) OVER w AS uptime_was,
         dryrun, LAG(dryrun) OVER w AS dryrun_was,
-        counters, LAG(counters) OVER w AS counters_was,
+        COALESCE(counters = LAG(counters) OVER w, 0) AS same_counters,
         dropped - LAG(dropped) OVER w AS dropped,
         forged - LAG(forged) OVER w AS forged,
         air_gate - LAG(air_gate) OVER w AS air_gate
@@ -35,20 +36,27 @@ WITH lan_pairs AS (
         (SELECT MAX(received_at) FROM lan_filter_history
          WHERE public_key = :key AND received_at < :start), :start)
     WINDOW w AS (ORDER BY received_at)
+), lan_started AS (
+    SELECT *,
+        COALESCE(boot_id <> boot_id_was, 0) OR COALESCE(uptime_secs < uptime_was, 0)
+        OR (same_counters AND COALESCE(dropped < 0, 0))
+        OR COALESCE(forged < 0, 0) OR COALESCE(air_gate < 0, 0) AS over_again
+    FROM lan_pairs
+), lan_resets AS (
+    SELECT *, MAX(CASE WHEN over_again THEN at END) OVER (ORDER BY at) AS reset
+    FROM lan_started
 )
 SELECT at / :bucket * :bucket AS bucket, MIN(since) AS start, MAX(at) AS time,
-    dryrun AS dry_run,
+    MAX(reset) AS reset, dryrun AS dry_run,
     ROUND(3600.0 * SUM(dropped)
         / SUM(at - since) FILTER (WHERE dropped IS NOT NULL), 2) AS dropped,
     ROUND(3600.0 * SUM(forged)
         / SUM(at - since) FILTER (WHERE forged IS NOT NULL), 2) AS forged,
     ROUND(3600.0 * SUM(air_gate)
         / SUM(at - since) FILTER (WHERE air_gate IS NOT NULL), 2) AS air_gate
-FROM lan_pairs
+FROM lan_resets
 WHERE at >= :start AND since IS NOT NULL
-    AND boot_id IS boot_id_was AND dryrun IS dryrun_was AND counters IS counters_was
-    AND COALESCE(uptime_secs >= uptime_was, 1)
-    AND COALESCE(dropped >= 0, 1) AND COALESCE(forged >= 0, 1) AND COALESCE(air_gate >= 0, 1)
+    AND NOT over_again AND same_counters AND boot_id IS boot_id_was AND dryrun IS dryrun_was
 GROUP BY 1, dryrun
 ORDER BY time
 """
