@@ -738,3 +738,82 @@ class TestExportImportFollowUps:
         response = await client.get(f"{URL}/export", params={"format": format})
         assert response.status_code == 200
         assert threads[0] is not threading.current_thread()
+
+
+class TestOrigin:
+    """Who or what added an event: the user, a file, or the app."""
+
+    def _file(self, *titles) -> str:
+        rows = [{"category": "Note", "title": t, "starts_at": T0} for t in titles]
+        return json.dumps({"format": "rtfm-ev-events", "version": 1, "events": rows})
+
+    async def _titles(self, client, **params) -> set[str]:
+        response = await client.get(URL, params=params)
+        assert response.status_code == 200, response.text
+        return {item["title"] for item in response.json()["items"]}
+
+    async def _imports(self, client) -> list[dict]:
+        return (await client.get(f"{URL}/imports")).json()
+
+    async def _seed(self, db, client, ids):
+        await _create(client, ids, title="Typed")
+        async with db.tx() as conn:
+            await conn.execute(
+                "INSERT INTO event_marks (category_id, title, starts_at, source, source_ref, "
+                "created_at, updated_at) VALUES (?, 'Wave', ?, 'auto:spam_site', 'w', ?, ?)",
+                (ids["note"], T0, T0, T0),
+            )
+        await _import(client, self._file("A", "B"))
+        await _import(client, self._file("C"))
+
+    async def test_events_are_filtered_by_what_added_them(self, test_db, client, ids):
+        await self._seed(test_db, client, ids)
+        # Two imports in the same second are still two.
+        latest, first = await self._imports(client)
+        assert (latest["events"], first["events"]) == (1, 2)
+
+        assert await self._titles(client, source="manual") == {"Typed"}
+        assert await self._titles(client, source="import") == {"A", "B", "C"}
+        assert await self._titles(client, source=f"import:{first['id']}") == {"A", "B"}
+        assert await self._titles(client, source="auto") == {"Wave"}
+        assert await self._titles(client, source="auto:spam_site") == {"Wave"}
+        assert await self._titles(client) == {"Typed", "Wave", "A", "B", "C"}
+        exported = await client.get(f"{URL}/export", params={"source": "manual"})
+        assert [e["title"] for e in exported.json()["events"]] == ["Typed"]
+
+    @pytest.mark.parametrize("source", ["", "x", "import:", "import:%", "auto:%", "manual' OR 1"])
+    async def test_an_unknown_origin_is_refused(self, client, ids, source):
+        assert (await client.get(URL, params={"source": source})).status_code == 422
+
+    async def test_removing_an_import_leaves_everything_else(self, test_db, client, ids):
+        await self._seed(test_db, client, ids)
+        latest, first = await self._imports(client)
+        changed = (await client.get(URL, params={"source": "import"})).json()["items"]
+        event = next(e for e in changed if e["title"] == "A")
+        edited = (await client.patch(f"{URL}/{event['id']}", json={"title": "A2"})).json()
+        # Still of that import, and not taken for one the app found.
+        assert (edited["source"], edited["edited"]) == (f"import:{first['id']}", False)
+
+        response = await client.delete(f"{URL}/imports/{first['id']}")
+        assert response.json() == {"removed": 2}
+
+        assert await self._titles(client) == {"Typed", "Wave", "C"}
+        assert [i["id"] for i in await self._imports(client)] == [latest["id"]]
+        assert (await client.delete(f"{URL}/imports/{first['id']}")).status_code == 404
+        # The same file can go in again.
+        assert (await _import(client, self._file("A", "B")))["added"] == 2
+
+    async def test_one_deleted_imported_event_leaves_no_trace(self, test_db, client, ids):
+        await _import(client, self._file("A"))
+        event = (await client.get(URL)).json()["items"][0]
+        await client.delete(f"{URL}/{event['id']}")
+        async with test_db.readonly() as conn:
+            async with conn.execute("SELECT COUNT(*) FROM event_marks") as cursor:
+                assert (await cursor.fetchone())[0] == 0
+        assert await self._imports(client) == []
+
+    async def test_a_file_with_nothing_new_is_not_an_import(self, client, ids):
+        content = self._file("A")
+        await _import(client, content)
+        await _import(client, content)
+        assert len(await self._imports(client)) == 1

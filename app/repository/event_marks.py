@@ -2,8 +2,9 @@
 
 Every event is a stored row. An event the app found (``source`` = ``auto:<id>``)
 that the user deletes stays as a tombstone (``deleted`` = 1, texts emptied), so
-its source cannot add it again; a manual event is really deleted. Reads leave
-tombstones out.
+its source cannot add it again; any other event is really deleted. Reads leave
+tombstones out. ``source`` is ``manual`` for an event the user typed and
+``import:<id>`` for one from a file, with one id for each import.
 """
 
 import time
@@ -17,12 +18,15 @@ from app.database import db
 from app.models import (
     EventCategory,
     EventCategoryInput,
+    EventImport,
     EventMark,
     EventMarkInput,
     EventMarkPage,
 )
 
 MANUAL = "manual"
+IMPORT = "import"
+AUTO = "auto"
 
 _CATEGORY_COLUMNS = "id, builtin, name, colour, shape, shown_by_default, hidden, sort"
 
@@ -115,7 +119,7 @@ _INSERT = """
 """
 
 
-def _values(event: EventMarkInput, now: int) -> tuple:
+def _values(event: EventMarkInput, now: int, source: str = MANUAL) -> tuple:
     return (
         event.category_id,
         event.title,
@@ -125,7 +129,7 @@ def _values(event: EventMarkInput, now: int) -> tuple:
         event.subject_type,
         event.subject_key,
         int(event.hidden),
-        MANUAL,
+        source,
         now,
         now,
     )
@@ -156,12 +160,16 @@ class EventMarkRepository:
         category_ids: Sequence[int] = (),
         subject_type: str | None = None,
         subject_key: str | None = None,
+        source: str | None = None,
         include_hidden: bool = True,
         oldest_first: bool = False,
         limit: int = 100,
         offset: int = 0,
     ) -> EventMarkPage:
-        """Events that match, the latest first unless asked, and how many match in all."""
+        """Events that match, the latest first unless asked, and how many match in all.
+
+        ``source`` is one stored source, or ``import`` or ``auto`` for all of that kind.
+        """
         direction = "ASC" if oldest_first else "DESC"
         condition, params = time_range_filter(start_ts, end_ts)
         where = ["e.deleted = 0", condition]
@@ -175,6 +183,12 @@ class EventMarkRepository:
         if subject_key is not None:
             where.append("e.subject_key = ?")
             values.append(subject_key)
+        if source in (IMPORT, AUTO):
+            where.append("e.source LIKE ?")
+            values.append(f"{source}:%")
+        elif source is not None:
+            where.append("e.source = ?")
+            values.append(source)
         if not include_hidden:
             where.append("e.hidden = 0")
         filter_sql = " AND ".join(where)
@@ -196,14 +210,21 @@ class EventMarkRepository:
 
     @staticmethod
     async def create_new(events: Sequence[EventMarkInput]) -> int:
-        """Store the events that are not there yet, in one transaction; how many.
+        """Store the events of a file that are not there yet, in one transaction; how many.
 
         A period that was still going on when it was exported may have an end and
-        another note by now, so it is matched without those.
+        another note by now, so it is matched without those. The events share one
+        ``import:<id>``: the time of the import, or the next free number.
         """
         now = int(time.time())
         added = 0
         async with db.tx() as conn:
+            async with conn.execute(
+                "SELECT MAX(CAST(SUBSTR(source, 8) AS INTEGER)) FROM event_marks "
+                "WHERE source LIKE 'import:%'"
+            ) as cursor:
+                last = await cursor.fetchone()
+            source = f"{IMPORT}:{max(now, (last[0] or 0) + 1) if last else now}"
             async with conn.execute(
                 "SELECT category_id, title, starts_at, ends_at, subject_type, subject_key, note "
                 "FROM event_marks WHERE deleted = 0"
@@ -239,9 +260,32 @@ class EventMarkRepository:
                 ):
                     continue
                 known.add(key)
-                async with conn.execute(_INSERT, _values(event, now)):
+                async with conn.execute(_INSERT, _values(event, now, source)):
                     added += 1
         return added
+
+    @staticmethod
+    async def imports() -> Sequence[EventImport]:
+        """The files imported that still have events in the log, the latest first."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT CAST(SUBSTR(source, 8) AS INTEGER) AS id, MIN(created_at) AS at, "
+                "COUNT(*) AS n FROM event_marks WHERE source LIKE 'import:%' "
+                "GROUP BY source ORDER BY id DESC"
+            ) as cursor:
+                return [
+                    EventImport(id=row["id"], imported_at=row["at"], events=row["n"])
+                    for row in await cursor.fetchall()
+                ]
+
+    @staticmethod
+    async def remove_import(import_id: int) -> int:
+        """Delete every event one import added; how many."""
+        async with db.tx() as conn:
+            async with conn.execute(
+                "DELETE FROM event_marks WHERE source = ?", (f"{IMPORT}:{import_id}",)
+            ) as cursor:
+                return cursor.rowcount
 
     @staticmethod
     async def get(event_id: int) -> EventMark | None:
@@ -277,7 +321,7 @@ class EventMarkRepository:
             if current is None:
                 return None
             values = _changes(current, change(current))
-            if current.source != MANUAL and values.keys() - {"hidden"}:
+            if current.source.startswith("auto:") and values.keys() - {"hidden"}:
                 values["edited"] = True
                 if "starts_at" in values:
                     values["user_start"] = True
@@ -300,7 +344,7 @@ class EventMarkRepository:
         """Delete an event; one the app found leaves a tombstone."""
         async with db.tx() as conn:
             async with conn.execute(
-                "DELETE FROM event_marks WHERE id = ? AND source = ?", (event_id, MANUAL)
+                "DELETE FROM event_marks WHERE id = ? AND source NOT LIKE 'auto:%'", (event_id,)
             ) as cursor:
                 if cursor.rowcount > 0:
                     return True
