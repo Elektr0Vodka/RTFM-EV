@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Hash, MessageSquare, ShieldBan, Star, User, Waypoints } from 'lucide-react';
+import { Hash, MessageSquare, Play, ShieldBan, Star, User, Waypoints } from 'lucide-react';
 
 import {
   Command,
@@ -25,6 +25,8 @@ import { resolveToolGroupOrder } from '../utils/sidebarLayout';
 import { useViewpoint } from '../stores/viewpointStore';
 import { blockedContactKeys } from '../utils/blockedContacts';
 import { requestBlockedView } from '../utils/blockedViewNavigation';
+import { startCockpitScreensaver } from '../cockpit/startNow';
+import { tellStartRefusal } from '../cockpit/startNowNotice';
 import { cn } from '@/lib/utils';
 import {
   CHANNEL_FINDER_ENTRY,
@@ -144,6 +146,25 @@ function filterList<T extends Searchable>(items: T[], query: string, limit = MAX
     }
   }
   return results;
+}
+
+/** How long the list is waited for to close; it closes within a frame or two. */
+const PALETTE_CLOSE_WAIT_MS = 600;
+/** After it has closed: the time the dialog takes to hand the focus back. */
+const PALETTE_FOCUS_BACK_MS = 60;
+
+/** Run something once this list has left the page (or after a short wait at most). */
+function whenPaletteClosed(action: () => void): void {
+  const until = Date.now() + PALETTE_CLOSE_WAIT_MS;
+  const look = () => {
+    // One more turn after it is gone: the dialog gives the focus back as it leaves.
+    if (document.querySelector('[cmdk-root]') === null || Date.now() >= until) {
+      window.setTimeout(action, PALETTE_FOCUS_BACK_MS);
+    } else {
+      window.setTimeout(look, 30);
+    }
+  };
+  window.setTimeout(look, 0);
 }
 
 export function CommandPalette({
@@ -276,8 +297,16 @@ export function CommandPalette({
     lq.length >= BLOCKED_MIN_QUERY &&
     `blocked ${blockedViewLabel}`.toLowerCase().includes(lq);
 
+  // A command, not a page: the cockpit screensaver, now. Found by its name in the
+  // language of the app and by "cockpit" and "screensaver".
+  const startCockpitLabel = t('command_start_cockpit_screensaver');
+  const offerStartCockpit =
+    lq.length >= BLOCKED_MIN_QUERY &&
+    `cockpit screensaver ${startCockpitLabel}`.toLowerCase().includes(lq);
+
   const totalResults =
     (offerBlockedView ? 1 : 0) +
+    (offerStartCockpit ? 1 : 0) +
     fTools.length +
     fSettings.length +
     fFavContacts.length +
@@ -323,6 +352,24 @@ export function CommandPalette({
                 >
                   <ShieldBan className="text-muted-foreground" />
                   <span>{blockedViewLabel}</span>
+                </CommandItem>
+              </CommandGroup>
+            )}
+
+            {offerStartCockpit && (
+              <CommandGroup>
+                <CommandItem
+                  value="start-cockpit-screensaver"
+                  onSelect={() =>
+                    select(() =>
+                      // Once this list is gone: the screensaver then remembers the
+                      // focus the list gave back, not a field of the list itself.
+                      whenPaletteClosed(() => tellStartRefusal(startCockpitScreensaver(), t))
+                    )
+                  }
+                >
+                  <Play className="text-muted-foreground" />
+                  <span>{startCockpitLabel}</span>
                 </CommandItem>
               </CommandGroup>
             )}

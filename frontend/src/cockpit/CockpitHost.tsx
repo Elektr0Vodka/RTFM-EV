@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PencilRuler, Settings2, X } from 'lucide-react';
+import { Maximize, PencilRuler, Play, Settings2, X } from 'lucide-react';
 
 import { Button } from '../components/ui/button';
 import { useT } from '../i18n';
@@ -15,6 +15,14 @@ import { canIdleStart, effectiveLayout, useCockpitPrefs, useIdleMinutes } from '
 import { CockpitSettingsPanel } from './CockpitSettingsPanel';
 import { boundText, CHAT_NAME_MAX } from './data/chatModel';
 import { IdleTracker } from './idleTracker';
+import {
+  canStartFullScreen,
+  cockpitScreensaverEnded,
+  registerCockpitStarter,
+  startCockpitScreensaver,
+  type StartResult,
+} from './startNow';
+import { tellStartRefusal } from './startNowNotice';
 import { idleStartBlocked, installWakeGuard, type WakeGuard } from './wakeGuard';
 import './cockpit.css';
 
@@ -68,6 +76,9 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   /** null until it is first needed: the probe takes a WebGL context for a moment. */
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [saver, setSaver] = useState<'off' | 'on' | 'shield'>('off');
+  /** This run was started by hand: it does not follow the screensaver setting or the open page. */
+  const [byHand, setByHand] = useState(false);
+  const byHandRef = useRef(false);
   const [lost, setLost] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -120,6 +131,21 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   }, [prefs.chat]);
   useEffect(() => () => setCockpitChatLog(false), []);
 
+  /** What has the focus now, and the selection in it: where the keyboard goes back to. */
+  const rememberFocus = useCallback(() => {
+    const active = document.activeElement;
+    focusedRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    selectionRef.current = null;
+    if (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) {
+      try {
+        const { selectionStart: start, selectionEnd: end } = active;
+        if (start !== null && end !== null) selectionRef.current = { start, end };
+      } catch {
+        /* an input type without a selection */
+      }
+    }
+  }, []);
+
   // ---- the screensaver: start when idle -------------------------------------
   const armed =
     !pageOpen &&
@@ -149,18 +175,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       // Not over a question that waits for an answer, not unseen, not as a second one.
       if (idleStartBlocked(isMapScreensaverRunning())) return;
       if (alarmOpenRef.current) return;
-      const active = document.activeElement;
-      focusedRef.current =
-        active instanceof HTMLElement && active !== document.body ? active : null;
-      selectionRef.current = null;
-      if (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) {
-        try {
-          const { selectionStart: start, selectionEnd: end } = active;
-          if (start !== null && end !== null) selectionRef.current = { start, end };
-        } catch {
-          /* an input type without a selection */
-        }
-      }
+      rememberFocus();
       setLost(false);
       setSaver('on');
     }, IDLE_CHECK_MS);
@@ -170,7 +185,50 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       document.removeEventListener('visibilitychange', onVisibility);
       window.clearInterval(timer);
     };
-  }, [armed, idleMinutes, prefs]);
+  }, [armed, idleMinutes, prefs, rememberFocus]);
+
+  // ---- the screensaver: started by hand ----------------------------------------
+  // The same layer, once, whatever the screensaver setting says. Three of the
+  // reasons not to start by itself hold here too, and each is told to the user:
+  // without WebGL there is nothing to draw; behind a part of the page that is
+  // in full screen it would run unseen; and an open distress call would end it
+  // at once. The map's own camera screensaver is another one already running:
+  // one at a time. An open dialog and a cursor in a field do not stop it: the
+  // user asked for it, from that dialog or by leaving that field.
+  const startByHand = useCallback((): StartResult => {
+    if (saverRef.current !== 'off') return 'started';
+    const drawable = isWebglAvailable();
+    setWebgl(drawable);
+    if (!drawable) return 'no-webgl';
+    if (alarmOpenRef.current) return 'distress';
+    if (isMapScreensaverRunning()) return 'map-screensaver';
+    const full = document.fullscreenElement;
+    if (full && full !== document.documentElement && full !== document.body) return 'full-screen';
+    rememberFocus();
+    byHandRef.current = true;
+    setByHand(true);
+    setLost(false);
+    saverRef.current = 'on';
+    setSaver('on');
+    return 'started';
+  }, [rememberFocus]);
+  /** Ends a run at once, with no waking input to wait out: the user left full screen. */
+  const endByHand = useCallback(() => {
+    if (saverRef.current !== 'on') return;
+    saverRef.current = 'off';
+    setSaver('off');
+  }, []);
+  useEffect(
+    () => registerCockpitStarter({ start: startByHand, end: endByHand }),
+    [startByHand, endByHand]
+  );
+  // Over: the next run is the idle clock's again, and a full screen it asked for is left.
+  useEffect(() => {
+    if (saver !== 'off' || !byHandRef.current) return;
+    byHandRef.current = false;
+    setByHand(false);
+    cockpitScreensaverEnded();
+  }, [saver]);
 
   // ---- the screensaver: any input ends it ------------------------------------
   // From its start until the waking input has settled, the layer has the focus,
@@ -189,6 +247,8 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       switchedOff.push(element);
     }
     const guard = installWakeGuard({
+      // The click, tap or key that started it is not the one that ends it.
+      byHand: byHandRef.current,
       onWake: () => {
         if (saverRef.current !== 'on') return;
         saverRef.current = 'shield';
@@ -267,8 +327,21 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   }, [alarmOpen, guarding]);
   // Switched off, or the page opened, while it runs.
   useEffect(() => {
+    if (byHand) return;
     if (saver === 'on' && (!prefs.screensaver || pageOpen)) setSaver('off');
-  }, [saver, prefs.screensaver, pageOpen]);
+  }, [saver, byHand, prefs.screensaver, pageOpen]);
+
+  // A new distress call while the Cockpit page is open (or under a run started
+  // from it): the page lies over the whole window, the banner included, so it
+  // is left. A call that was already open when the page was opened does not
+  // close it: the user has seen that one.
+  const newestAlarm = alarmOpen ? Math.max(...alarms.map((each) => each.id)) : null;
+  const seenAlarmRef = useRef(newestAlarm);
+  useEffect(() => {
+    const before = seenAlarmRef.current;
+    seenAlarmRef.current = newestAlarm;
+    if (newestAlarm !== null && newestAlarm !== before && pageOpen) onClosePage();
+  }, [newestAlarm, pageOpen, onClosePage]);
 
   // ---- the Cockpit page --------------------------------------------------------
   const pageShown = pageOpen && webgl === true && !lost;
@@ -290,8 +363,10 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       if (back?.isConnected) back.focus({ preventScroll: true });
     };
   }, [pageShown]);
+  // The page as it is on screen: not while a screensaver started from it covers it.
+  const pageUp = pageShown && saver === 'off';
   useEffect(() => {
-    if (!pageShown) return;
+    if (!pageUp) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
@@ -302,7 +377,7 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [pageShown, settingsOpen, editorOpen, onClosePage]);
+  }, [pageUp, settingsOpen, editorOpen, onClosePage]);
   // The buttons step back when the pointer rests, so a wall screen shows the scene alone.
   useEffect(() => {
     if (!pageShown) return;
@@ -347,164 +422,214 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
 
   if (saver === 'off' && !pageShown) return null;
 
-  if (!pageShown) {
+  // A run started by hand also covers the Cockpit page it was started from.
+  // The app, and the distress banner in it, is inert until the wake has
+  // settled. A call that comes in meanwhile is said from here, at once. It is
+  // there for as long as a run or its guard lasts, whichever layer is on
+  // screen: also when a run started from the Cockpit page hands back to it.
+  const announcer =
+    saver === 'off'
+      ? null
+      : createPortal(
+          <div
+            ref={announceRef}
+            role="alert"
+            className="sr-only"
+            data-testid="cockpit-alarm-announce"
+          >
+            {alarmOpen &&
+              (alarmFrom
+                ? t('cockpit_alarm_announce', { name: alarmFrom })
+                : t('cockpit_alarm_announce_unknown'))}
+          </div>,
+          document.body,
+          'cockpit-alarm-announce'
+        );
+
+  if (!pageShown || (saver === 'on' && byHand)) {
     // On the body, beside the app: the app can then be switched off as a whole
     // while this layer keeps the focus. It is named for as long as it has it.
-    return createPortal(
+    return (
       <>
-        {/* The app, and the distress banner in it, is inert until the wake has
-            settled. A call that comes in meanwhile is said from here, at once. */}
-        <div
-          ref={announceRef}
-          role="alert"
-          className="sr-only"
-          data-testid="cockpit-alarm-announce"
-        >
-          {alarmOpen &&
-            (alarmFrom
-              ? t('cockpit_alarm_announce', { name: alarmFrom })
-              : t('cockpit_alarm_announce_unknown'))}
-        </div>
-        <div
-          ref={saverLayerRef}
-          tabIndex={-1}
-          data-testid="cockpit-screensaver"
-          data-state={saver}
-          role="img"
-          aria-label={t('cockpit_overlay_label')}
-          className={cn(
-            // Presses land on the layer, also while a modal layer has switched the page off.
-            'pointer-events-auto fixed inset-0 z-screensaver outline-hidden',
-            saver === 'on' ? 'cockpit-layer cursor-none' : 'bg-transparent'
-          )}
-        >
-          {saver === 'on' && (
-            <Suspense fallback={null}>
-              <CockpitStage data={data} onLost={onLost} />
-            </Suspense>
-          )}
-        </div>
-      </>,
-      document.body
+        {announcer}
+        {createPortal(
+          <div
+            ref={saverLayerRef}
+            tabIndex={-1}
+            data-testid="cockpit-screensaver"
+            data-state={saver}
+            role="img"
+            aria-label={t('cockpit_overlay_label')}
+            className={cn(
+              // Presses land on the layer, also while a modal layer has switched the page off.
+              'pointer-events-auto fixed inset-0 z-screensaver outline-hidden',
+              saver === 'on' ? 'cockpit-layer cursor-none' : 'bg-transparent'
+            )}
+          >
+            {saver === 'on' && (
+              <Suspense fallback={null}>
+                <CockpitStage data={data} onLost={onLost} />
+              </Suspense>
+            )}
+          </div>,
+          document.body
+        )}
+      </>
     );
   }
 
   const barVisible = barShown || settingsOpen || editorOpen;
+  // Not every browser can show a page full screen (an iPhone cannot).
+  const canFullScreen = canStartFullScreen();
   return (
-    <div
-      ref={layerRef}
-      tabIndex={-1}
-      role="region"
-      aria-label={t('nav_cockpit')}
-      data-testid="cockpit-page-layer"
-      className={cn(
-        'cockpit-layer fixed inset-0 z-screensaver outline-hidden',
-        !barVisible && 'cursor-none'
-      )}
-    >
-      <Suspense fallback={null}>
-        <CockpitStage data={data} onLost={onLost} editing={editorOpen} />
-      </Suspense>
+    <>
+      {announcer}
       <div
+        ref={layerRef}
+        tabIndex={-1}
+        role="region"
+        aria-label={t('nav_cockpit')}
+        data-testid="cockpit-page-layer"
         className={cn(
-          'absolute left-3 right-3 top-3 flex flex-wrap justify-end gap-2 transition-opacity duration-300 focus-within:opacity-100',
-          barVisible ? 'opacity-100' : 'opacity-0'
+          'cockpit-layer fixed inset-0 z-screensaver outline-hidden',
+          !barVisible && 'cursor-none'
         )}
       >
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          aria-expanded={editorOpen}
-          onClick={() => {
-            setSettingsOpen(false);
-            setEditorFolded(false);
-            setEditorOpen((open) => !open);
-          }}
-          data-testid="cockpit-editor-button"
-        >
-          <PencilRuler className="h-4 w-4" aria-hidden="true" />
-          {t('cockpit_customise')}
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          aria-expanded={settingsOpen}
-          onClick={() => {
-            setEditorOpen(false);
-            setSettingsOpen((open) => !open);
-          }}
-          data-testid="cockpit-settings-button"
-        >
-          <Settings2 className="h-4 w-4" aria-hidden="true" />
-          {t('cockpit_settings')}
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={onClosePage}
-          data-testid="cockpit-close"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-          {t('cockpit_close')}
-        </Button>
-      </div>
-      {settingsOpen && (
-        <aside
-          aria-label={t('cockpit_settings')}
-          className="absolute bottom-3 right-3 top-14 w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto rounded-md border border-border bg-card p-4 text-card-foreground shadow-lg"
-          data-testid="cockpit-settings-drawer"
-        >
-          <CockpitSettingsPanel />
-        </aside>
-      )}
-      {editorOpen && (
-        <aside
-          aria-label={t('cockpit_customise')}
-          data-folded={editorFolded ? '1' : undefined}
-          data-shape={editorSheet ? 'sheet' : 'drawer'}
+        <Suspense fallback={null}>
+          <CockpitStage data={data} onLost={onLost} editing={editorOpen} />
+        </Suspense>
+        <div
           className={cn(
-            'absolute border border-border bg-card text-card-foreground shadow-lg',
-            editorFolded ? 'overflow-hidden' : 'overflow-y-auto',
-            // A wide window: a drawer on the right. A narrow one, and every window
-            // with the compact layout: a sheet over the lower part, so the scope and
-            // the screen that takes turns stay in view above it while they change.
-            editorSheet
-              ? cn('inset-x-0 bottom-0 rounded-t-md', !editorFolded && 'h-[40dvh]')
-              : cn(
-                  'right-3 top-14 rounded-md',
-                  !editorFolded && 'bottom-3 w-[min(24rem,calc(100vw-1.5rem))]'
-                )
+            'absolute left-3 right-3 top-3 flex flex-wrap justify-end gap-2 transition-opacity duration-300 focus-within:opacity-100',
+            barVisible ? 'opacity-100' : 'opacity-0'
           )}
-          data-testid="cockpit-editor-drawer"
         >
-          {/* The editor can step aside in every window, to see the whole cockpit. */}
-          <div
-            className={cn(
-              'sticky top-0 z-10 flex justify-end bg-card p-2',
-              !editorFolded && 'border-b border-border'
-            )}
-          >
+          <div className="flex">
             <Button
               type="button"
               variant="secondary"
               size="sm"
-              aria-expanded={!editorFolded}
-              onClick={() => setEditorFolded((folded) => !folded)}
-              data-testid="cockpit-editor-fold"
+              className={cn(canFullScreen && 'rounded-r-none')}
+              title={t('cockpit_start_now')}
+              onClick={() => tellStartRefusal(startCockpitScreensaver(), t)}
+              data-testid="cockpit-start-now"
             >
-              {t(editorFolded ? 'cockpit_editor_show_editor' : 'cockpit_editor_show_scene')}
+              <Play className="h-4 w-4" aria-hidden="true" />
+              <span className="max-sm:sr-only">{t('cockpit_start_now')}</span>
             </Button>
+            {canFullScreen && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="rounded-l-none border-l border-border px-2"
+                aria-label={t('cockpit_start_now_full_screen')}
+                title={t('cockpit_start_now_full_screen')}
+                onClick={() => tellStartRefusal(startCockpitScreensaver({ fullScreen: true }), t)}
+                data-testid="cockpit-start-now-full"
+              >
+                <Maximize className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            )}
           </div>
-          <div className={cn('p-4', editorFolded && 'hidden')}>
-            <Suspense fallback={null}>
-              <CockpitEditor />
-            </Suspense>
-          </div>
-        </aside>
-      )}
-    </div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-expanded={editorOpen}
+            title={t('cockpit_customise')}
+            onClick={() => {
+              setSettingsOpen(false);
+              setEditorFolded(false);
+              setEditorOpen((open) => !open);
+            }}
+            data-testid="cockpit-editor-button"
+          >
+            <PencilRuler className="h-4 w-4" aria-hidden="true" />
+            <span className="max-sm:sr-only">{t('cockpit_customise')}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-expanded={settingsOpen}
+            title={t('cockpit_settings')}
+            onClick={() => {
+              setEditorOpen(false);
+              setSettingsOpen((open) => !open);
+            }}
+            data-testid="cockpit-settings-button"
+          >
+            <Settings2 className="h-4 w-4" aria-hidden="true" />
+            <span className="max-sm:sr-only">{t('cockpit_settings')}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onClosePage}
+            title={t('cockpit_close')}
+            data-testid="cockpit-close"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+            <span className="max-sm:sr-only">{t('cockpit_close')}</span>
+          </Button>
+        </div>
+        {settingsOpen && (
+          <aside
+            aria-label={t('cockpit_settings')}
+            className="absolute bottom-3 right-3 top-14 w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto rounded-md border border-border bg-card p-4 text-card-foreground shadow-lg"
+            data-testid="cockpit-settings-drawer"
+          >
+            <CockpitSettingsPanel />
+          </aside>
+        )}
+        {editorOpen && (
+          <aside
+            aria-label={t('cockpit_customise')}
+            data-folded={editorFolded ? '1' : undefined}
+            data-shape={editorSheet ? 'sheet' : 'drawer'}
+            className={cn(
+              'absolute border border-border bg-card text-card-foreground shadow-lg',
+              editorFolded ? 'overflow-hidden' : 'overflow-y-auto',
+              // A wide window: a drawer on the right. A narrow one, and every window
+              // with the compact layout: a sheet over the lower part, so the scope and
+              // the screen that takes turns stay in view above it while they change.
+              editorSheet
+                ? cn('inset-x-0 bottom-0 rounded-t-md', !editorFolded && 'h-[40dvh]')
+                : cn(
+                    'right-3 top-14 rounded-md',
+                    !editorFolded && 'bottom-3 w-[min(24rem,calc(100vw-1.5rem))]'
+                  )
+            )}
+            data-testid="cockpit-editor-drawer"
+          >
+            {/* The editor can step aside in every window, to see the whole cockpit. */}
+            <div
+              className={cn(
+                'sticky top-0 z-10 flex justify-end bg-card p-2',
+                !editorFolded && 'border-b border-border'
+              )}
+            >
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                aria-expanded={!editorFolded}
+                onClick={() => setEditorFolded((folded) => !folded)}
+                data-testid="cockpit-editor-fold"
+              >
+                {t(editorFolded ? 'cockpit_editor_show_editor' : 'cockpit_editor_show_scene')}
+              </Button>
+            </div>
+            <div className={cn('p-4', editorFolded && 'hidden')}>
+              <Suspense fallback={null}>
+                <CockpitEditor />
+              </Suspense>
+            </div>
+          </aside>
+        )}
+      </div>
+    </>
   );
 }
