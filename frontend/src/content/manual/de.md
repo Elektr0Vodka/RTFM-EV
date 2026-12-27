@@ -1075,7 +1075,7 @@ Alle Daten liegen in einer SQLite-Datenbank (standardmäßig `data/meshcore.db`)
 
 ### Sicherung
 
-- **Sicherung herunterladen** speichert einen konsistenten Schnappschuss in deinem Browser, auch während die App läuft.
+- **Sicherung herunterladen** speichert einen konsistenten Schnappschuss in deinem Browser, auch während die App läuft. Der Server braucht dafür freien Speicherplatz für eine Kopie der Datenbank (zwei beim Download für das ursprüngliche Remote Terminal); reicht er nicht, sagt die App, wie viel nötig ist.
 - **Sicherungen auch in einem Serverpfad speichern** schreibt denselben Schnappschuss in einen Ordner auf dem Server. **Jetzt auf Server sichern** tut das sofort.
 - **Automatisch in den Serverpfad sichern** erstellt alle N Stunden eine Sicherung und behält die neuesten N Dateien. Nur automatische Sicherungen werden rotiert.
 

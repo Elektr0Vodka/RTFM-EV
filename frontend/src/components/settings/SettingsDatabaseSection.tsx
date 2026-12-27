@@ -72,6 +72,24 @@ export function SettingsDatabaseSection({
 }) {
   const t = useT();
   const confirm = useConfirm();
+
+  // A plain link cannot show why the server refuses, so ask first. The download
+  // itself stays a link: the browser saves it without holding it in memory.
+  const startDownload = async (event: React.MouseEvent, url: string, upstream: boolean) => {
+    event.preventDefault();
+    try {
+      await api.checkBackupDownload(upstream);
+    } catch (err) {
+      toast.error(t('settings_db_backup_download_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
+      return;
+    }
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = '';
+    link.click();
+  };
   const [retentionDays, setRetentionDays] = useState('14');
   const [cleaning, setCleaning] = useState(false);
   const [purgingDecryptedRaw, setPurgingDecryptedRaw] = useState(false);
@@ -571,14 +589,24 @@ export function SettingsDatabaseSection({
           </h3>
           <p className="text-compact text-muted-foreground">{t('settings_db_backup_desc')}</p>
 
-          <a href={api.downloadBackupUrl()} download className="inline-block">
+          <a
+            href={api.downloadBackupUrl()}
+            download
+            className="inline-block"
+            onClick={(e) => void startDownload(e, api.downloadBackupUrl(), false)}
+          >
             <Button type="button" variant="secondary">
               {t('settings_db_backup_download')}
             </Button>
           </a>
 
           <div className="space-y-1.5">
-            <a href={api.downloadUpstreamExportUrl()} download className="inline-block">
+            <a
+              href={api.downloadUpstreamExportUrl()}
+              download
+              className="inline-block"
+              onClick={(e) => void startDownload(e, api.downloadUpstreamExportUrl(), true)}
+            >
               <Button type="button" variant="secondary">
                 {t('settings_db_upstream_export_download')}
               </Button>

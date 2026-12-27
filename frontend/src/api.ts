@@ -1855,6 +1855,8 @@ export const api = {
   // Backup
   downloadBackupUrl: () => `${API_BASE}/backup/download`,
   downloadUpstreamExportUrl: () => `${API_BASE}/backup/download/upstream`,
+  checkBackupDownload: (upstream: boolean) =>
+    fetchJson<{ ok: boolean }>(`/backup/download/check${upstream ? '?upstream=true' : ''}`),
   saveBackup: () =>
     fetchJson<BackupSaveResult>('/backup/save', {
       method: 'POST',

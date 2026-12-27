@@ -1075,7 +1075,7 @@ All data lives in one SQLite database (`data/meshcore.db` by default). Manage it
 
 ### Backup
 
-- **Download backup** saves a consistent snapshot to your browser, even while the app is running.
+- **Download backup** saves a consistent snapshot to your browser, even while the app is running. The server needs free disk space for one copy of the database (two for the original Remote Terminal download); if there is too little, the app says how much.
 - **Also save backups to a server path** writes the same snapshot to a folder on the server. **Back up to server now** runs it immediately.
 - **Back up automatically to the server path** writes a backup every N hours and keeps the newest N files. Only automatic backups are rotated.
 
