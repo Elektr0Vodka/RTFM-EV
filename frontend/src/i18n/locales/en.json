@@ -1453,7 +1453,7 @@
   "chat_reaction_find_on_analyzer": "look for it on {site}",
   "chat_reaction_find_on_analyzer_title": "Open this channel on {site} and look for the message from {sender} just before this reaction",
   "chat_scroll_down_newer": "Scroll down for newer messages",
-  "chat_scroll_up_older": "Scroll up for older messages",
+  "chat_scroll_up_older": "Scroll up or press here for older messages",
   "chat_select_conversation": "Select a conversation or start a new one",
   "chat_too_long_to_send": "too long to send, shorten it",
   "chat_try_decrypt": {

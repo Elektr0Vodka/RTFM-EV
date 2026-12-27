@@ -1455,7 +1455,7 @@
   "chat_reaction_find_on_analyzer": "zoek het op {site}",
   "chat_reaction_find_on_analyzer_title": "Open dit kanaal op {site} en zoek het bericht van {sender} vlak voor deze reactie",
   "chat_scroll_down_newer": "Scroll omlaag voor nieuwere berichten",
-  "chat_scroll_up_older": "Scroll omhoog voor oudere berichten",
+  "chat_scroll_up_older": "Scroll omhoog of druk hier voor oudere berichten",
   "chat_select_conversation": "Selecteer een gesprek of start een nieuw gesprek",
   "chat_too_long_to_send": "te lang om te verzenden, kort het in",
   "chat_try_decrypt": {
