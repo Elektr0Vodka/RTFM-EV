@@ -4591,7 +4591,7 @@
   "visualizer_scope_since": "Wat {radio} hoorde sinds {time}. Dit is niet de hele mesh.",
   "visualizer_scope_nothing": "Nog niets gehoord door {radio}. Deze pagina toont nooit de hele mesh.",
   "visualizer_scope_your_radio": "je radio",
-  "visualizer_scope_title": "Een lijn betekent dat een pakket die hop echt heeft afgelegd. Van wie een korte repeatercode is, kan nog wel een match met je contacten zijn en geen zekerheid. Directe pakketten en traces dragen de route die ze nog moeten afleggen en worden daarom weggelaten.",
+  "visualizer_scope_title": "Een lijn betekent dat een pakket die hop echt heeft afgelegd. Van wie een korte repeatercode is, kan nog wel een match met je contacten zijn en geen zekerheid. Andere directe pakketten dan de lokale advert van een node, en traces, dragen de route die ze nog moeten afleggen en worden daarom weggelaten.",
   "visualizer_3d_switch": "3D",
   "visualizer_3d_switch_title": "Wissel tussen een platte en een 3D-grafiek",
   "visualizer_fit_button": "Passend",

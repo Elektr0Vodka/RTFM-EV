@@ -546,8 +546,13 @@ const FLOODED_PAYLOADS: ReadonlySet<number> = new Set([
  *   in (`sendDirect`) and every relay REMOVES its own code (`removeSelfFromPath`).
  *   What we see is the route still to come, so none of it proves a link, and
  *   whom we heard is not in it. An empty path proves nothing either: the last
- *   relay has just taken its code out, or it is a zero-hop send, and a zero-hop
- *   advert can be somebody sharing another node's advert (`shareContactZeroHop`).
+ *   relay has just taken its code out.
+ * - The exception is a direct advert with an empty path: a node's own local
+ *   advert (`sendZeroHop`), as no advert is sent along a route. It says who sent
+ *   it, so we heard that node. A shared advert of ANOTHER node looks the same but
+ *   for its route type: `shareContactZeroHop` sends it with transport codes 0,0
+ *   since MeshCore 7755400a (2025-10-31). Older firmware shares it without, and
+ *   then a link to a node we did not hear can still slip in.
  * - Trace: always direct. The payload holds the planned route and the path one
  *   SNR per hop done, no codes. Treated like the other direct packets.
  * - Other payloads (multipart, control, raw) are never flooded on, so a path in
@@ -558,11 +563,16 @@ const FLOODED_PAYLOADS: ReadonlySet<number> = new Set([
  * `app/services/traffic_links.py`.
  */
 export function provesTravelledPath(
-  parsed: Pick<ParsedPacket, 'payloadType' | 'routeType'>
+  parsed: Pick<ParsedPacket, 'payloadType' | 'routeType' | 'pathBytes'>
 ): boolean {
   const flooded =
     parsed.routeType === RouteType.Flood || parsed.routeType === RouteType.TransportFlood;
-  return flooded && FLOODED_PAYLOADS.has(parsed.payloadType);
+  if (flooded) return FLOODED_PAYLOADS.has(parsed.payloadType);
+  return (
+    parsed.payloadType === PayloadType.Advert &&
+    parsed.routeType === RouteType.Direct &&
+    parsed.pathBytes.length === 0
+  );
 }
 
 export function buildCanonicalPathForPacket(

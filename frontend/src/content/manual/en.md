@@ -517,7 +517,7 @@ Your choices are the same ones the other themes use, so a layer or filter stays 
 
 ### Visualize packets
 
-Turn on **Visualize packets** to watch packets travel across the map as animated arcs and pulses. A playback bar lets you play, pause, change speed, seek and return to live. Its settings in **Layers** tune pulses, glow, smoothing and the **Geiger sound**; arc width and trail fade-out are in **Map settings**. On a phone the bar takes two rows. **Discover nodes** in **Filters** shows only nodes heard in live packets since you turned it on; it transmits nothing. The line of a packet has a gap at a repeater whose place is unknown. Direct packets and traces are left out: they carry the route they still have to go, not the one they took.
+Turn on **Visualize packets** to watch packets travel across the map as animated arcs and pulses. A playback bar lets you play, pause, change speed, seek and return to live. Its settings in **Layers** tune pulses, glow, smoothing and the **Geiger sound**; arc width and trail fade-out are in **Map settings**. On a phone the bar takes two rows. **Discover nodes** in **Filters** shows only nodes heard in live packets since you turned it on; it transmits nothing. The line of a packet has a gap at a repeater whose place is unknown. Other direct packets than a local advert, and traces, are left out: they carry the route they still have to go, not the one they took.
 
 ### Start view and popups
 
@@ -860,7 +860,7 @@ Every packet breakdown (from any tab of Packets or from a message) has a **Who h
 
 A live graph of the nodes your radio heard and the links their packets took. The line at the top says whose view it is and over which period. It is not the whole mesh: two repeaters without a line between them may well hear each other.
 
-A line is drawn only when a packet proves it travelled that hop. Flooded packets do: every repeater adds its code to them. Direct packets and traces carry the route they still have to go, so they are left out, here and in the packet lines of the Node Map. A repeater code can be a single byte that several nodes share, so a line can still end at the wrong node; **(?)** marks a node that is known to be a guess.
+A line is drawn only when a packet proves it travelled that hop. Flooded packets do: every repeater adds its code to them. So does the local advert of a node your radio hears itself. Other direct packets and traces carry the route they still have to go, so they are left out, here and in the packet lines of the Node Map. A repeater code can be a single byte that several nodes share, so a line can still end at the wrong node; **(?)** marks a node that is known to be a guess.
 
 - The graph opens flat and fitted into view, until you move it yourself. **Fit** shows all of it again. **3D** switches to a graph you can turn.
 - **Packet Feed** opens the packets beside the graph, on a phone in its place.

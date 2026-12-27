@@ -4,7 +4,7 @@ Branch: `fix/mesh-visualiser-honest`. No migration, no API change.
 
 ### Mesh Visualizer
 
-- No more lines for routes that were only planned. A direct packet and a trace carry the route they still have to go, and the page drew it as the route they had taken, most often as a false link to your own radio. Only flooded packets, to which every repeater adds its code, draw a link now. You may see fewer lines than before. A line can still end at the wrong node when nodes share a short code.
+- No more lines for routes that were only planned. A direct packet and a trace carry the route they still have to go, and the page drew it as the route they had taken, most often as a false link to your own radio. Only flooded packets, to which every repeater adds its code, draw a link now, and the local advert of a node your radio hears itself. You may see fewer lines than before. A line can still end at the wrong node when nodes share a short code.
 - The graph gets the page. The packet feed and the controls start closed and open beside the graph instead of over it, and the graph is fitted into view when the page opens and after **Clear & reset**. **Fit** does it again.
 - The graph opens flat; **3D** is a switch. **Let 'em drift** is off by default and is now under **Advanced** with **Orbit the mesh** and **Oooh Big Stretch!**. A browser that opened this page before has its settings saved and keeps them, so there the feed, the controls and drift stay as they were until you switch them off.
 - **Clear & reset** stays clear: only what is heard after it is drawn.

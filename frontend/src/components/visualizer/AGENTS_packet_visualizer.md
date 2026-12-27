@@ -88,7 +88,7 @@ Minimal `.d.ts` file for `d3-force-3d` which has no bundled TypeScript types. De
 
 ## Which Packets Prove a Link
 
-`provesTravelledPath` (`networkGraph/packetNetworkGraph.ts`) decides it for the visualizer and the Node Map; its comment has the rule with the firmware functions behind it. In short: only flooded packets, whose relays add their own code. The path of a direct packet is the route still to come, and a trace carries its planned route. Those are not ingested at all.
+`provesTravelledPath` (`networkGraph/packetNetworkGraph.ts`) decides it for the visualizer and the Node Map; its comment has the rule with the firmware functions behind it. In short: flooded packets, whose relays add their own code, and a node's own local advert (direct, empty path, no transport codes), which was heard from its sender. The path of a direct packet is the route still to come, and a trace carries its planned route. Those are not ingested at all.
 
 A proven hop is not a proven identity: `resolveNode` takes a short code that fits exactly one contact as that contact, also when an unknown node has the same code.
 

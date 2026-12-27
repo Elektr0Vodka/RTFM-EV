@@ -100,9 +100,19 @@ describe('which packets prove a link', () => {
       'direct (route type %i): the path is what is still to come, so it proves nothing',
       (route) => {
         expect(linksOf(frame(type, route))).toEqual([]);
-        expect(linksOf(frame(type, route, []))).toEqual([]);
+        const own = type === PayloadType.Advert && route === RouteType.Direct;
+        expect(linksOf(frame(type, route, []))).toEqual(own ? ['Far friend > Me'] : []);
       }
     );
+  });
+
+  it('a local advert was heard from its sender, a shared one was not', () => {
+    // A node's own (`sendZeroHop`): direct, nothing in the path, no transport codes.
+    expect(linksOf(frame(PayloadType.Advert, RouteType.Direct, []))).toEqual(['Far friend > Me']);
+    // Somebody else's, passed on with Share: transport codes 0,0.
+    const shared = '13' + '00000000' + '00' + PAYLOADS[PayloadType.Advert];
+    expect(parsePacket(shared)?.advertPubkey?.toLowerCase()).toBe('ee'.repeat(32));
+    expect(linksOf(shared)).toEqual([]);
   });
 
   it('a flooded packet without relays was heard from its sender', () => {
@@ -117,7 +127,9 @@ describe('which packets prove a link', () => {
   it.each([PayloadType.Multipart, PayloadType.Control, PayloadType.RawCustom, PayloadType.Trace])(
     'payload type %i is never flooded on by a relay, whatever its header says',
     (payloadType) => {
-      expect(provesTravelledPath({ payloadType, routeType: RouteType.Flood })).toBe(false);
+      expect(provesTravelledPath({ payloadType, routeType: RouteType.Flood, pathBytes: [] })).toBe(
+        false
+      );
     }
   );
 

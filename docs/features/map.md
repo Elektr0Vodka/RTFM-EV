@@ -46,7 +46,9 @@ A live graph of nodes and links, built from the packets your radio hears. The li
 | --- | --- | --- |
 | Flooded: messages, channel messages and data, adverts, requests, responses, acknowledgments, returned paths | Every relay **adds** its code, so the path is where the packet has been. The last relay, or the sender when there is none, is whom your radio heard | Yes |
 | Direct, any kind | The sender puts the whole route in and every relay **removes** its code, so the path is where the packet still has to go. Whom your radio heard is not in it | No |
-| Direct with an empty path | The last relay took its code out, or it was sent without relays. An advert like that can be somebody sharing another node's advert | No |
+| A node's own local advert: direct, empty path, no transport codes | Sent without relays, and it names its sender, so that is whom your radio heard. Firmware from before 31 October 2025 shares another node's advert in the same form, so such a share can still give a false line to your radio | Yes, sender to your radio |
+| Another node's advert, shared | Sent with transport codes 0,0. It names the other node, not the one that was heard | No |
+| Any other direct packet with an empty path | The last relay took its code out, or it was sent without relays | No |
 | Trace | Always direct. It carries the planned route and one SNR per hop done | No |
 
 A relay code can be 1 byte, and then several nodes can have the same one. When only one of them is in your contacts, the graph takes that one, so with 1-byte codes a line can still end at the wrong node. **Collapse likely sibling repeaters** (Controls, on by default) also draws a likely match as the known repeater. Switch it off to see such guesses apart, marked **(?)**.

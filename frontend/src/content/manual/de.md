@@ -517,7 +517,7 @@ Deine Auswahl ist dieselbe wie in den anderen Themes, eine Ebene oder ein Filter
 
 ### Pakete visualisieren
 
-Schalte **Pakete visualisieren** ein, um Pakete als animierte Bögen und Impulse über die Karte wandern zu sehen. Mit einer Wiedergabeleiste kannst du abspielen, pausieren, die Geschwindigkeit ändern, springen und zu live zurückkehren. Ihre Einstellungen unter **Ebenen** regeln Impulse, Leuchten, Glättung und den **Geiger-Ton**; Bogenbreite und Spur ausblenden stehen unter **Karteneinstellungen**. Auf einem Telefon nutzt die Leiste zwei Zeilen. **Knoten entdecken** unter **Filter** zeigt nur Knoten, die seit dem Einschalten in Live-Paketen gehört wurden; es sendet nichts. Die Linie eines Pakets hat eine Lücke bei einem Repeater, dessen Ort unbekannt ist. Direkte Pakete und Traces werden weggelassen: Sie tragen die Route, die noch vor ihnen liegt, nicht die, die sie genommen haben.
+Schalte **Pakete visualisieren** ein, um Pakete als animierte Bögen und Impulse über die Karte wandern zu sehen. Mit einer Wiedergabeleiste kannst du abspielen, pausieren, die Geschwindigkeit ändern, springen und zu live zurückkehren. Ihre Einstellungen unter **Ebenen** regeln Impulse, Leuchten, Glättung und den **Geiger-Ton**; Bogenbreite und Spur ausblenden stehen unter **Karteneinstellungen**. Auf einem Telefon nutzt die Leiste zwei Zeilen. **Knoten entdecken** unter **Filter** zeigt nur Knoten, die seit dem Einschalten in Live-Paketen gehört wurden; es sendet nichts. Die Linie eines Pakets hat eine Lücke bei einem Repeater, dessen Ort unbekannt ist. Andere direkte Pakete als ein lokaler Advert, und Traces, werden weggelassen: Sie tragen die Route, die noch vor ihnen liegt, nicht die, die sie genommen haben.
 
 ### Startansicht und Pop-ups
 
@@ -860,7 +860,7 @@ Jede Paketaufschlüsselung (aus jedem Tab von Pakete oder aus einer Nachricht) h
 
 Ein Live-Graph der Knoten, die dein Funkgerät gehört hat, und der Verbindungen, die ihre Pakete genommen haben. Die Zeile oben sagt, wessen Sicht das ist und über welchen Zeitraum. Es ist nicht das ganze Mesh: Zwei Repeater ohne Linie dazwischen können sich durchaus hören.
 
-Eine Linie wird nur gezeichnet, wenn ein Paket beweist, dass es diesen Hop genommen hat. Flood-Pakete tun das: Jeder Repeater fügt ihnen seinen Code hinzu. Direkte Pakete und Traces tragen die Route, die noch vor ihnen liegt, und werden deshalb weggelassen, hier und bei den Paketlinien der Knotenkarte. Ein Repeater-Code kann ein einzelnes Byte sein, das mehrere Knoten teilen, also kann eine Linie immer noch beim falschen Knoten enden; **(?)** markiert einen Knoten, von dem bekannt ist, dass er geraten ist.
+Eine Linie wird nur gezeichnet, wenn ein Paket beweist, dass es diesen Hop genommen hat. Flood-Pakete tun das: Jeder Repeater fügt ihnen seinen Code hinzu. Der lokale Advert eines Knotens, den dein Funkgerät selbst hört, ebenso. Andere direkte Pakete und Traces tragen die Route, die noch vor ihnen liegt, und werden deshalb weggelassen, hier und bei den Paketlinien der Knotenkarte. Ein Repeater-Code kann ein einzelnes Byte sein, das mehrere Knoten teilen, also kann eine Linie immer noch beim falschen Knoten enden; **(?)** markiert einen Knoten, von dem bekannt ist, dass er geraten ist.
 
 - Der Graph öffnet flach und eingepasst, bis du ihn selbst bewegst. **Einpassen** zeigt ihn wieder ganz. **3D** wechselt zu einem Graphen, den du drehen kannst.
 - **Paket-Feed** öffnet die Pakete neben dem Graphen, auf einem Telefon an seiner Stelle.

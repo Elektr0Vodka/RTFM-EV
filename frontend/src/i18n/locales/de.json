@@ -4591,7 +4591,7 @@
   "visualizer_scope_since": "Was {radio} seit {time} gehört hat. Das ist nicht das ganze Mesh.",
   "visualizer_scope_nothing": "Bisher hat {radio} kein Paket gehört. Diese Seite zeigt nie das ganze Mesh.",
   "visualizer_scope_your_radio": "dein Funkgerät",
-  "visualizer_scope_title": "Eine Linie bedeutet, dass ein Paket diesen Hop wirklich genommen hat. Wem ein kurzer Repeater-Code gehört, kann trotzdem ein Abgleich mit deinen Kontakten sein und keine Gewissheit. Direkte Pakete und Traces tragen die Route, die noch vor ihnen liegt, und werden deshalb weggelassen.",
+  "visualizer_scope_title": "Eine Linie bedeutet, dass ein Paket diesen Hop wirklich genommen hat. Wem ein kurzer Repeater-Code gehört, kann trotzdem ein Abgleich mit deinen Kontakten sein und keine Gewissheit. Andere direkte Pakete als der lokale Advert eines Knotens, und Traces, tragen die Route, die noch vor ihnen liegt, und werden deshalb weggelassen.",
   "visualizer_3d_switch": "3D",
   "visualizer_3d_switch_title": "Zwischen flachem und 3D-Graphen wechseln",
   "visualizer_fit_button": "Einpassen",
