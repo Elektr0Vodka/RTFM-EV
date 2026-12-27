@@ -1427,6 +1427,7 @@ class EventMarkUpdate(BaseModel):
 
 
 EventSourceId = Literal[
+    "own_firmware",
     "firmware",
     "radio_settings",
     "app_update",

@@ -66,6 +66,19 @@ describe('Automatic sources', () => {
     expect(on).toHaveTextContent('2 events');
   });
 
+  it('has a tick box of its own for the firmware of the connected radio', async () => {
+    sources = [source('own_firmware'), source('firmware', { history: true })];
+    const save = update();
+    page();
+    expect(await row('own_firmware')).toHaveTextContent('Firmware of the connected radio');
+    expect(await row('firmware')).toHaveTextContent('Firmware of repeaters');
+    fireEvent.click(within(await row('own_firmware')).getByRole('checkbox'));
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith('own_firmware', { enabled: true, lang: 'en' })
+    );
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
   it('turns a source without history on at once, in the language of the page', async () => {
     const save = update();
     page();

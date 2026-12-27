@@ -60,7 +60,8 @@ The **Automatic** tab (`#event-log/sources`) lists sources that add events from 
 
 | Source | Event | Read from | Look back |
 | --- | --- | --- | --- |
-| Firmware changes | `Firmware v1.18.0 to v1.19.1` on that node or own radio | the pane reads of repeaters you opened, and your own radio | yes (repeaters) |
+| Firmware of the connected radio | `Firmware v1.18.0 to v1.19.1` on your radio | what your own radio reports when it connects | no |
+| Firmware of repeaters | `Firmware v1.18.0 to v1.19.1` on that node | the pane reads of repeaters you opened | yes |
 | Radio settings changes | `Radio settings: SF 8 to SF 7` on your radio | your own radio | no |
 | App updates | `RTFM-EV updated to ...` | the running version | no |
 | Radio added or replaced | a moment on that radio | the radios this install has seen | yes |
@@ -75,6 +76,7 @@ The **Automatic** tab (`#event-log/sources`) lists sources that add events from 
 
 The last three need what they read: the copy, chatter and forged path sources see only what Spam Guard judged.
 
+- **Firmware of the connected radio** compares the whole version text. Release builds carry the commit in it (`v1.19.0-a292187`), so another commit of the same version is an event too. A build without a commit that reports the same version as before is not noticed. The version it sees first is only the start, so turn it on before you flash.
 - **Level** (spam waves): an hour counts when it reaches *times the normal hour* (the median hour of the last 14 days; when looking back, of the 90 days read) and at least the minimum. A wave is one period; it ends after two quiet hours.
 - **Look back** reads up to 90 days, and only as far as your retention settings keep the data. Before you turn it on the page says how many events it adds.
 - **Still going on:** a lockdown, an armed host repeater and a wave that reaches the running hour have no end until they are over. They show as **still going on** and are drawn up to now (by the browser's clock) on every graph after their start.
