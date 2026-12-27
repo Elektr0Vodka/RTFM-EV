@@ -234,9 +234,11 @@
     "src/components/PictureSendDialog.tsx": {
       "bg-white": "Picture preview: transparent pictures are shown on white, as they will be sent."
     },
+    "src/components/CameraScanner.tsx": {
+      "bg-black": "The camera picture: black around it on every theme."
+    },
     "src/components/CommunitiesPanel.tsx": {
-      "bg-white": "QR code: black on white on every theme so scanners read it.",
-      "bg-black": "QR code: black on white on every theme so scanners read it."
+      "bg-white": "QR code: black on white on every theme so scanners read it."
     },
     "src/components/DistressBanner.tsx": {
       "bg-white/20": "Light tint on the red distress banner, which keeps its own colours.",

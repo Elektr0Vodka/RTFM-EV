@@ -26,17 +26,20 @@ export function looksLikeCommunityPayload(text: string): boolean {
   }
 }
 
-export function renderQrSvg(text: string): string {
-  return renderSVG(text, { ecc: 'M', border: 2, pixelSize: 8 });
+/** How much of a code may be damaged: 'L' for a long text, which else gets too fine to scan. */
+type Correction = 'L' | 'M';
+
+export function renderQrSvg(text: string, ecc: Correction = 'M'): string {
+  return renderSVG(text, { ecc, border: 2, pixelSize: 8 });
 }
 
-export function qrSvgDataUrl(text: string): string {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(renderQrSvg(text))}`;
+export function qrSvgDataUrl(text: string, ecc?: Correction): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(renderQrSvg(text, ecc))}`;
 }
 
 /** Render the QR matrix to a PNG blob (for "download image"). */
-export function renderQrPng(text: string, moduleSize = 8): Promise<Blob> {
-  const { data } = encode(text, { ecc: 'M', border: 4 });
+export function renderQrPng(text: string, moduleSize = 8, ecc: Correction = 'M'): Promise<Blob> {
+  const { data } = encode(text, { ecc, border: 4 });
   const size = data.length * moduleSize;
   const canvas = document.createElement('canvas');
   canvas.width = size;

@@ -1,15 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { Copy, FolderOpen, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Copy, Import, Pencil, Plus, Share2, Trash2 } from 'lucide-react';
 
 import { useT } from '../../i18n';
 import type { ListedTheme, MadeThemeEntry } from '../../lib/themes/madeThemes';
 import { deleteMadeTheme, useMadeThemes } from '../../lib/themes/madeThemeSync';
-import {
-  THEME_SCHEMA,
-  type MadeTheme,
-  type ThemeErrorCode,
-  type ThemeTone,
-} from '../../lib/themes/parseTheme';
+import { THEME_SCHEMA, type MadeTheme, type ThemeTone } from '../../lib/themes/parseTheme';
 import {
   copyName,
   dropThemeDraft,
@@ -19,7 +14,6 @@ import {
   useThemeDraft,
   type ThemeDraft,
 } from '../../lib/themes/themeDraft';
-import { openThemeFile } from '../../lib/themes/themeFile';
 import {
   applyTheme,
   DEFAULT_THEME_ID,
@@ -30,32 +24,15 @@ import {
   MCEU_FOLLOW_OS_THEME_ID,
   resolveTheme,
   THEME_CHANGE_EVENT,
-  THEMES,
 } from '../../utils/theme';
 import { cn } from '../../lib/utils';
 import { ThemeSwatch } from '../settings/ThemeSelector';
 import { Button } from '../ui/button';
 import { useConfirm } from '../ui/confirm-dialog';
 import { toast } from '../ui/sonner';
-
-/** The six dots of the picker: the theme's own colours, else those it builds on. */
-function swatches(theme: MadeTheme): string[] {
-  const version = theme.variants[firstTone(theme)];
-  const builtIn = THEMES.find((t) => t.id === version?.base)?.swatches ?? [];
-  const tokens = ['background', 'card', 'primary', 'accent', 'warning', 'info'];
-  return tokens.map((token, i) => version?.colors[token] ?? builtIn[i]);
-}
-
-const FILE_ERRORS: Record<ThemeErrorCode, string> = {
-  'too-large': 'theme_file_too_large',
-  'not-json': 'theme_file_not_a_theme',
-  'too-deep': 'theme_file_not_a_theme',
-  'not-a-theme': 'theme_file_not_a_theme',
-  'no-version': 'theme_file_not_a_theme',
-  'newer-version': 'theme_file_newer',
-  'reserved-name': 'theme_file_reserved_name',
-  'bad-value': 'theme_file_bad_value',
-};
+import { ImportThemeDialog } from './ImportThemeDialog';
+import { ShareThemeDialog } from './ShareThemeDialog';
+import { swatches } from './swatches';
 
 /** The version of `theme` that is on the page when it is chosen. */
 function toneShown(id: string, theme: MadeTheme): ThemeTone {
@@ -72,14 +49,18 @@ function themeAfter({ variants }: MadeTheme): string {
     : FOLLOW_OS_THEME_ID;
 }
 
-/** The themes made here, below the built-in ones: pick, make, change, delete. */
+/**
+ * The themes made here, below the built-in ones: pick, make, change, share, delete.
+ * `onEdit`: the editor or an imported theme is on the page now, and wants to be seen.
+ */
 export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
   const t = useT();
   const confirm = useConfirm();
   const { themes, unreadable } = useMadeThemes();
   const { open, draft } = useThemeDraft();
   const [current, setCurrent] = useState(getSavedTheme);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+  const [sharing, setSharing] = useState<MadeTheme | null>(null);
   useEffect(() => {
     const sync = () => setCurrent(getSavedTheme());
     window.addEventListener(THEME_CHANGE_EVENT, sync);
@@ -89,19 +70,20 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
   // While it is being changed a theme may have no name.
   const draftName = draft?.theme.name.trim() || t('theme_editor_new_name');
 
-  /** Open the editor; ask first when that throws away unsaved work. */
-  const edit = async (next: ThemeDraft) => {
+  /** Open the editor; ask first when that throws away unsaved work (false: not opened). */
+  const edit = async (next: ThemeDraft): Promise<boolean> => {
     if (draft && isChanged(draft) && !(next.id && next.id === draft.id)) {
       const sure = await confirm({
         description: t('theme_editor_replace_draft', { name: draftName }),
         confirmLabel: t('theme_editor_discard'),
         destructive: true,
       });
-      if (!sure) return;
+      if (!sure) return false;
     }
     // Going on with the same theme keeps what was changed before.
     openThemeEditor(next.id && next.id === draft?.id ? undefined : next);
     onEdit?.();
+    return true;
   };
 
   const make = () => {
@@ -113,21 +95,6 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
       variants: { [tone]: { base: builtInBase(), colors: {} } },
     };
     void edit({ theme, start: theme, tone });
-  };
-
-  const openFile = async (file: File | undefined) => {
-    if (!file) return;
-    const opened = await openThemeFile(file).catch(() => null);
-    if (opened?.ok) {
-      await edit(opened.draft);
-      return;
-    }
-    const kb = Math.floor(THEME_SCHEMA.limits.bytes / 1024);
-    toast.error(t('theme_file_failed'), {
-      description: opened
-        ? t(FILE_ERRORS[opened.code], { path: opened.path, kb })
-        : t('error_unknown'),
-    });
   };
 
   const copy = ({ id, theme }: MadeThemeEntry) => {
@@ -172,6 +139,7 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
   const actions = [
     { key: 'theme_editor_edit', Icon: Pencil, run: (e: ListedTheme) => void editEntry(e) },
     { key: 'theme_editor_duplicate', Icon: Copy, run: copy },
+    { key: 'theme_share', Icon: Share2, run: (e: ListedTheme) => setSharing(e.theme) },
     {
       key: 'theme_editor_delete',
       Icon: Trash2,
@@ -196,25 +164,11 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
             variant="outline"
             size="xs"
             className="pointer-coarse:h-9"
-            onClick={() => fileInput.current?.click()}
+            onClick={() => setImporting(true)}
           >
-            <FolderOpen size={14} aria-hidden className="mr-1" />
-            {t('theme_file_open')}
+            <Import size={14} aria-hidden className="mr-1" />
+            {t('theme_import')}
           </Button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".json,application/json"
-            aria-label={t('theme_file_open')}
-            tabIndex={-1}
-            hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              // The same file again is a change too.
-              e.target.value = '';
-              void openFile(file);
-            }}
-          />
           <Button variant="outline" size="xs" className="pointer-coarse:h-9" onClick={make}>
             <Plus size={14} aria-hidden className="mr-1" />
             {t('theme_editor_new')}
@@ -304,6 +258,13 @@ export function MadeThemes({ onEdit }: { onEdit?: () => void }) {
       {themes.length + unreadable.length > 0 && (
         <p className="text-xs text-muted-foreground">{t('theme_editor_way_back')}</p>
       )}
+      <ImportThemeDialog
+        open={importing}
+        onOpenChange={setImporting}
+        onEdit={edit}
+        onTry={onEdit}
+      />
+      <ShareThemeDialog theme={sharing} onClose={() => setSharing(null)} />
     </section>
   );
 }

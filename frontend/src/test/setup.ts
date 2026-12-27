@@ -3,6 +3,7 @@ import { configure } from '@testing-library/react';
 import { loadCatalog } from '../i18n/catalogs';
 import { webcrypto } from 'node:crypto';
 import {
+  CompressionStream,
   DecompressionStream,
   ReadableStream,
   TransformStream,
@@ -28,7 +29,13 @@ await Promise.all([loadCatalog('nl'), loadCatalog('de')]);
 // Fill in only what is missing, so tests that stub them still win.
 {
   const g = globalThis as Record<string, unknown>;
-  const webStreams = { ReadableStream, WritableStream, TransformStream, DecompressionStream };
+  const webStreams = {
+    ReadableStream,
+    WritableStream,
+    TransformStream,
+    CompressionStream,
+    DecompressionStream,
+  };
   for (const [name, value] of Object.entries(webStreams)) {
     if (g[name] === undefined) g[name] = value;
   }

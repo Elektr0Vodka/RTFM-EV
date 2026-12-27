@@ -25,9 +25,31 @@ Some text stays readable whatever a theme says, because one shared theme is what
 
 Cards have the text color of the page. A dark page with white cards therefore ends with one shade that can be read on both, about 4:1. The app does not look at text in see-through boxes, such as notes, the boxes in Path Discovery and in the routing window, labels and rows under the pointer. Status text in a box of its own color ("Connected" in green on green) is looked at, but gives way when the page, the cards and the menus are not all dark or all light. Of the red boxes only the notice on a blocked contact is certain. When a theme mixes dark and light colors, also when only **Quiet area** differs, such text can become unreadable. For the best contrast, keep the page, the cards and the menus of one version all dark or all light.
 
-## Opening a theme file
+## Sharing a theme
 
-**Your themes > Open a file** opens a theme file (`.json`) in the editor, as a new theme. Nothing is stored until **Save and use**. The editor says what this version of the app does not know and left out. A theme that builds on a theme this version does not know gets **Light** or **Original** under it, by the page color in the file.
+**Share**, behind every theme under **Your themes**, makes three things from it, all in the browser:
+
+| | For | Notes |
+| --- | --- | --- |
+| File (`theme-<name>.json`) | everybody | Can be read and changed with a text editor |
+| Text code (`RTFMTHEME1:...`) | a chat, a forum, a mail | The same theme, packed small. Line breaks in it do no harm |
+| QR code | a screen beside a phone | Only for a text code of at most 1200 characters; a theme that sets every color in a light and a dark version is longer |
+
+They hold the theme with its name, author and description, and nothing about your install. There is no link, because every install has its own address, and the app does not offer to send a theme over the mesh: it is too long for a message.
+
+## Importing a theme
+
+**Your themes > Import** takes a pasted text code (or the text of a file), a file, a QR code in front of the camera, or a picture of one. The camera needs HTTPS or localhost; a picture always works.
+
+You see the theme before anything happens:
+
+- Name, author and description. Whoever sent the theme wrote them, so they prove nothing.
+- For the light and the dark version: the colors, a sample of text on them, the built-in theme it builds on, and the color pairs that are harder to read than there. This only warns; a theme with low contrast can be used.
+- What this version of the app does not know and left out. A theme that builds on a theme this version does not know gets **Light** or **Original** under it, by the page color in the file.
+
+**Try it** puts the theme on this page and asks **Keep this theme?** in fixed colors that no theme changes. **Keep** stores it on the server and picks it, for every browser that follows the shared theme too, unless this one has **This device only** ticked. **Go back**, Escape, or 15 seconds without an answer bring back the theme from before. Until **Keep** the theme is stored nowhere, not in this browser either: a reload or closing the tab ends it, and other browsers never see it. If it cannot be stored, for example because there are 40 themes already, the page goes back too and says why.
+
+**Open in the editor** opens it as a new theme that is not stored until **Save and use**.
 
 ## Where themes are kept
 
@@ -43,10 +65,10 @@ There are no user accounts, so everybody who can open the app can change and del
 
 ## The way back
 
-Open the app with `?theme=reset` before the `#`, for example `http://<server>:8000/?theme=reset`. This browser then has the **Original** theme for itself, also where a new install started with an MCEU theme; other browsers do not change. **Your themes** says so too.
+Open the app with `?theme=reset` before the `#`, for example `http://<server>:8000/?theme=reset`. This browser then has the **Original** theme for itself, also where a new install started with an MCEU theme; other browsers do not change. **Your themes** says so too. An imported theme that is only being tried is gone after any reload.
 
 The editor itself has its own colors, which no theme changes, so a theme can also be put right with it.
 
 ## What a theme cannot do
 
-A theme is data, not CSS. It holds colors as `#rrggbb`, numbers within limits and names from fixed lists, at most 32 KB and eight levels deep. The browser and the server check every value before it is used, by the same rules. A value of the wrong kind refuses the theme; a name or number that this version does not know is left out, so a theme from a newer version still opens. A theme cannot have the name of a built-in one; a name that only looks like one is possible, so a name says nothing about where a theme comes from. A theme cannot hold CSS, an address, a font or a picture, so it cannot make the app ask another server for anything.
+A theme is data, not CSS. It holds colors as `#rrggbb`, numbers within limits and names from fixed lists, at most 32 KB and eight levels deep. A text code is counted while it is unpacked, so a small one cannot fill the memory. The browser and the server check every value before it is used, by the same rules. A value of the wrong kind refuses the theme; a name or number that this version does not know is left out, so a theme from a newer version still opens. A theme cannot have the name of a built-in one; a name that only looks like one is possible, so a name says nothing about where a theme comes from. A theme cannot hold CSS, an address, a font or a picture, so it cannot make the app ask another server for anything.

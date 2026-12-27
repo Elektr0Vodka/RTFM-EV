@@ -7,6 +7,8 @@
  * install keeps them and re-exports them unchanged.
  */
 import type { DashboardCard, DashboardDoc, DashboardTimeRange } from '../../types';
+import { fileSlug } from '../../utils/download';
+import { packText, unpackText } from '../textCode';
 
 export const DASHBOARD_FORMAT = 'rtfm-ev-dashboard';
 export const DASHBOARD_FORMAT_VERSION = 1;
@@ -128,79 +130,14 @@ export function parseImport(json: unknown): ParsedImport {
   };
 }
 
-function bytesToBase64Url(bytes: Uint8Array): string {
-  let binary = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-function base64UrlToBytes(text: string): Uint8Array {
-  if (!/^[A-Za-z0-9_-]+$/.test(text)) throw new Error('Not a dashboard code');
-  const b64 = text.replace(/-/g, '+').replace(/_/g, '/');
-  const binary = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return bytes;
-}
-
-/** Run `bytes` through `stream`; throws as soon as the output passes `maxBytes`. */
-async function pipeBytes(
-  bytes: Uint8Array,
-  stream: CompressionStream | DecompressionStream,
-  maxBytes = Infinity
-): Promise<Uint8Array> {
-  const writer = stream.writable.getWriter();
-  // A corrupt input rejects these too; the read below reports it once.
-  writer.write(bytes as Uint8Array<ArrayBuffer>).catch(() => undefined);
-  writer.close().catch(() => undefined);
-  const reader = (stream.readable as ReadableStream<Uint8Array>).getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.length;
-    if (size > maxBytes) {
-      reader.cancel().catch(() => undefined);
-      throw new Error('Too large for a dashboard code');
-    }
-    chunks.push(value);
-  }
-  const out = new Uint8Array(size);
-  let at = 0;
-  for (const chunk of chunks) {
-    out.set(chunk, at);
-    at += chunk.length;
-  }
-  return out;
-}
-
 /** `RTFMDASH1:` + base64url(deflate-raw(UTF-8 JSON)). */
-export async function encodeTextCode(exp: DashboardExport): Promise<string> {
-  const json = new TextEncoder().encode(JSON.stringify(exp));
-  const packed = await pipeBytes(json, new CompressionStream('deflate-raw'));
-  return TEXT_CODE_PREFIX + bytesToBase64Url(packed);
+export function encodeTextCode(exp: DashboardExport): Promise<string> {
+  return packText(TEXT_CODE_PREFIX, JSON.stringify(exp));
 }
 
 /** Decode a text code to its JSON value. Throws on a bad prefix or bad data. */
 export async function decodeTextCode(code: string): Promise<unknown> {
-  const trimmed = code.trim();
-  if (!trimmed.startsWith(TEXT_CODE_PREFIX)) throw new Error('Not a dashboard code');
-  const packed = base64UrlToBytes(trimmed.slice(TEXT_CODE_PREFIX.length));
-  const json = await pipeBytes(packed, new DecompressionStream('deflate-raw'), TEXT_CODE_MAX_BYTES);
-  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(json)) as unknown;
-}
-
-function slugify(name: string): string {
-  const slug = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40);
-  return slug || 'dashboard';
+  return JSON.parse(await unpackText(TEXT_CODE_PREFIX, code, TEXT_CODE_MAX_BYTES)) as unknown;
 }
 
 /** Save an export as `dashboard-<slug>.json`. */
@@ -211,7 +148,7 @@ export function downloadExport(exp: DashboardExport): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `dashboard-${slugify(exp.name)}.json`;
+  link.download = `dashboard-${fileSlug(exp.name, 'dashboard')}.json`;
   document.body.appendChild(link);
   link.click();
   link.remove();

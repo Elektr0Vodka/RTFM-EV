@@ -42,6 +42,7 @@ import { GatewayApp } from './gateway/GatewayApp';
 import { WinterLayer } from './winter/WinterLayer';
 import { SharedSettingsHost } from './components/SharedSettingsHost';
 import { ThemeEditorHost } from './components/themeEditor/ThemeEditorHost';
+import { ThemeTrialBar } from './components/themeEditor/ThemeTrialBar';
 
 // Inject the bundled Twemoji flag font on browsers that support color emoji but
 // not regional-indicator flags (Windows/Chromium). No-op on macOS/Linux/Firefox.
@@ -92,7 +93,12 @@ createRoot(document.getElementById('root')!).render(
     <I18nProvider>
       {/* useConfirm() needs this above every caller, popup windows included. */}
       <ConfirmProvider>
-        {!onRadiosPage && getPopoutMode() === null && !isFinderPopout() && <ThemeEditorHost />}
+        {!onRadiosPage && getPopoutMode() === null && !isFinderPopout() && (
+          <>
+            <ThemeEditorHost />
+            <ThemeTrialBar />
+          </>
+        )}
         {/* For what loads outside a page (dialogs, popups); pages have their own. */}
         <PageErrorBoundary resetKey="app">
           {onRadiosPage ? (
