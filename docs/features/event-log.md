@@ -17,6 +17,43 @@ Nothing is recorded by itself. A new or upgraded install has no events, shows no
 
 Filter the list by category, subject and time. Press the name of a node, channel or radio in the list to see only the events about it. An event can be hidden: it stays in the list and is not drawn on graphs.
 
+## Compare before and after
+
+Open an event and see the same stored values on both sides of it: press the arrows button on its row on the Event log page, or **Compare before and after** in the event (also when you opened it from a mark on a graph). Nothing is ticked until you tick it, nothing is sent over the radio and nothing is polled. It reads only what is already stored.
+
+**It shows a difference, never a cause.** Other things change at the same time: the weather, traffic, other equipment, other events. The view lists the other events that fall inside the windows; that no other event is listed does not mean nothing else changed.
+
+### What can be compared
+
+Only values with something stored in the windows are offered.
+
+| The event is about | Values | One point is | Kept |
+| --- | --- | --- | --- |
+| The whole install, the spam site region or one of your radios | Packets per hour (a packet heard again counts once), noise floor, TX and RX airtime, receive errors per hour, battery | one hour | packets 31 days; the others by their [retention settings](../configuration.md) |
+| A node | SNR of its adverts your radio heard directly | one advert | link signal retention (30 days) |
+| A node | the values of its stored repeater or room telemetry, sensor (CayenneLPP) readings and SNMP polls: battery, noise floor, temperature and so on | one stored reading | telemetry retention (30 days, and at most 1000 rows per node, SNMP by age only) |
+| A node | the counters in that telemetry: packets, airtime, receive errors and so on | the rate between two stored readings | the same |
+| A channel | messages received per hour (your own are not counted) | one hour | message retention |
+
+An event about one of your radios reads that radio's statistics only. An event about the whole install reads all of them, and the view says so when the two sides come from different radios.
+
+What is not there: RX airtime and receive errors of an OpenHop radio (not stored), signal history between two other nodes, and anything that was not recorded at the time. The app does not go and fetch it.
+
+### The windows
+
+- Pick 1, 3 or 7 days on each side. **Before** ends at the start of the event and **after** begins at its end; for a moment both meet at that time. A period is shown apart as **During the event** (its last 31 days when longer) and is in neither side.
+- A day is 24 hours, also when the clock changes for summer time.
+- Both sides always have the same length. When the after window would reach into the future, or part of a window is older than what is kept, both are shortened to the shorter one, in whole days (in whole hours under a day, and the view says that the two sides then cover different hours of the day). The view names why it was shortened.
+- An event that is still going on, or whose end is in the future, has no after yet. The view says so.
+
+### Points, medians and when nothing is compared
+
+- Each side shows the **median**, the **middle half** (from the 25th to the 75th percentile) and the number of points. The difference is the median after minus the median before. The difference between two dBm levels is given in dB, between two percentages in percentage points.
+- A difference is only shown when each side has at least **12 hours**, or **5 readings or intervals** for a node's stored values. Under that the view says that no comparison is made.
+- An hour without data is not a zero. Packets and messages count only for hours in which the app recorded its radio statistics in at least 45 minutes; such an hour with nothing in it was really quiet and counts as 0. Airtime and receive errors need that much of the hour covered too.
+- Counters that start again (a restart of the radio or node) are left out rather than read as a drop, and so are pairs of node readings more than 26 hours apart.
+- Under the values is a small graph of the two windows. It has the usual zoom, the large **+** panel and the event marks.
+
 ## Automatic sources
 
 The **Automatic** tab (`#event-log/sources`) lists sources that add events from what this install already stores, and the [spam site history](#spam-site-history). **Every source is off** until you tick it. No source sends anything over the radio, and only the spam site history contacts a server.

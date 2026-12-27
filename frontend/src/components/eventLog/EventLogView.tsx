@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, Flag, Pencil, Plus, Trash2 } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeftRight, Eye, EyeOff, Flag, Pencil, Plus, Trash2 } from 'lucide-react';
 
 import { api, isAbortError, type EventQuery } from '../../api';
 import { categoryName, eventSubject, eventWhen } from '../../eventMarks/labels';
@@ -24,6 +24,11 @@ import { EVENT_SUBJECT_TYPES, EventDialog } from './EventDialog';
 import { EventMarksSettings } from './EventMarksSettings';
 import { EventSources } from './EventSources';
 import { EventTransfer } from './EventTransfer';
+
+// With the charts it draws, so only fetched when asked for.
+const ImpactDialog = lazy(() =>
+  import('./ImpactDialog').then((m) => ({ default: m.ImpactDialog }))
+);
 
 const PAGE_SIZE = 50;
 type Order = 'desc' | 'asc';
@@ -109,11 +114,13 @@ function EventRow({
   event,
   category,
   onEdit,
+  onCompare,
   onSubject,
 }: {
   event: EventMark;
   category: EventCategory | undefined;
   onEdit: () => void;
+  onCompare: () => void;
   onSubject: () => void;
 }) {
   const t = useT();
@@ -144,6 +151,7 @@ function EventRow({
   });
   const editLabel = t('event_action_edit', { title: event.title });
   const deleteLabel = t('event_action_delete', { title: event.title });
+  const compareLabel = t('event_impact_action', { title: event.title });
 
   return (
     <li
@@ -190,6 +198,16 @@ function EventRow({
         </div>
       </div>
       <div className="flex shrink-0">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={compareLabel}
+          title={compareLabel}
+          onClick={onCompare}
+        >
+          <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden />
+        </Button>
         <Button
           type="button"
           variant="ghost"
@@ -261,6 +279,7 @@ function EventList({
   const t = useT();
   const categories = useEventCategories();
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
+  const [comparing, setComparing] = useState<EventMark | null>(null);
   const [order, setOrder] = useState<Order>(readOrder);
   useEffect(() => {
     onView({ order, filtered: isFiltered(filter) ? filterQuery(filter) : null });
@@ -447,6 +466,7 @@ function EventList({
                 event={event}
                 category={byId.get(event.category_id)}
                 onEdit={() => onEdit(event)}
+                onCompare={() => setComparing(event)}
                 onSubject={() =>
                   event.subject_key &&
                   change({
@@ -469,6 +489,11 @@ function EventList({
             </Button>
           )}
         </>
+      )}
+      {comparing && (
+        <Suspense fallback={null}>
+          <ImpactDialog event={comparing} onClose={() => setComparing(null)} />
+        </Suspense>
       )}
     </div>
   );

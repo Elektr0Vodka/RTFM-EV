@@ -22,6 +22,7 @@ from app.models import (
     EventCategory,
     EventCategoryInput,
     EventCategoryUpdate,
+    EventImpact,
     EventImportRequest,
     EventImportResult,
     EventMark,
@@ -44,6 +45,7 @@ from app.models import (
 )
 from app.repository.event_marks import EventCategoryRepository, EventMarkRepository
 from app.repository.event_sources import EventSourceRepository, StoredSource
+from app.services import event_impact
 from app.services.event_collector import event_collector
 from app.services.new_nodes import resolve_zone
 from app.services.spam_site_fetch import TooSoon, check_url
@@ -477,6 +479,26 @@ async def get_event(event_id: RowId) -> EventMark:
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
     return event
+
+
+@router.get("/{event_id}/impact", response_model=EventImpact)
+async def event_before_and_after(
+    event_id: RowId,
+    days: Annotated[int, Query(description="Window on each side: 1, 3 or 7 days")] = 3,
+    metric: Annotated[
+        list[str] | None,
+        Query(max_length=60, description="Metric ids to compare, from `metrics`"),
+    ] = None,
+) -> EventImpact:
+    """The same stored values before and after an event. Read only: nothing is
+    sent over the radio and nothing is polled. It reports a difference, not a
+    cause."""
+    if days not in event_impact.WINDOW_DAYS:
+        raise HTTPException(status_code=422, detail="The window is 1, 3 or 7 days")
+    event = await EventMarkRepository.get(event_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    return await event_impact.compare(event, days, metric or [])
 
 
 @router.patch("/{event_id}", response_model=EventMark)
