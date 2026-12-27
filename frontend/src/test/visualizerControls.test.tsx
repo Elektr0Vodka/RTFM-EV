@@ -5,6 +5,7 @@ import { VisualizerControls } from '../components/visualizer/VisualizerControls'
 const show = (over: Partial<Parameters<typeof VisualizerControls>[0]> = {}) =>
   render(
     <VisualizerControls
+      stored={false}
       showAmbiguousPaths={false}
       setShowAmbiguousPaths={vi.fn()}
       showAmbiguousNodes={false}

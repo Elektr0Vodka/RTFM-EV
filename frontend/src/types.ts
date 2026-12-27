@@ -2384,6 +2384,11 @@ export interface LinkPair {
   a: string;
   b: string;
   last_seen: number;
+  first_seen: number;
+  /** Distinct packets that used it in the window. */
+  count: number;
+  /** false: it rests on a guess about whose a repeater code is. */
+  confident: boolean;
 }
 
 export interface LinkSummary {

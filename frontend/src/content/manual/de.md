@@ -868,6 +868,15 @@ Eine Linie wird nur gezeichnet, wenn ein Paket beweist, dass es diesen Hop genom
 - Zeige auf einen Knoten oder tippe ihn an, um seine Karte zu sehen.
 - **Löschen & zurücksetzen** leert den Graphen. Solange die Seite offen bleibt, wird nur gezeichnet, was danach gehört wird.
 
+**Live** zeichnet die Pakete, die diese Seite hat. **1 Std.**, **24 Std.**, **7 T** und **30 T** zeichnen jede Verbindung, die RTFM-EV in diesem Zeitraum gespeichert hat, und neue Pakete leuchten darauf auf. Die Seite merkt sich deine Wahl.
+
+- Eine dickere Linie wurde von mehr Paketen genutzt. Wie viele, steht in der Legende, und das richtet sich danach, wie viel in deinem eigenen Mesh los ist.
+- Eine blassere Linie wurde vor längerer Zeit zuletzt gehört.
+- Eine gestrichelte Linie ist geraten, auch in Live: Die Verbindung wurde genutzt, aber ein Repeater-Code darin passt zu mehreren Knoten, oder nur zu einem Knoten, der nicht weiterleitet.
+- **Mindestens gesehen** blendet Verbindungen aus, die weniger Pakete genutzt haben. Eine einmal gesehene Verbindung stimmt öfter nicht als eine oft gesehene.
+- Über 400 Knoten werden nur die mit dem meisten Verkehr gezeichnet, und die Zeile oben sagt, wie viele fehlen.
+- Es ist, was dein eigenes Funkgerät gehört hat, auch wenn du anderswo in der App durch einen LAN-Observer schaust. Wie weit es zurückreicht, hängt davon ab, wie lange der Verbindungsverlauf aufbewahrt wird.
+
 Bittet dein Gerät um weniger Bewegung, treibt und kreist nichts, und eine Verbindung leuchtet auf, statt dass ein Punkt darüber wandert.
 
 ### Trace

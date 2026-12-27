@@ -102,6 +102,7 @@ function renderVisualizerData({
   return renderHook(() =>
     useVisualizerData3D({
       packets,
+      stored: null,
       contacts,
       config,
       repeaterAdvertPaths,
