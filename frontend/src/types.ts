@@ -1791,6 +1791,7 @@ export type EventSubjectType = 'install' | 'contact' | 'channel' | 'radio' | 're
 
 /** One entry of the Event log: a moment, or a period when `ends_at` is set. */
 export type EventSourceId =
+  | 'own_firmware'
   | 'firmware'
   | 'radio_settings'
   | 'app_update'

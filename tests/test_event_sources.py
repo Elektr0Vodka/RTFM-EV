@@ -205,11 +205,35 @@ class TestChanges:
         assert len(found) == event_collector.DAY_CAP
 
     async def test_own_radio_firmware(self, test_db, radio):
-        await _enable("firmware", lang="en")
+        await _enable("own_firmware", lang="en")
         radio.firmware_version = "v1.19.1"
         await event_collector.run_once(now=NOW + 60)
-        (event,) = await _events()
+        (event,) = await _events("own_firmware")
         assert (event.title, event.subject_type) == ("Firmware v1.18.0 to v1.19.1", "radio")
+
+    async def test_another_commit_of_the_same_version_is_a_new_firmware(self, test_db, radio):
+        radio.firmware_version = "v1.19.0-a292187"
+        await _enable("own_firmware", lang="en")
+        radio.firmware_version = "v1.19.0-b3c4d5e"
+        await event_collector.run_once(now=NOW + 60)
+        assert [e.title for e in await _events()] == ["Firmware v1.19.0-a292187 to v1.19.0-b3c4d5e"]
+
+    @pytest.mark.parametrize(
+        ("source", "subject"), [("own_firmware", "radio"), ("firmware", "contact")]
+    )
+    async def test_own_radio_and_repeaters_have_their_own_switch(
+        self, test_db, radio, node, source, subject
+    ):
+        await DeviceConfigHistoryRepository.record(
+            NODE, "owner_info", NOW - 100, {"firmware_version": "v1.0"}
+        )
+        await _enable(source, lang="en")
+        radio.firmware_version = "v1.19.1"
+        await DeviceConfigHistoryRepository.record(
+            NODE, "owner_info", NOW + 30, {"firmware_version": "v2.0"}
+        )
+        await event_collector.run_once(now=NOW + 60)
+        assert [e.subject_type for e in await _events()] == [subject]
 
     async def test_app_update(self, test_db, radio, monkeypatch):
         build = SimpleNamespace(version="1.0", commit_hash="aaaaaaa1")

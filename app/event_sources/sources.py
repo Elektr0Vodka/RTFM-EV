@@ -76,8 +76,29 @@ def _ended(ctx: RunContext, key: str) -> tuple[int, int | None]:
     return start, (ctx.now if ctx.now > start else None)
 
 
+async def _own_firmware(ctx: RunContext) -> list[Candidate]:
+    """Version of the connected radio, with the commit when its firmware reports one."""
+    own, _ = _own_radio()
+    version = radio_manager.firmware_version if own else None
+    version = _BUILD_SUFFIX.sub("", version).strip() if version else None
+    old = _change(ctx, own, version) if own and version else None
+    if old is None:
+        return []
+    return [
+        Candidate(
+            ref=f"own:{ctx.now}",
+            category="firmware",
+            title=text("firmware", ctx.lang, old=old, new=version)[:_TITLE_MAX],
+            note=text("seen_at", ctx.lang),
+            starts_at=ctx.now,
+            subject_type="radio",
+            subject_key=own,
+        )
+    ]
+
+
 async def _firmware(ctx: RunContext) -> list[Candidate]:
-    """Versions of nodes (from their stored pane reads) and of the own radio."""
+    """Versions of nodes, from their stored pane reads."""
     # Only the nodes with a read since the last run; a run after switching on, and
     # the preview, have no mark yet and read them all.
     newest = (await _rows("SELECT COALESCE(MAX(id), 0) AS id FROM device_config_history"))[0]["id"]
@@ -110,21 +131,6 @@ async def _firmware(ctx: RunContext) -> list[Candidate]:
                     subject_key=key,
                 )
             )
-    own, _ = _own_radio()
-    version = radio_manager.firmware_version if own else None
-    version = _BUILD_SUFFIX.sub("", version).strip() if version else None
-    if own and version and (old := _change(ctx, own, version)):
-        found.append(
-            Candidate(
-                ref=f"own:{ctx.now}",
-                category="firmware",
-                title=text("firmware", ctx.lang, old=old, new=version)[:_TITLE_MAX],
-                note=text("seen_at", ctx.lang),
-                starts_at=ctx.now,
-                subject_type="radio",
-                subject_key=own,
-            )
-        )
     return found
 
 
@@ -446,11 +452,12 @@ async def _spam_site(ctx: RunContext) -> list[Candidate]:
 
 # The user's own radio and nodes. A change there is noticed once, so the limit
 # over all sources together does not apply to them.
-UNCAPPED = frozenset({"firmware", "radio_settings", "app_update", "radio_identity"})
+UNCAPPED = frozenset({"own_firmware", "firmware", "radio_settings", "app_update", "radio_identity"})
 
 SOURCES: dict[str, Source] = {
     source.id: source
     for source in (
+        Source("own_firmware", _own_firmware, 60),
         Source("firmware", _firmware, 60, history=True),
         Source("radio_settings", _radio_settings, 60),
         Source("app_update", _app_update, 60),
