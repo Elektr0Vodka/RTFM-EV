@@ -162,7 +162,7 @@ De zijbalk is de hoofdnavigatie. De secties, in de standaardvolgorde:
 - De **Contactgroepen** die je zelf aanmaakt.
 - **Hulpmiddelen:** de analyse- en hulpweergaven (zie Hulpmiddelen). Deze sectie is eerst ingeklapt; klik op de kop om hem te openen.
 
-Elke sectie kun je in- en uitklappen, en ook elke groep daarbinnen, zoals Favoriete repeaters, Repeaters onder Contacten of een groep hulpmiddelen. De kop van een sectie is vet en heeft een achtergrond, de kop van een groep niet; alles daaronder is een item. Een naam die niet in de zijbalk past, eindigt op een beletselteken. (De MCEU-thema’s onderscheiden de koppen met kleur.) Sorteerknoppen in de koppen wisselen tussen recente activiteit en alfabetische volgorde. Aantallen ongelezen berichten en vermeldingen staan bij de rijen, en **Alles als gelezen markeren** wist ze allemaal. Het zoekvak filtert kanalen en contacten op naam. Als de chats een eigen kolom hebben (zie **Chatlijst** hieronder), filtert het de hulpmiddelen en je favoriete hulpmiddelen op naam.
+Elke sectie kun je in- en uitklappen, en ook elke groep daarbinnen, zoals Favoriete repeaters, Repeaters onder Contacten of een groep hulpmiddelen. De kop van een sectie is vet en heeft een achtergrond, de kop van een groep niet; alles daaronder is een item. Een naam die niet in de zijbalk past, eindigt op een beletselteken. (De MCEU-thema’s onderscheiden de koppen met kleur.) Sorteerknoppen in de koppen wisselen tussen recente activiteit en alfabetische volgorde. Aantallen ongelezen berichten en vermeldingen staan bij de rijen, en **Alles als gelezen markeren** wist ze allemaal. De koppen van secties en groepen in de zijbalk tellen hun rijen op: het volle getal is ongelezen berichten (rood met een @ als je wordt genoemd), het lichte getal zijn nieuwe kanalen en contacten die je nog niet hebt geopend. Wijs een getal aan om te zien welk het is. Het zoekvak filtert kanalen en contacten op naam. Als de chats een eigen kolom hebben (zie **Chatlijst** hieronder), filtert het de hulpmiddelen en je favoriete hulpmiddelen op naam.
 
 De knop linksboven in de zijbalk (of de toets `[`, als je niet in een veld typt) klapt hem in tot een smalle balk en weer uit. De smalle balk toont één pictogram per groep hulpmiddelen (Chathulpmiddelen, Kaart, Bewaking enzovoort, in je eigen volgorde). Klik op een pictogram om ernaast een menu met de hulpmiddelen van die groep te openen; met het toetsenbord opent Enter, spatie of de pijl naar rechts het menu, ga je met de pijlen omhoog en omlaag door de lijst en sluit Escape of de pijl naar links het. De groep met de geopende pagina is gemarkeerd, en in het menu ook het geopende hulpmiddel. Een stip op Bibliotheek betekent dat de Kanaalzoeker actief is. Een groep met maar één zichtbaar hulpmiddel toont dat hulpmiddel en opent het direct. Heb je liever één pictogram per hulpmiddel, kies dan **Elk hulpmiddel** onder Instellingen > Weergave en toegankelijkheid > **Ingeklapte zijbalk**; de keuze wordt in deze browser bewaard. Op een computer of tablet kun je ook de breedte van de zijbalk aanpassen: sleep de rechterrand, of selecteer de rand met Tab en gebruik de pijltjes links en rechts. Dubbelklik op de rand voor de normale breedte; **Standaardwaarden herstellen** doet dat ook. De breedte wordt in deze browser bewaard.
 
@@ -870,6 +870,15 @@ Een lijn wordt alleen getekend als een pakket bewijst dat het die hop heeft afge
 - Wijs een node aan of tik erop voor zijn kaart.
 - **Wissen & resetten** maakt de grafiek leeg. Zolang de pagina open blijft, wordt alleen getekend wat daarna gehoord wordt.
 
+**Live** tekent de pakketten die deze pagina heeft. **1 u**, **24 u**, **7 d** en **30 d** tekenen elke verbinding die RTFM-EV over die periode heeft opgeslagen, en nieuwe pakketten lichten daar bovenop op. De pagina onthoudt je keuze.
+
+- Een dikkere lijn is door meer pakketten gebruikt. Hoeveel staat in de legenda, en dat volgt hoe druk je eigen mesh is.
+- Een vagere lijn is langer geleden voor het laatst gehoord.
+- Een streepjeslijn is een gok, ook in Live: de verbinding is gebruikt, maar een repeatercode erin past bij meerdere nodes, of alleen bij een node die niet doorstuurt.
+- **Minstens gezien** verbergt de verbindingen die door minder pakketten zijn gebruikt. Een verbinding die één keer is gezien, klopt vaker niet dan een die vaak is gezien.
+- Boven de 400 nodes worden alleen de drukste getekend, en de regel bovenaan zegt hoeveel er weggelaten zijn.
+- Het is wat je eigen radio hoorde, ook als je elders in de app door een LAN-observer kijkt. Hoe ver het teruggaat, hangt af van hoe lang de verbindingsgeschiedenis bewaard wordt.
+
 Vraagt je apparaat om minder beweging, dan drijft en draait er niets en licht een verbinding op in plaats van een stip die eroverheen beweegt.
 
 ### Trace
@@ -1077,7 +1086,7 @@ Alle gegevens staan in één SQLite-database (standaard `data/meshcore.db`). Beh
 
 ### Back-up
 
-- **Back-up downloaden** slaat een consistente momentopname op in je browser, ook terwijl de app draait.
+- **Back-up downloaden** slaat een consistente momentopname op in je browser, ook terwijl de app draait. De server heeft daarvoor vrije schijfruimte nodig voor één kopie van de database (twee voor de download voor de oorspronkelijke Remote Terminal); is er te weinig, dan meldt de app hoeveel er nodig is.
 - **Back-ups ook opslaan in een serverpad** schrijft dezelfde momentopname naar een map op de server. **Nu back-up naar server maken** doet dat meteen.
 - **Automatisch back-uppen naar het serverpad** maakt elke N uur een back-up en bewaart de nieuwste N bestanden. Alleen automatische back-ups worden rondgedraaid.
 

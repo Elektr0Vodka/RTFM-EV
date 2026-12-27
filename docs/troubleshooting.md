@@ -148,6 +148,10 @@ The finder then searches on CPU workers in the browser, which works but is much 
 
 An intermittent startup problem on Windows, with a failed contact sync. It usually goes away after a restart. The cause is not known.
 
+## A backup download fails or says there is not enough free space
+
+The server first writes a full copy of the database, in the system temporary folder or next to the database ([details](backup-and-upgrade.md#backup)). On a small computer `/tmp` can be much smaller than the database, so free space next to the database counts too. Free up space on that disk, or point the temporary folder at a larger disk with the `TMPDIR` environment variable and restart. **Save backups to a server path** writes straight to your own folder and needs room only there.
+
 ## Debug logs and bug reports
 
 Start the server with debug logging. It shows much more about radio communication and packet handling:

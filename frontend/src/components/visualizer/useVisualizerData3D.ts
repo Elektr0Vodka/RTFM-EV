@@ -41,9 +41,12 @@ import {
   type PendingPacket,
 } from '../../utils/visualizerUtils';
 import { normalizePacketTimestampMs, type GraphLink, type GraphNode } from './shared';
+import type { StoredGraph } from './storedMesh';
 
 export interface UseVisualizerData3DOptions {
   packets: RawPacket[];
+  /** The mesh of a stored period; null draws the packets of this page (Live). */
+  stored: StoredGraph | null;
   contacts: Contact[];
   config: RadioConfig | null;
   repeaterAdvertPaths: ContactAdvertPathSummary[];
@@ -81,6 +84,9 @@ export interface VisualizerData3D {
   expandContract: () => void;
   clearAndReset: () => void;
 }
+
+/** A stored mesh has its own, with counts (`StoredGraph.neighbors`). */
+const NO_NEIGHBORS = new Map<string, string[]>();
 
 /** How long a link stays lit after a packet, with reduced motion. */
 const LIT_MS = 1500;
@@ -121,6 +127,7 @@ function buildInitialRenderNode(node: PacketNetworkNode, threeD: boolean): Graph
 
 export function useVisualizerData3D({
   packets,
+  stored,
   contacts,
   config,
   repeaterAdvertPaths,
@@ -157,6 +164,7 @@ export function useVisualizerData3D({
   const packetsRef = useRef(packets);
   const threeDRef = useRef(threeD);
   const reducedMotionRef = useRef(reducedMotion);
+  const storedRef = useRef(stored);
   const [heardSinceMs, setHeardSinceMs] = useState<number | null>(null);
   const [stats, setStats] = useState({ processed: 0, animated: 0, nodes: 0, links: 0 });
   const [, setProjectionVersion] = useState(0);
@@ -318,7 +326,52 @@ export function useVisualizerData3D({
     []
   );
 
+  // The stored mesh, drawn. New counts and ages go into the links that are there; the
+  // layout only starts again when a node or a link came or went.
+  const drawStored = useCallback(
+    (graph: StoredGraph) => {
+      const nodes = nodesRef.current;
+      const links = linksRef.current;
+      let changed = false;
+      for (const id of nodes.keys()) {
+        if (!graph.shown.has(id)) changed = nodes.delete(id);
+      }
+      for (const key of links.keys()) {
+        if (!graph.links.has(key)) changed = links.delete(key);
+      }
+      for (const id of graph.shown) {
+        const known = nodes.get(id);
+        nodes.set(id, upsertRenderNode(graph.nodes.get(id)!, known));
+        if (!known) changed = true;
+      }
+      for (const [key, link] of graph.links) {
+        const look = {
+          lastActivity: link.lastSeen * 1000,
+          hasDirectObservation: true,
+          hasHiddenIntermediate: false,
+          hiddenHopLabels: [],
+          isGuess: link.isGuess,
+          stored: { widthStep: link.widthStep, ageStep: link.ageStep },
+        };
+        const known = links.get(key);
+        if (known) {
+          Object.assign(known, look);
+          continue;
+        }
+        links.set(key, { source: link.sourceId, target: link.targetId, ...look });
+        changed = true;
+      }
+      if (changed) syncSimulation();
+      else setProjectionVersion((prev) => prev + 1);
+    },
+    [syncSimulation, upsertRenderNode]
+  );
+
   const rebuildRenderProjection = useCallback(() => {
+    if (stored) {
+      drawStored(stored);
+      return;
+    }
     const projection = projectPacketNetwork(networkStateRef.current, {
       showAmbiguousNodes,
       showAmbiguousPaths,
@@ -340,6 +393,8 @@ export function useVisualizerData3D({
         hasDirectObservation: link.hasDirectObservation,
         hasHiddenIntermediate: link.hasHiddenIntermediate,
         hiddenHopLabels: [...link.hiddenHopLabels],
+        isGuess: link.isGuess,
+        stored: null,
       });
     }
 
@@ -348,8 +403,10 @@ export function useVisualizerData3D({
     syncSimulation();
   }, [
     collapseLikelyKnownSiblingRepeaters,
+    drawStored,
     showAmbiguousNodes,
     showAmbiguousPaths,
+    stored,
     syncSimulation,
     upsertRenderNode,
   ]);
@@ -384,8 +441,9 @@ export function useVisualizerData3D({
   }, [config?.name, splitAmbiguousByTraffic, syncSimulation, upsertRenderNode, useAdvertPathHints]);
 
   useEffect(() => {
+    storedRef.current = stored;
     rebuildRenderProjection();
-  }, [rebuildRenderProjection]);
+  }, [rebuildRenderProjection, stored]);
 
   const publishPacket = useCallback((packetKey: string) => {
     const pending = pendingRef.current.get(packetKey);
@@ -396,24 +454,28 @@ export function useVisualizerData3D({
 
     if (document.hidden) return;
 
+    // Over a stored mesh a packet only travels links that are drawn: which links
+    // there are is up to the server.
+    const travels = (key: string) => !storedRef.current || linksRef.current.has(key);
+
     for (const path of pending.paths) {
       const dedupedPath = dedupeConsecutive(path.nodes);
       if (dedupedPath.length < 2) continue;
 
       if (reducedMotionRef.current) {
         for (let i = 0; i < dedupedPath.length - 1; i++) {
-          litLinksRef.current.set(
-            buildLinkKey(dedupedPath[i], dedupedPath[i + 1]),
-            Date.now() + LIT_MS
-          );
+          const key = buildLinkKey(dedupedPath[i], dedupedPath[i + 1]);
+          if (travels(key)) litLinksRef.current.set(key, Date.now() + LIT_MS);
         }
         setProjectionVersion((prev) => prev + 1);
         continue;
       }
 
       for (let i = 0; i < dedupedPath.length - 1; i++) {
+        const linkKey = buildLinkKey(dedupedPath[i], dedupedPath[i + 1]);
+        if (!travels(linkKey)) continue;
         particlesRef.current.push({
-          linkKey: buildLinkKey(dedupedPath[i], dedupedPath[i + 1]),
+          linkKey,
           progress: -i,
           speed: PARTICLE_SPEED * speedMultiplierRef.current,
           color: PARTICLE_COLOR_MAP[pending.label],
@@ -454,11 +516,15 @@ export function useVisualizerData3D({
       if (!ingested) continue;
       needsProjectionRebuild = true;
 
-      const projectedPath = projectCanonicalPath(networkStateRef.current, ingested.canonicalPath, {
-        showAmbiguousNodes,
-        showAmbiguousPaths,
-        collapseLikelyKnownSiblingRepeaters,
-      });
+      // Over a stored mesh the path is taken as it is: projecting it goes through
+      // every packet so far, and what it hides or joins is about Live.
+      const projectedPath = storedRef.current
+        ? { nodes: ingested.canonicalPath }
+        : projectCanonicalPath(networkStateRef.current, ingested.canonicalPath, {
+            showAmbiguousNodes,
+            showAmbiguousPaths,
+            collapseLikelyKnownSiblingRepeaters,
+          });
       if (projectedPath.nodes.length < 2) continue;
 
       const packetKey = generatePacketKey(ingested.parsed, packet);
@@ -507,7 +573,8 @@ export function useVisualizerData3D({
       newAnimated++;
     }
 
-    if (needsProjectionRebuild) {
+    // A stored mesh does not come from these packets, so it is not built again for them.
+    if (needsProjectionRebuild && !storedRef.current) {
       rebuildRenderProjection();
     }
     if (newProcessed > 0) {
@@ -669,7 +736,7 @@ export function useVisualizerData3D({
     const interval = setInterval(() => {
       const cutoff = Date.now() - staleMs;
       prunedToRef.current = Math.max(prunedToRef.current, cutoff);
-      if (prunePacketNetworkState(networkStateRef.current, cutoff)) {
+      if (prunePacketNetworkState(networkStateRef.current, cutoff) && !storedRef.current) {
         rebuildRenderProjection();
       }
     }, pruneIntervalMs);
@@ -685,8 +752,8 @@ export function useVisualizerData3D({
   return {
     nodes: nodesRef.current,
     links: linksRef.current,
-    canonicalNodes: networkStateRef.current.nodes,
-    canonicalNeighborIds: snapshotNeighborIds(networkStateRef.current),
+    canonicalNodes: stored ? stored.nodes : networkStateRef.current.nodes,
+    canonicalNeighborIds: stored ? NO_NEIGHBORS : snapshotNeighborIds(networkStateRef.current),
     renderedNodeIds: new Set(nodesRef.current.keys()),
     particles: particlesRef.current,
     litLinks: litLinksRef.current,

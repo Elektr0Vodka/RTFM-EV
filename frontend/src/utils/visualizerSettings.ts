@@ -2,7 +2,15 @@ const VISUALIZER_SETTINGS_KEY = 'remoteterm-visualizer-settings';
 /** 2: the page opens with the graph alone, at rest. Before it nothing was written. */
 const VISUALIZER_SETTINGS_VERSION = 2;
 
+export type StoredPeriod = '1h' | '24h' | '7d' | '30d';
+/** `live`: the packets this page has. The others: the link log of the server. */
+export type VisualizerPeriod = 'live' | StoredPeriod;
+export const VISUALIZER_PERIODS: readonly VisualizerPeriod[] = ['live', '1h', '24h', '7d', '30d'];
+
 export interface VisualizerSettings {
+  period: VisualizerPeriod;
+  /** Draw a stored link only when at least this many packets used it. */
+  minSeen: number;
   showAmbiguousPaths: boolean;
   showAmbiguousNodes: boolean;
   useAdvertPathHints: boolean;
@@ -22,6 +30,8 @@ export interface VisualizerSettings {
 }
 
 const VISUALIZER_DEFAULTS: VisualizerSettings = {
+  period: 'live',
+  minSeen: 1,
   showAmbiguousPaths: true,
   showAmbiguousNodes: false,
   useAdvertPathHints: true,
@@ -52,6 +62,13 @@ export function getVisualizerSettings(): VisualizerSettings {
       if (parsed.hidePacketFeed === false) delete parsed.hidePacketFeed;
     }
     return {
+      period: VISUALIZER_PERIODS.includes(parsed.period as VisualizerPeriod)
+        ? (parsed.period as VisualizerPeriod)
+        : VISUALIZER_DEFAULTS.period,
+      minSeen:
+        typeof parsed.minSeen === 'number' && parsed.minSeen >= 1
+          ? parsed.minSeen
+          : VISUALIZER_DEFAULTS.minSeen,
       showAmbiguousPaths:
         typeof parsed.showAmbiguousPaths === 'boolean'
           ? parsed.showAmbiguousPaths

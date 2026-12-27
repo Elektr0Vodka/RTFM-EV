@@ -1,17 +1,27 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Eraser, Maximize, SlidersHorizontal } from 'lucide-react';
 
 import { api } from '../api';
 import type { Contact, ContactAdvertPathSummary, RadioConfig, RawPacket } from '../types';
 import { formatDateTime } from '../utils/dateTimeFormat';
 import { useReducedMotion } from '../utils/a11y';
-import { getVisualizerSettings, saveVisualizerSettings } from '../utils/visualizerSettings';
+import {
+  getVisualizerSettings,
+  saveVisualizerSettings,
+  VISUALIZER_PERIODS,
+  type StoredPeriod,
+  type VisualizerPeriod,
+} from '../utils/visualizerSettings';
+import { StoredMeshBar } from './visualizer/StoredMeshBar';
+import { addTail, buildStoredGraph, STORED_PERIODS, widthSteps } from './visualizer/storedMesh';
+import { useStoredMesh } from './visualizer/useStoredMesh';
 import { VisualizerControls } from './visualizer/VisualizerControls';
 import { VisualizerTooltip } from './visualizer/VisualizerTooltip';
 import { useVisualizerData3D } from './visualizer/useVisualizerData3D';
 import { useVisualizer3DScene } from './visualizer/useVisualizer3DScene';
 import { useT } from '../i18n';
 import { Button } from './ui/button';
+import { SegmentedControl } from './ui/segmented';
 
 interface PacketVisualizer3DProps {
   packets: RawPacket[];
@@ -29,11 +39,28 @@ function formatSince(ms: number): string {
   });
 }
 
+const PERIOD_LABELS: Record<VisualizerPeriod, string> = {
+  live: 'visualizer_period_live',
+  '1h': 'visualizer_period_1h',
+  '24h': 'visualizer_period_24h',
+  '7d': 'visualizer_period_7d',
+  '30d': 'visualizer_period_30d',
+};
+/** "in the last 24 hours" */
+const PERIOD_PHRASES: Record<StoredPeriod, string> = {
+  '1h': 'visualizer_period_phrase_1h',
+  '24h': 'visualizer_period_phrase_24h',
+  '7d': 'visualizer_period_phrase_7d',
+  '30d': 'visualizer_period_phrase_30d',
+};
+
 export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualizer3DProps) {
   const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [savedSettings] = useState(getVisualizerSettings);
+  const [period, setPeriod] = useState(savedSettings.period);
+  const [minSeen, setMinSeen] = useState(savedSettings.minSeen);
   const [showAmbiguousPaths, setShowAmbiguousPaths] = useState(savedSettings.showAmbiguousPaths);
   const [showAmbiguousNodes, setShowAmbiguousNodes] = useState(savedSettings.showAmbiguousNodes);
   const [useAdvertPathHints, setUseAdvertPathHints] = useState(savedSettings.useAdvertPathHints);
@@ -62,6 +89,8 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
   useEffect(() => {
     saveVisualizerSettings({
       ...getVisualizerSettings(),
+      period,
+      minSeen,
       showAmbiguousPaths,
       showAmbiguousNodes,
       useAdvertPathHints,
@@ -78,6 +107,8 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
       showControls,
     });
   }, [
+    period,
+    minSeen,
     showAmbiguousPaths,
     showAmbiguousNodes,
     useAdvertPathHints,
@@ -117,8 +148,31 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
     };
   }, [contacts.length]);
 
+  const { base, tail, failed } = useStoredMesh(period, packets);
+  const ownKey = config?.public_key;
+  const ownName = config?.name || 'Me';
+  const pairs = useMemo(() => (base ? addTail(base, tail) : null), [base, tail]);
+  // From the period as a whole, before the filter: moving that does not redraw the widths.
+  const steps = useMemo(() => widthSteps(base?.map((pair) => pair.count) ?? []), [base]);
+  const stored = useMemo(
+    () =>
+      period === 'live'
+        ? null
+        : buildStoredGraph((ownKey && pairs) || [], {
+            ownKey: ownKey ?? '',
+            ownName,
+            contacts,
+            minSeen,
+            period,
+            steps,
+            nowSec: Date.now() / 1000,
+          }),
+    [period, pairs, ownKey, ownName, contacts, minSeen, steps]
+  );
+
   const data = useVisualizerData3D({
     packets,
+    stored,
     contacts,
     config,
     repeaterAdvertPaths,
@@ -159,7 +213,33 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
     pruneStaleNodes &&
     (heardSinceMs === null || heardSinceMs <= Date.now() - pruneStaleMinutes * 60_000);
   let scope: string;
-  if (windowFull) scope = t('visualizer_scope_window', { radio, minutes: pruneStaleMinutes });
+  if (stored && period !== 'live') {
+    const when = t(PERIOD_PHRASES[period]);
+    if (!pairs) {
+      scope = t(failed ? 'visualizer_stored_failed' : 'visualizer_stored_loading', { when });
+    } else if (!ownKey) scope = t('visualizer_stored_no_radio');
+    else if (pairs.length === 0) scope = t('visualizer_stored_empty', { radio, when });
+    else if (stored.links.size === 0) {
+      scope = t('visualizer_stored_too_strict', { count: minSeen, when });
+    } else {
+      scope = t('visualizer_stored_scope', { radio, when });
+      // A log that starts well inside the period: a new install, or a short retention.
+      const first = pairs.reduce((min, pair) => Math.min(min, pair.first_seen), Infinity);
+      const { seconds } = STORED_PERIODS[period];
+      if (first > Date.now() / 1000 - 0.9 * seconds) {
+        scope += ` ${t('visualizer_stored_first', { time: formatSince(first * 1000) })}`;
+      }
+      if (stored.leftOut > 0) {
+        scope += ` ${t('visualizer_stored_left_out', {
+          shown: stored.shown.size - 1,
+          total: stored.shown.size - 1 + stored.leftOut,
+          count: stored.leftOut,
+        })}`;
+      }
+    }
+    if (pairs && failed) scope += ` ${t('visualizer_stored_stale')}`;
+  } else if (windowFull)
+    scope = t('visualizer_scope_window', { radio, minutes: pruneStaleMinutes });
   else if (heardSinceMs === null) scope = t('visualizer_scope_nothing', { radio });
   else scope = t('visualizer_scope_since', { radio, time: formatSince(heardSinceMs) });
 
@@ -172,10 +252,23 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
           className="min-w-0 flex-1 basis-56 text-xs text-muted-foreground"
           title={t('visualizer_scope_title')}
           data-testid="visualizer-scope"
+          aria-live="polite"
         >
           {scope}
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
+          <SegmentedControl
+            aria-label={t('visualizer_period_label')}
+            value={period}
+            onValueChange={setPeriod}
+            options={VISUALIZER_PERIODS.map((value) => ({
+              value,
+              label: t(PERIOD_LABELS[value]),
+              title: t(
+                value === 'live' ? 'visualizer_period_live_title' : 'visualizer_period_stored_title'
+              ),
+            }))}
+          />
           <Button
             variant={threeD ? 'secondary' : 'outline'}
             size="xs"
@@ -193,7 +286,12 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
             variant="outline"
             size="xs"
             onClick={handleClear}
-            title={t('visualizer_controls_clear_reset_title')}
+            disabled={stored !== null}
+            title={t(
+              stored
+                ? 'visualizer_controls_clear_reset_stored_title'
+                : 'visualizer_controls_clear_reset_title'
+            )}
           >
             <Eraser className="mr-1.5 h-3.5 w-3.5" aria-hidden />
             {t('visualizer_controls_clear_reset_button')}
@@ -210,11 +308,15 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
           </Button>
         </div>
       </div>
+      {period !== 'live' && (
+        <StoredMeshBar period={period} steps={steps} minSeen={minSeen} onMinSeen={setMinSeen} />
+      )}
       {/* Beside the graph, or above it on a phone: never over it. */}
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         {showControls && (
           <div className="max-h-[45%] shrink-0 overflow-y-auto border-b border-border md:max-h-none md:w-72 md:border-b-0 md:border-r">
             <VisualizerControls
+              stored={stored !== null}
               showAmbiguousPaths={showAmbiguousPaths}
               setShowAmbiguousPaths={setShowAmbiguousPaths}
               showAmbiguousNodes={showAmbiguousNodes}
@@ -258,6 +360,7 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
             activeNodeId={tooltipNodeId}
             canonicalNodes={data.canonicalNodes}
             canonicalNeighborIds={data.canonicalNeighborIds}
+            storedNeighbors={stored?.neighbors ?? null}
             renderedNodeIds={data.renderedNodeIds}
             onClose={clearActiveNode}
           />

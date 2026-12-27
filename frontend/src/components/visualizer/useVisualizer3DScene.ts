@@ -4,14 +4,19 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 
 import { THEME_CHANGE_EVENT } from '../../utils/theme';
-import { buildLinkKey, getLinkId } from '../../utils/visualizerUtils';
+import { getLinkId } from '../../utils/visualizerUtils';
 import type { VisualizerData3D } from './useVisualizerData3D';
+import { LinkLines } from './linkLines';
 import {
+  AGE_SHADES,
   arraysEqual,
   getBaseNodeColor,
   getSceneNodeLabel,
   growFloat32Buffer,
+  LINK_WIDTHS,
+  LIVE_SHADES,
   readSceneColors,
+  shadeColor,
   type NodeMeshData,
   type SceneColors,
 } from './shared';
@@ -22,6 +27,9 @@ const MIN_FIT_DISTANCE = 300;
 const MAX_DISTANCE = 8000;
 /** Room around the outermost nodes for their labels, in pixels. */
 const FIT_MARGIN_PX = 40;
+/** Over every link, and over that. */
+const HIGHLIGHT_ORDER = 50;
+const PARTICLE_ORDER = 60;
 
 /** Where the camera has to look, and from how far, to have every point in view. */
 export function fitView(
@@ -80,14 +88,9 @@ export function useVisualizer3DScene({
   const controlsRef = useRef<OrbitControls | null>(null);
   const nodeMeshesRef = useRef<Map<string, NodeMeshData>>(new Map());
   const raycastTargetsRef = useRef<THREE.Mesh[]>([]);
-  const linkLineRef = useRef<THREE.LineSegments | null>(null);
-  const dashedLinkLineRef = useRef<THREE.LineSegments | null>(null);
-  const highlightLineRef = useRef<THREE.LineSegments | null>(null);
+  const linkLinesRef = useRef<LinkLines | null>(null);
   const particlePointsRef = useRef<THREE.Points | null>(null);
   const particleTextureRef = useRef<THREE.Texture | null>(null);
-  const linkPositionBufferRef = useRef<Float32Array>(new Float32Array(0));
-  const dashedLinkPositionBufferRef = useRef<Float32Array>(new Float32Array(0));
-  const highlightPositionBufferRef = useRef<Float32Array>(new Float32Array(0));
   const particlePositionBufferRef = useRef<Float32Array>(new Float32Array(0));
   const particleColorBufferRef = useRef<Float32Array>(new Float32Array(0));
   const raycasterRef = useRef(new THREE.Raycaster());
@@ -200,41 +203,7 @@ export function useVisualizer3DScene({
       dirtyRef.current = true;
     });
 
-    const linkGeometry = new THREE.BufferGeometry();
-    const linkMaterial = new THREE.LineBasicMaterial({
-      color: colors.muted,
-      transparent: true,
-      opacity: 0.45,
-    });
-    const linkSegments = new THREE.LineSegments(linkGeometry, linkMaterial);
-    linkSegments.visible = false;
-    scene.add(linkSegments);
-    linkLineRef.current = linkSegments;
-
-    const dashedLinkGeometry = new THREE.BufferGeometry();
-    const dashedLinkMaterial = new THREE.LineDashedMaterial({
-      color: colors.muted,
-      transparent: true,
-      opacity: 0.85,
-      dashSize: 16,
-      gapSize: 10,
-    });
-    const dashedLinkSegments = new THREE.LineSegments(dashedLinkGeometry, dashedLinkMaterial);
-    dashedLinkSegments.visible = false;
-    scene.add(dashedLinkSegments);
-    dashedLinkLineRef.current = dashedLinkSegments;
-
-    const highlightGeometry = new THREE.BufferGeometry();
-    const highlightMaterial = new THREE.LineBasicMaterial({
-      color: colors.active,
-      transparent: true,
-      opacity: 1,
-      linewidth: 2,
-    });
-    const highlightSegments = new THREE.LineSegments(highlightGeometry, highlightMaterial);
-    highlightSegments.visible = false;
-    scene.add(highlightSegments);
-    highlightLineRef.current = highlightSegments;
+    linkLinesRef.current = new LinkLines(scene);
 
     const particleGeometry = new THREE.BufferGeometry();
     const particleMaterial = new THREE.PointsMaterial({
@@ -248,6 +217,7 @@ export function useVisualizer3DScene({
     });
     const particlePoints = new THREE.Points(particleGeometry, particleMaterial);
     particlePoints.visible = false;
+    particlePoints.renderOrder = PARTICLE_ORDER;
     scene.add(particlePoints);
     particlePointsRef.current = particlePoints;
 
@@ -272,9 +242,6 @@ export function useVisualizer3DScene({
       const next = readSceneColors();
       colorsRef.current = next;
       scene.background = new THREE.Color(next.background);
-      linkMaterial.color.set(next.muted);
-      dashedLinkMaterial.color.set(next.muted);
-      highlightMaterial.color.set(next.active);
       dirtyRef.current = true;
     };
     const systemTheme = window.matchMedia('(prefers-color-scheme: light)');
@@ -304,24 +271,8 @@ export function useVisualizer3DScene({
       nodeMeshes.clear();
       raycastTargetsRef.current = [];
 
-      if (linkLineRef.current) {
-        scene.remove(linkLineRef.current);
-        linkLineRef.current.geometry.dispose();
-        (linkLineRef.current.material as THREE.Material).dispose();
-        linkLineRef.current = null;
-      }
-      if (dashedLinkLineRef.current) {
-        scene.remove(dashedLinkLineRef.current);
-        dashedLinkLineRef.current.geometry.dispose();
-        (dashedLinkLineRef.current.material as THREE.Material).dispose();
-        dashedLinkLineRef.current = null;
-      }
-      if (highlightLineRef.current) {
-        scene.remove(highlightLineRef.current);
-        highlightLineRef.current.geometry.dispose();
-        (highlightLineRef.current.material as THREE.Material).dispose();
-        highlightLineRef.current = null;
-      }
+      linkLinesRef.current?.dispose();
+      linkLinesRef.current = null;
       if (particlePointsRef.current) {
         scene.remove(particlePointsRef.current);
         particlePointsRef.current.geometry.dispose();
@@ -330,9 +281,6 @@ export function useVisualizer3DScene({
       }
       particleTexture.dispose();
       particleTextureRef.current = null;
-      linkPositionBufferRef.current = new Float32Array(0);
-      dashedLinkPositionBufferRef.current = new Float32Array(0);
-      highlightPositionBufferRef.current = new Float32Array(0);
       particlePositionBufferRef.current = new Float32Array(0);
       particleColorBufferRef.current = new Float32Array(0);
       sceneRef.current = null;
@@ -602,165 +550,44 @@ export function useVisualizer3DScene({
       }
       const activeId = pinnedNodeIdRef.current ?? hoveredNodeIdRef.current;
 
-      const solidLinks = [];
-      const dashedLinks = [];
-      for (const link of links.values()) {
-        const { sourceId, targetId } = getLinkId(link);
-        if (currentNodeIds.has(sourceId) && currentNodeIds.has(targetId)) {
-          if (link.hasDirectObservation || !link.hasHiddenIntermediate) {
-            solidLinks.push(link);
-          } else {
-            dashedLinks.push(link);
-          }
-        }
-      }
-
       const connectedIds = activeId ? new Set<string>([activeId]) : null;
 
-      const linkLine = linkLineRef.current;
-      if (linkLine) {
-        const geometry = linkLine.geometry as THREE.BufferGeometry;
-        const requiredLength = solidLinks.length * 6;
-        const highlightRequiredLength = (solidLinks.length + dashedLinks.length) * 6;
-        if (linkPositionBufferRef.current.length < requiredLength) {
-          linkPositionBufferRef.current = growFloat32Buffer(
-            linkPositionBufferRef.current,
-            requiredLength
-          );
-          geometry.setAttribute(
-            'position',
-            new THREE.BufferAttribute(linkPositionBufferRef.current, 3).setUsage(
-              THREE.DynamicDrawUsage
-            )
-          );
-        }
-
-        const highlightLine = highlightLineRef.current;
-        if (highlightLine && highlightPositionBufferRef.current.length < highlightRequiredLength) {
-          highlightPositionBufferRef.current = growFloat32Buffer(
-            highlightPositionBufferRef.current,
-            highlightRequiredLength
-          );
-          (highlightLine.geometry as THREE.BufferGeometry).setAttribute(
-            'position',
-            new THREE.BufferAttribute(highlightPositionBufferRef.current, 3).setUsage(
-              THREE.DynamicDrawUsage
-            )
-          );
-        }
-
-        const positions = linkPositionBufferRef.current;
-        const hlPositions = highlightPositionBufferRef.current;
-        let idx = 0;
-        let hlIdx = 0;
-
-        for (const link of solidLinks) {
+      const lines = linkLinesRef.current;
+      if (lines) {
+        const ages = AGE_SHADES.map((shade) => shadeColor(shade, colors));
+        const live = LIVE_SHADES.map((shade) => shadeColor(shade, colors));
+        const highlight = new THREE.Color(colors.active);
+        lines.begin();
+        for (const [key, link] of links) {
           const { sourceId, targetId } = getLinkId(link);
-          const sNode = drawn.get(sourceId);
-          const tNode = drawn.get(targetId);
-          if (!sNode || !tNode) continue;
+          const from = drawn.get(sourceId);
+          const to = drawn.get(targetId);
+          if (!from || !to) continue;
 
-          const { x: sx, y: sy, z: sz } = sNode;
-          const { x: tx, y: ty, z: tz } = tNode;
-
-          positions[idx++] = sx;
-          positions[idx++] = sy;
-          positions[idx++] = sz;
-          positions[idx++] = tx;
-          positions[idx++] = ty;
-          positions[idx++] = tz;
+          const { stored, isGuess } = link;
+          lines.add(
+            {
+              width: LINK_WIDTHS[stored?.widthStep ?? 0],
+              dashed: isGuess,
+              // Recent over old, and a wide line over a thin one.
+              order: stored ? (2 - stored.ageStep) * LINK_WIDTHS.length + stored.widthStep : 0,
+            },
+            from,
+            to,
+            stored ? ages[stored.ageStep] : live[isGuess ? 1 : 0]
+          );
 
           const active = !!activeId && (sourceId === activeId || targetId === activeId);
           if (active) connectedIds?.add(sourceId === activeId ? targetId : sourceId);
-          if (active || (litLinks.size > 0 && litLinks.has(buildLinkKey(sourceId, targetId)))) {
-            hlPositions[hlIdx++] = sx;
-            hlPositions[hlIdx++] = sy;
-            hlPositions[hlIdx++] = sz;
-            hlPositions[hlIdx++] = tx;
-            hlPositions[hlIdx++] = ty;
-            hlPositions[hlIdx++] = tz;
+          if (active || litLinks.has(key)) {
+            lines.add({ width: 2, dashed: false, order: HIGHLIGHT_ORDER }, from, to, highlight);
           }
         }
-
-        for (const link of dashedLinks) {
-          const { sourceId, targetId } = getLinkId(link);
-          const active = !!activeId && (sourceId === activeId || targetId === activeId);
-          if (active || (litLinks.size > 0 && litLinks.has(buildLinkKey(sourceId, targetId)))) {
-            const sNode = drawn.get(sourceId);
-            const tNode = drawn.get(targetId);
-            if (!sNode || !tNode) continue;
-
-            if (active) connectedIds?.add(sourceId === activeId ? targetId : sourceId);
-            hlPositions[hlIdx++] = sNode.x;
-            hlPositions[hlIdx++] = sNode.y;
-            hlPositions[hlIdx++] = sNode.z;
-            hlPositions[hlIdx++] = tNode.x;
-            hlPositions[hlIdx++] = tNode.y;
-            hlPositions[hlIdx++] = tNode.z;
-          }
-        }
-
-        const positionAttr = geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
-        if (positionAttr) {
-          positionAttr.needsUpdate = true;
-        }
-        geometry.setDrawRange(0, idx / 3);
-        linkLine.visible = idx > 0;
-
-        if (highlightLine) {
-          const hlGeometry = highlightLine.geometry as THREE.BufferGeometry;
-          const hlAttr = hlGeometry.getAttribute('position') as THREE.BufferAttribute | undefined;
-          if (hlAttr) {
-            hlAttr.needsUpdate = true;
-          }
-          hlGeometry.setDrawRange(0, hlIdx / 3);
-          highlightLine.visible = hlIdx > 0;
-        }
-      }
-
-      const dashedLinkLine = dashedLinkLineRef.current;
-      if (dashedLinkLine) {
-        const geometry = dashedLinkLine.geometry as THREE.BufferGeometry;
-        const requiredLength = dashedLinks.length * 6;
-        if (dashedLinkPositionBufferRef.current.length < requiredLength) {
-          dashedLinkPositionBufferRef.current = growFloat32Buffer(
-            dashedLinkPositionBufferRef.current,
-            requiredLength
-          );
-          geometry.setAttribute(
-            'position',
-            new THREE.BufferAttribute(dashedLinkPositionBufferRef.current, 3).setUsage(
-              THREE.DynamicDrawUsage
-            )
-          );
-        }
-
-        const positions = dashedLinkPositionBufferRef.current;
-        let idx = 0;
-
-        for (const link of dashedLinks) {
-          const { sourceId, targetId } = getLinkId(link);
-          const sNode = drawn.get(sourceId);
-          const tNode = drawn.get(targetId);
-          if (!sNode || !tNode) continue;
-
-          positions[idx++] = sNode.x;
-          positions[idx++] = sNode.y;
-          positions[idx++] = sNode.z;
-          positions[idx++] = tNode.x;
-          positions[idx++] = tNode.y;
-          positions[idx++] = tNode.z;
-        }
-
-        const positionAttr = geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
-        if (positionAttr) {
-          positionAttr.needsUpdate = true;
-        }
-        geometry.setDrawRange(0, idx / 3);
-        dashedLinkLine.visible = idx > 0;
-        if (idx > 0 && positionAttr) {
-          dashedLinkLine.computeLineDistances();
-        }
+        const distance = camera.position.distanceTo(controls.target);
+        lines.finish(
+          renderer.domElement.clientHeight /
+            (2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))
+        );
       }
 
       let writeIdx = 0;

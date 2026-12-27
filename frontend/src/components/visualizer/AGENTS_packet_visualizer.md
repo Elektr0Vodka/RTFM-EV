@@ -61,7 +61,7 @@ Scene creation, render-loop updates, raycasting hover, and click-to-pin interact
 - `THREE.WebGLRenderer` + `CSS2DRenderer` (text labels overlaid on 3D scene)
 - `OrbitControls` for camera interaction (orbit, pan, zoom)
 - `THREE.Mesh` with `SphereGeometry` per node + `CSS2DObject` labels
-- `THREE.LineSegments` for links (persistent geometries; position buffers updated in-place each frame)
+- `LinkLines` (`linkLines.ts`) for links: three's wide lines (`LineSegments2`), one object per width, dash and drawing order, colour per link; buffers grow and are updated in place
 - `THREE.Points` with vertex colors for particles (persistent geometry + circular sprite texture)
 - `THREE.Raycaster` for hover/click detection on node spheres
 
@@ -79,6 +79,8 @@ Scene creation, render-loop updates, raycasting hover, and click-to-pin interact
 
 - `components/visualizer/VisualizerControls.tsx`
   - Contents of the Controls panel: settings, drift/orbit/stretch under Advanced, legends
+- `components/visualizer/StoredMeshBar.tsx`
+  - Over a stored period: the "Seen at least" slider and the legend of the lines
 - `components/visualizer/VisualizerTooltip.tsx`
   - Hovered/pinned node metadata and neighbor list
 
@@ -86,11 +88,24 @@ Scene creation, render-loop updates, raycasting hover, and click-to-pin interact
 
 Minimal `.d.ts` file for `d3-force-3d` which has no bundled TypeScript types. Declares `SimulationNodeDatum3D` extending `SimulationNodeDatum` with `z`/`vz`/`fz` properties.
 
+## Live and a Stored Period
+
+`period` (`utils/visualizerSettings.ts`, default `live`) picks what is drawn. Live is the packet network of the packets this page has. The other periods draw the server's link log (`GET /api/links?since=`):
+
+- `useStoredMesh` reads the whole period (`base`), again every 1 to 30 minutes, and after new packets at most every 5 seconds the links since the newest one in `base` (`tail`). The two never overlap in time, so `addTail` may add the counts up. The browser never counts a packet itself: the server decides which links it proves. Answers for an older period, or a `tail` older than the current `base`, are dropped.
+- `buildStoredGraph` (`storedMesh.ts`, pure) applies "Seen at least" and `MAX_STORED_NODES` (400, the nodes with the most use; `leftOut` is said above the graph) and gives every link a width step, an age step and `isGuess`.
+- Width steps follow the spread of the counts (50, 80 and 95 percent), rounded to plain numbers, so one very busy link does not flatten the rest. They come from `base` before the filter. Age steps are fixed per period (`STORED_PERIODS`).
+- `useVisualizerData3D` gets it as `stored`. The packet network keeps running underneath, so Live is complete when chosen again, but over a stored period a packet only sends dots along links that are drawn, or lights them up with reduced motion. New counts update the lines in place; only a node or link that came or went restarts the layout.
+- Settings that shape the packet network (ambiguous nodes, sibling collapse, pruning) and Clear & reset do nothing over a stored period and are hidden or disabled.
+- LAN observer packets are never in it: the link log is our own radio's.
+
+A guess is dashed, in Live too. There a link is a guess (`ProjectedPacketNetworkLink.isGuess`) unless a packet went between two nodes that were both known for sure.
+
 ## Which Packets Prove a Link
 
 `provesTravelledPath` (`networkGraph/packetNetworkGraph.ts`) decides it for the visualizer and the Node Map; its comment has the rule with the firmware functions behind it. In short: flooded packets, whose relays add their own code, and a node's own local advert (direct, empty path, no transport codes), which was heard from its sender. The path of a direct packet is the route still to come, and a trace carries its planned route. Those are not ingested at all.
 
-A proven hop is not a proven identity: `resolveNode` takes a short code that fits exactly one contact as that contact, also when an unknown node has the same code.
+A proven hop is not a proven identity: `resolveNode` takes a short code that fits exactly one contact as that contact, also when an unknown node has the same code. A companion does not relay, so a relay code that only fits a companion gives an ambiguous node with that companion as "Possible".
 
 ## Packet Processing Pipeline
 
@@ -344,6 +359,8 @@ Background, labels, lines, clients and the active and neighbor colours come from
 
 | Option                     | Default | Description                                                  |
 | -------------------------- | ------- | ------------------------------------------------------------ |
+| Period                     | Live    | Live, or the stored links of 1 h, 24 h, 7 d or 30 d          |
+| Seen at least              | 1       | Stored period: hide links that fewer packets used            |
 | Ambiguous repeaters        | On      | Show nodes when only partial prefix known                    |
 | Ambiguous sender/recipient | Off     | Show placeholder nodes for unknown senders                   |
 | Advert-path identity hints | On      | Use stored advert paths to label ambiguous repeaters         |
@@ -380,7 +397,7 @@ PacketVisualizer3D.tsx
 └── MAIN COMPONENT (PacketVisualizer3D)
     ├── Three.js scene setup (WebGLRenderer, CSS2DRenderer, OrbitControls)
     ├── Node mesh management (SphereGeometry + CSS2DObject labels)
-    ├── Link rendering (persistent LineSegments + dynamic position buffer updates)
+    ├── Link rendering (LinkLines: wide lines per look, updated in place)
     ├── Particle rendering (persistent Points + dynamic position/color buffer updates)
     ├── Raycasting (hover detection, click-to-pin)
     ├── State (options, pinned/hovered node, neighbors; change-detected UI updates)

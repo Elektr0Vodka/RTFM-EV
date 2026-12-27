@@ -9,6 +9,7 @@ import pytest
 from app.repository import AppSettingsRepository
 from app.services import backup_scheduler
 from app.services.backup_store import auto_backup_filename, list_backup_files
+from tests.backup_helpers import fill_disk_during_vacuum
 
 
 async def _enable(tmp_path, *, interval_hours: int = 24, keep: int = 7) -> None:
@@ -94,6 +95,22 @@ async def test_rotation_keeps_newest_autos_and_never_touches_manual(test_db, tmp
     assert old[2] in names  # newest of the old autos survives
     assert old[0] not in names and old[1] not in names
     assert manual.name in names and other.name in names
+
+
+@pytest.mark.asyncio
+async def test_full_disk_leaves_no_file_and_holds_nothing_back(test_db, tmp_path, monkeypatch):
+    await _enable(tmp_path, interval_hours=1, keep=1)
+    now = datetime.now(UTC)
+    older = _fake_auto(tmp_path, now - timedelta(days=1))
+
+    with monkeypatch.context() as patch:
+        fill_disk_during_vacuum(test_db, patch)
+        with pytest.raises(sqlite3.OperationalError):
+            await backup_scheduler.run_scheduled_backup_once(now=now)
+    assert [p.name for p in tmp_path.iterdir()] == [older]
+
+    # The next check is still due.
+    assert await backup_scheduler.run_scheduled_backup_once(now=now) is not None
 
 
 @pytest.mark.asyncio

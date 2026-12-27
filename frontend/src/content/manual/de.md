@@ -162,7 +162,7 @@ Die Seitenleiste ist die Hauptnavigation. Ihre Abschnitte in der Standardreihenf
 - Die **Kontaktgruppen**, die du selbst anlegst.
 - **Werkzeuge:** die Analyse- und Hilfsansichten (siehe Werkzeuge). Der Abschnitt ist zuerst eingeklappt; klicke auf die Überschrift, um ihn zu öffnen.
 
-Jeder Abschnitt lässt sich ein- und ausklappen, ebenso jede Gruppe darin, etwa Favorisierte Repeater, Repeater unter Kontakte oder eine Werkzeuggruppe. Die Überschrift eines Abschnitts ist fett und hinterlegt, die einer Gruppe nicht; alles darunter ist ein Eintrag. Ein Name, der nicht in die Seitenleiste passt, endet mit Auslassungspunkten. (Die MCEU-Designs unterscheiden die Überschriften durch die Farbe.) Sortierschaltflächen in den Überschriften wechseln zwischen letzter Aktivität und alphabetischer Reihenfolge. Zahlen ungelesener Nachrichten und Erwähnungen stehen an den Zeilen, und **Alle als gelesen markieren** setzt alle zurück. Das Suchfeld filtert Kanäle und Kontakte nach Namen. Wenn die Chats eine eigene Spalte haben (siehe **Chatliste** unten), filtert es stattdessen die Werkzeuge und deine favorisierten Werkzeuge nach Namen.
+Jeder Abschnitt lässt sich ein- und ausklappen, ebenso jede Gruppe darin, etwa Favorisierte Repeater, Repeater unter Kontakte oder eine Werkzeuggruppe. Die Überschrift eines Abschnitts ist fett und hinterlegt, die einer Gruppe nicht; alles darunter ist ein Eintrag. Ein Name, der nicht in die Seitenleiste passt, endet mit Auslassungspunkten. (Die MCEU-Designs unterscheiden die Überschriften durch die Farbe.) Sortierschaltflächen in den Überschriften wechseln zwischen letzter Aktivität und alphabetischer Reihenfolge. Zahlen ungelesener Nachrichten und Erwähnungen stehen an den Zeilen, und **Alle als gelesen markieren** setzt alle zurück. Die Überschriften der Abschnitte und Gruppen in der Seitenleiste zählen ihre Zeilen zusammen: die kräftige Zahl sind ungelesene Nachrichten (rot mit @, wenn du erwähnt wirst), die helle Zahl sind neue Kanäle und Kontakte, die du noch nicht geöffnet hast. Zeige auf eine Zahl, um zu sehen, welche es ist. Das Suchfeld filtert Kanäle und Kontakte nach Namen. Wenn die Chats eine eigene Spalte haben (siehe **Chatliste** unten), filtert es stattdessen die Werkzeuge und deine favorisierten Werkzeuge nach Namen.
 
 Die Schaltfläche oben links in der Seitenleiste (oder die Taste `[`, wenn du nicht in einem Feld tippst) klappt sie zu einer schmalen Leiste ein und wieder aus. Die schmale Leiste zeigt ein Symbol pro Werkzeuggruppe (Chat-Werkzeuge, Karte, Überwachung und so weiter, in deiner eigenen Reihenfolge). Klicke auf ein Symbol, um daneben ein Menü mit den Werkzeugen dieser Gruppe zu öffnen; mit der Tastatur öffnen es Enter, Leertaste oder Pfeil rechts, mit Pfeil auf und ab bewegst du dich darin, und Escape oder Pfeil links schließt es. Die Gruppe mit der geöffneten Seite ist markiert, im Menü auch das geöffnete Werkzeug. Ein Punkt an der Bibliothek bedeutet, dass der Kanalfinder läuft. Eine Gruppe mit nur einem sichtbaren Werkzeug zeigt dieses Werkzeug und öffnet es direkt. Wenn du lieber ein Symbol pro Werkzeug möchtest, wähle **Jedes Werkzeug** unter Einstellungen > Darstellung und Barrierefreiheit > **Eingeklappte Seitenleiste**; die Wahl wird in diesem Browser gespeichert. Auf einem Computer oder Tablet lässt sich auch die Breite der Seitenleiste ändern: Ziehe den rechten Rand, oder wähle den Rand mit Tab an und benutze die Pfeiltasten links und rechts. Ein Doppelklick auf den Rand stellt die normale Breite wieder her; **Auf Standard zurücksetzen** tut das ebenfalls. Die Breite wird in diesem Browser gespeichert.
 
@@ -870,6 +870,15 @@ Eine Linie wird nur gezeichnet, wenn ein Paket beweist, dass es diesen Hop genom
 - Zeige auf einen Knoten oder tippe ihn an, um seine Karte zu sehen.
 - **Löschen & zurücksetzen** leert den Graphen. Solange die Seite offen bleibt, wird nur gezeichnet, was danach gehört wird.
 
+**Live** zeichnet die Pakete, die diese Seite hat. **1 Std.**, **24 Std.**, **7 T** und **30 T** zeichnen jede Verbindung, die RTFM-EV in diesem Zeitraum gespeichert hat, und neue Pakete leuchten darauf auf. Die Seite merkt sich deine Wahl.
+
+- Eine dickere Linie wurde von mehr Paketen genutzt. Wie viele, steht in der Legende, und das richtet sich danach, wie viel in deinem eigenen Mesh los ist.
+- Eine blassere Linie wurde vor längerer Zeit zuletzt gehört.
+- Eine gestrichelte Linie ist geraten, auch in Live: Die Verbindung wurde genutzt, aber ein Repeater-Code darin passt zu mehreren Knoten, oder nur zu einem Knoten, der nicht weiterleitet.
+- **Mindestens gesehen** blendet Verbindungen aus, die weniger Pakete genutzt haben. Eine einmal gesehene Verbindung stimmt öfter nicht als eine oft gesehene.
+- Über 400 Knoten werden nur die mit dem meisten Verkehr gezeichnet, und die Zeile oben sagt, wie viele fehlen.
+- Es ist, was dein eigenes Funkgerät gehört hat, auch wenn du anderswo in der App durch einen LAN-Observer schaust. Wie weit es zurückreicht, hängt davon ab, wie lange der Verbindungsverlauf aufbewahrt wird.
+
 Bittet dein Gerät um weniger Bewegung, treibt und kreist nichts, und eine Verbindung leuchtet auf, statt dass ein Punkt darüber wandert.
 
 ### Trace
@@ -1077,7 +1086,7 @@ Alle Daten liegen in einer SQLite-Datenbank (standardmäßig `data/meshcore.db`)
 
 ### Sicherung
 
-- **Sicherung herunterladen** speichert einen konsistenten Schnappschuss in deinem Browser, auch während die App läuft.
+- **Sicherung herunterladen** speichert einen konsistenten Schnappschuss in deinem Browser, auch während die App läuft. Der Server braucht dafür freien Speicherplatz für eine Kopie der Datenbank (zwei beim Download für das ursprüngliche Remote Terminal); reicht er nicht, sagt die App, wie viel nötig ist.
 - **Sicherungen auch in einem Serverpfad speichern** schreibt denselben Schnappschuss in einen Ordner auf dem Server. **Jetzt auf Server sichern** tut das sofort.
 - **Automatisch in den Serverpfad sichern** erstellt alle N Stunden eine Sicherung und behält die neuesten N Dateien. Nur automatische Sicherungen werden rotiert.
 

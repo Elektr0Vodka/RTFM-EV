@@ -408,6 +408,46 @@ describe('packetNetworkGraph', () => {
     expect(collapsed.links.has('323232323232->aaaaaaaaaaaa')).toBe(true);
     expect(separated.renderedNodeIds.has('?32')).toBe(true);
     expect(separated.links.has('?32->aaaaaaaaaaaa')).toBe(true);
+
+    // Taken for its sibling is a guess; the link the known one really used is not.
+    expect(collapsed.links.get('323232323232->aaaaaaaaaaaa')?.isGuess).toBe(true);
+    expect(collapsed.links.get('323232323232->cccccccccccc')?.isGuess).toBe(false);
+    expect(separated.links.get('?32->aaaaaaaaaaaa')?.isGuess).toBe(true);
+  });
+
+  it('does not take a relay for the only contact with its code when that is a companion', () => {
+    const state = createPacketNetworkState('Me');
+    const context = buildPacketNetworkContext({
+      contacts: [
+        createContact('aaaaaaaaaaaa'.padEnd(64, '0'), 'Alice'),
+        createContact('32ababababab'.padEnd(64, '0'), 'Phone'),
+      ],
+      config: createConfig('ffffffffffff'.padEnd(64, '0')),
+      repeaterAdvertPaths: [],
+      splitAmbiguousByTraffic: false,
+      useAdvertPathHints: false,
+    });
+    packetFixtures.set('graph-companion-code', {
+      payloadType: PayloadType.TextMessage,
+      routeType: RouteType.Flood,
+      messageHash: 'graph-companion-code',
+      pathBytes: ['32'],
+      srcHash: 'aaaaaaaaaaaa',
+      dstHash: 'ffffffffffff',
+      advertPubkey: null,
+      groupTextSender: null,
+      anonRequestPubkey: null,
+    });
+    ingestPacketIntoPacketNetwork(state, context, createPacket('graph-companion-code'));
+
+    expect(state.nodes.has('32ababababab')).toBe(false);
+    expect(state.nodes.get('?32')).toMatchObject({ isAmbiguous: true, ambiguousNames: ['Phone'] });
+    const { links } = projectPacketNetwork(state, {
+      showAmbiguousNodes: false,
+      showAmbiguousPaths: true,
+      collapseLikelyKnownSiblingRepeaters: true,
+    });
+    expect([...links.values()].map((link) => link.isGuess)).toEqual([true, true]);
   });
 });
 

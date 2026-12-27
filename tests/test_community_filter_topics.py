@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import json
 import time
 from types import SimpleNamespace
 
 import pytest
 
 from app.fanout import community_mqtt as cm
+from app.lan_observer import messages
 from app.services.host_repeater import HostRepeaterRuntime
 from app.services.host_repeater_settings import (
+    BlockedChannel,
     FilterAllow,
     FilterRule,
     HostRepeaterSettings,
@@ -92,7 +95,12 @@ def test_format_filter_stats_matches_the_observer_shape():
     assert payload["hash"] == {"size": {"1B": 5, "2B": 0, "3B": 0}, "top_types": {"04": 5}}
     assert payload["top_sources"] == [{"hash": "a3", "drops": 7}]
     assert payload["air_ms"] == 1234
-    assert payload["advert"] == {"window_h": 48, "cache": 0, "cache_size": 65536}
+    assert payload["advert"] == {
+        "window_h": 48,
+        "cache": 0,
+        "cache_size": 65536,
+        "time": {"enabled": False, "skew_mins": 60, "replay": 0, "future": 0},
+    }
     assert payload["paths"] == [{"prefix": "A1B2", "drops": 0}]
     assert payload["senders"] == [
         {"pattern": "Bob", "secs": 60, "prob": 100, "drops": 0, "pass": 0}
@@ -234,3 +242,85 @@ def test_config_carries_filter_interval_neighbors_interval_and_timing():
     )
     assert off["mqtt"]["filter_interval"] == 0
     assert "neighbors_interval" not in off["mqtt"] and "radio" not in off
+
+
+def _counted_runtime() -> HostRepeaterRuntime:
+    """Every newer filter rule set and counting, with made-up numbers."""
+    rt = _runtime(
+        filter_enabled=True,
+        filter_loop_check=True,
+        filter_advert_time=True,
+        filter_advert_skew_minutes=30,
+        filter_path_first=1,
+        filter_unscoped_hops={"GRP_TXT": 0, "ADVERT": 2},
+        filter_whitelist_enabled=True,
+        filter_whitelist=[BlockedChannel(name="#bots")],
+        filter_whitelist_limit=20,
+        filter_whitelist_limit_hour=3,
+    )
+    c = rt.engine.filter_counters
+    c.loop["GRP_TXT"] = 20
+    c.unscoped["ADVERT"] = 9
+    c.whitelist = 44
+    c.path_later = 6
+    c.advert_replay, c.advert_future = 11, 4
+    c.limit_passed, c.limit_over, c.limit_checks = 61, 40, 2
+    return rt
+
+
+def _filter_payload(rt: HostRepeaterRuntime, snapshot: dict) -> dict:
+    return cm._format_filter_stats(
+        device_name="Node",
+        public_key_hex="ab" * 32,
+        host_repeater_state="armed",
+        since=0.0,
+        filter_snapshot=snapshot,
+        region_gate=rt.engine.gate_snapshot(time.monotonic()),
+    )
+
+
+def test_newer_filter_sections_use_the_firmware_names():
+    rt = _counted_runtime()
+    snapshot = rt.engine.filter_snapshot(time.time())
+    # The hash bytes of unlisted channels are in the snapshot, not in the topic.
+    snapshot["whitelist"]["limit"]["unlisted"] = [{"hash": "c7", "state": "blocked"}]
+    payload = _filter_payload(rt, snapshot)
+    # Every key inside ``advert`` is named here: a new one in the snapshot is published.
+    assert payload["advert"] == {
+        "window_h": 0,
+        "cache": 0,
+        "cache_size": 65536,
+        "time": {"enabled": True, "skew_mins": 30, "replay": 11, "future": 4},
+    }
+    assert "time" not in snapshot["advert"]
+    assert payload["totals"]["advert_time"] == 15
+    assert payload["loop"] == {"enabled": True, "types": {"05": 20}}
+    assert payload["whitelist"] == {
+        "enabled": True,
+        "channels": 1,
+        "limit": {
+            "per_day": 20,
+            "hour": 3,
+            "passed": 61,
+            "over": 40,
+            "checks": 2,
+            "blocked": 0,
+        },
+    }
+    assert payload["unscoped"] == {"hops_max": {"05": 0, "04": 2}, "drops": {"04": 9}}
+    assert payload["path_first"] == {"hops": 1, "later": 6}
+    assert payload["totals"]["loop"] == 20 and payload["totals"]["whitelist"] == 44
+
+
+def test_our_lan_reader_accepts_our_own_filter_message():
+    rt = _counted_runtime()
+    payload = _filter_payload(rt, rt.engine.filter_snapshot(time.time()))
+    raw = json.dumps(payload).encode()
+    report = messages.read_filter(raw, "ab" * 32)
+    assert report.name == "Node"
+    assert report.data.enabled is True and report.data.dryrun is False
+    assert report.data.totals.loop == 20
+    assert report.data.totals.whitelist == 44
+    assert report.data.totals.unscoped == 9
+    # Rules the host repeater does not have are unknown, not 0.
+    assert report.data.totals.forged is None and report.data.totals.air_gate is None

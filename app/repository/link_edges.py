@@ -1,5 +1,7 @@
 """Storage and queries for the per-packet link edge log (``link_edge_events``)."""
 
+import json
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -31,6 +33,19 @@ class WindowEdge:
     confident: bool
 
 
+@dataclass(frozen=True)
+class PairEvidence:
+    """What the edge log of a window holds about one node pair, over all hop widths."""
+
+    a_pubkey: str
+    b_pubkey: str
+    count: int  # distinct packets
+    first_seen: int
+    last_seen: int
+    confirmed: bool  # a code the user linked to a node was used
+    unique_width: int | None  # widest code that fitted one known node, bytes
+
+
 def _window_sql(since: int | None, until: int | None) -> tuple[str, list[int]]:
     """AND-clauses for an optional [since, until] ts window."""
     clauses: list[str] = []
@@ -49,10 +64,8 @@ def _window_sql(since: int | None, until: int | None) -> tuple[str, list[int]]:
 TS_INDEX_MAX_SPAN_SHARE = 0.5
 
 
-async def _window_edges_query(
-    conn: Any, since: int | None, until: int | None
-) -> tuple[str, list[int]]:
-    """SQL and params for ``window_edges``, with the index chosen for the window.
+async def _window_index(conn: Any, since: int | None, until: int | None) -> str:
+    """The INDEXED BY clause for grouping a window of the log by node pair, or "".
 
     Without range statistics SQLite always walks the whole covering
     ix_link_edge_events_group to skip the GROUP BY sort, even for a 24 h window
@@ -63,8 +76,6 @@ async def _window_edges_query(
     onto the ts index; an unwindowed or wider window keeps the planner's choice.
     The rows returned are the same either way.
     """
-    where, params = _window_sql(since, until)
-    index = ""
     if since is not None or until is not None:
         async with conn.execute(
             "SELECT (SELECT MIN(ts) FROM link_edge_events), (SELECT MAX(ts) FROM link_edge_events)"
@@ -74,7 +85,16 @@ async def _window_edges_query(
             start = lo if since is None else max(since, lo)
             end = hi if until is None else min(until, hi)
             if end - start <= (hi - lo) * TS_INDEX_MAX_SPAN_SHARE:
-                index = " INDEXED BY ix_link_edge_events_ts"
+                return " INDEXED BY ix_link_edge_events_ts"
+    return ""
+
+
+async def _window_edges_query(
+    conn: Any, since: int | None, until: int | None
+) -> tuple[str, list[int]]:
+    """SQL and params for ``window_edges``."""
+    where, params = _window_sql(since, until)
+    index = await _window_index(conn, since, until)
     sql = f"""
         SELECT a_pubkey, b_pubkey, hop_width,
                COUNT(DISTINCT raw_packet_id) AS n,
@@ -108,6 +128,75 @@ class LinkEdgesRepository:
             )
             for r in rows
         ]
+
+    @staticmethod
+    async def window_pairs(since: int | None) -> list[PairEvidence]:
+        """Every node pair of the window once. One packet can have an edge under two
+        hop widths (its own advert heard directly counts as 3), so the counts of
+        ``window_edges`` must not be added up; this counts distinct packets."""
+        where, params = _window_sql(since, None)
+        async with db.heavy_readonly() as conn:
+            index = await _window_index(conn, since, None)
+            async with conn.execute(
+                f"""
+                SELECT a_pubkey, b_pubkey,
+                       COUNT(DISTINCT raw_packet_id) AS n,
+                       MIN(ts) AS first_seen, MAX(ts) AS last_seen,
+                       MAX(confidence = 'confirmed') AS confirmed,
+                       MAX(CASE WHEN confidence = 'unique' THEN hop_width END) AS unique_width
+                FROM link_edge_events{index}
+                WHERE 1 = 1{where}
+                GROUP BY a_pubkey, b_pubkey
+                """,
+                params,
+            ) as cur:
+                rows = await cur.fetchall()
+        return [
+            PairEvidence(
+                a_pubkey=r["a_pubkey"],
+                b_pubkey=r["b_pubkey"],
+                count=int(r["n"]),
+                first_seen=int(r["first_seen"]),
+                last_seen=int(r["last_seen"]),
+                confirmed=bool(r["confirmed"]),
+                unique_width=r["unique_width"],
+            )
+            for r in rows
+        ]
+
+    @staticmethod
+    async def pairs_beyond_adverts(
+        pairs: Iterable[tuple[str, str]], since: int | None
+    ) -> set[tuple[str, str]]:
+        """Which of ``pairs`` a code matched in a packet other than an advert.
+
+        Only an advert names its sender, so in any other packet both ends were
+        found by their code (or are us)."""
+        where, params = _window_sql(since, None)
+        async with db.heavy_readonly() as conn:
+            async with conn.execute(
+                f"""
+                SELECT json_extract(p.value, '$[0]') AS a, json_extract(p.value, '$[1]') AS b
+                FROM json_each(?) p
+                WHERE EXISTS (
+                    SELECT 1 FROM link_edge_events
+                    WHERE a_pubkey = json_extract(p.value, '$[0]')
+                      AND b_pubkey = json_extract(p.value, '$[1]'){where}
+                      AND confidence = 'unique' AND payload_type IS NOT 'ADVERT'
+                )
+                """,
+                [json.dumps(list(pairs)), *params],
+            ) as cur:
+                return {(r["a"], r["b"]) for r in await cur.fetchall()}
+
+    @staticmethod
+    async def contact_types() -> dict[str, int]:
+        """Contact type per full public key."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT public_key, type FROM contacts WHERE LENGTH(public_key) = 64"
+            ) as cur:
+                return {r["public_key"].lower(): int(r["type"] or 0) for r in await cur.fetchall()}
 
     @staticmethod
     async def known_nodes() -> list[KnownNode]:

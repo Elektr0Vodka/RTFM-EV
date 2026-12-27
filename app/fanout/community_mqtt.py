@@ -596,8 +596,49 @@ def _format_filter_stats(
         "threshold": region_gate.get("threshold"),
         "hysteresis": region_gate.get("hysteresis"),
     }
+    payload.update(_filter_rule_sections(f))
     payload["host_repeater"] = {"state": host_repeater_state}
     return payload
+
+
+def _filter_rule_sections(snapshot: dict[str, Any]) -> dict[str, Any]:
+    """The sections of the newer filter rules, as the firmware publishes them.
+
+    Fields are picked one by one: the snapshot also lists the hash bytes of unlisted
+    channels, which are not published.
+    """
+
+    def by_type(values: dict[str, int]) -> dict[str, int]:
+        return {_type_key(k): v for k, v in values.items() if v}
+
+    out: dict[str, Any] = {}
+    if advert_time := snapshot.get("advert_time"):
+        # The firmware puts it inside ``advert``. A copy: the UI reads the snapshot.
+        out["advert"] = {
+            **(snapshot.get("advert") or {}),
+            "time": {key: advert_time[key] for key in ("enabled", "skew_mins", "replay", "future")},
+        }
+    if loop := snapshot.get("loop"):
+        out["loop"] = {"enabled": loop["enabled"], "types": by_type(loop["types"])}
+    if whitelist := snapshot.get("whitelist"):
+        limit = whitelist["limit"]
+        out["whitelist"] = {
+            "enabled": whitelist["enabled"],
+            "channels": whitelist["channels"],
+            "limit": {
+                key: limit[key]
+                for key in ("per_day", "hour", "passed", "over", "checks", "blocked")
+            },
+        }
+    if unscoped := snapshot.get("unscoped"):
+        out["unscoped"] = {
+            # A limit of 0 hops is a limit: only types without one are left out.
+            "hops_max": {_type_key(k): v for k, v in unscoped["hops_max"].items()},
+            "drops": by_type(unscoped["drops"]),
+        }
+    if path_first := snapshot.get("path_first"):
+        out["path_first"] = {"hops": path_first["hops"], "later": path_first["later"]}
+    return out
 
 
 def _host_repeater_scopes(host_repeater_settings: Any | None) -> str:

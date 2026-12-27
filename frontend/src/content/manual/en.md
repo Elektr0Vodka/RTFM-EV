@@ -162,7 +162,7 @@ The sidebar is the main navigation. Its sections, in default order:
 - Any **Contact groups** you create.
 - **Tools:** the analysis and utility views (see Tools). It starts collapsed; click the heading to open it.
 
-Each section collapses and expands, and so does each group inside one, such as Favorite repeaters, Repeaters under Contacts or a group of tools. A section heading is bold and shaded, a group heading is not; everything under them is an entry. A name too long for the sidebar ends in an ellipsis. (The MCEU themes set the headings apart by colour instead.) Sort buttons on the headers switch between recent activity and alphabetical order. Unread counts and mention markers show on rows, and **Mark all as read** clears them all. The search box filters channels and contacts by name. When the chats have their own column (see **Chat list** below), it filters the tools and your favorite tools by name instead.
+Each section collapses and expands, and so does each group inside one, such as Favorite repeaters, Repeaters under Contacts or a group of tools. A section heading is bold and shaded, a group heading is not; everything under them is an entry. A name too long for the sidebar ends in an ellipsis. (The MCEU themes set the headings apart by colour instead.) Sort buttons on the headers switch between recent activity and alphabetical order. Unread counts and mention markers show on rows, and **Mark all as read** clears them all. Section and group headings in the sidebar total their rows: the solid number is unread messages (red with an @ when one mentions you), the light number is channels and contacts that are new and not opened yet. Point at a number to see which it is. The search box filters channels and contacts by name. When the chats have their own column (see **Chat list** below), it filters the tools and your favorite tools by name instead.
 
 The button at the top left of the sidebar (or the `[` key, when you are not typing in a field) collapses it to a narrow rail and back. The rail shows one icon per tool group (Chat tools, Map, Monitor and so on, in your own order). Click an icon to open a menu beside it with the tools of that group; with the keyboard, Enter, Space or the right arrow opens it, the up and down arrows move, and Escape or the left arrow closes it. The group that holds the open page is marked, and so is the open tool in the menu. A dot on Library means the Channel Finder is running. A group with only one visible tool shows that tool and opens it directly. If you prefer one icon per tool, choose **Every tool** under Settings > Appearance and accessibility > **Collapsed sidebar**; the choice is saved in this browser. On a computer or tablet you can also change the width of the sidebar: drag its right edge, or focus the edge with Tab and use the left and right arrows. Double-click the edge to go back to the normal width; **Reset to defaults** does that too. The width is saved in this browser.
 
@@ -870,6 +870,15 @@ A line is drawn only when a packet proves it travelled that hop. Flooded packets
 - Point at a node or tap it for its card.
 - **Clear & reset** empties the graph. While the page stays open, only what is heard after that is drawn.
 
+**Live** draws the packets this page has. **1 h**, **24 h**, **7 d** and **30 d** draw every link RTFM-EV stored over that period, and new packets light up on top of it. The page remembers your choice.
+
+- A thicker line was used by more packets. How many is in the legend, and it follows how busy your own mesh is.
+- A fainter line was last heard longer ago.
+- A dashed line is a guess, also in Live: the link was used, but a repeater code in it fits several nodes, or only a node that does not relay.
+- **Seen at least** hides the links that fewer packets used. A link seen once is more often a mistake than one seen many times.
+- Above 400 nodes only the busiest are drawn, and the line at the top says how many are left out.
+- It is what your own radio heard, also when you look through a LAN observer elsewhere in the app. How far back it goes depends on how long the link history is kept.
+
 When your device asks for reduced motion nothing drifts or orbits, and a link lights up instead of a dot moving along it.
 
 ### Trace
@@ -1077,7 +1086,7 @@ All data lives in one SQLite database (`data/meshcore.db` by default). Manage it
 
 ### Backup
 
-- **Download backup** saves a consistent snapshot to your browser, even while the app is running.
+- **Download backup** saves a consistent snapshot to your browser, even while the app is running. The server needs free disk space for one copy of the database (two for the original Remote Terminal download); if there is too little, the app says how much.
 - **Also save backups to a server path** writes the same snapshot to a folder on the server. **Back up to server now** runs it immediately.
 - **Back up automatically to the server path** writes a backup every N hours and keeps the newest N files. Only automatic backups are rotated.
 
