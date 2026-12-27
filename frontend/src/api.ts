@@ -152,6 +152,7 @@ import type {
   EventCategory,
   EventImportResult,
   EventCategoryInput,
+  EventImpact,
   EventMark,
   EventMarkInput,
   EventMarkPage,
@@ -1471,6 +1472,12 @@ export const api = {
     return fetchJson<EventMarkPage>(`/event-marks?${query}`, { signal });
   },
   getEventMark: (id: number) => fetchJson<EventMark>(`/event-marks/${id}`),
+  /** Stored values before and after an event; reads only. */
+  getEventImpact: (id: number, days: number, metrics: string[], signal?: AbortSignal) => {
+    const query = new URLSearchParams({ days: String(days) });
+    for (const metric of metrics) query.append('metric', metric);
+    return fetchJson<EventImpact>(`/event-marks/${id}/impact?${query}`, { signal });
+  },
   getEventSources: () => fetchJson<EventSource[]>('/event-marks/sources'),
   updateEventSource: (
     id: EventSourceId,

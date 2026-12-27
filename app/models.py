@@ -1554,6 +1554,70 @@ class EventMarkPage(BaseModel):
     total: int = Field(description="Events that match, also the ones not on this page")
 
 
+ImpactSource = Literal["own", "channel", "link", "repeater_telemetry", "contact_telemetry", "snmp"]
+
+
+class ImpactMetric(BaseModel):
+    """A value that is stored for what an event is about, in its windows."""
+
+    id: str
+    source: ImpactSource
+    key: str
+    channel: int | None = Field(default=None, description="LPP channel of a sensor value")
+    kind: Literal["hour", "reading", "rate"] = Field(
+        description=(
+            "What one point is: an hour, a stored reading, or the rate between two "
+            "stored counter readings"
+        )
+    )
+
+
+class ImpactSide(BaseModel):
+    """One window of one metric."""
+
+    start: int
+    end: int
+    count: int = Field(description="Number of points")
+    median: float | None = None
+    q1: float | None = Field(default=None, description="25th percentile")
+    q3: float | None = Field(default=None, description="75th percentile")
+    points: list[tuple[int, float]] = Field(description="For a graph; at most 750")
+
+
+class ImpactResult(BaseModel):
+    metric: str
+    min_points: int = Field(description="Points each side needs for a difference")
+    before: ImpactSide | None = None
+    during: ImpactSide | None = Field(
+        default=None, description="The event's own period, in neither side"
+    )
+    after: ImpactSide | None = None
+    difference: float | None = Field(
+        default=None, description="Median after minus median before; None: no comparison"
+    )
+    reason: Literal["running", "not_over", "no_window", "too_few"] | None = None
+    cut: list[Literal["future", "retention"]] = Field(
+        default_factory=list, description="Why a window is shorter than asked"
+    )
+
+
+class EventImpact(BaseModel):
+    """Before and after an event. A difference, never a cause."""
+
+    event: EventMark
+    days: int
+    now: int
+    metrics: list[ImpactMetric]
+    results: list[ImpactResult]
+    other_events: list[EventMark] = Field(
+        description="Other events that touch the windows, oldest first, at most 50"
+    )
+    other_total: int
+    radios_differ: bool = Field(
+        default=False, description="The own radio's two sides come from different radios"
+    )
+
+
 class EventImportRequest(BaseModel):
     """A file of the event log export, as text."""
 

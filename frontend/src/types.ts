@@ -1872,6 +1872,56 @@ export interface EventMark {
   updated_at: number;
 }
 
+export type ImpactSource =
+  'own' | 'channel' | 'link' | 'repeater_telemetry' | 'contact_telemetry' | 'snmp';
+
+/** A value that is stored for what an event is about, in its windows. */
+export interface ImpactMetric {
+  id: string;
+  source: ImpactSource;
+  key: string;
+  /** LPP channel of a sensor value. */
+  channel: number | null;
+  /** What one point is. */
+  kind: 'hour' | 'reading' | 'rate';
+}
+
+export interface ImpactSide {
+  start: number;
+  end: number;
+  count: number;
+  median: number | null;
+  /** 25th and 75th percentile. */
+  q1: number | null;
+  q3: number | null;
+  /** [unix seconds, value], for the graph. */
+  points: [number, number][];
+}
+
+export interface ImpactResult {
+  metric: string;
+  min_points: number;
+  before: ImpactSide | null;
+  /** The event's own period, in neither side. */
+  during: ImpactSide | null;
+  after: ImpactSide | null;
+  /** Median after minus median before; null: no comparison. */
+  difference: number | null;
+  reason: 'running' | 'not_over' | 'no_window' | 'too_few' | null;
+  cut: ('future' | 'retention')[];
+}
+
+export interface EventImpact {
+  event: EventMark;
+  days: number;
+  now: number;
+  metrics: ImpactMetric[];
+  results: ImpactResult[];
+  other_events: EventMark[];
+  other_total: number;
+  radios_differ: boolean;
+}
+
 export interface EventMarkPage {
   items: EventMark[];
   total: number;
