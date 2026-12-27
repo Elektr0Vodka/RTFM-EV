@@ -10,6 +10,8 @@ import { growFloat32Buffer } from './shared';
 /** Of a guess, in pixels: they stay this size however far the graph is zoomed out. */
 const DASH_PX = 7;
 const GAP_PX = 5;
+/** Part of its width that a line keeps however far the graph is zoomed out. */
+const THINNEST = 0.55;
 
 interface LineLook {
   width: number;
@@ -89,6 +91,8 @@ class LineSet {
     for (const name of ['instanceStart', 'instanceColorStart', 'instanceDistanceStart']) {
       (geometry.getAttribute(name) as THREE.InterleavedBufferAttribute).data.needsUpdate = true;
     }
+    // From afar the lines are close together, so all of them get thinner.
+    material.linewidth = this.look.width * THREE.MathUtils.clamp(0.4 + pixelsPerUnit, THINNEST, 1);
     if (this.look.dashed) material.dashScale = pixelsPerUnit;
   }
 

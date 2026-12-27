@@ -25,6 +25,7 @@ import {
   snapshotNeighborIds,
 } from '../../networkGraph/packetNetworkGraph';
 import {
+  CONTACT_TYPE_CLIENT,
   type Contact,
   type ContactAdvertPathSummary,
   type RadioConfig,
@@ -41,6 +42,15 @@ import {
   type PendingPacket,
 } from '../../utils/visualizerUtils';
 import { normalizePacketTimestampMs, type GraphLink, type GraphNode } from './shared';
+import { loadPlaces, savePlaces } from './placesMemory';
+import {
+  handheldsOnOneRelay,
+  placeToPoint,
+  planRings,
+  type Ring,
+  type RingLink,
+  type RingMemory,
+} from './ringLayout';
 import type { StoredGraph } from './storedMesh';
 
 export interface UseVisualizerData3DOptions {
@@ -63,6 +73,11 @@ export interface UseVisualizerData3DOptions {
   pruneStaleMinutes: number;
   /** false: every node in one plane. */
   threeD: boolean;
+  /** Every node on the ring of its number of hops, in place of the force layout. */
+  rings: boolean;
+  /** Leave out the handhelds that hang on one relay, except on the relays in `openRelays`. */
+  foldHandhelds: boolean;
+  openRelays: ReadonlySet<string>;
   /** No drift, no dots travelling along links; a link that carried a packet lights up. */
   reducedMotion: boolean;
 }
@@ -78,6 +93,12 @@ export interface VisualizerData3D {
   litLinks: Map<string, number>;
   /** Start of what is drawn: the first packet seen on this page, or the last clear. */
   heardSinceMs: number | null;
+  /** The rings of the layout; empty with the force layout. */
+  rings: Ring[];
+  /** Relay to the handhelds that only hang on it and are not drawn. */
+  folded: Map<string, string[]>;
+  /** Forget where the nodes on the rings are, and arrange them again. */
+  arrangeAgain: () => void;
   /** Is the layout still moving nodes? */
   isMoving: () => boolean;
   stats: { processed: number; animated: number; nodes: number; links: number };
@@ -88,6 +109,11 @@ export interface VisualizerData3D {
 /** A stored mesh has its own, with counts (`StoredGraph.neighbors`). */
 const NO_NEIGHBORS = new Map<string, string[]>();
 
+const NO_RINGS: Ring[] = [];
+
+/** The places on the rings are written to the browser this long after the last change. */
+const SAVE_PLACES_MS = 2000;
+
 /** How long a link stays lit after a packet, with reduced motion. */
 const LIT_MS = 1500;
 
@@ -97,6 +123,14 @@ interface Cleared {
   /** Newest packet time at the click, by the server's clock like every packet time. */
   newest: number;
 }
+
+const endId = (end: string | GraphNode) => (typeof end === 'string' ? end : end.id);
+const toRingLink = ({ source, target, count, isGuess }: GraphLink): RingLink => ({
+  a: endId(source),
+  b: endId(target),
+  count,
+  isGuess,
+});
 
 function buildInitialRenderNode(node: PacketNetworkNode, threeD: boolean): GraphNode {
   if (node.id === 'self') {
@@ -143,6 +177,9 @@ export function useVisualizerData3D({
   pruneStaleNodes,
   pruneStaleMinutes,
   threeD,
+  rings,
+  foldHandhelds,
+  openRelays,
   reducedMotion,
 }: UseVisualizerData3DOptions): VisualizerData3D {
   const networkStateRef = useRef(createPacketNetworkState(config?.name || 'Me'));
@@ -163,8 +200,14 @@ export function useVisualizerData3D({
   const prunedToRef = useRef(0);
   const packetsRef = useRef(packets);
   const threeDRef = useRef(threeD);
+  const ringsRef = useRef(rings);
+  const ownKeyRef = useRef<string | undefined>(undefined);
   const reducedMotionRef = useRef(reducedMotion);
   const storedRef = useRef(stored);
+  const placesRef = useRef<RingMemory | undefined>(undefined);
+  const savePlacesRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const drawnRingsRef = useRef<Ring[]>(NO_RINGS);
+  const foldedRef = useRef<Map<string, string[]>>(new Map());
   const [heardSinceMs, setHeardSinceMs] = useState<number | null>(null);
   const [stats, setStats] = useState({ processed: 0, animated: 0, nodes: 0, links: 0 });
   const [, setProjectionVersion] = useState(0);
@@ -253,12 +296,24 @@ export function useVisualizerData3D({
     sim.alpha(0.3).restart();
   }, [chargeStrength]);
 
+  const ownKey = config?.public_key?.slice(0, 12).toLowerCase();
+  useEffect(() => {
+    ownKeyRef.current = ownKey;
+    placesRef.current = ownKey ? loadPlaces(ownKey) : undefined;
+    return () => {
+      if (!savePlacesRef.current) return;
+      clearTimeout(savePlacesRef.current);
+      savePlacesRef.current = null;
+      if (ownKey && placesRef.current) savePlaces(ownKey, placesRef.current);
+    };
+  }, [ownKey]);
+
   useEffect(() => {
     const sim = simulationRef.current;
     if (!sim) return;
-    sim.alphaTarget(letEmDrift && !reducedMotion ? 0.05 : 0);
+    sim.alphaTarget(letEmDrift && !reducedMotion && !rings ? 0.05 : 0);
     sim.alpha(Math.max(sim.alpha(), 0.05)).restart();
-  }, [letEmDrift, reducedMotion]);
+  }, [letEmDrift, reducedMotion, rings]);
 
   useEffect(() => {
     const sim = simulationRef.current;
@@ -279,12 +334,31 @@ export function useVisualizerData3D({
 
     const nodes = Array.from(nodesRef.current.values());
     const links = Array.from(linksRef.current.values());
-
-    sim.nodes(nodes);
     const linkForce = sim.force('link') as ForceLink3D<GraphNode, GraphLink> | undefined;
-    linkForce?.links(links);
 
-    sim.alpha(0.15).restart();
+    const own = ownKeyRef.current;
+    if (ringsRef.current) {
+      sim.nodes([]);
+      linkForce?.links([]);
+      sim.stop();
+      const plan = planRings(nodes, links.map(toRingLink), placesRef.current);
+      placesRef.current = plan;
+      drawnRingsRef.current = plan.rings;
+      for (const node of nodes) {
+        Object.assign(node, placeToPoint(plan.places.get(node.id)!), { z: 0, vx: 0, vy: 0, vz: 0 });
+      }
+      if (own) {
+        if (savePlacesRef.current) clearTimeout(savePlacesRef.current);
+        savePlacesRef.current = setTimeout(() => {
+          savePlacesRef.current = null;
+          if (placesRef.current) savePlaces(own, placesRef.current);
+        }, SAVE_PLACES_MS);
+      }
+    } else {
+      sim.nodes(nodes);
+      linkForce?.links(links);
+      sim.alpha(0.15).restart();
+    }
 
     setStats((prev) =>
       prev.nodes === nodes.length && prev.links === links.length
@@ -293,6 +367,42 @@ export function useVisualizerData3D({
     );
     setProjectionVersion((prev) => prev + 1);
   }, []);
+
+  useEffect(() => {
+    if (ringsRef.current === rings) return;
+    ringsRef.current = rings;
+    syncSimulation();
+  }, [rings, syncSimulation]);
+
+  const handhelds = useMemo(
+    () =>
+      new Set(
+        contacts
+          .filter((contact) => contact.type === CONTACT_TYPE_CLIENT)
+          .map((contact) => contact.public_key.slice(0, 12).toLowerCase())
+      ),
+    [contacts]
+  );
+
+  const fold = useCallback(
+    (nodes: PacketNetworkNode[], links: RingLink[]): Map<string, string> => {
+      const hidden = new Map<string, string>();
+      const folded = new Map<string, string[]>();
+      if (foldHandhelds) {
+        for (const [id, relay] of handheldsOnOneRelay(nodes, links)) {
+          // What is not known to be a handheld may be anything, so it stays in sight.
+          if (!handhelds.has(id) || openRelays.has(relay)) continue;
+          hidden.set(id, relay);
+          const list = folded.get(relay);
+          if (list) list.push(id);
+          else folded.set(relay, [id]);
+        }
+      }
+      foldedRef.current = folded;
+      return hidden;
+    },
+    [foldHandhelds, handhelds, openRelays]
+  );
 
   const upsertRenderNode = useCallback(
     (node: PacketNetworkNode, existing?: GraphNode): GraphNode => {
@@ -333,23 +443,36 @@ export function useVisualizerData3D({
       const nodes = nodesRef.current;
       const links = linksRef.current;
       let changed = false;
+      const hidden = fold(
+        Array.from(graph.shown, (id) => graph.nodes.get(id)!),
+        Array.from(graph.links.values(), (link) => ({
+          ...link,
+          a: link.sourceId,
+          b: link.targetId,
+        }))
+      );
+      const isDrawn = (link?: { sourceId: string; targetId: string }) =>
+        !!link && !hidden.has(link.sourceId) && !hidden.has(link.targetId);
       for (const id of nodes.keys()) {
-        if (!graph.shown.has(id)) changed = nodes.delete(id);
+        if (!graph.shown.has(id) || hidden.has(id)) changed = nodes.delete(id);
       }
       for (const key of links.keys()) {
-        if (!graph.links.has(key)) changed = links.delete(key);
+        if (!isDrawn(graph.links.get(key))) changed = links.delete(key);
       }
       for (const id of graph.shown) {
+        if (hidden.has(id)) continue;
         const known = nodes.get(id);
         nodes.set(id, upsertRenderNode(graph.nodes.get(id)!, known));
         if (!known) changed = true;
       }
       for (const [key, link] of graph.links) {
+        if (!isDrawn(link)) continue;
         const look = {
           lastActivity: link.lastSeen * 1000,
           hasDirectObservation: true,
           hasHiddenIntermediate: false,
           hiddenHopLabels: [],
+          count: link.count,
           isGuess: link.isGuess,
           stored: { widthStep: link.widthStep, ageStep: link.ageStep },
         };
@@ -364,7 +487,7 @@ export function useVisualizerData3D({
       if (changed) syncSimulation();
       else setProjectionVersion((prev) => prev + 1);
     },
-    [syncSimulation, upsertRenderNode]
+    [fold, syncSimulation, upsertRenderNode]
   );
 
   const rebuildRenderProjection = useCallback(() => {
@@ -379,13 +502,23 @@ export function useVisualizerData3D({
     });
     const previousNodes = nodesRef.current;
     const nextNodes = new Map<string, GraphNode>();
+    const hidden = fold(
+      [...projection.nodes.values()],
+      Array.from(projection.links.values(), (link) => ({
+        ...link,
+        a: link.sourceId,
+        b: link.targetId,
+      }))
+    );
 
     for (const [nodeId, node] of projection.nodes) {
+      if (hidden.has(nodeId)) continue;
       nextNodes.set(nodeId, upsertRenderNode(node, previousNodes.get(nodeId)));
     }
 
     const nextLinks = new Map<string, GraphLink>();
     for (const [key, link] of projection.links) {
+      if (hidden.has(link.sourceId) || hidden.has(link.targetId)) continue;
       nextLinks.set(key, {
         source: link.sourceId,
         target: link.targetId,
@@ -393,17 +526,27 @@ export function useVisualizerData3D({
         hasDirectObservation: link.hasDirectObservation,
         hasHiddenIntermediate: link.hasHiddenIntermediate,
         hiddenHopLabels: [...link.hiddenHopLabels],
+        count: link.count,
         isGuess: link.isGuess,
         stored: null,
       });
     }
 
+    // On the rings only another node or link is a reason to look at the places again.
+    const same =
+      ringsRef.current &&
+      nextNodes.size === previousNodes.size &&
+      nextLinks.size === linksRef.current.size &&
+      [...nextNodes.keys()].every((id) => previousNodes.has(id)) &&
+      [...nextLinks].every(([key, { isGuess }]) => linksRef.current.get(key)?.isGuess === isGuess);
     nodesRef.current = nextNodes;
     linksRef.current = nextLinks;
-    syncSimulation();
+    if (same) setProjectionVersion((prev) => prev + 1);
+    else syncSimulation();
   }, [
     collapseLikelyKnownSiblingRepeaters,
     drawStored,
+    fold,
     showAmbiguousNodes,
     showAmbiguousPaths,
     stored,
@@ -595,9 +738,14 @@ export function useVisualizerData3D({
     showAmbiguousPaths,
   ]);
 
+  const arrangeAgain = useCallback(() => {
+    placesRef.current = undefined;
+    syncSimulation();
+  }, [syncSimulation]);
+
   const expandContract = useCallback(() => {
     const sim = simulationRef.current;
-    if (!sim) return;
+    if (!sim || ringsRef.current) return;
 
     if (stretchRafRef.current !== null) {
       cancelAnimationFrame(stretchRafRef.current);
@@ -700,16 +848,11 @@ export function useVisualizerData3D({
       nodesRef.current.set('self', upsertRenderNode(selfNode));
     }
 
-    const sim = simulationRef.current;
-    if (sim) {
-      sim.nodes(Array.from(nodesRef.current.values()));
-      const linkForce = sim.force('link') as ForceLink3D<GraphNode, GraphLink> | undefined;
-      linkForce?.links([]);
-      sim.alpha(0.3).restart();
-    }
+    foldedRef.current = new Map();
+    syncSimulation();
 
     setStats({ processed: 0, animated: 0, nodes: selfNode ? 1 : 0, links: 0 });
-  }, [config?.name, upsertRenderNode]);
+  }, [config?.name, syncSimulation, upsertRenderNode]);
 
   useEffect(() => {
     const stretchRaf = stretchRafRef;
@@ -746,7 +889,7 @@ export function useVisualizerData3D({
 
   const isMoving = useCallback(() => {
     const sim = simulationRef.current;
-    return !!sim && sim.alpha() >= sim.alphaMin();
+    return !ringsRef.current && !!sim && sim.alpha() >= sim.alphaMin();
   }, []);
 
   return {
@@ -758,6 +901,9 @@ export function useVisualizerData3D({
     particles: particlesRef.current,
     litLinks: litLinksRef.current,
     heardSinceMs: heardSinceMs === null ? null : Math.max(heardSinceMs, prunedToRef.current),
+    rings: rings ? drawnRingsRef.current : NO_RINGS,
+    folded: foldedRef.current,
+    arrangeAgain,
     isMoving,
     stats,
     expandContract,

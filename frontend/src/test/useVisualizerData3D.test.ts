@@ -80,6 +80,9 @@ function createPacket(
   };
 }
 
+// One and the same: another set is another graph to draw.
+const NO_OPEN: ReadonlySet<string> = new Set();
+
 function renderVisualizerData({
   packets,
   contacts,
@@ -118,6 +121,9 @@ function renderVisualizerData({
       pruneStaleNodes: false,
       pruneStaleMinutes: 5,
       threeD: true,
+      rings: false,
+      foldHandhelds: false,
+      openRelays: NO_OPEN,
       reducedMotion: false,
     })
   );

@@ -46,6 +46,9 @@ interface VisualizerControlsProps {
   pruneStaleMinutes: number;
   setPruneStaleMinutes: (value: number) => void;
   threeD: boolean;
+  /** The rings are drawn: what is about the moving layout is not shown. */
+  rings: boolean;
+  onArrangeAgain: () => void;
   reducedMotion: boolean;
   letEmDrift: boolean;
   setLetEmDrift: (value: boolean) => void;
@@ -79,6 +82,8 @@ export function VisualizerControls({
   pruneStaleMinutes,
   setPruneStaleMinutes,
   threeD,
+  rings,
+  onArrangeAgain,
   reducedMotion,
   letEmDrift,
   setLetEmDrift,
@@ -217,36 +222,50 @@ export function VisualizerControls({
               />
               <span className="text-muted-foreground">{t('visualizer_controls_seconds_unit')}</span>
             </div>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <Checkbox
-                checked={letEmDrift && !reducedMotion}
-                disabled={reducedMotion}
-                onCheckedChange={(c) => setLetEmDrift(c === true)}
-              />
-              <span title={t('visualizer_controls_let_drift_title')}>
-                {t('visualizer_controls_let_drift_label')}
-              </span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <Checkbox
-                checked={autoOrbit && threeD && !reducedMotion}
-                disabled={!threeD || reducedMotion}
-                onCheckedChange={(c) => setAutoOrbit(c === true)}
-              />
-              <span title={t('visualizer_controls_orbit_title')}>
-                {t('visualizer_controls_orbit_label')}
-              </span>
-            </label>
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={onExpandContract}
-              disabled={reducedMotion}
-              className="mt-1 px-3 bg-primary/20 hover:bg-primary/30 text-primary rounded font-normal"
-              title={t('visualizer_controls_expand_contract_title')}
-            >
-              {t('visualizer_controls_expand_contract_button')}
-            </Button>
+            {rings && (
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={onArrangeAgain}
+                title={t('visualizer_arrange_again_title')}
+              >
+                {t('visualizer_arrange_again')}
+              </Button>
+            )}
+            {!rings && (
+              <>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Checkbox
+                    checked={letEmDrift && !reducedMotion}
+                    disabled={reducedMotion}
+                    onCheckedChange={(c) => setLetEmDrift(c === true)}
+                  />
+                  <span title={t('visualizer_controls_let_drift_title')}>
+                    {t('visualizer_controls_let_drift_label')}
+                  </span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Checkbox
+                    checked={autoOrbit && threeD && !reducedMotion}
+                    disabled={!threeD || reducedMotion}
+                    onCheckedChange={(c) => setAutoOrbit(c === true)}
+                  />
+                  <span title={t('visualizer_controls_orbit_title')}>
+                    {t('visualizer_controls_orbit_label')}
+                  </span>
+                </label>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={onExpandContract}
+                  disabled={reducedMotion}
+                  className="mt-1 px-3 bg-primary/20 hover:bg-primary/30 text-primary rounded font-normal"
+                  title={t('visualizer_controls_expand_contract_title')}
+                >
+                  {t('visualizer_controls_expand_contract_button')}
+                </Button>
+              </>
+            )}
             {reducedMotion && (
               <p className="max-w-60 text-muted-foreground">
                 {t('visualizer_controls_reduced_motion_note')}
@@ -301,26 +320,28 @@ export function VisualizerControls({
               </span>
             </div>
           )}
-          <div className="flex flex-col gap-1 mt-1">
-            <label
-              htmlFor="viz-repulsion"
-              className="text-muted-foreground"
-              title={t('visualizer_controls_repulsion_title')}
-            >
-              {t('visualizer_controls_repulsion_label', {
-                value: Math.abs(chargeStrength),
-              })}
-            </label>
-            <input
-              id="viz-repulsion"
-              type="range"
-              min="50"
-              max="2500"
-              value={Math.abs(chargeStrength)}
-              onChange={(e) => setChargeStrength(-parseInt(e.target.value, 10))}
-              className="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer accent-primary"
-            />
-          </div>
+          {!rings && (
+            <div className="flex flex-col gap-1 mt-1">
+              <label
+                htmlFor="viz-repulsion"
+                className="text-muted-foreground"
+                title={t('visualizer_controls_repulsion_title')}
+              >
+                {t('visualizer_controls_repulsion_label', {
+                  value: Math.abs(chargeStrength),
+                })}
+              </label>
+              <input
+                id="viz-repulsion"
+                type="range"
+                min="50"
+                max="2500"
+                value={Math.abs(chargeStrength)}
+                onChange={(e) => setChargeStrength(-parseInt(e.target.value, 10))}
+                className="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer accent-primary"
+              />
+            </div>
+          )}
           <div className="flex flex-col gap-1 mt-1">
             <label
               htmlFor="viz-packet-speed"

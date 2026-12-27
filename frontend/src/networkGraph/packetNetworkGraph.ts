@@ -75,6 +75,8 @@ export interface ProjectedPacketNetworkLink extends PacketNetworkLink {
   hasDirectObservation: boolean;
   hasHiddenIntermediate: boolean;
   hiddenHopLabels: string[];
+  /** How many packets used it. */
+  count: number;
   /**
    * No packet went between two nodes that were both known for sure: an end is ambiguous,
    * was taken for its likely known sibling, or a hidden node sits in between.
@@ -874,6 +876,7 @@ export function projectPacketNetwork(
 
       if (existing) {
         existing.lastActivity = Math.max(existing.lastActivity, observation.activityAtMs);
+        existing.count++;
         if (hiddenIntermediate) {
           existing.hasHiddenIntermediate = true;
           for (const label of projected.dashedLinkDetails.get(key) ?? []) {
@@ -894,6 +897,7 @@ export function projectPacketNetwork(
         hasDirectObservation: !hiddenIntermediate,
         hasHiddenIntermediate: hiddenIntermediate,
         hiddenHopLabels: [...(projected.dashedLinkDetails.get(key) ?? [])],
+        count: 1,
         isGuess: true,
       });
     }

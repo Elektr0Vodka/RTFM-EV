@@ -20,6 +20,10 @@ export interface VisualizerSettings {
   observationWindowSec: number;
   /** false: flat, seen from above. */
   threeD: boolean;
+  /** Flat only: every node on the ring of its number of hops, or the layout that moves. */
+  rings: boolean;
+  /** Handhelds that hang on one relay are a number at that relay. */
+  foldHandhelds: boolean;
   letEmDrift: boolean;
   particleSpeedMultiplier: number;
   pruneStaleNodes: boolean;
@@ -40,6 +44,8 @@ const VISUALIZER_DEFAULTS: VisualizerSettings = {
   chargeStrength: -200,
   observationWindowSec: 15,
   threeD: false,
+  rings: true,
+  foldHandhelds: true,
   letEmDrift: false,
   particleSpeedMultiplier: 2,
   pruneStaleNodes: true,
@@ -98,6 +104,11 @@ export function getVisualizerSettings(): VisualizerSettings {
           ? parsed.observationWindowSec
           : VISUALIZER_DEFAULTS.observationWindowSec,
       threeD: typeof parsed.threeD === 'boolean' ? parsed.threeD : VISUALIZER_DEFAULTS.threeD,
+      rings: typeof parsed.rings === 'boolean' ? parsed.rings : VISUALIZER_DEFAULTS.rings,
+      foldHandhelds:
+        typeof parsed.foldHandhelds === 'boolean'
+          ? parsed.foldHandhelds
+          : VISUALIZER_DEFAULTS.foldHandhelds,
       letEmDrift:
         typeof parsed.letEmDrift === 'boolean' ? parsed.letEmDrift : VISUALIZER_DEFAULTS.letEmDrift,
       particleSpeedMultiplier:
