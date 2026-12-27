@@ -24,7 +24,7 @@ import {
   type PlaybackHours,
 } from './visualizer/playback';
 import { NotHeard, PlaybackBar } from './visualizer/PlaybackBar';
-import { formatSince } from './visualizer/shared';
+import { formatSince, type GraphNode } from './visualizer/shared';
 import { StoredMeshBar } from './visualizer/StoredMeshBar';
 import {
   addTail,
@@ -37,6 +37,8 @@ import { usePlaybackClock, usePlaybackSource } from './visualizer/usePlayback';
 import { useStoredMesh } from './visualizer/useStoredMesh';
 import { VisualizerControls } from './visualizer/VisualizerControls';
 import { VisualizerTooltip } from './visualizer/VisualizerTooltip';
+import { roleOfNode } from './visualizer/nodeRoles';
+import { useSceneColors } from './visualizer/sceneColors';
 import { useVisualizerData3D } from './visualizer/useVisualizerData3D';
 import { useVisualizer3DScene } from './visualizer/useVisualizer3DScene';
 import { useT } from '../i18n';
@@ -266,9 +268,17 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
       loose ? t('visualizer_ring_loose') : t('visualizer_ring', { count: hop }),
     [t]
   );
+  const colors = useSceneColors();
+  const roleOf = useMemo(() => {
+    // A node that is a contact has the first 12 characters of its key as id.
+    const types = new Map(contacts.map((c) => [c.public_key.slice(0, 12).toLowerCase(), c.type]));
+    return (node: GraphNode) => roleOfNode(node, types.get(node.id));
+  }, [contacts]);
   const { hoveredNodeId, pinnedNodeId, clearActiveNode, focusNode, fit } = useVisualizer3DScene({
     containerRef,
     data,
+    colors,
+    roleOf,
     autoOrbit,
     threeD,
     reducedMotion,
@@ -511,6 +521,7 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
         {showControls && (
           <div className="max-h-[45%] shrink-0 overflow-y-auto border-b border-border md:max-h-none md:w-72 md:border-b-0 md:border-r">
             <VisualizerControls
+              colors={colors}
               stored={stored !== null}
               showAmbiguousPaths={showAmbiguousPaths}
               setShowAmbiguousPaths={setShowAmbiguousPaths}

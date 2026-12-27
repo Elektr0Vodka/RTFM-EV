@@ -2,25 +2,25 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
+import { watchAccessibility } from '../../utils/accessibility';
 import { THEME_CHANGE_EVENT } from '../../utils/theme';
-import { getLinkId } from '../../utils/visualizerUtils';
+import { getLinkId, type PacketLabel } from '../../utils/visualizerUtils';
 import type { VisualizerData3D } from './useVisualizerData3D';
 import { LinkLines } from './linkLines';
 import { NameLayer, type SceneName } from './nameLayer';
+import { NodeMarks } from './nodeMarks';
+import type { NodeRole } from './nodeRoles';
 import { RingLines } from './ringLines';
+import { blend, toRgb, type Rgb, type SceneColors } from './sceneColors';
 import {
   AGE_SHADES,
   arraysEqual,
-  getBaseNodeColor,
   getSceneNodeLabel,
   growFloat32Buffer,
   LINK_WIDTHS,
   LIVE_SHADES,
-  readSceneColors,
   shadeColor,
   type GraphNode,
-  type NodeMeshData,
-  type SceneColors,
 } from './shared';
 
 /** With reduced motion a moving layout is redrawn at most this often, and when it is done. */
@@ -36,9 +36,13 @@ const CLOSE_UP_SCALE = 1.2;
 /** Over every link, and over that. */
 const HIGHLIGHT_ORDER = 50;
 const PARTICLE_ORDER = 60;
+const NODE_ORDER = 70;
+/** Radius of a node, in units of the layout. */
+const NODE_SIZE = 6;
+const SELF_SIZE = 12;
 /** From however far, a node stays at least this large on the screen: its radius in pixels. */
-const MIN_NODE_PX = 3;
-const MIN_SELF_PX = 6;
+const MIN_NODE_PX = 4;
+const MIN_SELF_PX = 8;
 /** How far beside a node still counts as on it, in pixels. */
 const MOUSE_REACH = 6;
 const TOUCH_REACH = 18;
@@ -108,6 +112,9 @@ function neighboursOf(id: string, links: VisualizerData3D['links']): string[] {
 interface UseVisualizer3DSceneArgs {
   containerRef: RefObject<HTMLDivElement | null>;
   data: VisualizerData3D;
+  /** Another object when a colour changed: the picture is drawn again, nothing moves. */
+  colors: SceneColors;
+  roleOf: (node: GraphNode) => NodeRole;
   autoOrbit: boolean;
   threeD: boolean;
   reducedMotion: boolean;
@@ -130,6 +137,8 @@ interface UseVisualizer3DSceneResult {
 export function useVisualizer3DScene({
   containerRef,
   data,
+  colors: sceneColors,
+  roleOf,
   autoOrbit,
   threeD,
   reducedMotion,
@@ -141,7 +150,7 @@ export function useVisualizer3DScene({
   const sceneRef = useRef<THREE.Scene | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
-  const nodeMeshesRef = useRef<Map<string, NodeMeshData>>(new Map());
+  const nodeMarksRef = useRef<NodeMarks | null>(null);
   const linkLinesRef = useRef<LinkLines | null>(null);
   const particlePointsRef = useRef<THREE.Points | null>(null);
   const particleTextureRef = useRef<THREE.Texture | null>(null);
@@ -154,7 +163,8 @@ export function useVisualizer3DScene({
   // Where each node is drawn. Its layout position, but held still for a while
   // with reduced motion.
   const drawnRef = useRef<Map<string, THREE.Vector3>>(new Map());
-  const colorsRef = useRef<SceneColors | null>(null);
+  const colorsRef = useRef(sceneColors);
+  const roleOfRef = useRef(roleOf);
   // Draw a frame only when something changed.
   const dirtyRef = useRef(true);
   const fittingRef = useRef(true);
@@ -185,6 +195,11 @@ export function useVisualizer3DScene({
   }, [ringLabel]);
 
   useEffect(() => {
+    roleOfRef.current = roleOf;
+    dirtyRef.current = true;
+  }, [roleOf]);
+
+  useEffect(() => {
     reducedMotionRef.current = reducedMotion;
     dirtyRef.current = true;
   }, [reducedMotion]);
@@ -194,9 +209,7 @@ export function useVisualizer3DScene({
     if (!container) return;
 
     const scene = new THREE.Scene();
-    const colors = readSceneColors();
-    colorsRef.current = colors;
-    scene.background = new THREE.Color(colors.background);
+    scene.background = new THREE.Color(colorsRef.current.background);
     sceneRef.current = scene;
 
     const camera = new THREE.PerspectiveCamera(60, 1, 1, 2 * MAX_DISTANCE);
@@ -261,6 +274,7 @@ export function useVisualizer3DScene({
     });
 
     linkLinesRef.current = new LinkLines(scene);
+    nodeMarksRef.current = new NodeMarks(scene, NODE_ORDER);
     ringLinesRef.current = new RingLines(scene);
 
     const particleGeometry = new THREE.BufferGeometry();
@@ -295,20 +309,19 @@ export function useVisualizer3DScene({
     });
     observer.observe(container);
 
-    const followTheme = () => {
-      const next = readSceneColors();
-      colorsRef.current = next;
-      scene.background = new THREE.Color(next.background);
+    // The font of the names: of the theme or for reading, and once its file is here.
+    const followFont = () => {
+      names.fontChanged();
       dirtyRef.current = true;
     };
-    const systemTheme = window.matchMedia('(prefers-color-scheme: light)');
-    window.addEventListener(THEME_CHANGE_EVENT, followTheme);
-    systemTheme.addEventListener?.('change', followTheme);
+    window.addEventListener(THEME_CHANGE_EVENT, followFont);
+    const stopWatching = watchAccessibility(followFont);
+    document.fonts?.addEventListener('loadingdone', followFont);
 
-    const nodeMeshes = nodeMeshesRef.current;
     return () => {
-      window.removeEventListener(THEME_CHANGE_EVENT, followTheme);
-      systemTheme.removeEventListener?.('change', followTheme);
+      window.removeEventListener(THEME_CHANGE_EVENT, followFont);
+      stopWatching();
+      document.fonts?.removeEventListener('loadingdone', followFont);
       observer.disconnect();
       controls.dispose();
       renderer.dispose();
@@ -316,13 +329,8 @@ export function useVisualizer3DScene({
         renderer.domElement.parentNode.removeChild(renderer.domElement);
       }
       names.dispose();
-      for (const nd of nodeMeshes.values()) {
-        scene.remove(nd.mesh);
-        nd.mesh.geometry.dispose();
-        (nd.mesh.material as THREE.Material).dispose();
-      }
-      nodeMeshes.clear();
-
+      nodeMarksRef.current?.dispose();
+      nodeMarksRef.current = null;
       linkLinesRef.current?.dispose();
       linkLinesRef.current = null;
       ringLinesRef.current?.dispose();
@@ -344,6 +352,12 @@ export function useVisualizer3DScene({
       controlsRef.current = null;
     };
   }, [containerRef]);
+
+  useEffect(() => {
+    colorsRef.current = sceneColors;
+    if (sceneRef.current) sceneRef.current.background = new THREE.Color(sceneColors.background);
+    dirtyRef.current = true;
+  }, [sceneColors]);
 
   useEffect(() => {
     const controls = controlsRef.current;
@@ -517,7 +531,12 @@ export function useVisualizer3DScene({
 
         const pPositions = particlePositionBufferRef.current;
         const pColors = particleColorBufferRef.current;
-        const color = new THREE.Color();
+        const { packets } = colorsRef.current;
+        const colorOf = new Map<PacketLabel, THREE.Color>();
+        for (const [label, color] of Object.entries(packets)) {
+          colorOf.set(label as PacketLabel, new THREE.Color(color));
+        }
+        const other = colorOf.get('?')!;
         let visibleCount = 0;
 
         for (const p of particles) {
@@ -536,10 +555,7 @@ export function useVisualizer3DScene({
           pPositions[visibleCount * 3 + 1] = y;
           pPositions[visibleCount * 3 + 2] = z;
 
-          color.set(p.color);
-          pColors[visibleCount * 3] = color.r;
-          pColors[visibleCount * 3 + 1] = color.g;
-          pColors[visibleCount * 3 + 2] = color.b;
+          (colorOf.get(p.label) ?? other).toArray(pColors, visibleCount * 3);
           visibleCount++;
         }
 
@@ -559,7 +575,7 @@ export function useVisualizer3DScene({
       const colors = colorsRef.current;
       // Hidden by the packet feed on a phone: nothing to draw, and no dots to
       // save up for when it is back.
-      if (!colors || !renderer.domElement.parentElement?.clientWidth) {
+      if (!renderer.domElement.parentElement?.clientWidth) {
         dataRef.current.particles.length = 0;
         return;
       }
@@ -637,37 +653,6 @@ export function useVisualizer3DScene({
         if (step < 1) dirtyRef.current = true;
       }
 
-      const currentNodeIds = new Set<string>();
-
-      for (const node of nodes.values()) {
-        currentNodeIds.add(node.id);
-
-        let nd = nodeMeshesRef.current.get(node.id);
-        if (!nd) {
-          const isSelf = node.type === 'self';
-          const radius = isSelf ? 12 : 6;
-          const geometry = new THREE.SphereGeometry(radius, 16, 12);
-          const material = new THREE.MeshBasicMaterial({
-            color: getBaseNodeColor(node, colors),
-          });
-          const mesh = new THREE.Mesh(geometry, material);
-          mesh.userData.nodeId = node.id;
-          scene.add(mesh);
-          nd = { mesh, radius };
-          nodeMeshesRef.current.set(node.id, nd);
-        }
-        nd.mesh.position.copy(drawn.get(node.id)!);
-      }
-
-      for (const [id, nd] of nodeMeshesRef.current) {
-        if (!currentNodeIds.has(id)) {
-          scene.remove(nd.mesh);
-          nd.mesh.geometry.dispose();
-          (nd.mesh.material as THREE.Material).dispose();
-          nodeMeshesRef.current.delete(id);
-        }
-      }
-
       // Pixels for one unit, at one unit from the camera.
       const width = renderer.domElement.clientWidth;
       const height = renderer.domElement.clientHeight;
@@ -675,12 +660,13 @@ export function useVisualizer3DScene({
       camera.updateMatrixWorld();
       const onScreen = onScreenRef.current;
       onScreen.clear();
-      for (const [id, { mesh, radius }] of nodeMeshesRef.current) {
-        const away = -goal.copy(mesh.position).applyMatrix4(camera.matrixWorldInverse).z;
-        const own = (radius * pixels) / Math.max(away, camera.near);
-        const r = Math.max(own, id === 'self' ? MIN_SELF_PX : MIN_NODE_PX);
-        mesh.scale.setScalar(r / own);
+      const farOff = new Map<string, number>();
+      for (const { id, type } of nodes.values()) {
+        const away = -goal.copy(drawn.get(id)!).applyMatrix4(camera.matrixWorldInverse).z;
         if (away < camera.near) continue;
+        const [size, least] = type === 'self' ? [SELF_SIZE, MIN_SELF_PX] : [NODE_SIZE, MIN_NODE_PX];
+        const r = Math.max((size * pixels) / away, least);
+        farOff.set(id, away);
         goal.applyMatrix4(camera.projectionMatrix);
         onScreen.set(id, { x: ((goal.x + 1) * width) / 2, y: ((1 - goal.y) * height) / 2, r });
       }
@@ -696,20 +682,12 @@ export function useVisualizer3DScene({
       // Pointing at a node only lights it up; a click, a tap or a search dims the rest.
       const pinnedId = pinnedNodeIdRef.current;
       const alone = pinnedId !== null && nodes.has(pinnedId);
-      // Mixed as the eye sees it: in linear light a dark theme would hardly dim.
-      const background = new THREE.Color(colors.background).convertLinearToSRGB();
-      const dim = (color: THREE.Color) =>
-        alone
-          ? color
-              .convertLinearToSRGB()
-              .lerp(background, 1 - DIMMED)
-              .convertSRGBToLinear()
-          : color;
+      const left = alone ? DIMMED : 1;
 
       const lines = linkLinesRef.current;
       if (lines) {
-        const ages = AGE_SHADES.map((shade) => dim(shadeColor(shade, colors)));
-        const live = LIVE_SHADES.map((shade) => dim(shadeColor(shade, colors)));
+        const ages = AGE_SHADES.map((shade) => shadeColor(shade, colors, left));
+        const live = LIVE_SHADES.map((shade) => shadeColor(shade, colors, left));
         const highlight = new THREE.Color(colors.active);
         lines.begin();
         for (const [key, link] of links) {
@@ -754,17 +732,33 @@ export function useVisualizer3DScene({
         setHoveredNeighborIds(nextNeighbors);
       }
 
-      for (const [id, nd] of nodeMeshesRef.current) {
-        const node = nodes.get(id);
-        if (!node) continue;
-        const mat = nd.mesh.material as THREE.MeshBasicMaterial;
-        if (id === activeId) {
-          mat.color.set(colors.active);
-        } else if (connectedIds?.has(id)) {
-          mat.color.set(colors.neighbor);
-        } else {
-          dim(mat.color.set(getBaseNodeColor(node, colors)));
+      const marks = nodeMarksRef.current;
+      if (marks) {
+        const background = toRgb(colors.background);
+        marks.begin({ background, active: toRgb(colors.active) }, renderer.getPixelRatio());
+        const lit = Object.fromEntries(
+          Object.entries(colors.nodes).map(([role, color]) => [role, toRgb(color)])
+        ) as Record<NodeRole, Rgb>;
+        const faint = Object.fromEntries(
+          Object.entries(lit).map(([role, color]) => [role, blend(color, background, left)])
+        ) as Record<NodeRole, Rgb>;
+        // What is nearer over what is behind it, and the node that it is about over all.
+        const order = [...farOff.keys()];
+        if (threeDRef.current) order.sort((a, b) => farOff.get(b)! - farOff.get(a)!);
+        const last = (id: string) => (id === activeId ? 2 : id === 'self' ? 1 : 0);
+        for (const step of [0, 1, 2]) {
+          for (const id of order) {
+            if (last(id) !== step) continue;
+            const role = roleOfRef.current(nodes.get(id)!);
+            marks.add(drawn.get(id)!, {
+              role,
+              color: (!connectedIds || connectedIds.has(id) ? lit : faint)[role],
+              radius: onScreen.get(id)!.r,
+              active: id === activeId,
+            });
+          }
         }
+        marks.finish();
       }
 
       ringLinesRef.current?.draw(rings, colors);

@@ -5,7 +5,7 @@ import type { SimulationNodeDatum3D } from 'd3-force-3d';
 
 import type { NodeType } from '../../utils/visualizerUtils';
 import { formatDateTime } from '../../utils/dateTimeFormat';
-import { isDarkTheme } from '../../utils/theme';
+import { blend, toRgb, type SceneColors } from './sceneColors';
 import type { AgeStep } from './storedMesh';
 
 export interface GraphNode extends SimulationNodeDatum3D {
@@ -60,77 +60,15 @@ export const LIVE_SHADES: readonly [LinkShade, LinkShade] = [
 export const shadeCss = ({ token, share }: LinkShade) =>
   `color-mix(in srgb, hsl(var(--${token})) ${share * 100}%, hsl(var(--background)))`;
 
-/** The same mix for three.js, which has no color-mix. */
-export function shadeColor({ token, share }: LinkShade, colors: SceneColors): THREE.Color {
-  const own = { r: 0, g: 0, b: 0 };
-  const back = { r: 0, g: 0, b: 0 };
-  new THREE.Color(token === 'foreground' ? colors.text : colors.muted).getRGB(
-    own,
-    THREE.SRGBColorSpace
-  );
-  new THREE.Color(colors.background).getRGB(back, THREE.SRGBColorSpace);
-  const mix = (a: number, b: number) => a * share + b * (1 - share);
-  return new THREE.Color().setRGB(
-    mix(own.r, back.r),
-    mix(own.g, back.g),
-    mix(own.b, back.b),
-    THREE.SRGBColorSpace
-  );
-}
-
-export interface NodeMeshData {
-  mesh: THREE.Mesh;
-  /** Of the ball itself, before it is made larger to stay visible from afar. */
-  radius: number;
-}
-
-const NODE_COLORS = {
-  self: 0x22c55e,
-  repeater: 0x3b82f6,
-  ambiguous: 0x9ca3af,
-} as const;
-
-/** The parts of the picture that have to be read against the page of the theme. */
-export interface SceneColors {
-  background: string;
-  /** Labels, and the nodes that are neither a repeater nor a guess. */
-  text: string;
-  /** Lines, and the labels of guessed nodes. */
-  muted: string;
-  /** The node pointed at or tapped, its links, and links lit by a packet. */
-  active: string;
-  neighbor: string;
-}
-
-export function readSceneColors(): SceneColors {
-  const style = getComputedStyle(document.documentElement);
-  // The tokens are HSL triplets without commas, which three.js does not read.
-  const token = (name: string) =>
-    `hsl(${style.getPropertyValue(name).trim().split(/\s+/).join(', ')})`;
-  const dark = isDarkTheme();
-  return {
-    background: token('--background'),
-    text: token('--foreground'),
-    muted: token('--muted-foreground'),
-    active: dark ? '#ffd700' : '#b45309',
-    neighbor: dark ? '#fff0b3' : '#d97706',
-  };
-}
-
-export const NODE_LEGEND_ITEMS = [
-  { color: '#22c55e', label: 'You', size: 14 },
-  { color: '#3b82f6', label: 'Repeater', size: 10 },
-  { color: 'hsl(var(--foreground))', label: 'Node', size: 10 },
-  { color: '#9ca3af', label: 'Ambiguous', size: 10 },
-] as const;
-
-export function getBaseNodeColor(
-  node: Pick<GraphNode, 'type' | 'isAmbiguous'>,
-  colors: SceneColors
-): number | string {
-  if (node.type === 'self') return NODE_COLORS.self;
-  if (node.type === 'repeater') return NODE_COLORS.repeater;
-  return node.isAmbiguous ? NODE_COLORS.ambiguous : colors.text;
+/** The same mix for three.js, which has no color-mix. `dimmed`: this share of it is left. */
+export function shadeColor(
+  { token, share }: LinkShade,
+  colors: SceneColors,
+  dimmed = 1
+): THREE.Color {
+  const own = toRgb(token === 'foreground' ? colors.text : colors.muted);
+  const mixed = blend(own, toRgb(colors.background), share * dimmed);
+  return new THREE.Color().setRGB(...mixed, THREE.SRGBColorSpace);
 }
 
 export function growFloat32Buffer(current: Float32Array, requiredLength: number): Float32Array {

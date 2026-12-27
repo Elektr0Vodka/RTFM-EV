@@ -13,7 +13,6 @@ export interface Particle {
   linkKey: string;
   progress: number;
   speed: number;
-  color: string;
   label: PacketLabel;
   fromNodeId: string;
   toNodeId: string;
@@ -80,6 +79,7 @@ export const COLORS = {
   particleUnknown: '#6b7280', // gray - unknown
 } as const;
 
+/** Of the packets on the Node Map; the Mesh Visualizer has those of the charts (sceneColors.ts). */
 export const PARTICLE_COLOR_MAP: Record<PacketLabel, string> = {
   AD: COLORS.particleAD,
   GT: COLORS.particleGT,
@@ -98,7 +98,7 @@ const MIN_OBSERVATIONS_TO_SPLIT = 20; // Need at least this many unique sources 
 const MAX_TRAFFIC_OBSERVATIONS = 200; // Per ambiguous prefix, to limit memory
 const TRAFFIC_OBSERVATION_MAX_AGE_MS = 30 * 60 * 1000; // 30 minutes - old observations are pruned
 
-/** What the Mesh Visualizer and the Node Map animate: no traces (`provesTravelledPath`). */
+/** What the Node Map animates: no traces (`provesTravelledPath`). */
 export const PACKET_LEGEND_ITEMS = [
   { label: 'AD', color: COLORS.particleAD, description: 'Advertisement' },
   { label: 'GT', color: COLORS.particleGT, description: 'Group Text' },

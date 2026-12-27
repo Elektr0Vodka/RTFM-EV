@@ -2,7 +2,7 @@
 // is up to placeNames; this measures and writes them.
 import { NAME_HEIGHT, placeNames, type Dot, type NameWish, type PlacedName } from './placeNames';
 
-const FONT = '11px sans-serif';
+const FONT_SIZE = '11px';
 /** A longer name is cut short, except of the node pointed at or tapped. */
 const MAX_WIDTH = 130;
 /** Where the text of a ring is tried, from the top and to both sides. */
@@ -36,6 +36,8 @@ export class NameLayer {
   private readonly widths = new Map<string, number>();
   private readonly context = document.createElement('canvas').getContext('2d');
   private placed = new Map<string, PlacedName>();
+  /** The page's own font, from the element itself: a canvas does not know `inherit`. */
+  private font = '';
 
   constructor(container: HTMLElement) {
     this.layer.dataset.testid = 'visualizer-names';
@@ -45,13 +47,19 @@ export class NameLayer {
       overflow: 'hidden',
       pointerEvents: 'none',
       zIndex: '1',
-      font: FONT,
+      fontSize: FONT_SIZE,
       lineHeight: `${NAME_HEIGHT}px`,
       textAlign: 'center',
       whiteSpace: 'nowrap',
       textShadow: '0 0 4px hsl(var(--background)), 0 0 2px hsl(var(--background))',
     });
     container.appendChild(this.layer);
+  }
+
+  /** Another font on the page, or one that has only now arrived: every name is measured again. */
+  fontChanged() {
+    this.font = '';
+    this.widths.clear();
   }
 
   dispose() {
@@ -167,7 +175,8 @@ export class NameLayer {
   private width(text: string): number {
     let width = this.widths.get(text);
     if (width === undefined) {
-      if (this.context) this.context.font = FONT;
+      this.font ||= `${FONT_SIZE} ${getComputedStyle(this.layer).fontFamily || 'sans-serif'}`;
+      if (this.context) this.context.font = this.font;
       width = this.context?.measureText(text).width ?? 6 * text.length;
       // Names of a mesh, not of a day: a reload empties it.
       this.widths.set(text, width);

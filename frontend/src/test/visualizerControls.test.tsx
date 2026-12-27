@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { readSceneColors } from '../components/visualizer/sceneColors';
 import { VisualizerControls } from '../components/visualizer/VisualizerControls';
 
 const show = (over: Partial<Parameters<typeof VisualizerControls>[0]> = {}) =>
   render(
     <VisualizerControls
+      colors={readSceneColors()}
       stored={false}
       showAmbiguousPaths={false}
       setShowAmbiguousPaths={vi.fn()}

@@ -20,14 +20,14 @@ Colorblind mode and the reading font always go before a theme.
 These three groups of the editor show an example above their colors: a chart, packets over time, or nodes. The app behind the editor changes too, open charts and maps included.
 
 - **Charts**: eight colors, for the first eight series of a chart in their order. A chart with one series has a fixed one of them (battery is another color than noise floor). Series after the eighth keep the color of the app.
-- **Packet types**: one color per type, wherever a chart or a list shows packets by type, and for the lights of the soundscape that stand for a type. A type that the app does not know yet keeps a color of its own.
-- **Node types**: companion, repeater, room server and sensor are the ring of a node on the Node Map and in its legend, and the avatar ring under an MCEU theme. Own radio is the dot of your radio on the small map with the neighbors of a repeater.
+- **Packet types**: one color per type, wherever a chart or a list shows packets by type, for the lights of the soundscape that stand for a type, and for the dots of the Mesh Visualizer. A type that the app does not know yet keeps a color of its own.
+- **Node types**: companion, repeater, room server and sensor are the ring of a node on the Node Map and in its legend, the avatar ring under an MCEU theme, and the nodes of the Mesh Visualizer. Own radio is your radio in the Mesh Visualizer, and its dot on the small map with the neighbors of a repeater.
 
 A color that a theme does not set stays what it was: in most charts the matching color of **Categories**, in packet lists the color of the app, for nodes that of the theme it builds on. No built-in theme sets any of them.
 
-Goes before a theme: the palette of colorblind mode, a node color that was picked in the legend of the Node Map, and the color of an event mark. On its black stage the soundscape uses its own color for a type when the theme's cannot be seen there.
+Goes before a theme: the palette of colorblind mode, a node color that was picked in the legend of the Node Map, and the color of an event mark. On its black stage the soundscape uses its own color for a type when the theme's cannot be seen there. The Mesh Visualizer does the same on the page background, for packets and nodes, below 3:1.
 
-Does not follow a theme yet: what is drawn on the Node Map apart from the node rings (packets that move, routes, signal), the Mesh Visualizer, Wardrive, line of sight and the cockpit. Colors with a meaning, such as errors, follow **Status** or **Categories**.
+Does not follow a theme yet: what is drawn on the Node Map apart from the node rings (packets that move, routes, signal), Wardrive, line of sight and the cockpit. Colors with a meaning, such as errors, follow **Status** or **Categories**.
 
 ## Contrast
 

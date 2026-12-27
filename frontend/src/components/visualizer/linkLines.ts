@@ -34,7 +34,7 @@ class LineSet {
       dashed: look.dashed,
       dashSize: DASH_PX,
       gapSize: GAP_PX,
-      // Drawn after the nodes and tested against them, but never in each other's way.
+      // Under the nodes, and never in each other's way.
       transparent: true,
       depthWrite: false,
     });

@@ -6,7 +6,7 @@ This document explains the architecture and design of the `PacketVisualizer3D` c
 
 The visualizer displays:
 
-- **Nodes**: Network participants (self, repeaters, clients) as colored spheres
+- **Nodes**: Network participants (your radio, repeaters, companions, room servers, sensors, unknown), a shape and a colour per kind
 - **Links**: Connections between nodes based on observed packet paths
 - **Particles**: Animated colored dots traveling along links representing packets in transit
 
@@ -60,7 +60,7 @@ Scene creation, render-loop updates, raycasting hover, and click-to-pin interact
 
 - `THREE.WebGLRenderer`, with the names in one layer of plain elements over it (`nameLayer.ts`)
 - `OrbitControls` for camera interaction (orbit, pan, zoom)
-- `THREE.Mesh` with `SphereGeometry` per node, scaled up when needed so a node never gets smaller than 3 px on the screen
+- `NodeMarks` (`nodeMarks.ts`): all nodes in one `THREE.Points`, flat marks that face the camera, never below 4 px radius (8 for your radio). The shader works out the shape per pixel. A shader that does not compile only logs an error and draws nothing, and no unit test sees it: look at the page after a change. `active` and other GLSL ES 3.00 keywords cannot be names
 - `LinkLines` (`linkLines.ts`) for links: three's wide lines (`LineSegments2`), one object per width, dash and drawing order, colour per link; buffers grow and are updated in place
 - `THREE.Points` with vertex colors for particles (persistent geometry + circular sprite texture)
 - `nodeAt()` for hover and click: the node right there, else the one whose name is there, else the nearest within 6 px (mouse) or 18 px (finger)
@@ -71,8 +71,8 @@ Scene creation, render-loop updates, raycasting hover, and click-to-pin interact
 - `networkGraph/packetNetworkGraph.ts`
   - Canonical packet-network types and replay/projection logic
 - `components/visualizer/shared.ts`
-  - Graph-specific types: `GraphNode`, `GraphLink`, `NodeMeshData`
-  - Shared rendering helpers: node colors, relative-time formatting, typed-array growth helpers
+  - Graph-specific types: `GraphNode`, `GraphLink`
+  - Shared rendering helpers: line shades, relative-time formatting, typed-array growth helpers
 - `utils/visualizerUtils.ts`
   - Packet parsing, identity helpers, ambiguous repeater heuristics, constants shared across visualizer code
 
@@ -334,16 +334,17 @@ function buildPath(parsed, packet, myPrefix): string[] {
 
 ## Packet Types & Colors
 
-| Label | Type           | Color            |
-| ----- | -------------- | ---------------- |
-| AD    | Advertisement  | Amber (#f59e0b)  |
-| GT    | Group Text     | Cyan (#06b6d4)   |
-| DM    | Direct Message | Purple (#8b5cf6) |
-| ACK   | Acknowledgment | Green (#22c55e)  |
-| TR    | Trace          | Orange (#f97316) |
-| RQ    | Request        | Pink (#ec4899)   |
-| RS    | Response       | Teal (#14b8a6)   |
-| ?     | Unknown        | Gray (#6b7280)   |
+| Label | Type           | Color name (`PACKET_TYPE_COLORS`) |
+| ----- | -------------- | --------------------------------- |
+| AD    | Advertisement  | `advert`                          |
+| GT    | Group Text     | `group-text`                      |
+| DM    | Direct Message | `text-message`                    |
+| ACK   | Acknowledgment | `ack`                             |
+| RQ    | Request        | `request`                         |
+| RS    | Response       | `response`                        |
+| ?     | Any other      | `unknown`                         |
+
+Traces (`TR`) are never drawn. A dot has a label, not a colour: the colour is looked up when it is drawn, so dots on their way change too. In colourblind mode the usual colours are too close together (CIEDE2000 6 to 7), and the seven take the first seven of the `hops` palette (at least 14). `COLORS`, `PARTICLE_COLOR_MAP` and `PACKET_LEGEND_ITEMS` in `utils/visualizerUtils.ts` are only for the Node Map's animation.
 
 ### Sender Extraction by Packet Type
 
@@ -356,18 +357,18 @@ function buildPath(parsed, packet, myPrefix): string[] {
 | Request        | 1-byte source hash             | Ambiguous                      |
 | Other          | None                           | Path bytes only                |
 
-## Node Colors
+## Node Shapes and Colors
 
-| Color   | Hex       | Meaning                                        |
-| ------- | --------- | ---------------------------------------------- |
-| Green   | `#22c55e` | Self node (larger sphere)                      |
-| Blue    | `#3b82f6` | Repeater                                       |
-| Text    | theme     | Client (`--foreground`)                        |
-| Gray    | `#9ca3af` | Unknown/ambiguous (not identified as repeater) |
-| Gold    | `#ffd700` | Active (hovered or pinned) node                |
-| Lt Gold | `#fff0b3` | Neighbors of active node                       |
+`roleOfNode` (`nodeRoles.ts`) says what a node is: your radio, then unknown for an ambiguous node, then the type of its contact, then a repeater when it was seen relaying, else unknown. `SHAPES` there is the one definition of the shapes, for the shader and for `NodeMark.tsx` in the legend.
 
-Background, labels, lines, clients and the active and neighbor colours come from `readSceneColors()` and follow the theme (gold becomes brown on a light page). The other node colours and the packet colours are still fixed.
+`readSceneColors()` (`sceneColors.ts`) gives every colour as `#rrggbb`, whatever the source wrote (hex, HSL, `rgb()` with any alpha):
+
+- Nodes: `effectiveRoleColors` (picked colour, colourblind palette, theme), your radio `ownRadioColor()`.
+- Packets: `paintedPacketColor`, see above.
+- Background, names and lines: `--background`, `--foreground`, `--muted-foreground`. The node pointed at or tapped has a ring in `--primary`, as do its links; it and its neighbours keep their own colours.
+- `seenOn`: below 3:1 on the background a colour gives way to the app's own, then to the same hue with the lightness turned round (near white repeaters become near black on a light page and stay apart from slate companions), then to the nearest readable shade.
+
+`useSceneColors()` gives the same object until a colour changes. A new one only sets `colorsRef` and `dirtyRef`: never let a colour reach the data hook, or the layout is built again. `NameLayer.fontChanged()` measures the names again for a theme's font or the reading font.
 
 ## Mouse Interactions
 
@@ -424,7 +425,7 @@ PacketVisualizer3D.tsx
 │   └── Particle publishing
 └── MAIN COMPONENT (PacketVisualizer3D)
     ├── Three.js scene setup (WebGLRenderer, NameLayer, OrbitControls)
-    ├── Node mesh management (SphereGeometry)
+    ├── Node rendering (NodeMarks: one draw, a shape per role)
     ├── Link rendering (LinkLines: wide lines per look, updated in place)
     ├── Particle rendering (persistent Points + dynamic position/color buffer updates)
     ├── Hover detection and click-to-pin (`nodeAt`)

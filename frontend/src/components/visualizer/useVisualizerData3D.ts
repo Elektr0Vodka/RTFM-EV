@@ -38,7 +38,6 @@ import {
   generatePacketKey,
   type PacketLabel,
   type Particle,
-  PARTICLE_COLOR_MAP,
   PARTICLE_SPEED,
   type PendingPacket,
 } from '../../utils/visualizerUtils';
@@ -646,7 +645,6 @@ export function useVisualizerData3D({
         linkKey,
         progress: -i,
         speed: PARTICLE_SPEED * speedMultiplierRef.current,
-        color: PARTICLE_COLOR_MAP[label],
         label,
         fromNodeId: from,
         toNodeId: to,

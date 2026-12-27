@@ -63,6 +63,19 @@ A relay code can be 1 byte, and then several nodes can have the same one. When o
 
 **Names and folded companions.** A name is written where it does not lie on another: your radio, the node pointed at or tapped with its neighbours, then repeaters by use. Zooming in shows more. A node without a name can still be pointed at or tapped, with some room around it for a finger. **Fold companions**, on by default, turns companions with one repeater as their only neighbour into a number at that repeater (**+5**); the line at the top gives the total, and the card of the repeater opens them. A node that is not known to be a companion is never folded.
 
+**Shapes and colours.** Every kind of node has a shape of its own, so no kind is told apart by colour alone:
+
+| Shape | Node |
+| --- | --- |
+| Dot in a ring | Your radio |
+| Circle | Repeater |
+| Square | Companion |
+| Diamond | Room server |
+| Triangle, pointing up | Sensor |
+| Open ring | Not known: heard, but not among your contacts and never seen relaying, or a guess |
+
+The colours are those of the rest of the app: nodes as on the Node Map (a colour picked in its legend first, then the palette of colourblind mode, then the theme), packets as in the charts, and background, lines and names from the page. A colour that cannot be seen on the background (below 3:1) is replaced by the app's own, or by another shade of it: the near white of repeaters is near black on a light page. In colourblind mode the packets have seven colours that stay apart for that kind of colour blindness. Changing any of this repaints the graph at once; the nodes stay where they are and playback goes on.
+
 **Find and focus.** **Find a node** looks for a part of the name or the start of the key among the nodes of the graph. The graph then goes to the node with its neighbours and dims the rest; clicking or tapping a node dims the rest too. A folded companion is opened first. Escape, the cross on the card or a click beside the nodes steps out. The card links to the node page, the Link walk, the map (when the place of the node is known) and the conversation, and every neighbour in it can be chosen.
 
 **List.** The same nodes as a table: name, role, hops, neighbours, packets and last heard, sortable per column and usable with the keyboard alone. It follows the period and the filters of the graph and has the folded companions in it, with the repeater they are folded into. Packets are those of all links of the node together, so a packet that a repeater heard and sent on counts twice there. In Live the list follows the graph every 2 seconds. On a phone it takes the place of the graph. Whether it is open beside the graph is kept in the browser.

@@ -1,10 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as THREE from 'three';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PacketVisualizer3D } from '../components/PacketVisualizer3D';
 import { fitView } from '../components/visualizer/useVisualizer3DScene';
-import { readSceneColors } from '../components/visualizer/shared';
 import type { RadioConfig, RawPacket } from '../types';
 
 const clearActiveNode = vi.hoisted(() => vi.fn());
@@ -77,23 +76,6 @@ describe('fitView', () => {
 
   it('does not blow up a graph of one node', () => {
     expect(fitView([new THREE.Vector3()], { fov: 60, aspect: 1 }, 600, false).distance).toBe(300);
-  });
-});
-
-describe('scene colours', () => {
-  afterEach(() => document.documentElement.removeAttribute('style'));
-  it('follow the theme, in a form three.js reads', () => {
-    const root = document.documentElement.style;
-    root.setProperty('--background', '40 20% 97%');
-    root.setProperty('--foreground', '220 30% 12%');
-    root.setProperty('--muted-foreground', '220 10% 40%');
-    const colors = readSceneColors();
-    expect(
-      new THREE.Color(colors.background).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace).l
-    ).toBeCloseTo(0.97);
-    expect(
-      new THREE.Color(colors.text).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace).l
-    ).toBeCloseTo(0.12);
   });
 });
 

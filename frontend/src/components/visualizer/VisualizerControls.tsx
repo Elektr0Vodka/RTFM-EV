@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Checkbox } from '../ui/checkbox';
-import { PACKET_LEGEND_ITEMS } from '../../utils/visualizerUtils';
-import { LIVE_SHADES, NODE_LEGEND_ITEMS, shadeCss } from './shared';
+import { LIVE_SHADES, shadeCss } from './shared';
+import { NodeMark } from './NodeMark';
+import { NODE_ROLES, type NodeRole } from './nodeRoles';
+import { inkOn, PACKET_LABELS, type SceneColors } from './sceneColors';
 import { useT } from '../../i18n';
 import { Button } from '../ui/button';
 
-// PACKET_LEGEND_ITEMS/NODE_LEGEND_ITEMS (utils/visualizerUtils.ts, ./shared.ts)
-// are shared, non-i18n data modules outside this migration's scope. Map their
-// stable `label` values to catalog keys here instead of translating the
-// `description`/`label` fields in place.
-const PACKET_LEGEND_KEYS: Record<string, string> = {
+const PACKET_LEGEND_KEYS: Record<(typeof PACKET_LABELS)[number], string> = {
   AD: 'visualizer_legend_packet_advertisement',
   GT: 'visualizer_legend_packet_group_text',
   DM: 'visualizer_legend_packet_direct_message',
@@ -19,14 +17,18 @@ const PACKET_LEGEND_KEYS: Record<string, string> = {
   '?': 'visualizer_legend_packet_other',
 };
 
-const NODE_LEGEND_KEYS: Record<string, string> = {
-  You: 'common_you',
-  Repeater: 'common_repeater',
-  Node: 'visualizer_legend_node_node',
-  Ambiguous: 'visualizer_legend_node_ambiguous',
+const NODE_LEGEND_KEYS: Record<NodeRole, string> = {
+  self: 'common_you',
+  repeater: 'common_repeater',
+  companion: 'node_type_companion',
+  room: 'common_room_server',
+  sensor: 'common_sensor',
+  unknown: 'visualizer_legend_node_unknown',
 };
 
 interface VisualizerControlsProps {
+  /** As the graph draws them. */
+  colors: SceneColors;
   /** A stored period is drawn: the settings that are about Live only are not shown. */
   stored: boolean;
   showAmbiguousPaths: boolean;
@@ -64,6 +66,7 @@ interface VisualizerControlsProps {
 }
 
 export function VisualizerControls({
+  colors,
   stored,
   showAmbiguousPaths,
   setShowAmbiguousPaths,
@@ -375,15 +378,18 @@ export function VisualizerControls({
             <div className="text-muted-foreground font-medium mb-1">
               {t('visualizer_controls_packets_heading')}
             </div>
-            {PACKET_LEGEND_ITEMS.map((item) => (
-              <div key={item.label} className="flex items-center gap-2">
+            {PACKET_LABELS.map((label) => (
+              <div key={label} className="flex items-center gap-2">
                 <div
-                  className="w-5 h-5 rounded-full flex items-center justify-center text-[0.5rem] font-bold text-white"
-                  style={{ backgroundColor: item.color }}
+                  className="w-5 h-5 rounded-full flex items-center justify-center text-[0.5rem] font-bold"
+                  style={{
+                    backgroundColor: colors.packets[label],
+                    color: inkOn(colors.packets[label]),
+                  }}
                 >
-                  {item.label}
+                  {label}
                 </div>
-                <span>{t(PACKET_LEGEND_KEYS[item.label] ?? item.description)}</span>
+                <span>{t(PACKET_LEGEND_KEYS[label])}</span>
               </div>
             ))}
           </div>
@@ -391,17 +397,10 @@ export function VisualizerControls({
             <div className="text-muted-foreground font-medium mb-1">
               {t('visualizer_controls_nodes_heading')}
             </div>
-            {NODE_LEGEND_ITEMS.map((item) => (
-              <div key={item.label} className="flex items-center gap-2">
-                <div
-                  className="rounded-full"
-                  style={{
-                    width: item.size,
-                    height: item.size,
-                    backgroundColor: item.color,
-                  }}
-                />
-                <span>{t(NODE_LEGEND_KEYS[item.label] ?? item.label)}</span>
+            {NODE_ROLES.map((role) => (
+              <div key={role} className="flex items-center gap-2">
+                <NodeMark role={role} color={colors.nodes[role]} />
+                <span>{t(NODE_LEGEND_KEYS[role])}</span>
               </div>
             ))}
           </div>
