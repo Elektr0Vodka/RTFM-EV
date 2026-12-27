@@ -20,24 +20,38 @@ export function OwnRadioOnly({
   children: ReactNode;
 }) {
   const t = useT();
-  const { isOwn } = useViewpoint();
+  const { isOwn, view } = useViewpoint();
   if (isOwn || supported) return <>{children}</>;
+  const snmp = view.kind === 'snmp';
   return (
     <div data-testid="own-radio-only" className="flex min-h-0 flex-1 flex-col justify-center">
       <EmptyState
         icon={Binoculars}
-        title={t('viewpoint_own_only')}
-        description={t('viewpoint_own_only_help')}
+        title={t(snmp ? 'viewpoint_snmp_only' : 'viewpoint_own_only')}
+        description={t(snmp ? 'viewpoint_snmp_only_help' : 'viewpoint_own_only_help')}
         textClassName="max-w-md"
         action={
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => setViewpoint({ kind: 'own' })}
-          >
-            {t('viewpoint_back')}
-          </Button>
+          <div className="flex flex-wrap justify-center gap-2">
+            {snmp && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  window.location.hash = '#mesh-health/trends';
+                }}
+              >
+                {t('viewpoint_snmp_show')}
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setViewpoint({ kind: 'own' })}
+            >
+              {t('viewpoint_back')}
+            </Button>
+          </div>
         }
       />
     </div>

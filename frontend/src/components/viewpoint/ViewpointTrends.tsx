@@ -13,6 +13,7 @@ import { LanStatusPanel } from '../lanObservers/LanStatusPanel';
 import { DistBars, StatTile } from '../meshHealthShared';
 import { bucketSizeText, valueColor, valueLabel } from '../MeshPacketTypesPanel';
 import { Loading } from '../ui/loading';
+import { useObserverSources, ViewpointNodeStatus } from './ViewpointNodeStatus';
 import { useViewpointTraffic } from './useViewpointTraffic';
 import { ViewpointTrafficChart } from './ViewpointTrafficChart';
 import { ViewpointTrafficNotes } from './ViewpointTrafficNotes';
@@ -37,6 +38,7 @@ function packetsPerBucket(traffic: ViewpointTraffic): TrafficBucket[] {
 export function ViewpointTrends() {
   const t = useT();
   const { shown } = useViewpoint();
+  const sources = useObserverSources();
   const { traffic, error } = useViewpointTraffic({ hours: HOURS });
   const buckets = useMemo(() => (traffic ? packetsPerBucket(traffic) : []), [traffic]);
   const lastDay = traffic ? trafficSince(traffic, traffic.end_ts - 24 * HOUR) : [];
@@ -111,6 +113,7 @@ export function ViewpointTrends() {
       {shown.map((observer) => (
         <section key={observer.public_key} aria-label={observer.name}>
           <h3 className={HEADING}>{t('viewpoint_status_of', { name: observer.name })}</h3>
+          <ViewpointNodeStatus publicKey={observer.public_key} sources={sources} />
           <LanStatusPanel publicKey={observer.public_key} hours={HOURS} />
         </section>
       ))}

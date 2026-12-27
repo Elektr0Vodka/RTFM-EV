@@ -10,8 +10,14 @@ import { useMemo, useSyncExternalStore } from 'react';
 
 import { api } from '../api';
 import type { LanObserverOverview } from '../types';
+import { snmpOnlyNodes, type SnmpOnlyNode } from '../utils/viewpointSnmp';
 
-export type Viewpoint = { kind: 'own' } | { kind: 'observer'; key: string } | { kind: 'merged' };
+/** `snmp`: a node that answers SNMP only. It holds no LAN data: status and counters. */
+export type Viewpoint =
+  | { kind: 'own' }
+  | { kind: 'observer'; key: string }
+  | { kind: 'snmp'; key: string }
+  | { kind: 'merged' };
 
 export interface ViewpointObserver {
   public_key: string;
@@ -30,6 +36,12 @@ interface State {
   /** Keys of our own radio, known without a connection too. */
   ownKeys: string[];
   view: Viewpoint;
+  /** "Offer SNMP-only nodes": off unless this browser switched it on. */
+  snmpOption: boolean;
+  /** The nodes it offers; empty while it is off. */
+  snmpNodes: SnmpOnlyNode[];
+  /** Keys of every observer, switched on or not: those are no SNMP-only node. */
+  observerKeys: string[];
   /** Sources left out of Merged: observer keys, or OWN_SOURCE. */
   leftOut: ReadonlySet<string>;
   /** The node Link walk is at while the view is not our own radio, else null. */
@@ -47,7 +59,16 @@ const NO_ACTIONS: ViewpointActions = { addContacts: false, reply: false };
 /** Our own radio in the list of sources of Merged. */
 export const OWN_SOURCE = 'own';
 const LEFT_OUT_KEY = 'rtfm-viewpoint-left-out';
+const SNMP_KEY = 'rtfm-viewpoint-snmp-nodes';
 const OWN: Viewpoint = { kind: 'own' };
+
+function loadSnmpOption(): boolean {
+  try {
+    return localStorage.getItem(SNMP_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 function loadLeftOut(): ReadonlySet<string> {
   try {
@@ -68,9 +89,16 @@ const initial = (): State => ({
   actions: NO_ACTIONS,
   ownKeys: [],
   view: OWN,
+  snmpOption: loadSnmpOption(),
+  snmpNodes: [],
+  observerKeys: [],
   leftOut: loadLeftOut(),
   walkNode: null,
 });
+
+const SNMP_REFRESH_MS = 30_000;
+/** When SNMP was last asked, and about which observers. */
+const snmpAsked = { at: 0, about: '' };
 
 let state = initial();
 const listeners = new Set<() => void>();
@@ -110,6 +138,8 @@ export function applyViewpointOverview({
     historyDays: settings.history_days,
     actions: available ? { addContacts: settings.add_contacts, reply: settings.reply } : NO_ACTIONS,
     ownKeys: own_keys,
+    observerKeys: observers.map((o) => o.public_key),
+    snmpNodes: available ? state.snmpNodes : [],
     view: gone ? OWN : view,
   };
   // This runs with every refresh of the LAN Observers page; mostly nothing changed.
@@ -117,6 +147,49 @@ export function applyViewpointOverview({
     (key) => JSON.stringify(next[key]) === JSON.stringify(state[key])
   );
   if (!same) update(next);
+  // This runs with every observer message, and each question costs the server a query
+  // per SNMP node: ask again only for other observers, or after a while.
+  const about = JSON.stringify([state.available, [...state.observerKeys, ...state.ownKeys].sort()]);
+  if (about !== snmpAsked.about || Date.now() - snmpAsked.at >= SNMP_REFRESH_MS) {
+    snmpAsked.about = about;
+    void refreshSnmpViewpoints();
+  }
+}
+
+/** Ask which nodes answer SNMP, while the option is on. It reads stored polls only. */
+export async function refreshSnmpViewpoints(): Promise<void> {
+  if (!state.snmpOption || !state.available) return;
+  snmpAsked.at = Date.now();
+  try {
+    const nodes = await api.snmpNodes();
+    // The answer can come after the option or the viewpoints were switched off.
+    if (!state.snmpOption || !state.available) return;
+    const snmpNodes = snmpOnlyNodes(nodes, [...state.observerKeys, ...state.ownKeys]);
+    const { view } = state;
+    const gone = view.kind === 'snmp' && !snmpNodes.some((node) => node.public_key === view.key);
+    if (!gone && JSON.stringify(snmpNodes) === JSON.stringify(state.snmpNodes)) return;
+    update({ snmpNodes, view: gone ? OWN : view });
+  } catch {
+    // Stays as it is.
+  }
+}
+
+export function setSnmpViewpoints(on: boolean): void {
+  try {
+    localStorage.setItem(SNMP_KEY, on ? '1' : '0');
+  } catch {
+    // Not remembered then.
+  }
+  if (on) {
+    update({ snmpOption: true });
+    void refreshSnmpViewpoints();
+  } else {
+    update({
+      snmpOption: false,
+      snmpNodes: [],
+      view: state.view.kind === 'snmp' ? OWN : state.view,
+    });
+  }
 }
 
 /** What the user allows now: another browser may have changed it since this page read it. */
@@ -163,6 +236,7 @@ export function setMergedSource(source: string, on: boolean): void {
 
 export function resetViewpointStore(): void {
   state = initial();
+  Object.assign(snmpAsked, { at: 0, about: '' });
   for (const listener of listeners) listener();
 }
 
@@ -185,6 +259,10 @@ export interface ViewpointInfo {
   shown: ViewpointObserver[];
   /** Where Link walk is in this viewpoint; null is its start. */
   walkNode: string | null;
+  snmpOption: boolean;
+  snmpNodes: SnmpOnlyNode[];
+  /** The node looked at while the view is `snmp`, else null. */
+  snmpNode: SnmpOnlyNode | null;
 }
 
 function describe({
@@ -197,9 +275,13 @@ function describe({
   view,
   leftOut,
   walkNode,
+  snmpOption,
+  snmpNodes,
 }: State): ViewpointInfo {
+  const snmpNode =
+    view.kind === 'snmp' ? (snmpNodes.find((node) => node.public_key === view.key) ?? null) : null;
   const shown =
-    view.kind === 'own'
+    view.kind === 'own' || view.kind === 'snmp'
       ? []
       : observers.filter(({ public_key }) =>
           view.kind === 'observer' ? public_key === view.key : !leftOut.has(public_key)
@@ -217,6 +299,9 @@ function describe({
     ownRadio,
     shown,
     walkNode,
+    snmpOption,
+    snmpNodes,
+    snmpNode,
   };
 }
 

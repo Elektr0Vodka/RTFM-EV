@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { api } from '../../api';
 import { useT } from '../../i18n';
+import { setSnmpViewpoints, useViewpoint } from '../../stores/viewpointStore';
 import type { LanObserverOverview, LanObserverSettings } from '../../types';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
@@ -301,6 +302,7 @@ export function LanBrokerForm({
                 onCheckedChange={(value) => set('viewpoints', value)}
               />
             </div>
+            {draft.viewpoints && <SnmpNodesSwitch />}
             {draft.viewpoints && (
               <fieldset className="space-y-3 rounded-md border border-border p-3">
                 <legend className="px-1 text-sm font-medium">{t('lan_obs_actions')}</legend>
@@ -357,5 +359,20 @@ export function LanBrokerForm({
         </p>
       )}
     </form>
+  );
+}
+
+/** Kept in this browser, not on the server: it applies at once, not with Save. */
+function SnmpNodesSwitch() {
+  const t = useT();
+  const { snmpOption } = useViewpoint();
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div>
+        <Label htmlFor="lan-obs-snmp-nodes">{t('lan_obs_snmp_nodes')}</Label>
+        <p className="text-xs text-muted-foreground">{t('lan_obs_snmp_nodes_help')}</p>
+      </div>
+      <Switch id="lan-obs-snmp-nodes" checked={snmpOption} onCheckedChange={setSnmpViewpoints} />
+    </div>
   );
 }

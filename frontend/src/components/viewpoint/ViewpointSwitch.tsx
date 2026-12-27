@@ -3,6 +3,7 @@ import { Binoculars, Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useT } from '../../i18n';
 import {
+  refreshSnmpViewpoints,
   setViewpoint,
   useViewpoint,
   type Viewpoint,
@@ -16,9 +17,10 @@ import {
 } from '../ui/dropdown-menu';
 
 /** What the viewpoint is called: My radio, the observer's name, or Merged. */
-export function useViewpointName({ view, shown }: ViewpointInfo): string {
+export function useViewpointName({ view, shown, snmpNode }: ViewpointInfo): string {
   const t = useT();
   if (view.kind === 'own') return t('viewpoint_own');
+  if (view.kind === 'snmp') return snmpNode?.name ?? '';
   return view.kind === 'merged' ? t('viewpoint_merged') : (shown[0]?.name ?? '');
 }
 
@@ -36,10 +38,10 @@ export function ViewpointSwitch({
   const t = useT();
   const viewpoint = useViewpoint();
   const name = useViewpointName(viewpoint);
-  const { available, observers, view, isOwn } = viewpoint;
+  const { available, observers, snmpNodes, view, isOwn } = viewpoint;
   if (!available) return null;
 
-  const key = view.kind === 'observer' ? view.key : view.kind;
+  const key = view.kind === 'observer' || view.kind === 'snmp' ? view.key : view.kind;
   const choices: { key: string; label: string; color?: string | null; view: Viewpoint }[] = [
     { key: 'own', label: t('viewpoint_own'), view: { kind: 'own' } },
     ...observers.map((observer) => ({
@@ -49,12 +51,19 @@ export function ViewpointSwitch({
       view: { kind: 'observer', key: observer.public_key } as const,
     })),
     { key: 'merged', label: t('viewpoint_merged'), view: { kind: 'merged' } },
+    ...snmpNodes.map((node) => ({
+      key: node.public_key,
+      label: t('viewpoint_snmp_choice', { name: node.name }),
+      view: { kind: 'snmp', key: node.public_key } as const,
+    })),
   ];
   const label = t('viewpoint_switch', { name });
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        // A node may have been set up since the list was read.
+        onClick={() => void refreshSnmpViewpoints()}
         aria-label={label}
         title={label}
         className={cn(

@@ -372,7 +372,8 @@ function AppShellInner({
   const [toastTopOffset, setToastTopOffset] = useState<number | undefined>(undefined);
   const hasLocalLabel = !!localLabel.text;
   const activeType = conversationPaneProps.activeConversation?.type;
-  const { isOwn: isOwnViewpoint } = useViewpoint();
+  const { isOwn: isOwnViewpoint, view: viewpointView } = useViewpoint();
+  const snmpViewpoint = viewpointView.kind === 'snmp';
   const activeId = conversationPaneProps.activeConversation?.id;
   useEffect(() => {
     const measure = () => {
@@ -786,7 +787,7 @@ function AppShellInner({
             <MessageLayoutProvider value={themeLayout === 'atlas' ? 'cards' : 'bubbles'}>
               <PageErrorBoundary resetKey={`${activeType ?? ''}:${activeId ?? ''}`}>
                 <PageLeadingContext.Provider value={headLeading}>
-                  <OwnRadioOnly supported={supportsViewpoints(activeType)}>
+                  <OwnRadioOnly supported={supportsViewpoints(activeType, snmpViewpoint)}>
                     <ConversationPane
                       {...conversationPaneProps}
                       sidebarOpen={sidebarOpen}
@@ -810,6 +811,8 @@ function AppShellInner({
                 <Suspense fallback={<PaneSkeleton label={t('common_loading_search')} />}>
                   {isOwnViewpoint ? (
                     <SearchView {...searchProps} />
+                  ) : snmpViewpoint ? (
+                    <OwnRadioOnly>{null}</OwnRadioOnly>
                   ) : (
                     <ViewpointSearch
                       channels={conversationPaneProps.channels}
