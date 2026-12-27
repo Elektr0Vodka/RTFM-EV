@@ -110,9 +110,9 @@ export function packetColor(type: string, own: string = ownPacketColor(type)): s
 }
 
 /** The same for a canvas, as the theme on the page has it now. */
-export function paintedPacketColor(type: string): string {
+export function paintedPacketColor(type: string, own: string = ownPacketColor(type)): string {
   const token = packetToken(type);
-  return (token && themeDataColor(token)) ?? ownPacketColor(type);
+  return (token && themeDataColor(token)) ?? own;
 }
 
 const NO_NAME = packetColor('unknown', UNKNOWN_COLOR);

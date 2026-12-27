@@ -121,6 +121,10 @@ frontend/src/
 │   ├── visualizer/
 │   │   ├── useVisualizerData3D.ts   # Packet→graph data pipeline, repeat aggregation, simulation state
 │   │   ├── useVisualizer3DScene.ts  # Three.js scene lifecycle, buffers, hover/pin interaction
+│   │   ├── sceneColors.ts           # Every colour of the graph, from the theme, role and packet colours
+│   │   ├── nodeRoles.ts             # What a node is, and the shape for it
+│   │   ├── nodeMarks.ts             # Draws the nodes: one call, shapes in the shader
+│   │   ├── NodeMark.tsx             # The same shapes for the legend
 │   │   ├── VisualizerControls.tsx   # Visualizer legends and control panel overlay
 │   │   ├── VisualizerTooltip.tsx    # Hover/pin node detail overlay
 │   │   ├── playback.ts, usePlayback.ts, PlaybackBar.tsx  # Playback of the stored flood copies
@@ -152,7 +156,7 @@ frontend/src/
 │   ├── pathHopWidthPreference.ts # LocalStorage persistence for hop-width display toggle
 │   ├── messageHopFilterPreference.ts # Chat "Hide unscoped" filter (localStorage) + read/clear of the legacy local "Hide by hop size" key (the hop filter now lives in app_settings.hidden_hop_widths; useAppSettings migrates the old key once)
 │   ├── richPayloadPreference.ts  # LocalStorage persistence for rich payload rendering toggle
-│   ├── visualizerUtils.ts      # 3D visualizer node types, colors, particles
+│   ├── visualizerUtils.ts      # 3D visualizer node types, particles; packet colors of the Node Map's animation
 │   ├── visualizerSettings.ts   # LocalStorage persistence for visualizer options
 │   ├── a11y.ts                 # Keyboard activation for clickable elements and table rows; prefersReducedMotion()
 │   ├── distanceUnits.ts        # Browser-local distance unit persistence/helpers
@@ -1618,9 +1622,10 @@ The colours that tell things apart in charts and lists have one source: `chart-1
 
 - No stylesheet defines them. A property such as `--packet-advert` is on the page only while a made theme that names it is painted, and never while a colourblind mode is on. Every mark therefore writes its own colour behind the name, `var(--packet-advert, hsl(192, 78%, 46%))`, and no built-in theme can look different. Never write such a token without the colour behind it, and never define one in CSS.
 - In the page: `packetColor(type)`, `chartColor(index, own)`, `routeColor`, `hashSizeColor`, `CHART.<hue>` for a chart with one colour. An open chart follows a theme without a new render.
-- On a canvas or a map, which cannot read CSS: `paintedPacketColor(type)`, `themeRoleColors()`, `ownRadioColor()`, or `themeDataColor(token) ?? own` (`lib/themes/paintTheme.ts`). Read them through `usePaintedColors(read)`, which reads again on a theme that is chosen, tried or edited and on the colourblind mode, and gives the same object back when nothing changed. Never read them at import.
+- On a canvas or a map, which cannot read CSS: `paintedPacketColor(type)`, `themeRoleColors()`, `ownRadioColor()`, or `themeDataColor(token) ?? own` (`lib/themes/paintTheme.ts`). Read them through `usePaintedColors(read)`, which reads again on a theme that is chosen, tried or edited, on the colourblind mode and on a picked role colour, and gives the same object back when nothing changed. Never read them at import.
 - Two hooks for the colourblind palette: `useSeriesColor()` for the series of a chart (the theme's `chart-<n>`, or the palette) and `useCvdColor()` for colours that mean something by themselves (packet types, a status, a colour somebody picked).
-- Still with their own colours: the Mesh Visualizer (`components/visualizer/shared.ts`), packet animation, routes, hops and signal on the maps, Wardrive, line of sight, the cockpit.
+- The Mesh Visualizer reads all of this, and the page's tokens, in `components/visualizer/sceneColors.ts`: one object of plain `#rrggbb` that the canvas and the legend share. `seenOn` keeps every node and packet colour at 3:1 on the background.
+- Still with their own colours: packet animation, routes, hops and signal on the maps, Wardrive, line of sight, the cockpit.
 
 ### Chart theme (`components/charts/chartTheme.ts`)
 

@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
-import type { Camera } from 'three';
+import type { BufferGeometry, Camera, Color, Points, Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { readSceneColors, type SceneColors } from '../components/visualizer/sceneColors';
 import {
   freeOfCard,
   nodeAt,
@@ -14,6 +15,8 @@ import type { VisualizerData3D } from '../components/visualizer/useVisualizerDat
 const drawn = vi.hoisted(() => ({
   camera: null as Camera | null,
   canvas: null as HTMLCanvasElement | null,
+  scene: null as Scene | null,
+  renders: 0,
 }));
 vi.mock('three', async () => {
   const actual = await vi.importActual<typeof import('three')>('three');
@@ -29,10 +32,15 @@ vi.mock('three', async () => {
       drawn.canvas = this.domElement;
     }
     setPixelRatio() {}
+    getPixelRatio() {
+      return 1;
+    }
     setSize() {}
     dispose() {}
-    render(_scene: unknown, camera: Camera) {
+    render(scene: Scene, camera: Camera) {
       drawn.camera = camera;
+      drawn.scene = scene;
+      drawn.renders++;
     }
   }
   return { ...actual, WebGLRenderer };
@@ -60,6 +68,8 @@ function send(type: string, x: number, pointerType: string, pointerId = 1, y = 3
 
 const at = () => drawn.camera!.position.clone();
 
+const roleOf = () => 'repeater' as const;
+
 function openScene() {
   const container = document.createElement('div');
   document.body.append(container);
@@ -82,15 +92,19 @@ function openScene() {
     canonicalNeighborIds: new Map(),
   } as unknown as VisualizerData3D;
   const containerRef = { current: container };
-  const view = renderHook(() =>
-    useVisualizer3DScene({
-      containerRef,
-      data,
-      autoOrbit: false,
-      threeD: false,
-      reducedMotion: false,
-      ringLabel: String,
-    })
+  const view = renderHook(
+    ({ colors }: { colors: SceneColors }) =>
+      useVisualizer3DScene({
+        containerRef,
+        data,
+        colors,
+        roleOf,
+        autoOrbit: false,
+        threeD: false,
+        reducedMotion: false,
+        ringLabel: String,
+      }),
+    { initialProps: { colors: readSceneColors() } }
   );
   frame(200);
   return view;
@@ -262,5 +276,65 @@ describe('names and pointing', () => {
     expect(result.current.pinnedNodeId).toBeNull();
     click(besideX, besideY, 'touch');
     expect(result.current.pinnedNodeId).toBe('b');
+  });
+});
+
+describe('other colours', () => {
+  beforeEach(() => {
+    frames = [];
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => frames.push(run));
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+  });
+
+  const nodes = () =>
+    (drawn.scene!.children as Points<BufferGeometry>[]).find((one) =>
+      one.geometry?.getAttribute('tint')
+    )!.geometry;
+  const places = () => [...nodes().getAttribute('position').array].slice(0, 9);
+
+  it('are drawn at once, in the same scene, with every node and the camera where they were', () => {
+    const { rerender } = openScene();
+    const before = { scene: drawn.scene, places: places(), camera: at() };
+    const colors = readSceneColors();
+    rerender({
+      colors: {
+        ...colors,
+        background: '#ffffff',
+        nodes: { ...colors.nodes, repeater: '#ff0000' },
+      },
+    });
+    frame();
+    expect([...nodes().getAttribute('tint').array].slice(0, 3)).toEqual([1, 0, 0]);
+    expect((drawn.scene!.background as Color).getHexString()).toBe('ffffff');
+    expect(drawn.scene).toBe(before.scene);
+    expect(places()).toEqual(before.places);
+    expect(at().equals(before.camera)).toBe(true);
+    // And then it rests again.
+    const { renders } = drawn;
+    frame(5);
+    expect(drawn.renders).toBe(renders);
+  });
+
+  it('marks the node that was found, and keeps its own colour and those of its neighbours', () => {
+    const { result } = openScene();
+    act(() => result.current.focusNode('a'));
+    frame(200);
+    const look = [...nodes().getAttribute('look').array];
+    const tint = [...nodes().getAttribute('tint').array];
+    // Drawn last: over the others.
+    expect([look[2], look[5], look[8]]).toEqual([0, 0, 1]);
+    const [b, c, a] = [0, 3, 6].map((i) => tint.slice(i, i + 3));
+    expect(b).toEqual(a);
+    expect(c).not.toEqual(a);
   });
 });

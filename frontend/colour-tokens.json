@@ -170,8 +170,7 @@
     "src/map/packets/": "Map layers and markers: MapLibre paint, WebGL and DOM markers over the tiles need literal colours. Data colours there follow colourblind mode through utils/cvd/palettes.ts.",
     "src/share/": "Share cards are drawn on a canvas into an image file; a canvas cannot read CSS variables.",
     "src/wardrive/": "Wardrive is its own app with a fixed outdoor look, a map and canvas drawing; it does not follow the themes.",
-    "src/los/": "Line-of-sight map layer: MapLibre paint and markers over the tiles.",
-    "src/components/visualizer/": "3D packet visualizer: three.js canvas colours."
+    "src/los/": "Line-of-sight map layer: MapLibre paint and markers over the tiles."
   },
   "fileExceptions": {
     "src/utils/theme.ts": "Theme definitions: the swatches of the theme picker.",
@@ -183,7 +182,9 @@
     "src/utils/localLabel.ts": "The user picks the local label colour; this is its default.",
     "src/components/eventLog/EventMarksSettings.tsx": "The user picks a category colour; this is where the colour field starts.",
     "src/utils/communityQr.ts": "QR code: black on white on every theme so scanners read it.",
-    "src/utils/visualizerUtils.ts": "Packet visualizer canvas colours.",
+    "src/utils/visualizerUtils.ts": "Packet colours of the animation on the Node Map.",
+    "src/components/visualizer/sceneColors.ts": "Mesh Visualizer: black and white, for a page without a usable colour and as ink on a packet colour.",
+    "src/components/visualizer/useVisualizer3DScene.ts": "Mesh Visualizer: the white picture of a dot, which gets its colour when it is drawn.",
     "src/utils/statusDotPulse.ts": "Status-dot pulse colours are drawn on a canvas.",
     "src/hooks/useFaviconBadge.ts": "The favicon is an image outside the page; CSS variables do not reach it.",
     "src/utils/dataPalette.ts": "The data palette: the packet type, route and hash size colours, read by charts and by canvases. A made theme goes over them.",

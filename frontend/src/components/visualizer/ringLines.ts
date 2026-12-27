@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 
 import type { Ring } from './ringLayout';
-import { shadeColor, type SceneColors } from './shared';
+import type { SceneColors } from './sceneColors';
+import { shadeColor } from './shared';
 
 const STEPS = 128;
 const RING_SHADE = { token: 'muted-foreground', share: 0.28 } as const;
