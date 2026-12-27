@@ -8,6 +8,7 @@ import asyncio
 import json
 import socket
 import ssl
+import sys
 import time
 from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
@@ -98,6 +99,33 @@ def _quiet_network(monkeypatch):
     yield
     spam_site_fetch.forget()
     reset_refusals()
+
+
+def steps_in_spam_site(run) -> int:
+    """How many bytecode steps ``run`` takes inside spam_site.py.
+
+    What the work costs, without a clock: a busy machine does not change it.
+    """
+    steps = 0
+
+    def step(frame, event, arg):
+        nonlocal steps
+        steps += event == "opcode"
+        return step
+
+    def enter(frame, event, arg):
+        if frame.f_code.co_filename != spam_site.__file__:
+            return None
+        frame.f_trace_opcodes = True
+        return step
+
+    before = sys.gettrace()
+    sys.settrace(enter)
+    try:
+        run()
+    finally:
+        sys.settrace(before)
+    return steps
 
 
 def serve(monkeypatch, handler) -> list[httpx.Request]:
@@ -268,14 +296,22 @@ class TestReading:
         assert refused.value.code == "too_many_events"
         assert time.perf_counter() - started < 5
 
-    def test_the_most_waves_that_are_taken_match_a_full_memory_quickly(self):
-        rows = every_other_day(echo=99)[: spam_site.MAX_EVENTS]
-        periods = {f"chatter:{n}": [n, n + 1] for n in range(spam_site.MAX_PERIODS)}
-        periods |= {e.ref: [e.starts_at, e.ends_at] for e in waves(data(rows))}
-        started = time.perf_counter()
-        assert len(waves(data(rows), periods=periods)) == len(rows)
-        assert time.perf_counter() - started < 1
-        assert len(periods) == spam_site.MAX_PERIODS
+    def test_the_most_waves_that_are_taken_match_a_full_memory_in_one_pass(self):
+        def steps(part: int) -> int:
+            rows = every_other_day(echo=99)[: spam_site.MAX_EVENTS // part]
+            size = spam_site.MAX_PERIODS // part
+            periods = {f"chatter:{n}": [n, n + 1] for n in range(size)}
+            periods |= {e.ref: [e.starts_at, e.ends_at] for e in waves(data(rows))}
+            found = []
+            count = steps_in_spam_site(lambda: found.extend(waves(data(rows), periods=periods)))
+            assert len(found) == len(rows)
+            assert len(periods) == min(size + len(rows), spam_site.MAX_PERIODS)
+            return count
+
+        half, full = steps(2), steps(1)
+        # Twice the waves and twice the memory: about twice the work in one pass,
+        # and towards four times when every wave looks at every period.
+        assert 0 < full < half * 2.5
 
 
 class TestSwitch:
