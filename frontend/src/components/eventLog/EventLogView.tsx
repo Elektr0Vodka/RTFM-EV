@@ -22,6 +22,7 @@ import { toast } from '../ui/sonner';
 import { PageTabs } from '../ui/tabs';
 import { EVENT_SUBJECT_TYPES, EventDialog } from './EventDialog';
 import { EventMarksSettings } from './EventMarksSettings';
+import { OriginBadge, OriginFilter, RemoveOrigin, useEventOrigins } from './EventOrigin';
 import { EventSources } from './EventSources';
 import { EventTransfer } from './EventTransfer';
 
@@ -100,15 +101,28 @@ interface Filter {
   subjectType: EventSubjectType | null;
   /** Set by pressing the subject of an event. */
   subject: { key: string; name: string } | null;
+  /** Who or what added it, as the server's `source`. */
+  source: string | null;
   /** `YYYY-MM-DD`, or empty. */
   from: string;
   to: string;
 }
 
-const NO_FILTER: Filter = { categoryId: null, subjectType: null, subject: null, from: '', to: '' };
+const NO_FILTER: Filter = {
+  categoryId: null,
+  subjectType: null,
+  subject: null,
+  source: null,
+  from: '',
+  to: '',
+};
 
 const isFiltered = (f: Filter) =>
-  f.categoryId !== null || f.subjectType !== null || f.from !== '' || f.to !== '';
+  f.categoryId !== null ||
+  f.subjectType !== null ||
+  f.source !== null ||
+  f.from !== '' ||
+  f.to !== '';
 
 function EventRow({
   event,
@@ -172,9 +186,7 @@ function EventRow({
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="min-w-0 break-words text-sm font-medium">{event.title}</span>
-          {event.source?.startsWith('auto:') && (
-            <Badge className="bg-muted text-muted-foreground">{t('event_auto_badge')}</Badge>
-          )}
+          <OriginBadge source={event.source} />
           {event.hidden && (
             <Badge className="bg-muted text-muted-foreground">{t('event_hidden_badge')}</Badge>
           )}
@@ -257,6 +269,7 @@ function filterQuery(filter: Filter): EventQuery {
     categoryId: filter.categoryId ?? undefined,
     subjectType: filter.subjectType ?? undefined,
     subjectKey: filter.subject?.key,
+    source: filter.source ?? undefined,
   };
 }
 
@@ -335,6 +348,9 @@ function EventList({
     };
   }, [load]);
 
+  const origins = useEventOrigins();
+  const clearSource = useCallback(() => setFilter((f) => ({ ...f, source: null })), []);
+
   const byId = new Map(categories?.map((c) => [c.id, c]));
   const filtered = isFiltered(filter);
   const change = (patch: Partial<Filter>) => setFilter((f) => ({ ...f, ...patch }));
@@ -404,6 +420,11 @@ function EventList({
             ))}
           </Select>
         </label>
+        <OriginFilter
+          origins={origins}
+          value={filter.source}
+          onChange={(source) => change({ source })}
+        />
         <div className="space-y-1 text-xs">
           <span className="block text-muted-foreground">{t('event_filter_from')}</span>
           <DateTimeField
@@ -446,6 +467,7 @@ function EventList({
             {t('event_filter_clear')}
           </Button>
         )}
+        <RemoveOrigin origins={origins} value={filter.source} onRemoved={clearSource} />
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">

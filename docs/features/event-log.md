@@ -109,7 +109,7 @@ Two ways, you pick:
 - Events have a category of their own, **Spam site**, and are about **Netherlands (spam site)**. Like events about the whole install they show on every graph. Hide that category, on one graph or altogether, to keep only your own spam waves.
 - Whole days in UTC.
 - Only days and counts are read from the file. Names and messages in it are not looked at or stored.
-- The events are ordinary events, labelled **Found by the app**, with the same daily limits as other sources. A later fetch or import brings the text and period up to date, keeps what you changed and does not add a deleted one again, also when the site has corrected its data. Removing a wave from your choice does not remove its events, and nor does switching the source off.
+- The events are ordinary events, labelled **Spam site** (see [Where events come from](#where-events-come-from)), with the same daily limits as other sources. A later fetch or import brings the text and period up to date, keeps what you changed and does not add a deleted one again, also when the site has corrected its data. Removing a wave from your choice does not remove its events, and nor does switching the source off.
 - This source holds at most 500 events, and data that gives more waves than that is refused whole. The tab says when the log is full; deleting single events or **Remove its events** makes room, and the next fetch or import adds what was left out.
 
 **What the request says.** A plain `GET` of the address you typed, with a generic client name (`RTFM-EV`, no version). No node names, keys, counts or identifiers. The server you contact sees your IP address, as any web server does.
@@ -161,6 +161,20 @@ Graphs with data of [LAN observers](../integrations/lan-observers.md) draw your 
 
 - A card with a graph has **Event marks on this card** in its settings (edit the dashboard): **As set on the graph** (the default), **Show** or **Hide**. The master switch still wins.
 - The card **Recent events** lists the latest 5, 10 or 20 events.
+
+## Where events come from
+
+The list says it on every event that you did not type yourself: **Imported** (from a file), **Spam site**, or **Found by the app** for the other automatic sources. **Added by** above the list filters on it:
+
+- **You:** what you typed.
+- **Imported from a file:** each import by its date, with the number of events it still has, or all imports together.
+- **Added by the app:** the spam site and each other automatic source that has events.
+
+With one import chosen, **Remove this import** takes out everything it added, also what you edited or hid since. Your own events and other imports stay, and the file can be imported again. With an automatic source chosen the button is **Remove its events**, the same as on the **Automatic** tab; it also switches the source off. Both ask first.
+
+The export of **What the filter shows** follows this filter too, so you can save only your own events. The file does not say where an event came from: whatever you import counts as imported.
+
+Events imported before 27 December 2026 were stored as typed by you, and cannot be told apart any more.
 
 ## Export and import
 
