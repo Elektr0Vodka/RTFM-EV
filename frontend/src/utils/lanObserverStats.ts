@@ -1,6 +1,7 @@
 /** Figures for the list and the page of a LAN observer. For showing only, as all LAN data. */
 import type {
-  LanFilterSample,
+  LanFilter,
+  LanFilterRate,
   LanFilterTotals,
   LanPacket,
   LanStatusSample,
@@ -70,46 +71,69 @@ export function noiseByHour(samples: LanStatusSample[]): {
 
 /** All drops together, of the rules it reported; null when it reported none. */
 export function filterDrops({ allow: _relayed, ...drops }: LanFilterTotals): number | null {
-  const reported = Object.values(drops).filter((value) => value !== null);
+  // Not `data_source`, which the server puts in everything from an observer.
+  const reported = Object.values(drops).filter((value) => typeof value === 'number');
   return reported.length ? reported.reduce((sum, value) => sum + value, 0) : null;
 }
 
-/**
- * Drops per hour between two reports, from the running totals, as the SNMP graphs do it:
- * no point when the observer restarted or its statistics were cleared in between.
- */
-export function dropRates(
-  samples: LanFilterSample[],
+/** The points of a graph, with an empty one where the line has a gap, and its dry runs. */
+export function rateLine(
+  rates: LanFilterRate[],
   key: 'dropped' | 'forged' | 'air_gate'
-): { time: number; value: number }[] {
-  const points: { time: number; value: number }[] = [];
-  let last: LanFilterSample | null = null;
-  for (const sample of samples) {
-    const total = sample[key];
-    if (total === null) continue;
-    if (last) {
-      const seconds = sample.received_at - last.received_at;
-      const more = total - last[key]!;
-      if (seconds > 0 && more >= 0 && !restarted(last, sample)) {
-        points.push({
-          time: sample.received_at,
-          value: Math.round((more / seconds) * 3600 * 100) / 100,
-        });
-      }
+): { points: { time: number; value: number | null }[]; shaded: [number, number][] } {
+  const points: { time: number; value: number | null }[] = [];
+  const shaded: [number, number][] = [];
+  let last: LanFilterRate | null = null;
+  for (const rate of rates) {
+    const value = rate[key];
+    if (value === null) continue;
+    const goesOn: boolean =
+      last !== null &&
+      rate.start <= last.time &&
+      (rate.reset ?? 0) <= last.time &&
+      rate.dry_run === last.dry_run;
+    if (last && !goesOn) points.push({ time: (last.time + rate.time) / 2, value: null });
+    points.push({ time: rate.time, value });
+    if (rate.dry_run) {
+      if (goesOn) shaded[shaded.length - 1][1] = rate.time;
+      else shaded.push([rate.start, rate.time]);
     }
-    last = sample;
+    last = rate;
   }
-  return points;
+  return { points, shaded };
 }
 
-function restarted(before: LanFilterSample, after: LanFilterSample): boolean {
-  const differs = (a: number | null, b: number | null) => a !== null && b !== null && a !== b;
-  return (
-    differs(before.boot_id, after.boot_id) ||
-    (before.uptime_secs !== null &&
-      after.uptime_secs !== null &&
-      after.uptime_secs < before.uptime_secs)
+/**
+ * The totals also count drops from when the dry run was the other way: the firmware goes on
+ * with the same counters, until a restart or until its statistics are cleared. 'maybe' when
+ * the history cannot tell on which side of a switch or a restart the drops were.
+ */
+export function mixedTotals(
+  rates: LanFilterRate[],
+  report: LanFilter,
+  receivedAt: number
+): 'sure' | 'maybe' | null {
+  if (report.dryrun === null) return null;
+  const since = Math.max(
+    receivedAt - (report.uptime_secs ?? Infinity),
+    ...rates.map(({ reset }) => reset ?? 0)
   );
+  const other = rates.filter(
+    ({ time, dry_run, dropped }) =>
+      time > since && dry_run !== null && dry_run !== report.dryrun && (dropped ?? 0) > 0
+  );
+  if (other.some(({ start }) => start >= since)) return 'sure';
+  return other.length || rates.some(({ switched }) => (switched ?? 0) > since) ? 'maybe' : null;
+}
+
+/** What was known, with a newer answer in place of the buckets it has again. */
+export function addRates(
+  known: LanFilterRate[],
+  newer: LanFilterRate[],
+  after: number,
+  since: number
+): LanFilterRate[] {
+  return [...known.filter(({ bucket, time }) => bucket < after && time >= since), ...newer];
 }
 
 /** Periods to choose from, in days: the usual ones within the history, and all of it. */

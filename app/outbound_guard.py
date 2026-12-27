@@ -28,6 +28,8 @@ from contextvars import ContextVar
 from enum import StrEnum
 from typing import Any, NoReturn
 
+from pydantic import BaseModel
+
 logger = logging.getLogger(__name__)
 
 
@@ -90,19 +92,44 @@ def check_outbound(path: OutboundPath, payload: Any = None) -> None:
     """Raise ``LanDataRefused`` when this must not go out over ``path``.
 
     A payload without a source is our own: everything that existed before LAN
-    observers has none. A source that is named must be ``OWN_RADIO``; a value
-    this function does not know is refused.
+    observers has none. A source of ``DataSource`` that is not ``OWN_RADIO`` is refused.
+    Any other value is no source of ours: the owner may use the same key in a free dict,
+    such as an OpenHop policy. It is also looked for in what the payload holds: dicts,
+    lists and pydantic models, at any depth.
+
+    Text is not read, also when it is JSON: anyone on the mesh can write such a text in a
+    message, and it would stop our own traffic. A number or text taken out of LAN data has
+    no source either. Both rest on the import rules.
     """
     if _handling_lan_data.get():
         _refuse(path, "LAN observer data is being handled")
-    if payload is None:
-        return
-    if isinstance(payload, dict):
-        source = payload.get(SOURCE_KEY, DataSource.OWN_RADIO)
-    else:
-        source = getattr(payload, SOURCE_KEY, DataSource.OWN_RADIO)
-    if source != DataSource.OWN_RADIO:
+    if payload is not None and not _is_ours(payload):
         _refuse(path, "the payload does not come from our own radio")
+
+
+def _is_ours(payload: Any) -> bool:
+    todo, seen = [payload], set()
+    while todo:
+        part = todo.pop()
+        if part is None or isinstance(part, str | bytes | int | float):
+            continue
+        if id(part) in seen:
+            continue
+        seen.add(id(part))
+        if isinstance(part, dict):
+            source = part.get(SOURCE_KEY, DataSource.OWN_RADIO)
+            todo.extend(part.values())
+        elif isinstance(part, list | tuple | set | frozenset):
+            todo.extend(part)
+            continue
+        else:
+            source = getattr(part, SOURCE_KEY, DataSource.OWN_RADIO)
+            if isinstance(part, BaseModel):
+                todo.extend(vars(part).values())
+        # By equality: the value can be anything, also a list.
+        if source != DataSource.OWN_RADIO and source in list(DataSource):
+            return False
+    return True
 
 
 def _refuse(path: OutboundPath, reason: str) -> NoReturn:

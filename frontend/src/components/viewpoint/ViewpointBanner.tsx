@@ -38,7 +38,11 @@ export function ViewpointBanner() {
     >
       <Binoculars className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="min-w-0 break-words font-medium">
-        {view.kind === 'merged' ? t('viewpoint_banner_merged') : t('viewpoint_banner', { name })}
+        {view.kind === 'merged'
+          ? t('viewpoint_banner_merged')
+          : view.kind === 'snmp'
+            ? t('viewpoint_banner_snmp', { name })
+            : t('viewpoint_banner', { name })}
       </span>
       {view.kind === 'merged' && (
         <div

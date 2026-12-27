@@ -124,8 +124,26 @@ let ownLinks: object[] = [];
 function answer(path: string, params: URLSearchParams): unknown {
   if (path === '/lan-observers') {
     const overview = lanOverview();
-    overview.observers[1].filter = { received_at: NOW, reported_at: null, data: lanFilter() };
+    overview.observers[1].filter = {
+      data_source: 'lan_observer',
+      received_at: NOW,
+      reported_at: null,
+      data: lanFilter(),
+    };
     return overview;
+  }
+  // SNMP for an observer, so the joined status of Trends is held to these rules too.
+  if (path === '/snmp/nodes') {
+    return [
+      {
+        public_key: SHED,
+        name: 'Shed',
+        last_ok_at: NOW,
+        last_error: null,
+        last_error_at: null,
+        latest: { timestamp: NOW, values: { uptime_secs: 60, neighbour_count: 2 } },
+      },
+    ];
   }
   if (path === '/lan-observers/packets') {
     const all = [
@@ -285,8 +303,15 @@ function answer(path: string, params: URLSearchParams): unknown {
   if (path.endsWith('/filter-history')) {
     return [0, 300, 600].map((at) => ({
       data_source: 'lan_observer',
-      received_at: NOW - 900 + at,
-      ...{ uptime_secs: 1000 + at, boot_id: 1, dropped: at, forged: at / 100, air_gate: 0 },
+      ...{ bucket: NOW - 900 + at, start: NOW - 1200 + at, time: NOW - 900 + at },
+      ...{
+        reset: null,
+        switched: null,
+        dry_run: false,
+        dropped: at,
+        forged: at / 100,
+        air_gate: 0,
+      },
     }));
   }
   if (path.startsWith('/lan-observers/observers/')) {
@@ -335,6 +360,8 @@ const READS = [
   /^POST \/packets\/known$/,
   /^GET \/packets\/history$/,
   /^GET \/packets\/type-traffic$/,
+  // The status beside an observer's: stored data, no poll.
+  /^GET \/snmp\/nodes$/,
 ];
 
 /**
@@ -431,6 +458,7 @@ const drawn: Record<PageName, () => Promise<unknown>> = {
   trends: async () => {
     await screen.findByTestId('packet-types-chart');
     await screen.findAllByRole('img', { name: 'Noise floor' });
+    await screen.findByTestId('viewpoint-node-status');
   },
   map: () => screen.findByText(/Links drawn: [12]/),
   nodes: () => screen.findAllByTestId('viewpoint-node'),

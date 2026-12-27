@@ -62,6 +62,7 @@ import { applyTheme } from '../utils/theme';
 import { setThisDeviceOnly } from '../utils/sharedSettings';
 import { takeManualSection } from '../utils/manualNavigation';
 import { makeFakeBuddy } from './helpers/fakeBuddy';
+import { drag } from './helpers/pointer';
 
 const ALICE_KEY = 'a1'.repeat(32);
 const BOB_KEY = 'b2'.repeat(32);
@@ -907,10 +908,9 @@ describe('BuddyHost', () => {
     render(<BuddyHost {...hostProps()} />);
     await waitFor(() => expect(fake.agent.show).toHaveBeenCalled());
 
-    fireEvent.mouseDown(fake.el, { clientX: 50, clientY: 50 });
-    fake.el.style.left = '120px';
-    fake.el.style.top = '340px';
-    fireEvent.mouseUp(window, { clientX: 120, clientY: 340 });
+    fake.el.style.left = '100px';
+    fake.el.style.top = '300px';
+    drag(fake.el, 20, 40);
     expect(getBuddyPosition()).toEqual({ x: 120, y: 340 });
   });
 

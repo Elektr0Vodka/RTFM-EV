@@ -1,7 +1,8 @@
 import { vi } from 'vitest';
 import type { BuddyCue } from '../../buddy/buddyActing';
+import { makeDraggable } from '../../buddy/buddyDrag';
 import type { BuddyTrip } from '../../buddy/buddyFigure';
-import type { PlayOptions } from '../../buddy/buddyPlayer';
+import type { BuddyDragPhase, PlayOptions } from '../../buddy/buddyPlayer';
 
 /** What the stand-in plays for a mood, when it has the animation. */
 const MOODS: Partial<Record<BuddyCue, string>> = {
@@ -33,6 +34,23 @@ export function makeFakeBuddy(animations: string[] = DEFAULT_ANIMATIONS) {
   const el = document.createElement('div');
   const balloonEl = document.createElement('div');
   document.body.append(el, balloonEl);
+  // The real drag, on a box read from the style: jsdom has no layout.
+  el.getBoundingClientRect = () =>
+    ({
+      left: parseFloat(el.style.left) || 0,
+      top: parseFloat(el.style.top) || 0,
+      width: 124,
+      height: 93,
+    }) as DOMRect;
+  const dragListeners = new Set<(phase: BuddyDragPhase) => void>();
+  const tellDrag = (phase: BuddyDragPhase) => dragListeners.forEach((listener) => listener(phase));
+  const undrag = makeDraggable(el, {
+    press: () => {},
+    start: () => tellDrag('start'),
+    move: () => {},
+    drop: () => tellDrag('drop'),
+    end: () => {},
+  });
   const actions: string[] = [];
   const spoken: string[] = [];
   const played: string[] = [];
@@ -97,6 +115,10 @@ export function makeFakeBuddy(animations: string[] = DEFAULT_ANIMATIONS) {
     onBack: vi.fn(() => () => {}),
     canAttend: false,
     holdStill: vi.fn(),
+    onDrag: (listener: (phase: BuddyDragPhase) => void) => {
+      dragListeners.add(listener);
+      return () => dragListeners.delete(listener);
+    },
     settleAt: vi.fn((_spot: { x: number; y: number } | null) => {}),
     attend: vi.fn((_notice: unknown, done: () => void) => done()),
     show: vi.fn(),
@@ -104,6 +126,7 @@ export function makeFakeBuddy(animations: string[] = DEFAULT_ANIMATIONS) {
     trick: vi.fn(),
     poke: vi.fn(),
     dispose: vi.fn(() => {
+      undrag();
       el.remove();
       balloonEl.remove();
     }),

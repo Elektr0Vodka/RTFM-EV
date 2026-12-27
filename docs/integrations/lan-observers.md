@@ -68,7 +68,7 @@ user rtfm-ev
 topic read meshcore/#
 ```
 
-On Windows, start the server with `--loop none`, or no MQTT connection works ([details](../troubleshooting.md#mqtt-does-not-connect-on-windows)).
+On Windows, start the server with `--loop asyncio:SelectorEventLoop`, or no MQTT connection works ([details](../troubleshooting.md#mqtt-does-not-connect-on-windows)).
 
 ## The list and the page of an observer
 
@@ -91,16 +91,18 @@ These pages show LAN data like all others: no share, no export, no large panel b
 
 With **Read filter statistics** on, the page of a repeater shows what its packet filter reported:
 
-- whether the filter is on, how many packets it dropped since it started or its statistics were cleared, and the send time that saved (an estimate of the firmware). In a **dry run** the counters say what would have been dropped, and nothing is;
+- whether the filter is on, how many packets it dropped since it started or its statistics were cleared, and the send time that saved (an estimate of the firmware). In a **dry run** nothing is dropped or saved: the page then says "would have been dropped" and "would have saved". The repeater goes on with the same counters when a dry run begins or ends, so the totals can hold both; the page says so when the history shows drops from before the change, and says "may include" when it cannot tell them apart, as with a short dry run. A dry run that falls between two reports is not seen. Clearing the statistics on the repeater starts them over;
 - the rules **Made-up hops** and **Airtime gate** with their settings: how many hashes are listed and how many hops in a row must match, the limit in percent of an hour, and how many neighbours are at that limit now. Then what each one dropped;
 - what every rule dropped, the most first;
-- a graph of drops per hour, and one for each of these two rules once it dropped something. Between two reports with a restart or cleared statistics in between there is no point, so a counter that starts over is no dip.
+- a graph of drops per hour, and one for each of these two rules once it dropped something. The line has a gap where two reports do not compare: a restart, cleared statistics, a dry run that went on or off, or a report without a counter that the other one has. A dry run is shaded. A long period is drawn in at most a few hundred points, each the average of a stretch of time (6 hours at 90 days), so a short peak is lower there. A restart or cleared statistics still leaves a gap.
 
 **off** is an empty list or a gate that is switched off. **no limit set** is what the repeater itself reported. **unknown** means that its firmware does not report the value; only firmware with these counters has the two rules. It is never shown as 0.
 
 With these rules on, a repeater relays less than it hears, so missing relays of channel messages or adverts can be the filter and not a radio problem. A made-up hop carries the hash of a repeater that had nothing to do with the packet: a drop says nothing about that repeater.
 
-The newest report is kept per observer, without the patterns, names, channels, paths and keys that a report also contains: those are not stored. Of earlier reports only the total and the drops of the two rules are kept, one every four minutes or so, for as long as **Keep history**. All of it goes when you remove the observer. Switched off, RTFM-EV does not ask the broker for these reports.
+The newest report is kept per observer, without the patterns, names, channels, paths and keys that a report also contains: those are not stored. Of earlier reports only the total, the drops of the two rules, whether it was a dry run and which counters it had are kept, one every four minutes or so.
+
+Switched off, RTFM-EV does not ask the broker for these reports, and neither shows nor sends to the browser what it stored before. That stays in the database until it is older than **Keep history**, the newest report too, so it is back when you switch it on again before then. To remove it at once, remove the observer from the list; that also removes everything else stored about it.
 
 If you also poll the same repeater over SNMP, its SNMP page has these counters too. RTFM-EV never puts the two together.
 
@@ -213,6 +215,22 @@ RTFM-EV never acts by itself on something only an observer heard. What you do wi
 - In both questions **Cancel** is selected first, and a key you still hold down answers nothing.
 
 Other things, such as a trace to such a node, work once it is a contact. Sharing and exporting stay off, without a switch.
+
+### SNMP beside an observer
+
+If an observer is also a contact with [SNMP set up](snmp-agent.md) (the same public key), its status on **Mesh Health, Trends** gets a second column. What both report (firmware, uptime, battery, noise floor, airtime, packet counts, errors, faults, MQTT queue and brokers) is shown side by side, **MQTT** and **SNMP**, each with its age. Neither is preferred and nothing is added up. Below it are all values of the newest SNMP poll, the packet filter included. A value a source does not report reads **unknown**, never 0, and a failed poll is named with its error.
+
+Your browser does this joining: it asks the observers' data and your stored SNMP polls separately. Nothing is polled for it and nothing is sent. As on every viewpoint page, nothing can be shared or exported.
+
+With **Read filter statistics** on, the packet filter counters an observer reports are shown the same way, MQTT beside SNMP, and never added together.
+
+**No SNMP neighbours on the map:** the firmware serves only a neighbour count over SNMP (`.8.1.0`), not who the neighbours are.
+
+If a request for either source fails, the panel says so, and keeps older values when it has them.
+
+### SNMP-only nodes
+
+A node that answers SNMP but is not an observer can be a limited viewpoint: its status, counters and neighbour count, and no packets, map or chat. It holds nothing from LAN observers. Switch on **Offer SNMP-only nodes as a viewpoint** under **Viewpoints** in the broker settings. It is off by default, kept in this browser and applies at once, without **Save**. A node is offered once a poll of it has succeeded, shows on **Mesh Health, Trends**, and every other page that needs packets, chat or a map says that the node only answers SNMP. Viewpoints must be on, with at least one observer.
 
 ### With Viewpoints off
 

@@ -139,7 +139,7 @@ class ObserverPollModule(FanoutModule):
                 ):
                     logger.error(
                         "%s cannot run on the Windows ProactorEventLoop; start uvicorn "
-                        "with '--loop none'. Giving up.",
+                        "with '--loop asyncio:SelectorEventLoop'. Giving up.",
                         self._label(),
                     )
                     return

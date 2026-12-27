@@ -418,28 +418,6 @@ function outlineForPage(): 'dark' | 'light' {
   return document.documentElement.dataset.tone === 'light' ? 'dark' : 'light';
 }
 
-/** Let the user drag him about; the element stays inside the window. */
-function makeDraggable(el: HTMLElement, moved: () => void): () => void {
-  const onDown = (down: MouseEvent) => {
-    if (down.button !== 0) return;
-    const start = el.getBoundingClientRect();
-    const onMove = (move: MouseEvent) => {
-      const left = start.left + move.clientX - down.clientX;
-      const top = start.top + move.clientY - down.clientY;
-      el.style.transition = '';
-      el.style.left = `${Math.max(SCREEN_EDGE_PX, Math.min(left, window.innerWidth - start.width - SCREEN_EDGE_PX))}px`;
-      el.style.top = `${Math.max(SCREEN_EDGE_PX, Math.min(top, window.innerHeight - start.height - SCREEN_EDGE_PX))}px`;
-      moved();
-    };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', () => window.removeEventListener('mousemove', onMove), {
-      once: true,
-    });
-  };
-  el.addEventListener('mousedown', onDown);
-  return () => el.removeEventListener('mousedown', onDown);
-}
-
 /**
  * One of the family, or a buddy made in the editor, as a player the host can
  * use like any other buddy: hidden, appended to the page, ready for `show()`.
@@ -474,7 +452,6 @@ export function createOwnPlayer(
   el.style.width = `${size.width}px`;
   el.style.height = `${size.height}px`;
 
-  const stopDragging = makeDraggable(el, balloon.place);
   // Where he stands is his home; it moves with a drag (the host moves it with the window).
   const settle = () => window.setTimeout(() => figure.settle(), 0);
   el.addEventListener('mouseup', settle);
@@ -499,6 +476,8 @@ export function createOwnPlayer(
     balloon: { el: balloon.el, speak: balloon.speak, hide: balloon.hide },
     figure,
     motion: look.motion,
+    // His balloon comes along, and where he is put down is where he now stands.
+    drag: { move: balloon.place, end: settle },
     holdStill: (held) => buddy.animator.setStayPut(held),
     settleAt: (left, top, onlyInside) => figure.settleAt(left, top, onlyInside),
     reposition() {
@@ -521,7 +500,6 @@ export function createOwnPlayer(
     },
     dispose() {
       window.removeEventListener(THEME_CHANGE_EVENT, onTheme);
-      stopDragging();
       balloon.dispose();
       buddy.dispose();
       el.remove();

@@ -9,7 +9,7 @@ position in the settings report. The names are those of the DMC observer firmwar
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, computed_field, field_validator
 
 from app.outbound_guard import DataSource
 
@@ -26,6 +26,12 @@ Color = Annotated[str, Field(pattern=r"^#[0-9a-f]{6}$")]
 
 class _Reported(BaseModel):
     model_config = ConfigDict(strict=True, extra="ignore")
+
+    # For ``check_outbound``, also in what ``model_dump`` gives. A message cannot say it.
+    @computed_field
+    @property
+    def data_source(self) -> Literal[DataSource.LAN_OBSERVER]:
+        return DataSource.LAN_OBSERVER
 
 
 class LanStatus(_Reported):
@@ -135,8 +141,18 @@ class LanFilterTotals(_Reported):
 
     def dropped(self) -> int | None:
         """All drops that were reported, together."""
-        drops = self.model_dump(exclude={"allow"}, exclude_none=True)
-        return sum(drops.values()) if drops else None
+        counts = [getattr(self, name) for name in type(self).model_fields if name != "allow"]
+        drops = [count for count in counts if count is not None]
+        return sum(drops) if drops else None
+
+    def reported(self) -> int:
+        """Which counters ``dropped`` adds up, a bit each: totals of other counters do not
+        compare. The bits are stored, so a new counter goes at the end of the fields."""
+        return sum(
+            1 << bit
+            for bit, name in enumerate(type(self).model_fields)
+            if name != "allow" and getattr(self, name) is not None
+        )
 
 
 class LanFilterForged(_Reported):
@@ -285,19 +301,19 @@ class LanObserverUpdate(BaseModel):
         return value.lower() if isinstance(value, str) else value
 
 
-class LanStatusSnapshot(BaseModel):
+class LanStatusSnapshot(LanItem):
     received_at: int
     reported_at: int | None = None
     data: LanStatus
 
 
-class LanConfigSnapshot(BaseModel):
+class LanConfigSnapshot(LanItem):
     received_at: int
     reported_at: int | None = None
     data: LanConfig
 
 
-class LanFilterSnapshot(BaseModel):
+class LanFilterSnapshot(LanItem):
     received_at: int
     reported_at: int | None = None
     data: LanFilter
@@ -339,7 +355,7 @@ class LanObserverLink(BaseModel):
     last_message_at: int | None = None
 
 
-class LanObserverOverview(BaseModel):
+class LanObserverOverview(LanItem):
     settings: LanObserverSettings
     link: LanObserverLink
     observers: list[LanObserver]
@@ -360,15 +376,32 @@ class LanStatusSample(LanItem):
     rx_air_secs: int | None = None
 
 
-class LanFilterSample(LanItem):
-    """Counters as they were reported: a lower one, or another ``boot_id``, is a restart."""
+class LanFilterRate(LanItem):
+    """Drops per hour in one stretch of time; null when not reported, never 0."""
 
-    received_at: int
-    uptime_secs: int | None = None
-    boot_id: int | None = None
-    dropped: int | None = Field(default=None, description="All drops together")
-    forged: int | None = Field(default=None, description="Null when not reported, never 0")
-    air_gate: int | None = Field(default=None, description="Null when not reported, never 0")
+    bucket: int = Field(description="Start of the bucket; ``after`` asks again from there on")
+    start: int = Field(
+        description="From here to ``time`` it counts; later than the ``time`` before it when "
+        "something in between could not be compared"
+    )
+    time: int
+    reset: int | None = Field(
+        default=None,
+        description="When the counters last started over, up to `time`, as far as this answer "
+        "goes back: a restart or cleared statistics",
+    )
+    switched: int | None = Field(
+        default=None,
+        description="When the dry run was last seen to begin or end with drops around it, up to "
+        "`time`, as far as this answer goes back: they are in no `dropped`, for they can be "
+        "from either side",
+    )
+    dry_run: bool | None = Field(
+        default=None, description="True: this would have been dropped, and nothing was"
+    )
+    dropped: float | None = Field(default=None, description="All rules together")
+    forged: float | None = None
+    air_gate: float | None = None
 
 
 class LanPacket(LanItem):
@@ -388,7 +421,7 @@ class LanPacket(LanItem):
     )
 
 
-class LanPacketPage(BaseModel):
+class LanPacketPage(LanItem):
     packets: list[LanPacket] = Field(description="Newest first")
     next_cursor: int | None = Field(description="``before_id`` for the next page; null at the end")
 

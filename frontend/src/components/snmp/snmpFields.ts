@@ -181,6 +181,36 @@ export const SNMP_FIELDS: SnmpField[] = [
   ...COMPANION_FILTER_KEYS.map((key) => added(key, 'companion_filter', { counter: true })),
 ];
 
+/** The rule behind a drop counter, without the word "drops". */
+const RULE_LABELS: Record<string, string> = {
+  filter_hop_limit_drops: 'filter_rule_hop_limit',
+  filter_rate_limit_drops: 'filter_rule_rate_limit',
+  filter_channel_drops: 'filter_rule_channel',
+  filter_path_hash_drops: 'filter_rule_path_hash',
+  filter_malformed_drops: 'filter_rule_malformed',
+  filter_advert_drops: 'filter_rule_advert',
+  filter_path_prefix_drops: 'filter_rule_path_prefix',
+  filter_sender_drops: 'filter_rule_sender',
+  filter_text_drops: 'filter_rule_text',
+  filter_age_drops: 'filter_rule_age',
+  filter_forged_drops: 'filter_rule_forged',
+  filter_air_gate_drops: 'filter_rule_air_gate',
+};
+
+export function filterRuleLabelKey(field: SnmpField): string {
+  return RULE_LABELS[field.key] ?? field.labelKey;
+}
+
+export function isFilterDryRun(values: SnmpValues): boolean {
+  return values.filter_dry_run === 1;
+}
+
+/** The label of a value; in a dry run the filter dropped and saved nothing. */
+export function snmpLabelKey(field: SnmpField, values: SnmpValues): string {
+  if (!isFilterDryRun(values)) return field.labelKey;
+  return field.key === 'filter_air_saved_ms' ? 'filter_would_air_saved' : filterRuleLabelKey(field);
+}
+
 /** ESP-IDF `esp_reset_reason_t` codes the firmware reports in .1.6.0. */
 const RESET_REASON_CODES = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 /** Error-flag bits of .2.17.0, in bit order. */

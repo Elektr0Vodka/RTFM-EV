@@ -170,16 +170,8 @@ function playerFor(
 
   // Its own double-click plays a random animation through that queue.
   el.removeEventListener('dblclick', agent._dblClickHandle);
-  // While the button is down the library keeps the buddy at the target of the
-  // last drag, also when the buddy has been moved since.
-  const settle = () => {
-    // Before the library reads where the buddy is (this runs first: capture).
-    player.still();
-    const { left, top } = el.getBoundingClientRect();
-    agent._targetX = left;
-    agent._targetY = top;
-  };
-  el.addEventListener('mousedown', settle, { capture: true });
+  // The library's drag knows only the mouse; the player has one of its own.
+  el.removeEventListener('mousedown', agent._mouseDownHandle);
 
   const balloon = agent._balloon;
   balloon.CLOSE_BALLOON_DELAY = BALLOON_LINGER_MS;
@@ -216,6 +208,14 @@ function playerFor(
     motion: look.motion,
     acting: actingFor(id, figure),
     reposition: () => agent.reposition(),
+    // The balloon is put away while the buddy is dragged, as the library does.
+    drag: {
+      start: () => balloon.hide(true),
+      end: () => {
+        balloon.show();
+        balloon.reposition();
+      },
+    },
     dispose: () => {
       painter.dispose();
       agent.dispose();

@@ -2974,7 +2974,7 @@ export interface LanFilter {
   };
 }
 
-export interface LanSnapshot<Data> {
+export interface LanSnapshot<Data> extends LanItem {
   received_at: number;
   /** The observer's own time stamp; null when it had no clock. */
   reported_at: number | null;
@@ -3066,12 +3066,19 @@ export interface LanStatusSample extends LanItem {
 }
 
 /** Packets of one kind in one bucket. Not the shape of our own report, on purpose. */
-/** Counters as reported: they start over when the observer does. */
-export interface LanFilterSample extends LanItem {
-  received_at: number;
-  uptime_secs: number | null;
-  boot_id: number | null;
-  /** All drops together. */
+/** Drops per hour in one stretch of time. Null: not reported. */
+export interface LanFilterRate extends LanItem {
+  /** Start of the bucket; asking `after` this gives it again, with what came since. */
+  bucket: number;
+  /** Later than the `time` of the one before: something in between did not compare. */
+  start: number;
+  time: number;
+  /** When the counters last started over, up to `time`; null when this answer has none. */
+  reset: number | null;
+  /** When the dry run last began or ended with drops around it that are in no `dropped`. */
+  switched: number | null;
+  /** True: this would have been dropped, and nothing was. */
+  dry_run: boolean | null;
   dropped: number | null;
   forged: number | null;
   air_gate: number | null;

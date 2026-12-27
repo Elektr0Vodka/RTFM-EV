@@ -262,7 +262,12 @@ export function LanObserverPage({
           {!settings.enabled ? (
             <Note>{t('lan_obs_need_enabled')}</Note>
           ) : settings.read_filter ? (
-            <LanFilterStats observer={observer} hours={hours} nowSec={nowSec} />
+            <LanFilterStats
+              observer={observer}
+              hours={hours}
+              historyDays={settings.history_days}
+              nowSec={nowSec}
+            />
           ) : (
             <Note>{t('lan_obs_need_filter')}</Note>
           )}

@@ -231,7 +231,12 @@ describe('one observer', () => {
   it('counts a fault this app has no name for', async () => {
     const overview = lanOverview();
     const attic = overview.observers[0];
-    attic.status = { received_at: 1, reported_at: null, data: { ...NO_STATUS, errors: 17 } };
+    attic.status = {
+      data_source: 'lan_observer',
+      received_at: 1,
+      reported_at: null,
+      data: { ...NO_STATUS, errors: 17 },
+    };
     show(ATTIC, {}, overview);
     const tile = (await screen.findByText('Radio faults')).parentElement!;
     expect(tile).toHaveTextContent('2');

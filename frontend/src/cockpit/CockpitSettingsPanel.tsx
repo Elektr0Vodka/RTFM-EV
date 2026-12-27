@@ -1,5 +1,7 @@
 import { useId } from 'react';
+import { Maximize, Play } from 'lucide-react';
 
+import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { SegmentedControl } from '../components/ui/segmented';
 import { SettingRow } from '../components/ui/setting-row';
@@ -26,6 +28,8 @@ import {
   type CockpitInstrumentId,
 } from './cockpitSettings';
 import { instrumentsOfCockpit, useActiveCockpit } from './setup/activeCockpit';
+import { canStartFullScreen, startCockpitScreensaver } from './startNow';
+import { noStartOnKeyRepeat, tellStartRefusal } from './startNowNotice';
 
 /** The name of each instrument, as a key of the locale files. */
 const INSTRUMENT_NAMES: Record<CockpitInstrumentId, string> = {
@@ -110,6 +114,35 @@ export function CockpitSettingsPanel({ webgl = true }: { webgl?: boolean }) {
           />
         </label>
       )}
+      <div className="space-y-1">
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onKeyDown={noStartOnKeyRepeat}
+            onClick={() => tellStartRefusal(startCockpitScreensaver(), t)}
+            data-testid="cockpit-set-start-now"
+          >
+            <Play className="h-4 w-4" aria-hidden="true" />
+            {t('cockpit_start_now')}
+          </Button>
+          {canStartFullScreen() && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onKeyDown={noStartOnKeyRepeat}
+              onClick={() => tellStartRefusal(startCockpitScreensaver({ fullScreen: true }), t)}
+              data-testid="cockpit-set-start-now-full"
+            >
+              <Maximize className="h-4 w-4" aria-hidden="true" />
+              {t('cockpit_start_full_screen')}
+            </Button>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">{t('cockpit_start_now_hint')}</p>
+      </div>
 
       {group(
         t('cockpit_set_chat'),

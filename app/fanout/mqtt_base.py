@@ -419,14 +419,14 @@ class BaseMqttPublisher(ABC):
                     broadcast_error(
                         "MQTT unavailable - Windows event loop incompatible",
                         "The default Windows event loop (ProactorEventLoop) does "
-                        "not support MQTT. Add --loop none to your uvicorn "
+                        "not support MQTT. Add --loop asyncio:SelectorEventLoop to your uvicorn "
                         "command and restart. See docs/troubleshooting.md for details.",
                     )
                     _broadcast_health()
                     logger.error(
                         "%s cannot run: Windows ProactorEventLoop does not "
                         "implement add_reader/add_writer required by paho-mqtt. "
-                        "Restart uvicorn with '--loop none' to use "
+                        "Restart uvicorn with '--loop asyncio:SelectorEventLoop' to use "
                         "SelectorEventLoop instead. Giving up (will not retry).",
                         self._integration_label(),
                     )
