@@ -18,6 +18,7 @@ from app.models import (
 )
 from app.repository.link_edges import LinkEdgesRepository
 from app.services.advert_links import haversine_km
+from app.services.link_certainty import links_since
 from app.services.link_edges import current_self_node
 from app.services.link_walk import links_of
 from app.services.traffic_links import KnownNode
@@ -59,11 +60,7 @@ async def _endpoint(pubkey: str, me: KnownNode | None) -> LinkEndpoint:
 async def get_links(since: Since = None) -> list[LinkPair]:
     """Every link in the edge log of the window, once. Unlike the map's
     ``/packets/traffic-links``, also links of which an end has no known position."""
-    last_seen: dict[tuple[str, str], int] = {}
-    for edge in await LinkEdgesRepository.window_edges(since, None):
-        pair = (edge.a_pubkey, edge.b_pubkey)
-        last_seen[pair] = max(last_seen.get(pair, 0), edge.last_seen)
-    return [LinkPair(a=a, b=b, last_seen=seen) for (a, b), seen in last_seen.items()]
+    return await links_since(since)
 
 
 @router.get("/{node}", response_model=LinkWalk)

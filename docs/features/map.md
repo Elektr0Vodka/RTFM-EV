@@ -51,6 +51,10 @@ A live graph of nodes and links, built from the packets your radio hears. The li
 | Any other direct packet with an empty path | The last relay took its code out, or it was sent without relays | No |
 | Trace | Always direct. It carries the planned route and one SNR per hop done | No |
 
+**Live or a stored period.** Live draws the packets the page has. 1 h, 24 h, 7 d and 30 d draw every link that RTFM-EV stored over that period, with new packets lighting up on top. Thicker lines were used by more packets, fainter ones were heard longer ago, and **Seen at least** hides links that few packets used. It is what your own radio heard, never what a LAN observer heard. How far back it goes follows the retention of the link history.
+
+**A dashed line is a guess.** The link was used, but whose the code is stays open: it fits several nodes, or only a companion, which does not relay. A solid line can still be wrong when a repeater you do not know has the same code as the only one you do.
+
 A relay code can be 1 byte, and then several nodes can have the same one. When only one of them is in your contacts, the graph takes that one, so with 1-byte codes a line can still end at the wrong node. **Collapse likely sibling repeaters** (Controls, on by default) also draws a likely match as the known repeater. Switch it off to see such guesses apart, marked **(?)**.
 
 **On the page.** The graph opens flat and fitted into view, and stays fitted until you move it; **Fit** does it again. **3D** switches to a graph you can turn. **Packet Feed** and **Controls** (with the legend) open beside the graph, on a phone above it or in its place. Point at a node or tap it for its card. **Clear & reset** empties the graph for as long as the page is open: only what is heard after it is drawn. **Let 'em drift**, **Orbit the mesh** and **Oooh Big Stretch!** are under **Advanced**. When your device asks for reduced motion these are off, and a link lights up instead of a dot moving along it. Your choices are kept in the browser. The first visit after the update closes the feed and the controls and stops the drift once, as the page used to save those as if you had chosen them.

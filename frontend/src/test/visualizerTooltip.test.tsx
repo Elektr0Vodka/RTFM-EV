@@ -26,6 +26,7 @@ describe('VisualizerTooltip', () => {
         activeNodeId={null}
         canonicalNodes={new Map()}
         canonicalNeighborIds={new Map()}
+        storedNeighbors={null}
         renderedNodeIds={new Set()}
         onClose={vi.fn()}
       />
@@ -72,6 +73,7 @@ describe('VisualizerTooltip', () => {
           ])
         }
         canonicalNeighborIds={new Map([[node.id, [neighbor.id, hiddenRepeater.id]]])}
+        storedNeighbors={null}
         renderedNodeIds={new Set([node.id, neighbor.id])}
         onClose={vi.fn()}
       />

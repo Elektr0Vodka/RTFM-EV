@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import type { PacketNetworkNode } from '../../networkGraph/packetNetworkGraph';
 import { formatRelativeTime } from './shared';
+import type { StoredGraph } from './storedMesh';
 import { useT } from '../../i18n';
 import { Button } from '../ui/button';
 
@@ -8,6 +9,8 @@ interface VisualizerTooltipProps {
   activeNodeId: string | null;
   canonicalNodes: Map<string, PacketNetworkNode>;
   canonicalNeighborIds: Map<string, string[]>;
+  /** Of a stored period: the neighbours, with how often each was seen. */
+  storedNeighbors: StoredGraph['neighbors'] | null;
   renderedNodeIds: Set<string>;
   onClose: () => void;
 }
@@ -16,6 +19,7 @@ export function VisualizerTooltip({
   activeNodeId,
   canonicalNodes,
   canonicalNeighborIds,
+  storedNeighbors,
   renderedNodeIds,
   onClose,
 }: VisualizerTooltipProps) {
@@ -25,9 +29,11 @@ export function VisualizerTooltip({
   const node = canonicalNodes.get(activeNodeId);
   if (!node) return null;
 
-  const neighborIds = canonicalNeighborIds.get(activeNodeId) ?? [];
-  const neighbors = neighborIds
-    .map((nid) => {
+  const near: { id: string; count?: number; isGuess?: boolean }[] = storedNeighbors
+    ? (storedNeighbors.get(activeNodeId) ?? [])
+    : (canonicalNeighborIds.get(activeNodeId) ?? []).map((id) => ({ id }));
+  const neighbors = near
+    .map(({ id: nid, count, isGuess }) => {
       const neighbor = canonicalNodes.get(nid);
       if (!neighbor) return null;
       const displayName =
@@ -36,6 +42,8 @@ export function VisualizerTooltip({
       return {
         id: nid,
         name: displayName,
+        count,
+        isGuess,
         ambiguousNames: neighbor.ambiguousNames,
         hidden: !renderedNodeIds.has(nid),
       };
@@ -78,7 +86,7 @@ export function VisualizerTooltip({
               : t('visualizer_tooltip_possible', { names: node.ambiguousNames.join(', ') })}
           </div>
         )}
-        {node.type !== 'self' && (
+        {node.type !== 'self' && node.lastActivity > 0 && (
           <div className="text-muted-foreground border-t border-border pt-1 mt-1">
             <div>
               {t('visualizer_tooltip_last_active', {
@@ -97,6 +105,17 @@ export function VisualizerTooltip({
               {neighbors.map((neighbor) => (
                 <li key={neighbor.id}>
                   {neighbor.name}
+                  {neighbor.count !== undefined && (
+                    <span className="text-muted-foreground/60">
+                      {' '}
+                      {t(
+                        neighbor.isGuess
+                          ? 'visualizer_tooltip_count_guess'
+                          : 'visualizer_tooltip_count',
+                        { count: neighbor.count }
+                      )}
+                    </span>
+                  )}
                   {neighbor.hidden && (
                     <span className="text-muted-foreground/60">
                       {' '}
