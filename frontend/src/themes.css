@@ -1224,11 +1224,16 @@
   background: linear-gradient(180deg, #df2020, #f4f4f5 50%, #1976e8);
 }
 
-/* DarkDutch: Aldrich display type on brand + section/conversation headers only */
+/* DarkDutch: Aldrich display type on brand + section/conversation headers only.
+   The sidebar headings keep their own case and spacing (#617): Aldrich has no
+   small caps, and spaced capitals are too large and wide at their size. */
 [data-theme='darkdutch'] .app-statusbar h1,
 [data-theme='darkdutch'] .conversation-header h2,
 [data-theme='darkdutch'] .dd-section-label {
   font-family: 'Aldrich', 'Segoe UI', system-ui, sans-serif;
+}
+[data-theme='darkdutch'] .app-statusbar h1,
+[data-theme='darkdutch'] .conversation-header h2 {
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }

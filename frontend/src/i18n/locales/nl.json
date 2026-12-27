@@ -159,6 +159,12 @@
   "nav_contacts_pill_all": "Alle",
   "nav_contacts_pill_companions": "Companions",
   "nav_contacts_pill_sensors": "Sensoren",
+  "nav_contacts_pill_blocked": "Geblokkeerd",
+  "nav_blocked_manage": "Beheren in Contactenoverzicht",
+  "nav_blocked_unmatched": {
+    "one": "{count} blokkade zonder contact: zie Contactenoverzicht",
+    "other": "{count} blokkades zonder contact: zie Contactenoverzicht"
+  },
   "a11y_contacts_filter": "Contacten filteren op type",
   "nav_expand_section": "{section} uitklappen",
   "nav_favorites_heading": "Favorieten",

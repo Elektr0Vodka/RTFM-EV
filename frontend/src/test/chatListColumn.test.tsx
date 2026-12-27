@@ -278,20 +278,102 @@ describe('ChatListColumn', () => {
   });
 });
 
-describe('ChatListColumn Blocked entry', () => {
-  const entry = () => screen.queryByRole('button', { name: /^Blocked \(/ });
+describe('ChatListColumn Blocked filter', () => {
+  const pill = () => screen.queryByRole('radio', { name: /^Blocked/ });
+  const choose = () => fireEvent.click(pill()!);
   beforeEach(() => localStorage.clear());
 
   it('is absent while no contact is blocked', () => {
     renderColumn({ onOpenBlocked: vi.fn() });
-    expect(entry()).toBeNull();
+    expect(pill()).toBeNull();
   });
 
-  it('counts blocked contacts and opens the Blocked view', () => {
+  it('is absent without a Blocked view to lead to (observer viewpoint)', () => {
+    renderColumn({ blockedKeys: [BOB] });
+    expect(pill()).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Blocked \(/ })).toBeNull();
+  });
+
+  it('lists the blocked contacts, and the other filters leave them out', () => {
+    renderColumn({ onOpenBlocked: vi.fn(), blockedKeys: [BOB] });
+    expect(screen.queryByRole('button', { name: /^Blocked \(/ })).toBeNull();
+    expect(pill()).toHaveTextContent('Blocked1');
+    expect(rowNames()).not.toContain('Bob');
+    choose();
+    expect(rowNames()).toEqual(['Bob']);
+    expect(localStorage.getItem(CHAT_LIST_FILTER_KEY)).toBe('blocked');
+  });
+
+  it('shows no message, time, unread count or new mark of a blocked contact', async () => {
+    getConversationPreviews.mockReset().mockResolvedValue({
+      previews: {
+        [`contact-${ALICE}`]: {
+          message_id: 2,
+          text: 'secret words',
+          sender_name: null,
+          outgoing: false,
+          received_at: now - 600,
+        },
+      },
+    });
+    resetConversationPreviewsForTests();
+    renderColumn({
+      onOpenBlocked: vi.fn(),
+      blockedKeys: [ALICE],
+      mentions: { [`contact-${ALICE}`]: true },
+      isConversationNotificationsEnabled: () => true,
+    });
+    await flush();
+    choose();
+    const row = screen.getByTestId('chat-list-row');
+    expect(row).not.toHaveTextContent('secret words');
+    expect(within(row).getByTestId('chat-list-preview')).toHaveTextContent('Blocked');
+    expect(row.querySelector('time')).toBeNull();
+    expect(within(row).queryByTestId('chat-list-unread')).toBeNull();
+    expect(within(row).queryByLabelText('New')).toBeNull();
+    expect(within(row).queryByLabelText('Notifications enabled')).toBeNull();
+    resetConversationPreviewsForTests();
+  });
+
+  it('opens the page of a blocked contact', () => {
+    const { props } = renderColumn({ onOpenBlocked: vi.fn(), blockedKeys: [BOB] });
+    choose();
+    fireEvent.click(screen.getByTestId('chat-list-row'));
+    expect(props.onSelectConversation).toHaveBeenCalledWith({
+      type: 'contact',
+      id: BOB,
+      name: 'Bob',
+    });
+  });
+
+  it('keeps a short way to the Contact Manager under the list', () => {
     const onOpenBlocked = vi.fn();
+    renderColumn({ onOpenBlocked, blockedKeys: [BOB], blockedNames: ['Ghost'] });
+    expect(screen.queryByTestId('chat-list-blocked-manage')).toBeNull();
+    choose();
+    const link = screen.getByTestId('chat-list-blocked-manage');
+    expect(link).toHaveTextContent('1 block without a contact: see Contact Manager');
+    fireEvent.click(link);
+    expect(onOpenBlocked).toHaveBeenCalledTimes(1);
+  });
+
+  it('searches the blocked list, and goes back to All with nothing blocked', () => {
+    const { rerender, props } = renderColumn({ onOpenBlocked: vi.fn(), blockedKeys: [BOB] });
+    choose();
+    fireEvent.change(screen.getByLabelText('Search conversations'), { target: { value: 'bo' } });
+    expect(rowNames()).toEqual(['Bob']);
+    fireEvent.change(screen.getByLabelText('Search conversations'), { target: { value: '' } });
+    rerender(<ChatListColumn {...props} blockedKeys={[]} />);
+    expect(pill()).toBeNull();
+    expect(screen.getByRole('radio', { name: /^All/ })).toHaveAttribute('aria-checked', 'true');
+    expect(rowNames()).toContain('Bob');
+  });
+
+  it('keeps an icon to the Contact Manager on the collapsed strip', () => {
+    const onOpenBlocked = vi.fn();
+    localStorage.setItem(CHAT_LIST_COLLAPSED_KEY, 'true');
     renderColumn({ onOpenBlocked, blockedKeys: [BOB] });
-    fireEvent.click(entry()!);
-    expect(entry()).toHaveTextContent('Blocked (1)');
+    fireEvent.click(screen.getByRole('button', { name: 'Blocked (1)' }));
     expect(onOpenBlocked).toHaveBeenCalledTimes(1);
   });
 });

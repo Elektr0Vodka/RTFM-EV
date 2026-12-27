@@ -158,7 +158,7 @@ Die Seitenleiste ist die Hauptnavigation. Ihre Abschnitte in der Standardreihenf
 - **Favoriten:** favorisierte Kanäle und Kontakte, aufgeteilt in Favorisierte Kanäle, Favorisierte Companions, Favorisierte Repeater, Favorisierte Room-Server und Favorisierte Sensoren, dazu **Favorisierte Werkzeuge**: die Seiten aus Werkzeuge, denen du einen Stern gegeben hast (siehe Seitenleiste anpassen).
 - **Eigene Nodes:** Kontakte, deren Besitzer dein eigenes Funkgerät ist, oder ein Funkgerät, das es ersetzt hat, wenn diese Verknüpfung **Eigene Knoten** übernimmt. Nur sichtbar, wenn es mindestens einen gibt.
 - **Kanäle:** deine Kanäle. Ein Symbol neben der Überschrift öffnet Import und Export von Kanälen.
-- **Kontakte:** alle Kontakte, mit Filterschaltern für Alle, Companions, Sensoren, Repeater und Raumserver.
+- **Kontakte:** alle Kontakte, mit Filterschaltern für Alle, Companions, Sensoren, Repeater und Raumserver. Solange ein Kontakt blockiert ist, gibt es auch den Schalter **Blockiert** mit der Anzahl: Er listet die blockierten Kontakte nach Typ, ein Klick öffnet die Seite des Kontakts. Die anderen Schalter lassen sie weg. Von dem, was sie senden, erscheint dort nichts: kein Ungelesen-Zähler, keine Markierung, keine Benachrichtigung. Die Zeile unter der Liste öffnet die Kontaktübersicht, wo auch die blockierten Namen und Schlüssel stehen, die zu keinem Kontakt gehören.
 - Die **Kontaktgruppen**, die du selbst anlegst.
 - **Werkzeuge:** die Analyse- und Hilfsansichten (siehe Werkzeuge). Der Abschnitt ist zuerst eingeklappt; klicke auf die Überschrift, um ihn zu öffnen.
 
@@ -176,7 +176,7 @@ Auf einem Bildschirm ab 1100 Pixel Breite haben deine Chats eine eigene Spalte z
 
 Die Spalte zeigt jeden Kanal und Kontakt, die neueste Nachricht zuerst, mit deinen Favoriten oben. Jede Zeile zeigt den Avatar des Kontakts oder eine farbige Kachel mit den Anfangsbuchstaben des Kanals, den Namen (deinen eigenen Namen für einen Kontakt, wenn du einen vergeben hast), die Zeit der letzten Nachricht und diese Nachricht in einer Zeile als "Absender: Text" (**Du:** für deine eigene). Ungelesene Nachrichten erscheinen als Zahl, rot bei einer Direktnachricht oder einer Erwähnung. Ein stummgeschalteter Kanal zeigt eine durchgestrichene Glocke. Mit einem MCEU-Design sind die Avatare der Kontakte, hier und überall in der App, abgerundete Quadrate mit einem Ring in der Farbe des Knotentyps.
 
-- Die Schaltflächen **Alle**, **Kanäle**, **Kontakte** und **Favoriten**, dazu eine pro Kontaktgruppe, filtern die Liste. Das Suchfeld filtert nach Name, eigenem Namen oder dem Anfang des Schlüssels.
+- Die Schaltflächen **Alle**, **Kanäle**, **Kontakte** und **Favoriten**, dazu eine pro Kontaktgruppe, filtern die Liste. Solange ein Kontakt blockiert ist, listet der Schalter **Blockiert** die blockierten Kontakte, ohne ihre Nachrichten. Das Suchfeld filtert nach Name, eigenem Namen oder dem Anfang des Schlüssels.
 - Die Sortierschaltfläche wechselt zwischen **Letzte Aktivität** und **Name**.
 - **Alle als gelesen markieren** (das doppelte Häkchen) löscht alle Zähler für ungelesene Nachrichten.
 - Mit den Pfeiltasten bewegst du dich durch die Liste, Pos1 und Ende springen an Anfang und Ende, und Enter öffnet den Chat. Aus dem Suchfeld bringt dich die Pfeiltaste nach unten in die Liste.

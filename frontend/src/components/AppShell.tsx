@@ -57,6 +57,7 @@ import {
 } from '../utils/chatListPreference';
 import { resolveChatToOpen } from '../utils/chatListRows';
 import { useOpenTapGuard } from '../hooks/useOpenTapGuard';
+import { useLeaveBlockedFilter } from '../hooks/useLeaveBlockedFilter';
 import { PhoneDrawerHead } from './shell/PhoneDrawerHead';
 import { AtlasSidebarFoot, AtlasSidebarHead } from './shell/AtlasSidebar';
 import { ThemeSettingsDialog } from './shell/ThemeSettingsDialog';
@@ -374,6 +375,7 @@ function AppShellInner({
   const activeType = conversationPaneProps.activeConversation?.type;
   const { isOwn: isOwnViewpoint, view: viewpointView } = useViewpoint();
   const snmpViewpoint = viewpointView.kind === 'snmp';
+  useLeaveBlockedFilter(sidebarProps.contacts, sidebarProps.blockedKeys, sidebarProps.blockedNames);
   const activeId = conversationPaneProps.activeConversation?.id;
   useEffect(() => {
     const measure = () => {

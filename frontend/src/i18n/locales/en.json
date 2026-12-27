@@ -157,6 +157,12 @@
   "nav_contacts_pill_all": "All",
   "nav_contacts_pill_companions": "Companions",
   "nav_contacts_pill_sensors": "Sensors",
+  "nav_contacts_pill_blocked": "Blocked",
+  "nav_blocked_manage": "Manage in Contact Manager",
+  "nav_blocked_unmatched": {
+    "one": "{count} block without a contact: see Contact Manager",
+    "other": "{count} blocks without a contact: see Contact Manager"
+  },
   "a11y_contacts_filter": "Filter contacts by type",
   "nav_expand_section": "Expand {section}",
   "nav_favorites_heading": "Favorites",

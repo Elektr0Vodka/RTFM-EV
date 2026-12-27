@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -115,7 +118,7 @@ describe('sidebar heading levels', () => {
   it('is never smaller than what it holds', () => {
     renderSidebar();
     // The type scale, small to large (index.css; Tailwind's xs and sm).
-    const scale = ['text-micro', 'text-tiny', 'text-xs', 'text-compact', 'text-sm'];
+    const scale = ['text-micro', 'text-tiny', 'text-xs', 'text-compact', 'text-sm', 'text-base'];
     const size = (el: Element) => scale.findIndex((c) => el.classList.contains(c));
     const section = size(
       within(headingRow('Favorites')).getByRole('button', { name: 'Favorites' })
@@ -131,7 +134,37 @@ describe('sidebar heading levels', () => {
     expect(within(headingRow('Monitor')).getByRole('button', { name: 'Monitor' })).not.toHaveClass(
       'font-bold'
     );
-    expect(group).toBeGreaterThanOrEqual(entry);
+    // A step or so larger than the entries, not more: 16px over 13px.
+    expect(scale[group]).toBe('text-base');
+    expect(group).toBeGreaterThan(entry);
+    expect(within(headingRow('Monitor')).getByRole('button', { name: 'Monitor' })).toHaveClass(
+      'font-medium'
+    );
+  });
+
+  it('writes headings in small caps, never in faked ones (#617)', () => {
+    renderSidebar({ sidebarFavoritesOrder: ['tool:map'] });
+    for (const heading of screen.getAllByRole('heading')) {
+      const button = within(heading).getByRole('button');
+      // A font without small caps of its own shows the name as written, at the
+      // same size, instead of thin shrunken capitals.
+      expect(button).toHaveClass(
+        '[font-variant-caps:small-caps]',
+        '[font-synthesis-small-caps:none]'
+      );
+      expect(button).not.toHaveClass('uppercase');
+      // Added spacing cuts off names that fit at the narrowest sidebar.
+      expect(button.className).not.toContain('tracking-');
+    }
+  });
+
+  it('has no theme that turns the sidebar headings back into capitals', () => {
+    // Vitest serves CSS imports empty, so read the file from disk.
+    const css = readFileSync(resolve(__dirname, '../themes.css'), 'utf8');
+    const rules = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)];
+    const onHeadings = rules.filter(([, selector]) => selector.includes('.dd-section-label'));
+    expect(onHeadings.length).toBeGreaterThan(0);
+    for (const [, , body] of onHeadings) expect(body).not.toMatch(/text-transform|letter-spacing/);
   });
 
   it('colours the unread count of a heading, and keeps red for mentions', () => {

@@ -37,7 +37,7 @@ function rowCounts(rows: ConversationRow[], shared: ChatSectionShared) {
   return {
     unreadCount: getSectionUnreadCount(rows),
     highlightUnread: sectionHasMention(rows),
-    newCount: shared.countNew(identitiesOf(rows)),
+    newCount: shared.countNew(identitiesOf(rows.filter((row) => !row.blocked))),
   };
 }
 
@@ -184,7 +184,7 @@ function TypeGroups({
   buckets,
   shared,
 }: {
-  section: 'contacts' | 'owned';
+  section: 'contacts' | 'owned' | 'blocked';
   buckets: { pill: ContactPillBucket['pill']; label: string; rows: ConversationRow[] }[];
   shared: ChatSectionShared;
 }) {
@@ -260,21 +260,25 @@ export function ChannelsSection({
   );
 }
 
-/** Contacts of every type, with the type pills and the "Heard on" SF filter. */
+/** Contacts of every type, with the filter pills and the "Heard on" SF filter. */
 export function ContactsSection({
   rows,
   shared,
   collapsed,
   onToggle,
   sort,
-  lead,
+  unmatchedBlocks,
+  onManageBlocked,
 }: ChatSectionProps & {
   sort: SectionSort;
-  /** A row above the contacts, open with the section. */
-  lead?: ReactNode;
+  /** Block list entries that match no contact: only the Contact Manager has them. */
+  unmatchedBlocks: number;
+  onManageBlocked: () => void;
 }) {
   const t = useT();
   const { isSearching, renderRow } = shared;
+  const pill = rows.effectiveContactPill;
+  const grouped = pill === 'all' || pill === 'blocked';
   return (
     <div>
       <RowsHeader
@@ -287,8 +291,7 @@ export function ContactsSection({
       />
       {(isSearching || !collapsed) && (
         <>
-          {lead}
-          {rows.contactPillBuckets.length > 1 && (
+          {(rows.contactPillBuckets.length > 1 || rows.blockedRows.length > 0) && (
             <SegmentedPills
               ariaLabel={t('a11y_contacts_filter')}
               options={rows.contactPillOptions}
@@ -315,17 +318,30 @@ export function ContactsSection({
               </Select>
             </div>
           )}
-          {rows.effectiveContactPill === 'all' ? (
+          {grouped ? (
             <TypeGroups
-              section="contacts"
-              buckets={rows.contactPillBuckets.map((bucket) => ({
-                ...bucket,
-                rows: bucket.rows.filter(rows.sfVisible),
-              }))}
+              section={pill === 'blocked' ? 'blocked' : 'contacts'}
+              buckets={(pill === 'blocked' ? rows.blockedBuckets : rows.contactPillBuckets).map(
+                (bucket) => ({ ...bucket, rows: bucket.rows.filter(rows.sfVisible) })
+              )}
               shared={shared}
             />
           ) : (
             rows.activeContactRows.map(renderRow)
+          )}
+          {pill === 'blocked' && (
+            <Button
+              type="button"
+              variant="link"
+              size="inline"
+              data-testid="sidebar-blocked-manage"
+              className="w-full justify-start whitespace-normal rounded-none px-3 py-1.5 text-left text-tiny text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
+              onClick={onManageBlocked}
+            >
+              {unmatchedBlocks > 0
+                ? t('nav_blocked_unmatched', { count: unmatchedBlocks })
+                : t('nav_blocked_manage')}
+            </Button>
           )}
         </>
       )}

@@ -158,7 +158,7 @@ De zijbalk is de hoofdnavigatie. De secties, in de standaardvolgorde:
 - **Favorieten:** favoriete kanalen en contacten, verdeeld over Favoriete kanalen, Favoriete companions, Favoriete repeaters, Favoriete roomservers en Favoriete sensoren, en **Favoriete hulpmiddelen**: de pagina's uit Hulpmiddelen die je een ster gaf (zie De zijbalk aanpassen).
 - **Eigen nodes:** contacten waarvan je eigen radio de eigenaar is, of een radio die hij vervangen heeft als die koppeling **Eigen nodes** overneemt. Alleen zichtbaar als er minstens één is.
 - **Kanalen:** je kanalen. Een pictogram naast de kop opent het importeren en exporteren van kanalen.
-- **Contacten:** alle contacten, met filterknoppen voor Alle, Companions, Sensoren, Repeaters en Roomservers.
+- **Contacten:** alle contacten, met filterknoppen voor Alle, Companions, Sensoren, Repeaters en Roomservers. Zolang er een contact geblokkeerd is, is er ook een knop **Geblokkeerd** met het aantal: die toont de geblokkeerde contacten per type, en klikken op een contact opent de pagina ervan. De andere knoppen laten ze weg. Er verschijnt daar niets van wat ze sturen: geen teller voor ongelezen, geen markering, geen melding. De regel onder de lijst opent het Contactenoverzicht, waar ook de geblokkeerde namen en sleutels staan die bij geen contact horen.
 - De **Contactgroepen** die je zelf aanmaakt.
 - **Hulpmiddelen:** de analyse- en hulpweergaven (zie Hulpmiddelen). Deze sectie is eerst ingeklapt; klik op de kop om hem te openen.
 
@@ -176,7 +176,7 @@ Op een scherm van 1100 pixels of breder hebben je chats een eigen kolom tussen d
 
 De kolom toont elk kanaal en contact, nieuwste bericht eerst, met je favorieten bovenaan. Elke rij toont de avatar van het contact of een gekleurd vlak met de beginletters van het kanaal, de naam (je eigen naam voor een contact als je die gaf), de tijd van het laatste bericht en dat bericht op één regel als "afzender: tekst" (**Jij:** voor je eigen bericht). Ongelezen berichten staan als aantal, rood bij een direct bericht of een vermelding. Een gedempt kanaal toont een doorgestreepte bel. Met een MCEU-thema zijn avatars van contacten, hier en overal in de app, afgeronde vierkanten met een ring in de kleur van het nodetype.
 
-- De knoppen **Alle**, **Kanalen**, **Contacten** en **Favorieten**, plus één per contactgroep, filteren de lijst. Het zoekvak filtert op naam, eigen naam of het begin van de sleutel.
+- De knoppen **Alle**, **Kanalen**, **Contacten** en **Favorieten**, plus één per contactgroep, filteren de lijst. Zolang er een contact geblokkeerd is, toont de knop **Geblokkeerd** de geblokkeerde contacten, zonder hun berichten. Het zoekvak filtert op naam, eigen naam of het begin van de sleutel.
 - De sorteerknop wisselt tussen **Recente activiteit** en **Naam**.
 - **Alles als gelezen markeren** (het dubbele vinkje) wist alle aantallen ongelezen berichten.
 - Met de pijltjestoetsen ga je door de lijst, Home en End springen naar begin en eind, en Enter opent de chat. Vanuit het zoekvak brengt de pijl omlaag je in de lijst.
