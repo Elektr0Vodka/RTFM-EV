@@ -17,17 +17,35 @@ describe('how the visualizer opens', () => {
     });
   });
 
-  it('keeps what an existing user has saved, and opens flat as nobody chose that before', () => {
-    // As written before the 2D/3D switch existed.
-    const saved = {
-      letEmDrift: true,
-      autoOrbit: true,
-      showControls: true,
-      hidePacketFeed: false,
-      pruneStaleMinutes: 30,
-    };
+  // As the page wrote it at every visit before the settings had a version: all
+  // fields, so an old default looks like a choice.
+  const saved = {
+    showAmbiguousPaths: false,
+    letEmDrift: true,
+    autoOrbit: true,
+    showControls: true,
+    hidePacketFeed: false,
+    pruneStaleMinutes: 30,
+    chargeStrength: -400,
+  };
+
+  it('gives an existing user the new opening once, and keeps the rest', () => {
     localStorage.setItem(KEY, JSON.stringify(saved));
-    expect(getVisualizerSettings()).toMatchObject({ ...saved, threeD: false });
+    expect(getVisualizerSettings()).toMatchObject({
+      ...saved,
+      threeD: false,
+      letEmDrift: false,
+      showControls: false,
+      hidePacketFeed: true,
+    });
+  });
+
+  it('keeps those three as chosen from then on', () => {
+    localStorage.setItem(KEY, JSON.stringify(saved));
+    saveVisualizerSettings(getVisualizerSettings()); // the save at the first visit
+    const chosen = { letEmDrift: true, showControls: true, hidePacketFeed: false };
+    saveVisualizerSettings({ ...getVisualizerSettings(), ...chosen });
+    expect(getVisualizerSettings()).toMatchObject(chosen);
   });
 
   it('keeps the choice for 3D', () => {

@@ -1,4 +1,6 @@
 const VISUALIZER_SETTINGS_KEY = 'remoteterm-visualizer-settings';
+/** 2: the page opens with the graph alone, at rest. Before it nothing was written. */
+const VISUALIZER_SETTINGS_VERSION = 2;
 
 export interface VisualizerSettings {
   showAmbiguousPaths: boolean;
@@ -41,7 +43,14 @@ export function getVisualizerSettings(): VisualizerSettings {
   try {
     const raw = localStorage.getItem(VISUALIZER_SETTINGS_KEY);
     if (!raw) return { ...VISUALIZER_DEFAULTS };
-    const parsed = JSON.parse(raw) as Partial<VisualizerSettings>;
+    const parsed = JSON.parse(raw) as Partial<VisualizerSettings> & { version?: number };
+    if (parsed.version === undefined) {
+      // The page always wrote every field, so these three say nothing about a
+      // choice when they equal the old default. The next save sets the version.
+      if (parsed.letEmDrift === true) delete parsed.letEmDrift;
+      if (parsed.showControls === true) delete parsed.showControls;
+      if (parsed.hidePacketFeed === false) delete parsed.hidePacketFeed;
+    }
     return {
       showAmbiguousPaths:
         typeof parsed.showAmbiguousPaths === 'boolean'
@@ -104,7 +113,10 @@ export function getVisualizerSettings(): VisualizerSettings {
 
 export function saveVisualizerSettings(settings: VisualizerSettings): void {
   try {
-    localStorage.setItem(VISUALIZER_SETTINGS_KEY, JSON.stringify(settings));
+    localStorage.setItem(
+      VISUALIZER_SETTINGS_KEY,
+      JSON.stringify({ ...settings, version: VISUALIZER_SETTINGS_VERSION })
+    );
   } catch {
     // localStorage may be unavailable
   }
