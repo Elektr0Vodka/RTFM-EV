@@ -3,17 +3,18 @@ import logging
 import os
 import shutil
 import tempfile
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from starlette.background import BackgroundTask
+from starlette.types import Receive, Scope, Send
 
 from app.database import db
 from app.repository import AppSettingsRepository
-from app.services import db_restore
+from app.services import backup_space, db_restore
 from app.services.backup_store import (
     BackupDirError,
     list_backup_files,
@@ -91,28 +92,70 @@ def _restore_status() -> RestoreStatus:
     )
 
 
+class _DownloadResponse(FileResponse):
+    """A download whose temporary folder goes away however the sending ends."""
+
+    def __init__(self, work_dir: str, path: str, filename: str) -> None:
+        super().__init__(path=path, media_type="application/octet-stream", filename=filename)
+        self._work_dir = work_dir
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            shutil.rmtree(self._work_dir, ignore_errors=True)
+
+
+async def _build_download(
+    copies: int,
+    filename: str,
+    build: Callable[[str], Awaitable[None]],
+    failure: str,
+) -> FileResponse:
+    """Run ``build(target)`` in a temporary folder with room and send the result."""
+    try:
+        work = backup_space.make_work_dir(_db_path(), copies)
+    except backup_space.NotEnoughSpaceError as err:
+        logger.warning("%s: %s", failure, err)
+        raise HTTPException(status_code=507, detail=str(err)) from err
+    except OSError as err:
+        logger.exception(failure)
+        raise HTTPException(status_code=500, detail=failure) from err
+
+    target = os.path.join(work.path, filename)
+    try:
+        await build(target)
+    except BaseException as err:  # also a cancelled request
+        shutil.rmtree(work.path, ignore_errors=True)
+        if not isinstance(err, Exception):
+            raise
+        logger.exception(failure)
+        if backup_space.is_disk_full(err):
+            detail = backup_space.disk_full_message(work.needed, work.free)
+            raise HTTPException(status_code=507, detail=detail) from err
+        raise HTTPException(status_code=500, detail=failure) from err
+
+    return _DownloadResponse(work.path, target, filename)
+
+
+@router.get("/download/check")
+async def check_download(upstream: bool = False) -> dict[str, bool]:
+    """Say whether a download has room, so the app can show why before starting it."""
+    try:
+        backup_space.check_space(_db_path(), 2 if upstream else 1)
+    except backup_space.NotEnoughSpaceError as err:
+        raise HTTPException(status_code=507, detail=str(err)) from err
+    except OSError as err:
+        logger.exception("Backup space check failed")
+        raise HTTPException(status_code=500, detail="Failed to create database backup") from err
+    return {"ok": True}
+
+
 @router.get("/download")
 async def download_backup() -> FileResponse:
     """Stream a consistent snapshot of the database to the caller as a download."""
-    tmp_dir = tempfile.mkdtemp(prefix="meshcore-backup-")
-    filename = manual_backup_filename()
-    target = os.path.join(tmp_dir, filename)
-    try:
-        await db.backup_to(target)
-    except Exception as err:
-        # Best-effort cleanup on failure so we don't leak temp dirs.
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-        logger.exception("Backup snapshot failed")
-        raise HTTPException(status_code=500, detail="Failed to create database backup") from err
-
-    def _cleanup() -> None:
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-
-    return FileResponse(
-        path=target,
-        media_type="application/octet-stream",
-        filename=filename,
-        background=BackgroundTask(_cleanup),
+    return await _build_download(
+        1, manual_backup_filename(), db.backup_to, "Failed to create database backup"
     )
 
 
@@ -122,29 +165,16 @@ async def download_upstream_export() -> FileResponse:
 
     Only upstream's tables and columns are kept, schema version 63.
     """
-    tmp_dir = tempfile.mkdtemp(prefix="meshcore-upstream-export-")
-    snapshot = os.path.join(tmp_dir, "snapshot.db")
-    filename = upstream_export_filename()
-    target = os.path.join(tmp_dir, filename)
-    try:
+
+    async def build(target: str) -> None:
+        snapshot = os.path.join(os.path.dirname(target), "snapshot.db")
         await db.backup_to(snapshot)
         await asyncio.to_thread(build_upstream_db, snapshot, target)
-    except Exception as err:
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-        logger.exception("Upstream export failed")
-        raise HTTPException(status_code=500, detail="Failed to build upstream export") from err
-    finally:
-        if os.path.exists(snapshot):
-            os.remove(snapshot)
+        os.remove(snapshot)
 
-    def _cleanup() -> None:
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-
-    return FileResponse(
-        path=target,
-        media_type="application/octet-stream",
-        filename=filename,
-        background=BackgroundTask(_cleanup),
+    # Room for the snapshot and the export next to each other.
+    return await _build_download(
+        2, upstream_export_filename(), build, "Failed to build upstream export"
     )
 
 
@@ -162,6 +192,13 @@ async def save_backup() -> BackupSaveResult:
         await db.backup_to(target)
     except Exception as err:
         logger.exception("Server-side backup failed")
+        if backup_space.is_disk_full(err):
+            needed = backup_space.needed_bytes(_db_path(), 1)
+            detail = (
+                "Not enough free space in the backup folder: it needs about "
+                f"{(needed + backup_space.MIB - 1) // backup_space.MIB} MB."
+            )
+            raise HTTPException(status_code=507, detail=detail) from err
         raise HTTPException(status_code=500, detail="Failed to write database backup") from err
 
     return BackupSaveResult(

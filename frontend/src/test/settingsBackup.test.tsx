@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SettingsDatabaseSection } from '../components/settings/SettingsDatabaseSection';
 import { api } from '../api';
+import { toast } from '../components/ui/sonner';
 import type { AppSettings } from '../types';
 
 function baseSettings(overrides: Partial<AppSettings> = {}): AppSettings {
@@ -61,6 +62,48 @@ describe('SettingsDatabaseSection backup', () => {
     );
     const link = screen.getByRole('link', { name: /download for original remote terminal/i });
     expect(link.getAttribute('href')).toBe(api.downloadUpstreamExportUrl());
+  });
+
+  it('shows the server reason and starts no download when there is no room', async () => {
+    const reason = 'Not enough free space for the backup: it needs about 900 MB.';
+    const check = vi.spyOn(api, 'checkBackupDownload').mockRejectedValue(new Error(reason));
+    const error = vi.spyOn(toast, 'error');
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click');
+    render(
+      <SettingsDatabaseSection
+        appSettings={baseSettings()}
+        health={null}
+        onSaveAppSettings={vi.fn().mockResolvedValue(undefined)}
+        onHealthRefresh={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+    fireEvent.click(screen.getByRole('link', { name: /download backup/i }));
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith('Download failed', { description: reason })
+    );
+    expect(check).toHaveBeenCalledWith(false);
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it('starts the download when there is room', async () => {
+    const check = vi.spyOn(api, 'checkBackupDownload').mockResolvedValue({ ok: true });
+    const clicked: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement
+    ) {
+      clicked.push(this.getAttribute('href') ?? '');
+    });
+    render(
+      <SettingsDatabaseSection
+        appSettings={baseSettings()}
+        health={null}
+        onSaveAppSettings={vi.fn().mockResolvedValue(undefined)}
+        onHealthRefresh={vi.fn().mockResolvedValue(undefined)}
+      />
+    );
+    fireEvent.click(screen.getByRole('link', { name: /download for original remote terminal/i }));
+    await waitFor(() => expect(clicked).toEqual([api.downloadUpstreamExportUrl()]));
+    expect(check).toHaveBeenCalledWith(true);
   });
 
   it('calls saveBackup when the server button is clicked (toggle on + path set)', () => {

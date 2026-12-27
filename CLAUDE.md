@@ -69,6 +69,17 @@ Several sessions may run against this repo at once, some in git worktrees under 
 - Never `reset --hard` in a shared checkout; it can destroy another session's uncommitted work.
 - Stash narrowly (`git stash push -- <path>`), never repo-wide, and restore in the same atomic step.
 
+### Starting a sub session or agent
+
+When a session starts another session or a subagent, it sets both the model and the reasoning effort from the skill the task needs. Never leave both to the default.
+
+- Mechanical or read-only work (searching, listing, running checks, cleanup, link checks, moving text): the smallest capable model, low effort.
+- Well-specified building (a fix or feature with a clear brief and existing patterns to follow, tests, docs, translations): a mid model, medium effort.
+- Design-heavy or risky work (architecture, security review and fixes, migrations of live data, radio or protocol behaviour, the outbound guard, new visual design): the strongest model the session may use, high effort.
+- Go one step up when a wrong result would be costly to notice, one step down when the brief leaves nothing to decide.
+- Say in one line of the brief which model and effort you chose and why.
+- A session that is already running keeps what it has.
+
 ## Communication
 
 - State what is known, what is unknown, what was verified, and what requires user confirmation.

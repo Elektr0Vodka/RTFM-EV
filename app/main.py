@@ -160,6 +160,7 @@ from app.security_headers import NoSniffMiddleware
 from app.services import channel_put_back
 from app.services.antenna_register import stop_antenna_register_sync
 from app.services.backup_scheduler import start_backup_schedule, stop_backup_schedule
+from app.services.backup_space import remove_leftover_work_dirs
 from app.services.bot_list_refresh import start_bot_list_refresh, stop_bot_list_refresh
 from app.services.chat_words import chat_word_learner
 from app.services.db_restore import apply_pending_restore
@@ -259,6 +260,8 @@ async def lifespan(app: FastAPI):
             await asyncio.to_thread(apply_pending_restore, db.db_path)
         except Exception:
             logger.exception("Applying a staged database restore failed")
+    # A download cut off by a crash can leave a full copy of the database behind.
+    remove_leftover_work_dirs(db.db_path)
     # Performance page: watch the event loop and keep the warnings tail from
     # the start, so a slow startup is visible too.
     logging.getLogger().addHandler(log_tail)
