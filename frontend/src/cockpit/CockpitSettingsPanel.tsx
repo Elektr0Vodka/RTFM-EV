@@ -29,7 +29,7 @@ import {
 } from './cockpitSettings';
 import { instrumentsOfCockpit, useActiveCockpit } from './setup/activeCockpit';
 import { canStartFullScreen, startCockpitScreensaver } from './startNow';
-import { tellStartRefusal } from './startNowNotice';
+import { noStartOnKeyRepeat, tellStartRefusal } from './startNowNotice';
 
 /** The name of each instrument, as a key of the locale files. */
 const INSTRUMENT_NAMES: Record<CockpitInstrumentId, string> = {
@@ -120,6 +120,7 @@ export function CockpitSettingsPanel({ webgl = true }: { webgl?: boolean }) {
             type="button"
             variant="secondary"
             size="sm"
+            onKeyDown={noStartOnKeyRepeat}
             onClick={() => tellStartRefusal(startCockpitScreensaver(), t)}
             data-testid="cockpit-set-start-now"
           >
@@ -131,6 +132,7 @@ export function CockpitSettingsPanel({ webgl = true }: { webgl?: boolean }) {
               type="button"
               variant="secondary"
               size="sm"
+              onKeyDown={noStartOnKeyRepeat}
               onClick={() => tellStartRefusal(startCockpitScreensaver({ fullScreen: true }), t)}
               data-testid="cockpit-set-start-now-full"
             >
