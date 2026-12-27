@@ -123,6 +123,7 @@ frontend/src/
 │   │   ├── useVisualizer3DScene.ts  # Three.js scene lifecycle, buffers, hover/pin interaction
 │   │   ├── VisualizerControls.tsx   # Visualizer legends and control panel overlay
 │   │   ├── VisualizerTooltip.tsx    # Hover/pin node detail overlay
+│   │   ├── playback.ts, usePlayback.ts, PlaybackBar.tsx  # Playback of the stored flood copies
 │   │   └── shared.ts                # Graph node/link types and shared rendering helpers
 │   └── ...
 ├── navigation/

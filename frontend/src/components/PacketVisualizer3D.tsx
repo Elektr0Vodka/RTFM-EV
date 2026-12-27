@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Eraser, Maximize, SlidersHorizontal, Table2 } from 'lucide-react';
+import { Eraser, History, Maximize, SlidersHorizontal, Table2 } from 'lucide-react';
 
 import { api } from '../api';
 import type { Contact, ContactAdvertPathSummary, RadioConfig, RawPacket } from '../types';
-import { formatDateTime } from '../utils/dateTimeFormat';
 import { useReducedMotion } from '../utils/a11y';
 import {
   getVisualizerSettings,
@@ -18,8 +17,23 @@ import { meshNodes } from './visualizer/meshNodes';
 import { NodeFinder } from './visualizer/NodeFinder';
 import { NodeLinks, type NodeRoutes } from './visualizer/NodeLinks';
 import { NodeList } from './visualizer/NodeList';
+import {
+  PLAYBACK_WIDTHS,
+  playbackAges,
+  PLAYBACKS,
+  type PlaybackHours,
+} from './visualizer/playback';
+import { NotHeard, PlaybackBar } from './visualizer/PlaybackBar';
+import { formatSince } from './visualizer/shared';
 import { StoredMeshBar } from './visualizer/StoredMeshBar';
-import { addTail, buildStoredGraph, STORED_PERIODS, widthSteps } from './visualizer/storedMesh';
+import {
+  addTail,
+  buildStoredGraph,
+  STORED_PERIODS,
+  widthSteps,
+  type StoredGraph,
+} from './visualizer/storedMesh';
+import { usePlaybackClock, usePlaybackSource } from './visualizer/usePlayback';
 import { useStoredMesh } from './visualizer/useStoredMesh';
 import { VisualizerControls } from './visualizer/VisualizerControls';
 import { VisualizerTooltip } from './visualizer/VisualizerTooltip';
@@ -35,16 +49,6 @@ interface PacketVisualizer3DProps {
   config: RadioConfig | null;
   /** The other pages a node can be opened on. */
   routes?: NodeRoutes;
-}
-
-/** "14:32", with the day in front when that was not today. */
-function formatSince(ms: number): string {
-  const today = new Date(ms).toDateString() === new Date().toDateString();
-  return formatDateTime(ms, {
-    ...(today ? {} : { month: 'short', day: 'numeric' }),
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 }
 
 const PERIOD_LABELS: Record<VisualizerPeriod, string> = {
@@ -179,7 +183,7 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
   const pairs = useMemo(() => (base ? addTail(base, tail) : null), [base, tail]);
   // From the period as a whole, before the filter: moving that does not redraw the widths.
   const steps = useMemo(() => widthSteps(base?.map((pair) => pair.count) ?? []), [base]);
-  const stored = useMemo(
+  const ofPeriod = useMemo(
     () =>
       period === 'live'
         ? null
@@ -188,12 +192,37 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
             ownName,
             contacts,
             minSeen,
-            period,
+            ages: STORED_PERIODS[period].ages,
             steps,
             nowSec: Date.now() / 1000,
           }),
     [period, pairs, ownKey, ownName, contacts, minSeen, steps]
   );
+
+  // Playing back is not a setting: it starts with a press and ends with the page.
+  const [playbackHours, setPlaybackHours] = useState<PlaybackHours>(3);
+  const [playing, setPlaying] = useState(false);
+  const playbackButton = useRef<HTMLButtonElement>(null);
+  const { source, retry } = usePlaybackSource(playing ? playbackHours : null);
+  const { trail } = PLAYBACKS[playbackHours];
+  const played = useMemo(
+    () =>
+      ownKey && source?.span?.oldest && source.pairs
+        ? buildStoredGraph(source.pairs, {
+            ownKey,
+            ownName,
+            contacts,
+            minSeen,
+            ages: playbackAges(trail),
+            steps: PLAYBACK_WIDTHS,
+            nowSec: source.span.end,
+            playback: true,
+          })
+        : null,
+    [source, ownKey, ownName, contacts, minSeen, trail]
+  );
+  // Until there is something to play the period stays in the picture.
+  const stored = played ?? ofPeriod;
 
   const data = useVisualizerData3D({
     packets,
@@ -218,6 +247,19 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
     openRelays,
     reducedMotion,
   });
+
+  const { showMoment, playFloods } = data;
+  const clock = usePlaybackClock({
+    source: played ? source : null,
+    ownKey,
+    reducedMotion,
+    showMoment,
+    playFloods,
+  });
+  const closePlayback = () => {
+    setPlaying(false);
+    playbackButton.current?.focus({ preventScroll: true });
+  };
 
   const ringLabel = useCallback(
     (hop: number, loose: boolean) =>
@@ -246,8 +288,21 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
   const windowFull =
     pruneStaleNodes &&
     (heardSinceMs === null || heardSinceMs <= Date.now() - pruneStaleMinutes * 60_000);
+  const leftOutNote = ({ shown, leftOut }: StoredGraph) =>
+    t('visualizer_stored_left_out', {
+      shown: shown.size - 1,
+      total: shown.size - 1 + leftOut,
+      count: leftOut,
+    });
   let scope: string;
-  if (stored && period !== 'live') {
+  if (played && source?.span) {
+    scope = t('visualizer_playback_scope', {
+      radio,
+      from: formatSince(source.span.start * 1000),
+      to: formatSince((source.span.end - 1) * 1000),
+    });
+    if (played.leftOut > 0) scope += ` ${leftOutNote(played)}`;
+  } else if (stored && period !== 'live') {
     const when = t(PERIOD_PHRASES[period]);
     if (!pairs) {
       scope = t(failed ? 'visualizer_stored_failed' : 'visualizer_stored_loading', { when });
@@ -264,11 +319,7 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
         scope += ` ${t('visualizer_stored_first', { time: formatSince(first * 1000) })}`;
       }
       if (stored.leftOut > 0) {
-        scope += ` ${t('visualizer_stored_left_out', {
-          shown: stored.shown.size - 1,
-          total: stored.shown.size - 1 + stored.leftOut,
-          count: stored.leftOut,
-        })}`;
+        scope += ` ${leftOutNote(stored)}`;
       }
     }
     if (pairs && failed) scope += ` ${t('visualizer_stored_stale')}`;
@@ -347,8 +398,12 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
           </div>
           <SegmentedControl
             aria-label={t('visualizer_period_label')}
-            value={period}
-            onValueChange={setPeriod}
+            // None is on while another time is played; the choice itself is kept.
+            value={(played ? '' : period) as typeof period}
+            onValueChange={(next) => {
+              setPeriod(next);
+              setPlaying(false);
+            }}
             options={VISUALIZER_PERIODS.map((value) => ({
               value,
               label: t(PERIOD_LABELS[value]),
@@ -357,6 +412,18 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
               ),
             }))}
           />
+          <Button
+            ref={playbackButton}
+            variant={playing ? 'default' : 'outline'}
+            size="xs"
+            aria-pressed={playing}
+            onClick={() => setPlaying((on) => !on)}
+            disabled={!ownKey}
+            title={t(ownKey ? 'visualizer_playback_button_title' : 'visualizer_stored_no_radio')}
+          >
+            <History className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+            {t('visualizer_playback_button')}
+          </Button>
           <SegmentedControl
             aria-label={t('visualizer_layout_label')}
             value={layout}
@@ -421,8 +488,23 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
           </Button>
         </div>
       </div>
-      {period !== 'live' && (
-        <StoredMeshBar period={period} steps={steps} minSeen={minSeen} onMinSeen={setMinSeen} />
+      {played ? (
+        <StoredMeshBar
+          oneRow
+          ages={playbackAges(trail)}
+          steps={PLAYBACK_WIDTHS}
+          minSeen={minSeen}
+          onMinSeen={setMinSeen}
+        />
+      ) : (
+        period !== 'live' && (
+          <StoredMeshBar
+            ages={STORED_PERIODS[period].ages}
+            steps={steps}
+            minSeen={minSeen}
+            onMinSeen={setMinSeen}
+          />
+        )
       )}
       {/* Beside the graph, or above it on a phone: never over it. */}
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
@@ -476,6 +558,7 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
             role="img"
             aria-label={t('visualizer_3d_aria_label')}
           />
+          {played && source && <NotHeard source={source} store={clock.store} />}
           <VisualizerTooltip
             activeNodeId={tooltipNodeId}
             canonicalNodes={data.canonicalNodes}
@@ -505,7 +588,7 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
           >
             <NodeList
               shown={shown}
-              live={period === 'live'}
+              live={stored === null}
               folded={folded}
               contacts={contacts}
               activeId={pinnedNodeId}
@@ -514,6 +597,16 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
           </div>
         )}
       </div>
+      {playing && (
+        <PlaybackBar
+          source={source}
+          clock={clock}
+          hours={playbackHours}
+          onHours={setPlaybackHours}
+          onRetry={retry}
+          onClose={closePlayback}
+        />
+      )}
     </div>
   );
 }

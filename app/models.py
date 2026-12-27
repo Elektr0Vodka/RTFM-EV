@@ -4625,6 +4625,39 @@ class LinkPair(BaseModel):
     )
 
 
+class PlaybackGap(BaseModel):
+    start: int
+    end: int
+
+
+class PlaybackSpan(BaseModel):
+    """What can be played back: ``start`` (inclusive) to ``end`` (exclusive), unix seconds."""
+
+    start: int
+    end: int
+    oldest: int | None = Field(description="Oldest stored flood copy; null when there is none")
+    sampled: bool = Field(
+        description="False when the radio stored no statistics in this time: then a gap can "
+        "also be a time in which nothing was heard"
+    )
+    gaps: list[PlaybackGap] = Field(description="Times without a sign that the app was listening")
+
+
+class PlaybackFlood(BaseModel):
+    at: int
+    packet: int = Field(description="The same for every copy of one packet")
+    type: str
+    links: list[tuple[int, int]] = Field(
+        description="Known links on the path in travel order, as positions in ``nodes``"
+    )
+
+
+class PlaybackFloods(BaseModel):
+    nodes: list[str] = Field(description="Public keys")
+    floods: list[PlaybackFlood]
+    next: int | None = Field(description="Start of the next part; null when this was the last")
+
+
 class LinkSummary(BaseModel):
     a: LinkEndpoint
     b: LinkEndpoint

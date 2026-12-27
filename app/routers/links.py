@@ -15,12 +15,15 @@ from app.models import (
     LinkTimeseries,
     LinkTrafficPoint,
     LinkWalk,
+    PlaybackFloods,
+    PlaybackSpan,
 )
 from app.repository.link_edges import LinkEdgesRepository
 from app.services.advert_links import haversine_km
 from app.services.link_certainty import links_since
 from app.services.link_edges import current_self_node
 from app.services.link_walk import links_of
+from app.services.mesh_playback import playback_floods, playback_span
 from app.services.traffic_links import KnownNode
 
 router = APIRouter(prefix="/links", tags=["links"])
@@ -29,6 +32,8 @@ _KEY = re.compile(r"^[0-9a-f]{2,64}$")
 _FULL_KEY = re.compile(r"^[0-9a-f]{64}$")
 WALK_DAYS = 30
 WALK_MAX_DAYS = 90
+PLAYBACK_MAX_HOURS = 48
+PLAYBACK_MAX_COPIES = 1000
 _BUCKETS = {"hour": 3600, "day": 86400}
 
 Since = Annotated[int | None, Query(ge=0, description="Window start (unix seconds)")]
@@ -61,6 +66,25 @@ async def get_links(since: Since = None) -> list[LinkPair]:
     """Every link in the edge log of the window, once. Unlike the map's
     ``/packets/traffic-links``, also links of which an end has no known position."""
     return await links_since(since)
+
+
+# Before "/{node}", which would take "playback" for a key.
+@router.get("/playback", response_model=PlaybackSpan)
+async def get_playback_span(
+    hours: Annotated[int, Query(ge=1, le=PLAYBACK_MAX_HOURS)] = 3,
+) -> PlaybackSpan:
+    """What of the last hours can be played back, and when the app was not listening."""
+    return await playback_span(hours)
+
+
+@router.get("/playback/floods", response_model=PlaybackFloods)
+async def get_playback_floods(
+    start: Annotated[int, Query(ge=0, le=2**62)],
+    end: Annotated[int, Query(ge=0, le=2**62, description="Not included")],
+    limit: Annotated[int, Query(ge=1, le=PLAYBACK_MAX_COPIES)] = PLAYBACK_MAX_COPIES,
+) -> PlaybackFloods:
+    """Stored flood copies with the known links they travelled, a part at a time."""
+    return await playback_floods(start, end, limit)
 
 
 @router.get("/{node}", response_model=LinkWalk)

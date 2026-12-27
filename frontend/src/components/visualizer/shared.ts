@@ -4,6 +4,7 @@ import type { SimulationLinkDatum } from 'd3-force';
 import type { SimulationNodeDatum3D } from 'd3-force-3d';
 
 import type { NodeType } from '../../utils/visualizerUtils';
+import { formatDateTime } from '../../utils/dateTimeFormat';
 import { isDarkTheme } from '../../utils/theme';
 import type { AgeStep } from './storedMesh';
 
@@ -30,8 +31,9 @@ export interface GraphLink extends SimulationLinkDatum<GraphNode> {
   count: number;
   /** An end of it may be another node than the one it is drawn to. */
   isGuess: boolean;
-  /** Of a stored period only: how much used (0 to 3) and how long ago. */
-  stored: { widthStep: number; ageStep: AgeStep } | null;
+  /** Of a stored mesh only: how much used (0 to 3) and how long ago. `quiet`: played back,
+   *  and not used at the moment that is shown, so there is no line. */
+  stored: { widthStep: number; ageStep: AgeStep; quiet: boolean } | null;
 }
 
 /** Line width in pixels per `widthStep`. */
@@ -158,6 +160,17 @@ export function formatRelativeTime(t: TFn, timestamp: number): string {
   return secs > 0
     ? t('visualizer_time_minutes_seconds_ago', { m: minutes, s: secs })
     : t('visualizer_time_minutes_ago', { m: minutes });
+}
+
+/** "14:32", with the day in front when that was not today. */
+export function formatSince(ms: number, seconds = false): string {
+  const today = new Date(ms).toDateString() === new Date().toDateString();
+  return formatDateTime(ms, {
+    ...(today ? {} : { month: 'short', day: 'numeric' }),
+    hour: '2-digit',
+    minute: '2-digit',
+    ...(seconds ? { second: '2-digit' } : {}),
+  });
 }
 
 export function getSceneNodeLabel(node: Pick<GraphNode, 'id' | 'name' | 'type' | 'isAmbiguous'>) {

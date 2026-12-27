@@ -2441,6 +2441,27 @@ export interface LinkPair {
   confident: boolean;
 }
 
+/** What of the last hours can be played back: `start` up to `end`, in unix seconds. */
+export interface PlaybackSpan {
+  start: number;
+  end: number;
+  /** Oldest stored flood copy; null when there is none. */
+  oldest: number | null;
+  /** false: no radio statistics, so in a gap there may just have been nothing to hear. */
+  sampled: boolean;
+  /** Times without a sign that the app was listening. */
+  gaps: { start: number; end: number }[];
+}
+
+export interface PlaybackFloods {
+  /** Public keys. */
+  nodes: string[];
+  /** `links`: positions in `nodes`, in travel order. */
+  floods: { at: number; packet: number; type: string; links: [number, number][] }[];
+  /** Start of the next part; null when this was the last. */
+  next: number | null;
+}
+
 export interface LinkSummary {
   a: LinkEndpoint;
   b: LinkEndpoint;

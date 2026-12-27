@@ -4723,6 +4723,38 @@
   "visualizer_stored_failed": "The links {when} could not be read. Trying again shortly.",
   "visualizer_stored_stale": "The last refresh failed, so this can be out of date.",
   "visualizer_stored_no_radio": "The stored links can be drawn once your radio has connected: until then this page does not know which node it is.",
+  "visualizer_playback_button": "Play back",
+  "visualizer_playback_button_title": "Play back the stored packets of the last hours. The graph returns to this period when you close it",
+  "visualizer_playback_label": "Playback",
+  "visualizer_playback_close": "Close playback",
+  "visualizer_playback_scope": "Playback of what {radio} itself heard from {from} to {to}. This is not the whole mesh.",
+  "visualizer_playback_hours": "How far back",
+  "visualizer_playback_hours_value": "{n} h",
+  "visualizer_playback_speed_seconds": {
+    "one": "{count} second of then in every second",
+    "other": "{count} seconds of then in every second"
+  },
+  "visualizer_playback_speed_minutes": {
+    "one": "{count} minute of then in every second",
+    "other": "{count} minutes of then in every second"
+  },
+  "visualizer_playback_lines": {
+    "one": "Lines: packets of the {count} minute before this moment.",
+    "other": "Lines: packets of the {count} minutes before this moment."
+  },
+  "visualizer_playback_lines_start": "Lines: packets since {time}, the start of this playback.",
+  "visualizer_playback_lines_gap": "Lines: packets since {time}. Before that nothing was recorded.",
+  "visualizer_playback_gap": "The app was not listening from {from} to {to}.",
+  "visualizer_playback_gap_unsure": "Nothing was recorded from {from} to {to}: the app was not listening, or there was nothing to hear.",
+  "visualizer_playback_no_picture": "No picture of this moment: nothing was recorded.",
+  "visualizer_playback_legend_gap": "not listening",
+  "visualizer_playback_legend_gap_unsure": "nothing recorded",
+  "visualizer_playback_stored_from": "Stored from {time}",
+  "visualizer_playback_events": "Events in this time",
+  "visualizer_playback_loading": "Reading the stored packets...",
+  "visualizer_playback_failed": "The stored packets could not be read.",
+  "visualizer_playback_retry": "Try again",
+  "visualizer_playback_empty": "There are no stored packets to play back yet. They are kept from the moment your radio hears them.",
   "visualizer_min_seen_label": "Seen at least",
   "visualizer_min_seen_value": {
     "one": "{count} time",
