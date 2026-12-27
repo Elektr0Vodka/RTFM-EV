@@ -11273,7 +11273,7 @@
   "theme_editor_alike_hint": "Wat het meest op elkaar lijkt staat bovenaan. In grafieken en lijsten staat de naam altijd bij de kleur, dus het leest hierdoor alleen minder snel.",
   "theme_editor_example": "{group}: een voorbeeld",
   "theme_editor_charts_hint": "De lijnen en balken van een grafiek, op volgorde. Een kleur die je niet instelt volgt in de meeste grafieken Categorieën; sommige hebben een andere volgorde. Kleuren met een betekenis, zoals fouten, komen uit Status of Categorieën.",
-  "theme_editor_packets_hint": "Pakkettypes in grafieken en lijsten, en de lichtjes van het klanklandschap. Pakketten die over de kaart of in de Mesh Visualizer bewegen houden hun eigen kleuren.",
+  "theme_editor_packets_hint": "Pakkettypes in grafieken en lijsten, de lichtjes van het klanklandschap, en pakketten die over de nodekaart of in de Mesh Visualizer bewegen.",
   "theme_editor_nodes_hint": "De ring van een node op de kaart en in de legenda. Een kleur die op de kaart zelf is gekozen gaat voor. Je eigen radio staat op het kaartje met de buren van een repeater.",
   "theme_editor_save": "Opslaan en gebruiken",
   "theme_editor_save_weak_title": "Een slecht leesbaar thema opslaan?",

@@ -77,6 +77,7 @@ import {
 import { BUFFER_MAX_MS } from '../map/packets/packetAnimMath';
 import { MapLayerLegend, MapLegend } from '../map/controls/legend/MapLegend';
 import { PacketLegend } from '../map/controls/legend/PacketLegend';
+import { useMapPacketColors } from '../utils/packetMarkColors';
 import { createClickAudio, type ClickAudio } from '../map/packets/clickAudio';
 import { createLinksLayer, type ResolveCoord } from '../map/layers/linksLayer';
 import { createAdvertLinksLayer, type LinkClickInfo } from '../map/layers/advertLinksLayer';
@@ -372,6 +373,9 @@ export function MapView({
   const mapColors = useCvdColors(basemapTone);
   const mapColorsRef = useRef(mapColors);
   mapColorsRef.current = mapColors;
+  const packetColors = useMapPacketColors(basemapTone);
+  const packetColorsRef = useRef(packetColors);
+  packetColorsRef.current = packetColors;
   // The theme's stock colours (MCEU has its own), under the palette and the picks.
   const themeColors = useThemeRoleColors();
   const drawnRoleColors = useMemo(
@@ -806,6 +810,7 @@ export function MapView({
         resolveCoord: (id) => resolveCoordRef.current?.(id),
         getContext: () => linkContextRef.current ?? linkContext,
         state: createPacketNetworkState(config?.name || 'Me'),
+        getTypeColors: () => packetColorsRef.current,
         getSignalColors: () => mapColorsRef.current.signal,
       });
     }
@@ -2565,6 +2570,7 @@ export function MapView({
             layers={layers}
             roleColors={drawnRoleColors}
             recencyColors={mapColors.recency}
+            packetColors={packetColors}
             signalColors={mapColors.signal}
             antennaBand={antennaBand}
           />
@@ -2573,7 +2579,11 @@ export function MapView({
           <MapLegend
             roleColors={drawnRoleColors}
             recencyColors={mapColors.recency}
-            extra={showPackets ? <PacketLegend signalColors={mapColors.signal} /> : undefined}
+            extra={
+              showPackets ? (
+                <PacketLegend typeColors={packetColors} signalColors={mapColors.signal} />
+              ) : undefined
+            }
             layers={{
               links: linksOn,
               telemetry: telemetryOn,

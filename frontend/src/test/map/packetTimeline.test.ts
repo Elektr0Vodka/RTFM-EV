@@ -8,6 +8,7 @@ import {
   type PacketNetworkContext,
 } from '../../networkGraph/packetNetworkGraph';
 import { createPacketTimeline, type CoordResolver } from '../../map/packets/packetTimeline';
+import type { PacketMarkColors } from '../../utils/packetMarkColors';
 import { PULSE_MS, LINK_DIM_MS } from '../../map/packets/packetAnimMath';
 import type { Contact, RadioConfig, RawPacket } from '../../types';
 
@@ -143,10 +144,21 @@ describe('packetTimeline', () => {
     return undefined; // relay + unknowns unresolved
   };
 
+  let typeColors: PacketMarkColors = {
+    AD: '#000001',
+    GT: '#000002',
+    DM: '#000003',
+    ACK: '#000004',
+    RQ: '#000005',
+    RS: '#000006',
+    '?': '#000007',
+  };
+
   function makeTimeline() {
     return createPacketTimeline({
       resolveCoord,
       getContext: makeContext,
+      getTypeColors: () => typeColors,
       state: createPacketNetworkState('Me'),
     });
   }
@@ -155,12 +167,34 @@ describe('packetTimeline', () => {
     const tl = createPacketTimeline({
       resolveCoord,
       getContext: makeContext,
+      getTypeColors: () => typeColors,
       state: createPacketNetworkState('Me'),
       getSignalColors: () => ({ bad: '#010203', mid: '#040506', good: '#0a0b0c' }),
     });
     tl.ingest([{ ...createPacket('dm-direct'), snr: 12 }]);
     const { maxMs } = tl.range();
     expect(tl.stateAsOf(maxMs).arcs[0].color).toEqual([10, 11, 12]);
+  });
+
+  it('colours packets by type, also the ones on their way when a colour changes', () => {
+    const tl = makeTimeline();
+    tl.ingest([createPacket('dm-direct')]);
+    const { maxMs } = tl.range();
+    const colors = () => [
+      tl.stateAsOf(maxMs + PULSE_MS / 2).pulses[0].color,
+      tl.stateAsOf(maxMs).glows[0].color,
+    ];
+    const was = typeColors;
+    expect(colors()).toEqual([
+      [0, 0, 3],
+      [0, 0, 3],
+    ]);
+    typeColors = { ...was, DM: '#0a0b0c' };
+    expect(colors()).toEqual([
+      [10, 11, 12],
+      [10, 11, 12],
+    ]);
+    typeColors = was;
   });
 
   it('resolves a direct packet to one witnessed arc with pulse and glow', () => {
@@ -233,6 +267,7 @@ describe('packetTimeline', () => {
     const tl = createPacketTimeline({
       resolveCoord: (id) => at[id] && { lon: at[id][0], lat: at[id][1] },
       getContext: makeContext,
+      getTypeColors: () => typeColors,
       state: createPacketNetworkState('Me'),
     });
     expect(probePath('dm-gap')).toEqual(['aaaaaaaaaaaa', '?11', '?22', '?33', '?44', 'self']);

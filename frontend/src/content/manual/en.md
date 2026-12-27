@@ -520,7 +520,7 @@ Your choices are the same ones the other themes use, so a layer or filter stays 
 
 ### Visualize packets
 
-Turn on **Visualize packets** to watch packets travel across the map as animated arcs and pulses. A playback bar lets you play, pause, change speed, seek and return to live. Its settings in **Layers** tune pulses, glow, smoothing and the **Geiger sound**; arc width and trail fade-out are in **Map settings**. On a phone the bar takes two rows. **Discover nodes** in **Filters** shows only nodes heard in live packets since you turned it on; it transmits nothing. The line of a packet has a gap at a repeater whose place is unknown. Other direct packets than a local advert, and traces, are left out: they carry the route they still have to go, not the one they took.
+Turn on **Visualize packets** to watch packets travel across the map as animated arcs and pulses. Each packet type has the color it has in the charts, listed in the **Legend**; a color that would be hard to see on the basemap is shown in another shade. A playback bar lets you play, pause, change speed, seek and return to live. Its settings in **Layers** tune pulses, glow, smoothing and the **Geiger sound**; arc width and trail fade-out are in **Map settings**. On a phone the bar takes two rows. **Discover nodes** in **Filters** shows only nodes heard in live packets since you turned it on; it transmits nothing. The line of a packet has a gap at a repeater whose place is unknown. Other direct packets than a local advert, and traces, are left out: they carry the route they still have to go, not the one they took.
 
 ### Start view and popups
 

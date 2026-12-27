@@ -5,7 +5,7 @@
 
 import type { RawPacket } from '../../types';
 import { getRawPacketObservationKey } from '../../utils/rawPacketIdentity';
-import { PARTICLE_COLOR_MAP } from '../../utils/visualizerUtils';
+import type { PacketMarkColors } from '../../utils/packetMarkColors';
 import {
   ensureSelfNode,
   ingestPacketIntoPacketNetwork,
@@ -62,6 +62,8 @@ export interface TimelineDeps {
   state: PacketNetworkState;
   selfName?: string;
   maxEntries?: number;
+  /** Packet-type colours, read for every frame: a new theme colours the packets on their way too. */
+  getTypeColors: () => PacketMarkColors;
   /** Colourblind SNR stops, read at ingest (past arcs keep their colour). */
   getSignalColors?: () => { bad: string; mid: string; good: string } | undefined;
 }
@@ -96,7 +98,7 @@ interface Segment {
 interface Entry {
   heardMs: number;
   snrCol: [number, number, number];
-  typeCol: [number, number, number];
+  type: keyof PacketMarkColors;
   segments: Segment[];
   glowPos: [number, number] | null;
 }
@@ -178,7 +180,7 @@ export function createPacketTimeline(deps: TimelineDeps): PacketTimeline {
         entries.push({
           heardMs: result.activityAtMs,
           snrCol: snrColor(pkt.snr, deps.getSignalColors?.()),
-          typeCol: hexToRgb(PARTICLE_COLOR_MAP[result.label] ?? '#ffffff'),
+          type: result.label === 'TR' ? '?' : result.label,
           segments,
           glowPos,
         });
@@ -209,6 +211,7 @@ export function createPacketTimeline(deps: TimelineDeps): PacketTimeline {
       const heightAt = opts?.heightAt ?? GROUND;
       const freshMs = arcFreshMs(fadeMs);
       const arcAcc = new Map<string, { heardMs: number; datum: ArcDatum }>();
+      const typeColors = deps.getTypeColors();
       const pulses: PulseDatum[] = [];
       const glows: GlowDatum[] = [];
 
@@ -242,7 +245,7 @@ export function createPacketTimeline(deps: TimelineDeps): PacketTimeline {
           if (p > 0 && p < 1) {
             pulses.push({
               pos: headPos(e.segments, p, heightAt),
-              color: e.typeCol,
+              color: hexToRgb(typeColors[e.type]),
               k: Math.sin(Math.PI * p),
             });
           }
@@ -251,7 +254,7 @@ export function createPacketTimeline(deps: TimelineDeps): PacketTimeline {
         if (wantGlows && e.glowPos && age >= 0 && age < GLOW_MS) {
           glows.push({
             pos: [e.glowPos[0], e.glowPos[1], heightAt(e.glowPos[0], e.glowPos[1])],
-            color: e.typeCol,
+            color: hexToRgb(typeColors[e.type]),
             intensity: glowIntensity(age),
           });
         }

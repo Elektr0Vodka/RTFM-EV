@@ -68,46 +68,12 @@ interface RepeaterSplitAnalysis {
 // CONSTANTS
 // =============================================================================
 
-export const COLORS = {
-  particleAD: '#f59e0b', // amber - advertisements
-  particleGT: '#06b6d4', // cyan - group text
-  particleDM: '#8b5cf6', // purple - direct messages
-  particleACK: '#22c55e', // green - acknowledgments
-  particleTR: '#f97316', // orange - trace packets
-  particleRQ: '#ec4899', // pink - requests
-  particleRS: '#14b8a6', // teal - responses
-  particleUnknown: '#6b7280', // gray - unknown
-} as const;
-
-/** Of the packets on the Node Map; the Mesh Visualizer has those of the charts (sceneColors.ts). */
-export const PARTICLE_COLOR_MAP: Record<PacketLabel, string> = {
-  AD: COLORS.particleAD,
-  GT: COLORS.particleGT,
-  DM: COLORS.particleDM,
-  ACK: COLORS.particleACK,
-  TR: COLORS.particleTR,
-  RQ: COLORS.particleRQ,
-  RS: COLORS.particleRS,
-  '?': COLORS.particleUnknown,
-};
-
 export const PARTICLE_SPEED = 0.008;
 // Traffic pattern analysis thresholds
 // Be conservative - once split, we can't unsplit, so require strong evidence
 const MIN_OBSERVATIONS_TO_SPLIT = 20; // Need at least this many unique sources per next-hop group
 const MAX_TRAFFIC_OBSERVATIONS = 200; // Per ambiguous prefix, to limit memory
 const TRAFFIC_OBSERVATION_MAX_AGE_MS = 30 * 60 * 1000; // 30 minutes - old observations are pruned
-
-/** What the Node Map animates: no traces (`provesTravelledPath`). */
-export const PACKET_LEGEND_ITEMS = [
-  { label: 'AD', color: COLORS.particleAD, description: 'Advertisement' },
-  { label: 'GT', color: COLORS.particleGT, description: 'Group Text' },
-  { label: 'DM', color: COLORS.particleDM, description: 'Direct Message' },
-  { label: 'ACK', color: COLORS.particleACK, description: 'Acknowledgment' },
-  { label: 'RQ', color: COLORS.particleRQ, description: 'Request' },
-  { label: 'RS', color: COLORS.particleRS, description: 'Response' },
-  { label: '?', color: COLORS.particleUnknown, description: 'Other' },
-] as const;
 
 export interface PathStep {
   nodeId: string | null;

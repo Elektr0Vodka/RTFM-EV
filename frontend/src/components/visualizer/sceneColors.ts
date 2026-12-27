@@ -13,28 +13,11 @@ import {
 } from '../../map/layers/nodeRoleColors';
 import { usePaintedColors } from '../../hooks/usePaintedColors';
 import { toHex } from '../../lib/themes/pageColors';
-import { readableOn } from '../../lib/themes/safeColors';
 import { getSavedCvdMode, type Tone } from '../../utils/accessibility';
-import { contrastRatio, hexToHsl, hexToRgb, hslTripletToHex } from '../../utils/cvd/colorMath';
-import { getDataColors } from '../../utils/cvd/palettes';
-import { PACKET_TYPE_COLORS, paintedPacketColor } from '../../utils/dataPalette';
+import { contrastRatio, hexToHsl, hexToRgb } from '../../utils/cvd/colorMath';
+import { readPacketMarkColors, seenOn, type PacketMarkColors } from '../../utils/packetMarkColors';
 import { getEffectiveTheme } from '../../utils/theme';
-import type { PacketLabel } from '../../utils/visualizerUtils';
 import { NODE_ROLES, ROLE_CONTACT_TYPE, type NodeRole } from './nodeRoles';
-
-/** The packets with a line in the legend, by the name of their colour. No traces: they do
- *  not prove a link, so none is drawn. */
-const PACKET_TYPES = {
-  AD: 'advert',
-  GT: 'group-text',
-  DM: 'text-message',
-  ACK: 'ack',
-  RQ: 'request',
-  RS: 'response',
-  '?': 'unknown',
-} as const satisfies Partial<Record<PacketLabel, string>>;
-type DrawnLabel = keyof typeof PACKET_TYPES;
-export const PACKET_LABELS = Object.keys(PACKET_TYPES) as DrawnLabel[];
 
 /** Every colour is `#rrggbb`. */
 export interface SceneColors {
@@ -46,27 +29,7 @@ export interface SceneColors {
   /** Around the node pointed at or tapped, its links, and links lit by a packet. */
   active: string;
   nodes: Record<NodeRole, string>;
-  packets: Record<DrawnLabel, string>;
-}
-
-/** What a mark needs to be seen on its ground (WCAG 1.4.11). */
-const MIN_CONTRAST = 3;
-
-/**
- * The first of `colors` that can be seen on `ground`. When none can, the first one in
- * another shade: as light as it was dark or the other way round, so that two that differ
- * go on doing so, and else the nearest that can be seen.
- */
-export function seenOn(ground: string, colors: readonly string[]): string {
-  const seen = (color: string) => contrastRatio(color, ground) >= MIN_CONTRAST;
-  const [wanted] = colors;
-  const [h, s, l] = hexToHsl(wanted);
-  const turned = hslTripletToHex(`${h} ${s}% ${100 - l}%`);
-  return (
-    [...colors, turned].find(seen) ??
-    readableOn([{ color: ground, min: MIN_CONTRAST }], wanted) ??
-    wanted
-  );
+  packets: PacketMarkColors;
 }
 
 export function readSceneColors(): SceneColors {
@@ -98,24 +61,13 @@ export function readSceneColors(): SceneColors {
     ])
   ) as Record<NodeRole, string>;
 
-  // The usual packet colours are too close together for colourblind eyes. Of the palettes
-  // for them the one of the hops is the only one with a colour for every kind here.
-  const { hops } = getDataColors(mode, tone);
-  const packets = Object.fromEntries(
-    PACKET_LABELS.map((label, i) => {
-      const type = PACKET_TYPES[label];
-      const own = PACKET_TYPE_COLORS[type];
-      return [label, mode === 'off' ? seen(paintedPacketColor(type, own), own) : seen(hops[i])];
-    })
-  ) as Record<DrawnLabel, string>;
-
   return {
     background,
     text,
     muted: token('--muted-foreground', text),
     active: seen(token('--primary', text), text),
     nodes,
-    packets,
+    packets: readPacketMarkColors(background, tone),
   };
 }
 
