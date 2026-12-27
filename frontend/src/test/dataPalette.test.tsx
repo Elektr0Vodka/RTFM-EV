@@ -189,9 +189,9 @@ describe('what reads it on a canvas or a map', () => {
   });
 });
 
-describe('the colours the editor starts from', () => {
-  const look = (base: string) => readBuiltInTheme(base, undefined, vi.fn()).colors;
+const look = (base: string) => readBuiltInTheme(base, undefined, vi.fn()).colors;
 
+describe('the colours the editor starts from', () => {
   it('are those of the charts, the packets and the nodes of the built-in theme', () => {
     const colors = look('mceu-light');
     expect(colors['packet-ack']).toBe(toHex(ownPacketColor('ACK')));
@@ -203,28 +203,50 @@ describe('the colours the editor starts from', () => {
     expect(all['chart-1']).toBe('#0ea5e9');
   });
 
-  it('are measured with the card only when the theme changes them', () => {
+  it('are measured with the card only when the theme names them', () => {
     const before = { card: '#101010', 'packet-ack': '#40c040', 'packet-path': '#30a080' };
-    expect(contrastPairs(before, before)).toEqual([]);
-    const after = { ...before, 'packet-ack': '#181818' };
-    expect(contrastPairs(after, before)).toMatchObject([
+    expect(contrastPairs(before, before, {})).toEqual([]);
+    const own = { 'packet-ack': '#181818' };
+    expect(contrastPairs({ ...before, ...own }, before, own)).toMatchObject([
       { text: 'packet-ack', ground: 'card', min: 3, worse: true },
     ]);
+  });
+
+  it('a theme that names none has the warnings it had before there were any', () => {
+    const builtIn = { ...look('original'), card: '#1a1b20', 'cat-sky': '#0ea5e9' };
+    const own = { card: '#ffffff', 'cat-sky': '#f8f8f8', 'cat-emerald': '#f8f8f8' };
+    const before = shownColors({ base: 'original', colors: {} }, builtIn);
+    const shown = shownColors({ base: 'original', colors: own }, builtIn);
+    expect(shown['chart-1']).toBe('#f8f8f8');
+    expect(contrastPairs(shown, before, own).filter(({ text }) => DATA_TOKENS.has(text))).toEqual(
+      []
+    );
+    expect(alikePairs(shown, before, own)).toEqual([]);
   });
 });
 
 describe('colours that look alike', () => {
   const builtIn = { 'node-self': '#3b82f6', 'node-room': '#ffaa00', 'node-sensor': '#ffab00' };
+  const pairs = (own: Record<string, string>, before: Record<string, string> = builtIn) =>
+    alikePairs({ ...before, ...own }, before, own);
 
   it('counts what the theme did, not what the built-in theme has', () => {
-    expect(alikePairs(builtIn, builtIn)).toEqual([]);
-    expect(alikePairs({ ...builtIn, 'node-self': '#3b82f7' }, builtIn)).toEqual([]);
+    expect(pairs({})).toEqual([]);
+    expect(pairs({ 'node-self': '#3b82f7' })).toEqual([]);
     // Moved, but not closer to each other than they were.
-    expect(alikePairs({ ...builtIn, 'node-sensor': '#ffb000' }, builtIn)).toEqual([]);
+    expect(pairs({ 'node-sensor': '#ffb000' })).toEqual([]);
+  });
+
+  it.each([
+    [{ 'node-self': '#ac5af9' }, 'node-self', 'node-room'],
+    [{ 'packet-path': '#35bc56' }, 'packet-ack', 'packet-path'],
+  ])('%o is alike for everybody, also where some readers never saw a difference', (own, a, b) => {
+    const found = pairs(own as unknown as Record<string, string>, look('original'));
+    expect(found).toContainEqual(expect.objectContaining({ a, b, onlyCvd: false }));
   });
 
   it('says when only colourblind readers cannot tell them apart', () => {
-    const plain = alikePairs({ ...builtIn, 'node-self': '#ffa800' }, builtIn);
+    const plain = pairs({ 'node-self': '#ffa800' });
     expect(plain.map(({ a, b, onlyCvd }) => [a, b, onlyCvd])).toContainEqual([
       'node-self',
       'node-room',
@@ -232,14 +254,13 @@ describe('colours that look alike', () => {
     ]);
     // Red and green of the same lightness.
     const colors = { 'packet-ack': '#8a7a00', 'packet-path': '#c05a10' };
-    const before = { 'packet-ack': '#0000ff', 'packet-path': '#ffff00' };
-    expect(alikePairs(colors, before)).toMatchObject([
+    expect(pairs(colors, { 'packet-ack': '#0000ff', 'packet-path': '#ffff00' })).toMatchObject([
       { a: 'packet-ack', b: 'packet-path', onlyCvd: true },
     ]);
   });
 
   it('does not compare colours that are never in one picture', () => {
     const before = { 'chart-1': '#000000', 'packet-ack': '#ffffff' };
-    expect(alikePairs({ 'chart-1': '#ff0000', 'packet-ack': '#ff0000' }, before)).toEqual([]);
+    expect(pairs({ 'chart-1': '#ff0000', 'packet-ack': '#ff0000' }, before)).toEqual([]);
   });
 });

@@ -153,22 +153,24 @@ export interface ContrastPair {
 
 /**
  * The colours that have to be told apart, the worst first. `before` are those of the
- * built-in theme, which has weak pairs of its own.
+ * built-in theme, which has weak pairs of its own. Of the 28 colours of charts,
+ * packets and nodes only those the theme names (`own`) are in the list.
  */
-export function contrastPairs(colors: ThemeColors, before: ThemeColors = {}): ContrastPair[] {
-  return (
-    (THEME_SCHEMA.contrast as [string, string, number][])
-      .filter(([text, ground]) => colors[text] && colors[ground])
-      .map(([text, ground, min]) => {
-        const ratio = contrastRatio(colors[text], colors[ground]);
-        const was =
-          before[text] && before[ground] ? contrastRatio(before[text], before[ground]) : min;
-        return { text, ground, min, ratio, worse: ratio < min && ratio < was };
-      })
-      // Of the 28 colours of charts, packets and nodes only what the theme changed.
-      .filter(({ text, worse }) => !DATA_TOKENS.has(text) || worse || colors[text] !== before[text])
-      .sort((a, b) => a.ratio / a.min - b.ratio / b.min)
-  );
+export function contrastPairs(
+  colors: ThemeColors,
+  before: ThemeColors = {},
+  own: ThemeColors = {}
+): ContrastPair[] {
+  return (THEME_SCHEMA.contrast as [string, string, number][])
+    .filter(([text, ground]) => colors[text] && colors[ground])
+    .filter(([text]) => !DATA_TOKENS.has(text) || own[text])
+    .map(([text, ground, min]) => {
+      const ratio = contrastRatio(colors[text], colors[ground]);
+      const was =
+        before[text] && before[ground] ? contrastRatio(before[text], before[ground]) : min;
+      return { text, ground, min, ratio, worse: ratio < min && ratio < was };
+    })
+    .sort((a, b) => a.ratio / a.min - b.ratio / b.min);
 }
 
 /** Two decimals, rounded down: 4.499 is not 4.5. */

@@ -11249,7 +11249,7 @@
   "theme_editor_alike_cvd": "{a} and {b} are hard to tell apart for people who are colorblind.",
   "theme_editor_alike_hint": "The most alike come first. In charts and lists the name is always beside the color, so this only makes them slower to read.",
   "theme_editor_example": "{group}: an example",
-  "theme_editor_charts_hint": "The lines and bars of a chart, in their order. A color that you do not set follows Categories in most charts; some have another order. Colors with a meaning, such as errors, come from Status.",
+  "theme_editor_charts_hint": "The lines and bars of a chart, in their order. A color that you do not set follows Categories in most charts; some have another order. Colors with a meaning, such as errors, come from Status or Categories.",
   "theme_editor_packets_hint": "Packet types in charts and lists, and the lights of the soundscape. Packets that move over the map or in the Mesh Visualizer keep their own colors.",
   "theme_editor_nodes_hint": "The ring of a node on the map and in its legend. A color that was picked on the map itself goes first. Your own radio is on the small map with the neighbors of a repeater.",
   "theme_editor_save": "Save and use",
@@ -11283,7 +11283,7 @@
   "theme_import_sets": "Also changes: {names}.",
   "theme_import_weak": {
     "one": "One color pair is hard to read:",
-    "other": "{count} color pairs are hard to read. The hardest:"
+    "other": "{count} color pairs are hard to read. The most important:"
   },
   "theme_import_alike": {
     "one": "One pair of chart, packet or node colors is hard to tell apart:",

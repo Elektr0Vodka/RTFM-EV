@@ -27,13 +27,13 @@ A color that a theme does not set stays what it was: in most charts the matching
 
 Goes before a theme: the palette of colorblind mode, a node color that was picked in the legend of the Node Map, and the color of an event mark. On its black stage the soundscape uses its own color for a type when the theme's cannot be seen there.
 
-Does not follow a theme yet: what is drawn on the Node Map apart from the node rings (packets that move, routes, signal), the Mesh Visualizer, Wardrive, line of sight and the cockpit. Colors with a meaning, such as errors, follow **Status**.
+Does not follow a theme yet: what is drawn on the Node Map apart from the node rings (packets that move, routes, signal), the Mesh Visualizer, Wardrive, line of sight and the cockpit. Colors with a meaning, such as errors, follow **Status** or **Categories**.
 
 ## Contrast
 
 The editor measures the text colors against the colors they are on (WCAG 2) and warns below 4.5:1, or 3:1 for the focus ring and the status dot. The numbers are for the colors as the theme has them, also where the app shows another one (below). Built-in themes have pairs below 4.5:1 too, Original for example. Those are in the list, but the count and the warning signs are only for pairs that your colors made worse than in the built-in theme.
 
-The colors of charts, packet types and nodes are measured against cards, with 3:1 as the minimum. The editor also compares them with each other, within their group, as everybody sees them and as people with each of the three kinds of color blindness do. Two that are hard to tell apart (a difference below 10 in CIEDE2000, and less than in the built-in theme) are listed at the top of the **Contrast** tab and in the preview of an import. This is only a warning.
+The colors of charts, packet types and nodes are measured against cards, with 3:1 as the minimum. The editor also compares them with each other, within their group, as everybody sees them and as people with each of the three kinds of color blindness do. Two that are hard to tell apart (a difference below 10 in CIEDE2000, and for those readers less than in the built-in theme) are listed at the top of the **Contrast** tab and in the preview of an import. This is only a warning, and only for colors that the theme sets itself.
 
 A theme with a lower contrast can be saved. The editor asks once more when text that has to stay readable is below 3:1 in your colors and other browsers get the theme: when it becomes the shared one, and when you change a stored theme, which another browser may have chosen for itself (the app cannot see that).
 

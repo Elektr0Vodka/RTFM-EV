@@ -16,8 +16,11 @@ vi.mock('recharts', () => ({
       {children}
     </div>
   ),
-  Area: ({ dataKey, connectNulls }: { dataKey: string; connectNulls: boolean }) => (
-    <div data-testid="series">{`${dataKey} connect=${connectNulls}`}</div>
+  Area: (props: { dataKey: string; connectNulls: boolean; stroke: string }) => (
+    <div
+      data-testid="series"
+      data-stroke={props.stroke}
+    >{`${props.dataKey} connect=${props.connectNulls}`}</div>
   ),
   XAxis: () => null,
   YAxis: () => null,
@@ -85,4 +88,13 @@ describe('TelemetryHistoryPane with pushed readings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voltage Ch1' }));
     expect(screen.getByTestId('series')).toHaveTextContent('connect=false');
   });
+});
+
+it('errors keep their own colours under a made theme, packets are series of it', () => {
+  renderPane([status(100), status(300)], []);
+  const strokes = () => screen.getAllByTestId('series').map((e) => e.dataset.stroke);
+  fireEvent.click(screen.getByRole('button', { name: 'RX errors' }));
+  expect(strokes()).toEqual(['var(--cat-red)', 'var(--cat-amber)']);
+  fireEvent.click(screen.getByRole('button', { name: 'Packets' }));
+  expect(strokes()[0]).toBe('var(--chart-1, var(--cat-sky))');
 });

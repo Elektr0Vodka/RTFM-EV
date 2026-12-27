@@ -201,8 +201,14 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
     () => shownColors({ base: version.base, colors: {} }, look?.colors ?? {}),
     [version.base, look]
   );
-  const pairs = useMemo(() => contrastPairs(shown, before), [shown, before]);
-  const alike = useMemo(() => alikePairs(shown, before), [shown, before]);
+  const pairs = useMemo(
+    () => contrastPairs(shown, before, version.colors),
+    [shown, before, version.colors]
+  );
+  const alike = useMemo(
+    () => alikePairs(shown, before, version.colors),
+    [shown, before, version.colors]
+  );
   const worse = pairs.filter((pair) => pair.worse).length;
   const replaced = useMemo(() => replacedText(version, look?.colors ?? {}), [version, look]);
   const changed = isChanged(draft);

@@ -10,6 +10,7 @@ import {
   shownColors,
   type BuiltInLook,
 } from '../../lib/themes/pageColors';
+import { DATA_TOKENS } from '../../lib/themes/paintTheme';
 import {
   THEME_SCHEMA,
   THEME_TONES,
@@ -91,8 +92,13 @@ function Version({
   const builtIn = look?.colors ?? {};
   const shown = shownColors(version, builtIn);
   const before = shownColors({ base, colors: {} }, builtIn);
-  const weak = contrastPairs(shown, before).filter((pair) => pair.worse);
-  const alike = alikePairs(shown, before);
+  const worse = contrastPairs(shown, before, colors).filter((pair) => pair.worse);
+  // Only the first few are named: text before the colours of charts, packets and nodes.
+  const weak = [
+    ...worse.filter(({ text }) => !DATA_TOKENS.has(text)),
+    ...worse.filter(({ text }) => DATA_TOKENS.has(text)),
+  ];
+  const alike = alikePairs(shown, before, colors);
   // An example of the charts, packets and nodes, where the theme has colours for them.
   const samples = THEME_SCHEMA.dataColors.filter((group) =>
     THEME_SCHEMA.colors[group as 'charts'].some((token) => colors[token])

@@ -4,7 +4,7 @@ import { fileStamp, toLocalIsoString } from '../../utils/timeStamp';
 import { csvNumber, escapeCsvValue } from '../../utils/csv';
 import { downloadBlob } from '../../utils/download';
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { useSeriesColor } from '../../hooks/useCvdColors';
+import { useCvdColor, useSeriesColor } from '../../hooks/useCvdColors';
 import {
   AreaChart,
   Area,
@@ -386,6 +386,7 @@ export function TelemetryHistoryPane({
   const t = useT();
   // Several series in one chart: colourblind palette when a mode is on.
   const seriesColor = useSeriesColor();
+  const cvdColor = useCvdColor();
   const { distanceUnit } = useDistanceUnit();
   const [metric, setMetric] = useState<string | null>(null);
   const [toggling, setToggling] = useState(false);
@@ -576,18 +577,19 @@ export function TelemetryHistoryPane({
         },
       ];
     }
+    // Errors have a meaning: no series of a made theme.
     if (activeMetric === 'recv_errors') {
       return [
         {
           key: 'recv_errors',
-          color: seriesColor(0, 'var(--cat-red)'),
+          color: cvdColor(0, 'var(--cat-red)'),
           axis: 'left' as const,
           line: false,
           label: t('repeater_rx_errors_label'),
         },
         {
           key: 'recv_error_pct',
-          color: seriesColor(1, 'var(--cat-amber)'),
+          color: cvdColor(1, 'var(--cat-amber)'),
           axis: 'right' as const,
           line: false,
           label: t('repeater_series_error_rate'),
@@ -603,7 +605,7 @@ export function TelemetryHistoryPane({
         label: activeConfig.label,
       },
     ];
-  }, [activeMetric, activeConfig, t, seriesColor]);
+  }, [activeMetric, activeConfig, t, seriesColor, cvdColor]);
 
   const leftKeys = useMemo(
     () => series.filter((s) => s.axis === 'left').map((s) => s.key),

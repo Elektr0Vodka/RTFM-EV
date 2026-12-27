@@ -31,8 +31,10 @@ interface Light extends SoundLight {
 /** An `hsl(...)` colour with an alpha. */
 const STAGE = '#000000';
 
-/** `color` is `hsl(...)`, or `#rrggbb` when it comes from a made theme. */
-function withAlpha(color: string, a: number): string {
+/** `color` is `hsl(...)`, or `#rrggbb` when it comes from a made theme. A light that is
+ *  born after the frame began asks for an alpha just below 0. */
+export function withAlpha(color: string, alpha: number): string {
+  const a = Math.min(1, Math.max(0, alpha));
   if (color.startsWith('#')) {
     return `${color}${Math.round(a * 255)
       .toString(16)

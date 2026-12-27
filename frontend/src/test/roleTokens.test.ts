@@ -1,6 +1,8 @@
 // The role colours as CSS custom properties on <html>, for the avatar rings.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { paintMadeTheme } from '../lib/themes/paintTheme';
+import type { MadeTheme } from '../lib/themes/parseTheme';
 import {
   DEFAULT_NODE_ROLE_COLORS,
   MCEU_ROLE_COLORS,
@@ -44,6 +46,17 @@ describe('role tokens', () => {
     else delete root().dataset.theme;
     refreshRoleTokens();
     for (const role of ALL) expect(token(role)).toBe('');
+  });
+
+  it('leave out a colour that the set does not have', () => {
+    const version = { base: 'original', colors: { 'node-room': '#010203' } };
+    const theme = { format: 'rtfm-ev-theme', version: 1, name: 'T', variants: { dark: version } };
+    paintMadeTheme({ theme: theme as MadeTheme, version });
+    refreshRoleTokens();
+    expect(token('room')).toBe('#010203');
+    expect(token('client')).toBe(DEFAULT_NODE_ROLE_COLORS[CONTACT_TYPE_CLIENT]);
+    expect(token('unknown')).toBe('');
+    paintMadeTheme(null);
   });
 
   it('follow a picked colour, the colourblind mode and the theme as they change', () => {

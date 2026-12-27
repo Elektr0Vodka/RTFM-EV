@@ -170,6 +170,19 @@ describe('importing a theme', () => {
     expect(button('Try it')).toBeEnabled();
   });
 
+  it('names weak text before weak colours of charts, packets and nodes', async () => {
+    show();
+    const dialog = openImport();
+    const dark = Object.fromEntries(
+      ['packet-ack', 'packet-path', 'node-self', 'chart-1', 'chart-2'].map((k) => [k, '#101018'])
+    );
+    const colors = { ...dark, card: '#101018', 'card-foreground': '#50505a' };
+    paste(await themeCode(theme({ variants: { dark: { base: 'original', colors } } })));
+    const list = (await within(dialog).findByText(/The most important:/)).nextElementSibling!;
+    expect(list.children).toHaveLength(4);
+    expect(list.children[0]).toHaveTextContent(/^Text on cards/);
+  });
+
   it('shows its charts and packets, and warns about two that look alike', async () => {
     show();
     const dialog = openImport();
