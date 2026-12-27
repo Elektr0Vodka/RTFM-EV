@@ -27,6 +27,10 @@ export function FilterRules({ idPrefix, filterOn, dryRun, forged, airGate }: Fil
   const { locale } = useLocale();
   const unknown = t('snmp_filter_rules_unknown');
   const shown = (n: number | null) => (n === null ? unknown : formatNumber(locale, n));
+  const dropped = (count: number | null) =>
+    t(dryRun ? 'snmp_filter_rules_would_drop' : 'snmp_filter_rules_dropped', {
+      count: shown(count),
+    });
   const known = (...list: unknown[]) => list.some((value) => value !== null);
 
   // A rule that reads "on" drops nothing while the filter is off or in dry run.
@@ -66,22 +70,20 @@ export function FilterRules({ idPrefix, filterOn, dryRun, forged, airGate }: Fil
       id: 'forged',
       label: t('snmp_filter_rules_forged'),
       state: forgedState,
-      details: known(listed, run, forged.drops)
-        ? [t('snmp_filter_rules_dropped', { count: shown(forged.drops) })]
-        : [],
+      details: known(listed, run, forged.drops) ? [dropped(forged.drops)] : [],
     },
     {
       id: 'air_gate',
       label: t('snmp_filter_rules_air_gate'),
       state: gateState,
       details: known(airGate.enabled, limit, airGate.over, airGate.drops)
-        ? [
-            t('snmp_filter_rules_dropped', { count: shown(airGate.drops) }),
-            t('snmp_filter_rules_over', { count: shown(airGate.over) }),
-          ]
+        ? [dropped(airGate.drops), t('snmp_filter_rules_over', { count: shown(airGate.over) })]
         : [],
     },
   ];
+
+  // Only when a rule stops something now.
+  const relaysLess = filterOn !== false && !dryRun && (!!listed || airGate.enabled === true);
 
   return (
     <div className="mt-2 border-t border-border pt-2 text-xs">
@@ -96,12 +98,14 @@ export function FilterRules({ idPrefix, filterOn, dryRun, forged, airGate }: Fil
           </div>
         ))}
       </dl>
-      <p
-        data-testid={`${idPrefix}-filter-rules-help`}
-        className="mt-2 text-tiny text-muted-foreground"
-      >
-        {t('snmp_filter_rules_help')}
-      </p>
+      {relaysLess && (
+        <p
+          data-testid={`${idPrefix}-filter-rules-help`}
+          className="mt-2 text-tiny text-muted-foreground"
+        >
+          {t('snmp_filter_rules_help')}
+        </p>
+      )}
     </div>
   );
 }

@@ -273,7 +273,7 @@ import type {
   LanObserverSettingsUpdate,
   LanPacket,
   LanPacketPage,
-  LanFilterSample,
+  LanFilterRate,
   LanStatusSample,
   LanRelays,
   LanTraffic,
@@ -2533,9 +2533,10 @@ export const api = {
     fetchJson<LanStatusSample[]>(`/lan-observers/observers/${publicKey}/history?hours=${hours}`, {
       signal,
     }),
-  lanFilterHistory: (publicKey: string, hours: number, signal?: AbortSignal) =>
-    fetchJson<LanFilterSample[]>(
-      `/lan-observers/observers/${publicKey}/filter-history?hours=${hours}`,
+  /** `after`: only from this bucket on. */
+  lanFilterHistory: (publicKey: string, hours: number, signal?: AbortSignal, after?: number) =>
+    fetchJson<LanFilterRate[]>(
+      `/lan-observers/observers/${publicKey}/filter-history?hours=${hours}${after === undefined ? '' : `&after=${after}`}`,
       { signal }
     ),
   lanPackets: (page: {

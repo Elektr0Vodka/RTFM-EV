@@ -45,12 +45,13 @@ function rebootedBetween(previous: SnmpHistoryEntry, current: SnmpHistoryEntry):
  * A counter as a rate: its increase between two polls, per `scale` seconds
  * (60 = per minute; 100 on a seconds counter = a percentage of the time).
  * Each point sits at the later poll. An interval with a reboot, or one where
- * the counter went down, gives no point.
+ * the counter went down, gives no point; nor does one where `sameKey` changed.
  */
 export function ratePoints(
   history: SnmpHistoryEntry[],
   key: string,
-  scale: number
+  scale: number,
+  sameKey?: string
 ): SnmpChartPoint[] {
   const points: SnmpChartPoint[] = [];
   let previous: SnmpHistoryEntry | null = null;
@@ -61,7 +62,8 @@ export function ratePoints(
     if (previous !== null) {
       const seconds = entry.timestamp - previous.timestamp;
       const increase = value - previousValue;
-      if (seconds > 0 && increase >= 0 && !rebootedBetween(previous, entry)) {
+      const same = !sameKey || numberAt(previous, sameKey) === numberAt(entry, sameKey);
+      if (seconds > 0 && increase >= 0 && same && !rebootedBetween(previous, entry)) {
         points.push({ time: entry.timestamp, value: (increase / seconds) * scale });
       }
     }
@@ -69,6 +71,38 @@ export function ratePoints(
     previousValue = value;
   }
   return points;
+}
+
+export interface DryRunStretches {
+  /** From the first to the last poll of each dry run. */
+  shaded: [number, number][];
+  /** Between two polls where it was switched on or off: a line has a gap there. */
+  breaks: number[];
+  /** Every poll that says so was a dry run. */
+  all: boolean;
+}
+
+/** When the packet filter of the node only counted what it would have dropped. */
+export function dryRunStretches(history: SnmpHistoryEntry[]): DryRunStretches {
+  const polls = history.flatMap((entry) => {
+    const dry = numberAt(entry, 'filter_dry_run');
+    return dry === null ? [] : [{ time: entry.timestamp, dry: dry === 1 }];
+  });
+  const shaded: [number, number][] = [];
+  const breaks: number[] = [];
+  polls.forEach(({ time, dry }, index) => {
+    const before = polls[index - 1];
+    if (before && before.dry !== dry) breaks.push((before.time + time) / 2);
+    if (!dry) return;
+    if (before?.dry) shaded[shaded.length - 1][1] = time;
+    else shaded.push([time, time]);
+  });
+  return {
+    // One poll alone has no width to draw.
+    shaded: shaded.filter(([from, to]) => to > from),
+    breaks,
+    all: polls.length > 0 && polls.every(({ dry }) => dry),
+  };
 }
 
 export interface SnmpReboot {

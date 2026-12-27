@@ -1,11 +1,11 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LanObserversView } from '../components/lanObservers/LanObserversView';
 import { ConfirmProvider } from '../components/ui/confirm-dialog';
 import { I18nProvider } from '../i18n';
-import type { LanFilter, LanFilterSample } from '../types';
-import { dropRates, filterDrops } from '../utils/lanObserverStats';
+import type { LanFilter, LanFilterRate } from '../types';
+import { addRates, filterDrops, rateLine } from '../utils/lanObserverStats';
 import { ATTIC, lanFilter, lanOverview, lanTraffic } from './viewpointFixtures';
 
 const mocks = vi.hoisted(() => ({
@@ -19,11 +19,13 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../api', async (load) => ({ ...(await load<object>()), api: mocks }));
 
 const NOW = Math.floor(Date.now() / 1000);
-const sample = (at: number, changes: Partial<LanFilterSample> = {}): LanFilterSample => ({
+/** The 5 minutes up to `at`. */
+const rate = (at: number, changes: Partial<LanFilterRate> = {}): LanFilterRate => ({
   data_source: 'lan_observer',
-  received_at: at,
-  uptime_secs: at,
-  boot_id: 1,
+  bucket: at,
+  start: at - 300,
+  time: at,
+  dry_run: false,
   dropped: 0,
   forged: 0,
   air_gate: 0,
@@ -40,6 +42,7 @@ const OLDER: Parameters<typeof lanFilter>[0] = {
 async function show(filter: LanFilter | null, settings = {}) {
   const overview = lanOverview(settings);
   overview.observers[0].filter = filter && {
+    data_source: 'lan_observer',
     received_at: NOW - 60,
     reported_at: null,
     data: filter,
@@ -78,9 +81,9 @@ describe('the packet filter of an observer', () => {
     const section = await show(lanFilter());
     const rows = within(within(section).getByTestId('lan-filter-drops')).getAllByRole('listitem');
     expect(rows.slice(0, 3).map((row) => row.textContent)).toEqual([
-      'Rate-limit drops1,200',
-      'Made-up hops drops1,017',
-      'Path-prefix block drops412',
+      'Rate limit1,200',
+      'Made-up hops1,017',
+      'Path-prefix block412',
     ]);
     // Everything but the exceptions, which were relayed.
     expect(section).toHaveTextContent('3,208');
@@ -121,17 +124,43 @@ describe('the packet filter of an observer', () => {
     expect(within(section).getByTestId('lan-filter-drops')).not.toHaveTextContent('Made-up hops');
   });
 
-  it('says that nothing is dropped in a dry run', async () => {
+  it('says nowhere that something was dropped or saved in a dry run', async () => {
+    mocks.lanFilterHistory.mockResolvedValue(
+      [600, 300].map((ago) => rate(NOW - ago, { dry_run: true, dropped: 12, forged: 12 }))
+    );
     const section = await show(lanFilter({ dryrun: true }));
-    expect(section).toHaveTextContent('dry run');
-    expect(rule('forged')).toContain('dry run, nothing is dropped');
+    await within(section).findByRole('img', {
+      name: 'Would have been dropped per hour, all rules',
+    });
+    expect(rule('forged')).toContain('(dry run)');
+    expect(rule('forged')).toContain('Would have been dropped: 1,017');
+    expect(section).toHaveTextContent('Send time it would have saved');
+    expect(section).toHaveTextContent('Would have been dropped, by rule');
+    expect(section).toHaveTextContent('Would have been relayed because of an exception: 900');
+    expect(section).toHaveTextContent('Shaded: dry run.');
+    expect(section).not.toHaveTextContent('Send time saved');
+    expect(section).not.toHaveTextContent(/Dropped/);
+    expect(section).not.toHaveTextContent('a repeater relays less than it hears');
+  });
+
+  it.each([
+    ['off', { listed: 0, run: 3 }, { enabled: false, limit: 10, no_limit: false, over: 0 }],
+    ['unknown', OLDER.forged!, OLDER.air_gate!],
+  ])('has no line about relaying less with both rules %s', async (_name, forged, air_gate) => {
+    const section = await show(lanFilter({ forged, air_gate }));
+    expect(section).not.toHaveTextContent('a repeater relays less than it hears');
   });
 
   it('writes numbers as the language does', async () => {
     localStorage.setItem('rtfm-locale', 'nl');
     localStorage.setItem((await import('../i18n')).STORAGE_KEY, 'nl');
     const overview = lanOverview();
-    overview.observers[0].filter = { received_at: NOW, reported_at: null, data: lanFilter() };
+    overview.observers[0].filter = {
+      data_source: 'lan_observer',
+      received_at: NOW,
+      reported_at: null,
+      data: lanFilter(),
+    };
     mocks.lanObservers.mockResolvedValue(overview);
     render(
       <I18nProvider>
@@ -160,7 +189,7 @@ describe('the packet filter of an observer', () => {
 
   it('draws what was dropped over time, and a new rule once it dropped something', async () => {
     mocks.lanFilterHistory.mockResolvedValue(
-      [900, 600, 300].map((ago, i) => sample(NOW - ago, { dropped: i * 9, forged: i }))
+      [600, 300].map((ago, i) => rate(NOW - ago, { dropped: i * 9, forged: i }))
     );
     const section = await show(lanFilter());
     await within(section).findByRole('img', { name: 'Dropped per hour, all rules' });
@@ -173,39 +202,65 @@ describe('the packet filter of an observer', () => {
     await waitFor(() =>
       expect(mocks.lanFilterHistory.mock.calls[0].slice(0, 2)).toEqual([ATTIC, 24])
     );
+    expect(section).not.toHaveTextContent('dry run');
+  });
+
+  it('asks only for what is new when it looks again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mocks.lanFilterHistory.mockResolvedValue([rate(NOW - 600), rate(NOW - 300)]);
+      const section = await show(lanFilter());
+      await within(section).findByRole('img', { name: 'Dropped per hour, all rules' });
+      mocks.lanFilterHistory.mockClear();
+      await act(() => vi.advanceTimersByTimeAsync(300_000));
+      expect(mocks.lanFilterHistory.mock.calls[0]).toEqual([
+        ATTIC,
+        24,
+        expect.anything(),
+        NOW - 300,
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
-describe('dropRates', () => {
-  it('is per hour, between two reports', () => {
-    expect(
-      dropRates([sample(0, { dropped: 10 }), sample(1800, { dropped: 40 })], 'dropped')
-    ).toEqual([{ time: 1800, value: 60 }]);
+describe('rateLine', () => {
+  it('goes on while nothing is missing', () => {
+    expect(rateLine([rate(300, { dropped: 5 }), rate(600, { dropped: 7 })], 'dropped')).toEqual({
+      points: [
+        { time: 300, value: 5 },
+        { time: 600, value: 7 },
+      ],
+      shaded: [],
+    });
   });
 
-  it.each([
-    ['a lower counter (statistics cleared)', { dropped: 3 }],
-    ['a lower uptime', { dropped: 90, uptime_secs: 5 }],
-    // Down for long enough that uptime and counter are both higher again.
-    ['another boot', { dropped: 90, uptime_secs: 9000, boot_id: 2 }],
-    ['a clock that was set back', { dropped: 90, received_at: 500 }],
-  ])('has no point for %s, and goes on after it', (_name, changes) => {
-    const second = sample(1600, changes);
-    const third = { ...second, received_at: 5200, dropped: second.dropped! + 7 };
-    const found = dropRates([sample(1000, { dropped: 40 }), second, third], 'dropped');
-    expect(found.map(({ time }) => time)).toEqual([5200]);
-    expect(found[0].value).toBeGreaterThan(0);
-    expect(found[0].value).toBeLessThan(8);
+  it('has a gap where reports did not compare', () => {
+    const { points } = rateLine([rate(300), rate(1200)], 'dropped');
+    expect(points.map(({ value }) => value)).toEqual([0, null, 0]);
   });
 
-  it('has no points for a counter that was never reported', () => {
-    const samples = [0, 300, 600].map((at) => sample(at, { forged: null }));
-    expect(dropRates(samples, 'forged')).toEqual([]);
+  it('has a gap where the dry run went on or off, and marks the dry run', () => {
+    const dry = [false, true, true, false];
+    const { points, shaded } = rateLine(
+      dry.map((dry_run, i) => rate(300 * (i + 1), { dry_run, dropped: 6 })),
+      'dropped'
+    );
+    expect(points.map(({ value }) => value)).toEqual([6, null, 6, 6, null, 6]);
+    expect(shaded).toEqual([[300, 900]]);
   });
 
-  it('does not take the first report after an update as a jump from 0', () => {
-    const samples = [sample(0, { forged: null }), sample(300, { forged: 500, boot_id: 2 })];
-    expect(dropRates(samples, 'forged')).toEqual([]);
+  it('leaves out what was not reported', () => {
+    expect(rateLine([rate(300, { forged: null })], 'forged')).toEqual({ points: [], shaded: [] });
+  });
+});
+
+describe('addRates', () => {
+  it('replaces the last bucket and drops what is too old', () => {
+    const known = [rate(300), rate(600), rate(900, { dropped: 1 })];
+    const newer = [rate(900, { dropped: 2 }), rate(1200)];
+    expect(addRates(known, newer, 900, 500)).toEqual([known[1], ...newer]);
   });
 });
 

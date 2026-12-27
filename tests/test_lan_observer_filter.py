@@ -6,22 +6,20 @@ invented names and numbers, and fed straight into the handler. No broker, no rad
 
 import asyncio
 import json
+import typing
 from types import SimpleNamespace
 
 import pytest
+from pydantic import BaseModel
 
 from app import outbound_guard
 from app.companion_bridge.server import CompanionBridge
 from app.fanout import community_mqtt
 from app.fanout.manager import FanoutManager
 from app.fanout.mqtt_base import BaseMqttPublisher
-from app.lan_observer import filters, messages, repository
+from app.lan_observer import filters, messages, models, repository
 from app.lan_observer.messages import Rejected
-from app.lan_observer.models import (
-    LanFilterSample,
-    LanFilterTotals,
-    LanObserverSettingsUpdate,
-)
+from app.lan_observer.models import LanFilterTotals, LanObserverSettingsUpdate
 from app.outbound_guard import OutboundPath, check_outbound
 from app.radio import RadioManager
 from tests.test_lan_observer import (
@@ -51,8 +49,9 @@ def message(without=(), totals=None, **changes) -> bytes:
     return json.dumps({k: v for k, v in (data | changes).items() if k not in without}).encode()
 
 
-def older_firmware(**changes) -> bytes:
-    return message(without=NEW_RULES, totals=dict.fromkeys(NEW_RULES), **changes)
+def older_firmware(totals=None, **changes) -> bytes:
+    totals = dict.fromkeys(NEW_RULES) | (totals or {})
+    return message(without=NEW_RULES, totals=totals, **changes)
 
 
 def read(payload: bytes):
@@ -290,9 +289,11 @@ async def test_unknown_is_never_zero_from_message_to_api(service, fake_broker, a
     assert data["totals"]["forged"] is data["totals"]["air_gate"] is None
     assert data["forged"] == {"listed": None, "run": None}
     assert data["air_gate"] == {"enabled": None, "limit": None, "no_limit": None, "over": None}
+    service.test_clock.now += 300
+    await service.handle(TOPIC, older_firmware(totals={"path": 512}))
     [row] = (await api.get(f"/api/lan-observers/observers/{KEY}/filter-history")).json()
     assert row["forged"] is row["air_gate"] is None
-    assert row["dropped"] > 0
+    assert row["dropped"] == 1200  # 100 in 5 minutes
 
 
 async def test_no_limit_survives_the_database(service, fake_broker):  # noqa: F811
@@ -308,41 +309,212 @@ def test_all_drops_together_leaves_out_what_was_not_dropped():
     assert LanFilterTotals(allow=5).dropped() is None
 
 
-async def test_history_is_light_and_ends(service, fake_broker):  # noqa: F811
+async def feed(service, reports, start=NOW):  # noqa: F811
+    """One report every 5 minutes; uptime goes on unless it is given."""
+    for step, changes in enumerate(reports):
+        service.test_clock.now = start + step * 300
+        payload = message(**({"uptime_secs": 1000 + step * 300} | changes))
+        assert await service.handle(TOPIC, payload) == "accepted"
+
+
+async def stored(test_db) -> list[dict]:
+    async with test_db.readonly() as conn:
+        async with conn.execute("SELECT * FROM lan_filter_history ORDER BY received_at") as cursor:
+            return [dict(row) for row in await cursor.fetchall()]
+
+
+async def test_history_is_light_and_ends(service, fake_broker, test_db):  # noqa: F811
     await switch_on(service)
     for minute in range(31):
         service.test_clock.now = NOW + minute * 60
         assert await service.handle(TOPIC, message(totals={"forged": minute})) == "accepted"
-    rows = await service.filter_history(KEY, hours=24)
+    rows = await stored(test_db)
     assert 5 <= len(rows) <= 8  # not one per message
-    assert [r.forged for r in rows] == sorted(r.forged for r in rows)
-    assert (rows[0].uptime_secs, rows[0].boot_id) == (86400, 4711)
+    assert [r["forged"] for r in rows] == sorted(r["forged"] for r in rows)
+    assert (rows[0]["uptime_secs"], rows[0]["boot_id"], rows[0]["dryrun"]) == (86400, 4711, 0)
 
     service.test_clock.now = NOW + 8 * 86400
     await service.prune()
-    assert await service.filter_history(KEY, hours=24 * 30) == []
+    assert await stored(test_db) == []
 
 
-async def test_rows_per_observer_are_capped(service, fake_broker, monkeypatch):  # noqa: F811
+async def test_rows_per_observer_are_capped(service, fake_broker, test_db, monkeypatch):  # noqa: F811
     """The days alone are no limit when the clock of this server was set back."""
     monkeypatch.setattr(filters, "MAX_ROWS", 5)
     await switch_on(service)
-    for step in range(12):
-        service.test_clock.now = NOW + step * 300
-        await service.handle(TOPIC, message(totals={"forged": step}))
-    rows = await service.filter_history(KEY, hours=24)
-    assert [r.forged for r in rows] == [7, 8, 9, 10, 11]
+    await feed(service, [{"totals": {"forged": step}} for step in range(12)])
+    assert [r["forged"] for r in await stored(test_db)] == [7, 8, 9, 10, 11]
 
 
-async def test_a_restart_is_stored_as_it_was_reported(service, fake_broker):  # noqa: F811
-    """No rate is worked out here: the browser needs the lower value to see the restart."""
+async def test_drops_per_hour(service, fake_broker):  # noqa: F811
     await switch_on(service)
-    await service.handle(TOPIC, message(totals={"forged": 900}))
+    await feed(service, [{"totals": {"forged": 10}}, {"totals": {"forged": 40}}])
+    [point] = await service.filter_rates(KEY, hours=24)
+    assert (point.start, point.time, point.dry_run) == (NOW, NOW + 300, False)
+    assert (point.dropped, point.forged, point.air_gate) == (360, 360, 0)
+
+
+@pytest.mark.parametrize(
+    "second",
+    [
+        {"totals": {"forged": 3}},  # statistics cleared
+        {"totals": {"forged": 900}, "uptime_secs": 5},
+        # Down for long enough that uptime and counters are higher again.
+        {"totals": {"forged": 900}, "boot_id": 9},
+        {"totals": {"forged": 900}, "dryrun": True},
+        # Another set of counters, though the total went up.
+        {"totals": {"forged": 90_000, "loop": None}},
+    ],
+)
+async def test_reports_that_do_not_compare_give_no_point(service, fake_broker, second):  # noqa: F811
+    await switch_on(service)
+    after = second | {"totals": second["totals"] | {"path": 415}}
+    if "uptime_secs" in second:
+        after["uptime_secs"] = 305
+    await feed(service, [{"totals": {"forged": 40}}, second, after])
+    [point] = await service.filter_rates(KEY, hours=24)
+    # It goes on after it, and the start shows what is missing.
+    assert (point.start, point.time, point.dropped) == (NOW + 300, NOW + 600, 36)
+    assert point.dry_run is second.get("dryrun", False)
+
+
+async def test_a_report_that_lacks_counters_makes_no_spike(service, fake_broker):  # noqa: F811
+    await switch_on(service)
+    await feed(service, [{"totals": {"rate": 100_000}}])
     service.test_clock.now += 300
-    after = message(totals={"forged": 2}, uptime_secs=30, boot_id=9)
-    assert await service.handle(TOPIC, after) == "accepted"
-    rows = await service.filter_history(KEY, hours=24)
-    assert [(r.forged, r.uptime_secs, r.boot_id) for r in rows] == [(900, 86400, 4711), (2, 30, 9)]
+    data = json.loads(message(uptime_secs=1300)) | {"totals": {"hops": 200}}
+    assert await service.handle(TOPIC, json.dumps(data).encode()) == "accepted"
+    await feed(
+        service,
+        [
+            {"totals": {"rate": 100_010}, "uptime_secs": 1600},
+            {"totals": {"rate": 100_020}, "uptime_secs": 1900},
+        ],
+        start=NOW + 600,
+    )
+    points = await service.filter_rates(KEY, hours=24)
+    assert [(p.time, p.dropped) for p in points] == [(NOW + 900, 120)]
+
+
+async def test_a_dry_run_is_a_stretch_of_its_own(service, fake_broker):  # noqa: F811
+    """Also inside one bucket of a long period, where real and would-be drops add up apart."""
+    await switch_on(service)
+    dry = [False] * 3 + [True] * 3 + [False] * 2
+    await feed(
+        service,
+        [{"dryrun": on, "totals": {"path": 1000 + step * 25}} for step, on in enumerate(dry)],
+    )
+    for hours in (24, 24 * 90):
+        points = await service.filter_rates(KEY, hours=hours)
+        assert {p.dropped for p in points} == {300}
+        assert {p.dry_run for p in points} == {False, True}
+    assert [(p.time - NOW, p.dry_run) for p in await service.filter_rates(KEY, hours=24)] == [
+        (300, False),
+        (600, False),
+        (1200, True),
+        (1500, True),
+        (2100, False),
+    ]
+
+
+async def fill(test_db, rows: int, now: int) -> None:
+    """Reports every 240 s up to ``now``, 10 drops each, with one restart in the middle."""
+    async with test_db.tx() as conn:
+        await conn.executemany(
+            "INSERT INTO lan_filter_history (public_key, received_at, uptime_secs, boot_id, "
+            "dropped, forged, air_gate, dryrun, counters) VALUES (?, ?, ?, ?, ?, ?, 0, 0, 1)",
+            [
+                (KEY, now - (rows - 1 - i) * 240, i * 240, i >= rows // 2, i * 10, i)
+                for i in range(rows)
+            ],
+        )
+
+
+async def test_a_long_period_is_a_few_hundred_points(service, fake_broker, test_db, api):  # noqa: F811
+    await switch_on(service, history_days=90)
+    await fill(test_db, 32_400, NOW)
+    path = f"/api/lan-observers/observers/{KEY}/filter-history?hours={24 * 90}"
+    answer = await api.get(path)
+    points = answer.json()
+    assert 300 < len(points) <= filters.RATE_POINTS + 1
+    assert len(answer.content) < 100_000
+    # Averages, so nothing is lost or counted twice.
+    assert {p["dropped"] for p in points} == {150}
+    assert {p["forged"] for p in points} == {15}
+    # Only new ones: the last bucket again, because it was not full.
+    newer = (await api.get(f"{path}&after={points[-1]['bucket']}")).json()
+    assert newer == points[-1:]
+
+
+async def test_asking_again_gives_the_same_as_asking_once(service, fake_broker, test_db):  # noqa: F811
+    await switch_on(service)
+    await fill(test_db, 700, NOW)
+    first = await service.filter_rates(KEY, hours=48)
+    service.test_clock.now = NOW + 7200
+    async with test_db.tx() as conn:
+        await conn.execute(
+            "INSERT INTO lan_filter_history SELECT public_key, received_at + 1200, uptime_secs, "
+            "boot_id, dropped + 50, forged, air_gate, dryrun, counters FROM lan_filter_history "
+            "WHERE received_at = ?",
+            (NOW,),
+        )
+    last = first[-1].bucket
+    newer = await service.filter_rates(KEY, hours=48, after=last)
+    whole = await service.filter_rates(KEY, hours=48)
+    since = whole[0].bucket
+    assert [p for p in first if since <= p.bucket < last] + newer == whole
+
+
+async def test_removing_old_rows_uses_the_key(test_db):
+    async with test_db.readonly() as conn:
+        async with conn.execute(
+            "EXPLAIN QUERY PLAN DELETE FROM lan_filter_history WHERE public_key IN "
+            "(SELECT public_key FROM lan_observers) AND received_at < 5"
+        ) as cursor:
+            plan = " ".join(row["detail"] for row in await cursor.fetchall())
+    assert "SEARCH lan_filter_history USING PRIMARY KEY" in plan
+    assert "SCAN lan_filter_history" not in plan
+
+
+async def test_a_removed_observer_gets_no_new_row(test_db):
+    """``prune`` goes by the list, so such a row would stay for ever."""
+    await filters.save(KEY, read(message()), name=None, reported_at=None, now=NOW)
+    assert await stored(test_db) == []
+
+
+async def test_switched_off_nothing_is_shown_and_it_ages_out(
+    service,  # noqa: F811
+    fake_broker,  # noqa: F811
+    events,  # noqa: F811
+    api,  # noqa: F811
+    test_db,
+):
+    await switch_on(service)
+    await feed(service, [{}, {}])
+    await switch_on(service, read_filter=False)
+    events.clear()
+    assert await service.handle(STATUS_TOPIC, fixture("status.json")) == "accepted"
+    await wait_for(lambda: events)
+    assert events[0][1]["observer"]["filter"] is None
+    [observer] = (await api.get("/api/lan-observers")).json()["observers"]
+    assert observer["filter"] is None
+    assert observer["status"] is not None
+    path = f"/api/lan-observers/observers/{KEY}/filter-history"
+    assert (await api.get(path)).json() == []
+
+    # Switched on again it is back, until it is older than the history.
+    await switch_on(service)
+    assert (await only_observer(service)).filter is not None
+    await switch_on(service, read_filter=False)
+    service.test_clock.now = NOW + 8 * 86400
+    await service.prune()
+    assert await stored(test_db) == []
+    async with test_db.readonly() as conn:
+        async with conn.execute(
+            "SELECT filter_stats, filter_received_at, filter_reported_at, status IS NOT NULL "
+            "FROM lan_observers"
+        ) as cursor:
+            assert [tuple(row) for row in await cursor.fetchall()] == [(None, None, None, 1)]
 
 
 async def test_deleting_an_observer_deletes_its_filter_data(service, fake_broker, test_db):  # noqa: F811
@@ -353,7 +525,7 @@ async def test_deleting_an_observer_deletes_its_filter_data(service, fake_broker
         async with conn.execute("SELECT COUNT(*) FROM lan_filter_history") as cursor:
             assert (await cursor.fetchone())[0] == 0
     with pytest.raises(KeyError):
-        await service.filter_history(KEY, hours=24)
+        await service.filter_rates(KEY, hours=24)
 
 
 async def test_the_history_of_an_unknown_observer_is_404(api):  # noqa: F811
@@ -433,7 +605,7 @@ async def test_a_filter_message_only_reaches_the_browser(
     events.clear()
     assert await service.handle(TOPIC, message()) == "accepted"
     await service.overview()
-    await service.filter_history(KEY, hours=24)
+    await service.filter_rates(KEY, hours=24)
     await service.prune()
     await wait_for(lambda: events)
     assert [event for event, _ in events] == ["lan_observer"]
@@ -508,11 +680,62 @@ async def test_other_tables_stay_untouched(service, fake_broker, test_db):  # no
 
 def test_what_is_read_says_where_it_came_from():
     """So the guard refuses it by its content as well."""
-    row = LanFilterSample(received_at=1)
-    with pytest.raises(outbound_guard.LanDataRefused):
-        check_outbound(OutboundPath.MQTT_PUBLISH, row)
-    with pytest.raises(outbound_guard.LanDataRefused):
-        check_outbound(OutboundPath.MQTT_PUBLISH, row.model_dump())
+    row = models.LanFilterRate(bucket=0, start=1, time=2)
+    for payload in (row, row.model_dump(), read(message()), read(message()).totals):
+        with pytest.raises(outbound_guard.LanDataRefused):
+            check_outbound(OutboundPath.MQTT_PUBLISH, payload)
+
+
+def test_a_message_cannot_say_another_source():
+    assert read(message(data_source="own_radio")).data_source == "lan_observer"
+
+
+def _parts(model: type[BaseModel]) -> set[type]:
+    """The models inside this one, at any depth."""
+
+    def models_in(annotation) -> set[type]:
+        if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+            return {annotation} | _parts(annotation)
+        return set().union(*(models_in(part) for part in typing.get_args(annotation)))
+
+    return set().union(*(models_in(field.annotation) for field in model.model_fields.values()))
+
+
+def test_everything_that_holds_something_an_observer_sent_names_its_source():
+    """A part taken out of an answer is refused as well, not only the whole."""
+    ours = {models.LanObserverSettings, models.LanObserverSettingsUpdate, models.LanObserverLink}
+    ours |= {models.LanObserverCreate, models.LanObserverUpdate, models.LanPacketLookup}
+    every = {
+        model
+        for model in vars(models).values()
+        if isinstance(model, type)
+        and issubclass(model, BaseModel)
+        and model is not BaseModel
+        and not model.__name__.startswith("_")
+    }
+    assert models.LanFilterSnapshot in _parts(models.LanObserverOverview)
+    silent = {
+        model.__name__
+        for model in every - ours
+        if getattr(model, "data_source", None) != "lan_observer"
+        and "data_source" not in model.model_fields
+    }
+    assert silent == set()
+    # What is handed on as a dict has only its fields.
+    snapshots = {models.LanStatusSnapshot, models.LanConfigSnapshot, models.LanFilterSnapshot}
+    assert all("data_source" in model.model_fields for model in snapshots)
+
+
+async def test_the_newest_report_is_refused_outside_the_handler(service, fake_broker):  # noqa: F811
+    """Read back later, by code that does not run inside the marker."""
+    await switch_on(service)
+    await service.handle(TOPIC, message())
+    await service.handle(STATUS_TOPIC, fixture("status.json"))
+    observer = await only_observer(service)
+    for part in (observer.filter, observer.status):
+        for payload in (part, part.model_dump(), part.data):
+            with pytest.raises(outbound_guard.LanDataRefused):
+                await FanoutManager().broadcast_raw(payload)
 
 
 async def test_the_ways_out_above_do_notice(ways_out, monkeypatch):

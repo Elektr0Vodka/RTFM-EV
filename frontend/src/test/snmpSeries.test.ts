@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   countReboots,
+  dryRunStretches,
   listReboots,
   ratePoints,
   toChartPoints,
@@ -158,5 +159,23 @@ describe('listReboots', () => {
       { time: 1180, reason: null, code: 4 },
       { time: 1240, reason: null, code: null },
     ]);
+  });
+});
+
+describe('dryRunStretches', () => {
+  const polls = (dry: (number | null)[]) =>
+    dry.map((filter_dry_run, i) => entry(i * 60, { filter_dry_run }));
+
+  it('has each stretch, and a break where it changed', () => {
+    expect(dryRunStretches(polls([0, 1, 1, null, 1, 0]))).toEqual({
+      shaded: [[60, 240]],
+      breaks: [30, 270],
+      all: false,
+    });
+  });
+
+  it('is all of it only when every poll says so', () => {
+    expect(dryRunStretches(polls([1, 1, null])).all).toBe(true);
+    expect(dryRunStretches(polls([null, null]))).toEqual({ shaded: [], breaks: [], all: false });
   });
 });

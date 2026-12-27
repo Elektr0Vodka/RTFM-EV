@@ -1,14 +1,29 @@
-import { Area, AreaChart, CartesianGrid, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ReferenceArea,
+  Tooltip as RechartsTooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 
 import { contactSubject } from '../../eventMarks/subject';
 import { formatDateTime } from '../../utils/dateTimeFormat';
-import { CHART_AXIS_TICK, CHART_GRID_PROPS, CHART_TOOLTIP_STYLE } from '../charts/chartTheme';
+import {
+  CHART_AXIS_TICK,
+  CHART_GRID_PROPS,
+  CHART_SHADE_PROPS,
+  CHART_TOOLTIP_STYLE,
+} from '../charts/chartTheme';
+import { loneDot } from '../charts/loneDot';
 import { ResponsiveContainer } from '../charts/ResponsiveContainer';
 import { ZoomableChart } from '../charts/ZoomableChart';
 
 export interface LanTimePoint {
   time: number;
-  value: number;
+  /** Null: a gap in the line. */
+  value: number | null;
 }
 
 const timeText = (time: number) =>
@@ -22,7 +37,7 @@ const timeText = (time: number) =>
 /**
  * One line over time of something an observer reported. Zooms like the other charts but
  * has no "+": the large panel can share its chart, and LAN data may not leave the app.
- * Events are drawn on it, but not made from it.
+ * Events are drawn on it, but not made from it. `shaded` marks stretches of time behind it.
  */
 export function LanTimeChart({
   publicKey,
@@ -30,12 +45,14 @@ export function LanTimeChart({
   label,
   color,
   format,
+  shaded = [],
 }: {
   publicKey: string;
   points: LanTimePoint[];
   label: string;
   color: string;
   format: (value: number) => string;
+  shaded?: [number, number][];
 }) {
   return (
     <ZoomableChart
@@ -67,6 +84,9 @@ export function LanTimeChart({
               width={48}
               domain={['auto', 'auto']}
             />
+            {shaded.map(([from, to]) => (
+              <ReferenceArea key={from} x1={from} x2={to} {...CHART_SHADE_PROPS} />
+            ))}
             {!isPanning && (
               <RechartsTooltip
                 {...CHART_TOOLTIP_STYLE}
@@ -80,7 +100,10 @@ export function LanTimeChart({
               stroke={color}
               fill={color}
               fillOpacity={0.15}
-              dot={false}
+              dot={loneDot(
+                points.map(({ value }) => value),
+                color
+              )}
               isAnimationActive={false}
             />
           </AreaChart>

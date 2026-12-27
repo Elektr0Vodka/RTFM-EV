@@ -13,6 +13,8 @@ covers it. When one fails:
 import ast
 import sys
 
+import pytest
+
 from app.lan_observer import messages
 from tests.source_scan import (
     LOCK_BLOCKS,
@@ -442,10 +444,10 @@ FILTER_STATS = {
     "LanFilter",
     "LanFilterAirGate",
     "LanFilterForged",
-    "LanFilterSample",
+    "LanFilterRate",
     "LanFilterSnapshot",
     "LanFilterTotals",
-    "filter_history",
+    "filter_rates",
 }
 
 
@@ -457,7 +459,7 @@ def test_every_topic_of_a_lan_observer_is_receive_only():
 
 
 def test_filter_statistics_of_an_observer_stay_with_the_lan_router():
-    """Also for the modules that may import the service: starting it is all they do."""
+    """By name. What reads them without naming them, through the service, is the next test."""
     users = {
         module.path
         for module in app_modules()
@@ -467,6 +469,63 @@ def test_filter_statistics_of_an_observer_stay_with_the_lan_router():
     assert "app/lan_observer/filters.py" in users
     outside = {path for path in users if not path.startswith("app/lan_observer/")}
     assert outside == {"app/routers/lan_observers.py"}
+
+
+# Everything outside `app/lan_observer/` that can reach what observers sent, and what it uses
+# of it. The LAN router itself is not here: it answers this app's own browser pages.
+LAN_REACH = {
+    ("app/main.py", "lan_observer_service"): {"start", "stop"},
+    ("app/main.py", "lan_observers"): {"router"},
+    ("app/routers/lan_actions.py", "lan_observer_service"): {"check_add_contact"},
+}
+
+
+def lan_reach(modules) -> dict[tuple[str, str], set[str]]:
+    """Per module and name (the service, the LAN router's module): the attributes it uses.
+    "itself" is any other use, such as handing it on or giving it another name."""
+    found: dict[tuple[str, str], set[str]] = {}
+    for module in modules:
+        if module.path.startswith("app/lan_observer/") or module.path == LAN_ROUTERS[0]:
+            continue
+        for node in module.nodes:
+            name = last_name(node) if isinstance(node, ast.Name | ast.Attribute) else None
+            if name not in {"lan_observer_service", "lan_observers"}:
+                continue
+            parent = module.parents[node]
+            used = parent.attr if isinstance(parent, ast.Attribute) else "itself"
+            found.setdefault((module.path, name), set()).add(used)
+        for _node, target, name in module.import_statements():
+            whole = f"{target}.{name}"
+            if " as " in whole and ("lan_observer_service" in whole or "lan_observers" in whole):
+                found.setdefault((module.path, whole), set()).add("another name")
+    return found
+
+
+def test_who_can_reach_what_observers_sent_is_known():
+    assert lan_reach(app_modules()) == LAN_REACH
+
+
+@pytest.mark.parametrize(
+    ("source", "used"),
+    [
+        (
+            "async def leak():\n"
+            "    for one in (await lan_observer_service.overview()).observers:\n"
+            "        await fanout_manager.broadcast_raw(one.filter)",
+            {"overview"},
+        ),
+        ("def f():\n    service = lan_observer_service", {"itself"}),
+        ("def f():\n    getattr(lan_observer_service, 'overview')", {"itself"}),
+        ("def f():\n    lan_observers.get_lan_observers()", {"get_lan_observers"}),
+        ("def f():\n    lan_observers.lan_observer_service.overview()", {"overview"}),
+        ("def f():\n    x.lan_observer_service.link()", {"link"}),
+        ("from app.lan_observer.service import lan_observer_service as s", {"another name"}),
+    ],
+)
+def test_another_use_in_main_is_found(source, used):
+    found = lan_reach((Module.from_source("app/main.py", source),))
+    assert used <= set().union(*found.values())
+    assert any(uses - LAN_REACH.get(place, set()) for place, uses in found.items())
 
 
 # ── what a user does on purpose with LAN observer data ──────────────────

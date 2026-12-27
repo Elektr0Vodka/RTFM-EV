@@ -2,7 +2,7 @@
 
 Open **Settings > Integrations**, block **MQTT and automation**, and choose **Add integration**. Each integration can be switched on and off on its own and has its own **Message scope**: all messages, none, only listed channels and contacts, or all except listed ones.
 
-On Windows, start the server with `--loop none` when you use any MQTT integration, or MQTT connections fail ([details](../troubleshooting.md#mqtt-does-not-connect-on-windows)).
+On Windows, start the server with `--loop asyncio:SelectorEventLoop` when you use any MQTT integration, or MQTT connections fail ([details](../troubleshooting.md#mqtt-does-not-connect-on-windows)).
 
 | Type | What it does |
 |---|---|

@@ -92,8 +92,18 @@ function observer(overrides: Partial<LanObserver> = {}): LanObserver {
     created_at: 1,
     last_seen: now() - 60,
     reported_name: 'Attic Observer',
-    status: { received_at: now() - 60, reported_at: null, data: STATUS },
-    config: { received_at: now() - 60, reported_at: null, data: CONFIG },
+    status: {
+      data_source: 'lan_observer',
+      received_at: now() - 60,
+      reported_at: null,
+      data: STATUS,
+    },
+    config: {
+      data_source: 'lan_observer',
+      received_at: now() - 60,
+      reported_at: null,
+      data: CONFIG,
+    },
     filter: null,
     accepted: 2,
     packets: 0,
@@ -105,6 +115,7 @@ function observer(overrides: Partial<LanObserver> = {}): LanObserver {
 function withMqtt(mqtt: Partial<LanConfig['mqtt']>): LanObserver {
   return observer({
     config: {
+      data_source: 'lan_observer',
       received_at: 1,
       reported_at: null,
       data: { ...CONFIG, mqtt: { ...CONFIG.mqtt, tx: 1, ...mqtt } },
@@ -372,7 +383,14 @@ describe('LanObserversView', () => {
     show(
       overview({
         observers: [
-          observer({ status: { received_at: now(), reported_at: reported, data: STATUS } }),
+          observer({
+            status: {
+              data_source: 'lan_observer',
+              received_at: now(),
+              reported_at: reported,
+              data: STATUS,
+            },
+          }),
         ],
       }),
       KEY
@@ -426,6 +444,7 @@ describe('LanObserversView', () => {
       emitLanObserverEvent({
         observer: observer({
           status: {
+            data_source: 'lan_observer',
             received_at: now(),
             reported_at: null,
             data: { ...STATUS, noise_floor: -99 },

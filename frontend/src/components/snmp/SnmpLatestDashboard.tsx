@@ -7,6 +7,8 @@ import {
   FILTER_DROP_KEYS,
   SNMP_FIELDS,
   formatSnmpValue,
+  isFilterDryRun,
+  snmpLabelKey,
   snmpValueServed,
   type SnmpField,
 } from './snmpFields';
@@ -71,7 +73,7 @@ function FieldList({ fields, values }: { fields: SnmpField[]; values: SnmpValues
     <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 text-xs">
       {fields.map((field) => (
         <div key={field.key} className="contents" data-testid={`snmp-row-${field.key}`}>
-          <dt className="text-muted-foreground">{t(field.labelKey)}</dt>
+          <dt className="text-muted-foreground">{t(snmpLabelKey(field, values))}</dt>
           <dd className="text-right font-mono tabular-nums">{formatSnmpValue(field, values, t)}</dd>
         </div>
       ))}
@@ -155,7 +157,9 @@ function DropBars({ keys, values }: { keys: string[]; values: SnmpValues }) {
             const value = numeric(values, field.key);
             return (
               <div key={field.key} className="contents" data-testid={`snmp-row-${field.key}`}>
-                <span className="truncate text-muted-foreground">{t(field.labelKey)}</span>
+                <span className="truncate text-muted-foreground">
+                  {t(snmpLabelKey(field, values))}
+                </span>
                 <div className="h-1.5 min-w-8 overflow-hidden rounded-full bg-muted">
                   <div
                     className="h-full rounded-full bg-primary"
@@ -350,6 +354,9 @@ function FilterCard({ values }: { values: SnmpValues }) {
           {enabled && <FlagChip field={enabled} values={values} />}
           {dryRun && <FlagChip field={dryRun} values={values} warnWhenOn />}
         </Chips>
+      )}
+      {isFilterDryRun(values) && (
+        <p className="mb-1 text-xs text-muted-foreground">{t('filter_would_by_rule')}</p>
       )}
       <DropBars keys={FILTER_DROP_KEYS} values={values} />
       <SnmpFilterRules values={values} />
