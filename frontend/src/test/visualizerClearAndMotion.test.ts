@@ -62,9 +62,13 @@ const options = (over: Partial<UseVisualizerData3DOptions>): UseVisualizerData3D
   pruneStaleNodes: false,
   pruneStaleMinutes: 5,
   threeD: false,
+  rings: false,
+  foldHandhelds: false,
+  openRelays: NO_OPEN,
   reducedMotion: false,
   ...over,
 });
+const NO_OPEN: ReadonlySet<string> = new Set();
 const NO_CONTACTS: UseVisualizerData3DOptions['contacts'] = [];
 const NO_PATHS: UseVisualizerData3DOptions['repeaterAdvertPaths'] = [];
 const start = (over: Partial<UseVisualizerData3DOptions>) =>

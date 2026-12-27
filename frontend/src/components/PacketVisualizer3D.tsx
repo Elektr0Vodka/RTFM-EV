@@ -75,6 +75,11 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
     savedSettings.observationWindowSec
   );
   const [threeD, setThreeD] = useState(savedSettings.threeD);
+  const [flatRings, setFlatRings] = useState(savedSettings.rings);
+  const rings = flatRings && !threeD;
+  const [foldHandhelds, setFoldHandhelds] = useState(savedSettings.foldHandhelds);
+  // The relays whose handhelds were opened, until the page is left.
+  const [openRelays, setOpenRelays] = useState<ReadonlySet<string>>(new Set());
   const reducedMotion = useReducedMotion();
   const [letEmDrift, setLetEmDrift] = useState(savedSettings.letEmDrift);
   const [particleSpeedMultiplier, setParticleSpeedMultiplier] = useState(
@@ -99,6 +104,8 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
       chargeStrength,
       observationWindowSec,
       threeD,
+      rings: flatRings,
+      foldHandhelds,
       letEmDrift,
       particleSpeedMultiplier,
       pruneStaleNodes,
@@ -117,6 +124,8 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
     chargeStrength,
     observationWindowSec,
     threeD,
+    flatRings,
+    foldHandhelds,
     letEmDrift,
     particleSpeedMultiplier,
     pruneStaleNodes,
@@ -188,15 +197,24 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
     pruneStaleNodes,
     pruneStaleMinutes,
     threeD,
+    rings,
+    foldHandhelds,
+    openRelays,
     reducedMotion,
   });
 
+  const ringLabel = useCallback(
+    (hop: number, loose: boolean) =>
+      loose ? t('visualizer_ring_loose') : t('visualizer_ring', { count: hop }),
+    [t]
+  );
   const { hoveredNodeId, pinnedNodeId, clearActiveNode, fit } = useVisualizer3DScene({
     containerRef,
     data,
     autoOrbit,
     threeD,
     reducedMotion,
+    ringLabel,
   });
 
   const { clearAndReset, heardSinceMs } = data;
@@ -243,7 +261,17 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
   else if (heardSinceMs === null) scope = t('visualizer_scope_nothing', { radio });
   else scope = t('visualizer_scope_since', { radio, time: formatSince(heardSinceMs) });
 
+  const foldedCount = [...data.folded.values()].reduce((sum, ids) => sum + ids.length, 0);
+  if (foldedCount > 0) scope += ` ${t('visualizer_folded_scope', { count: foldedCount })}`;
+
   const tooltipNodeId = pinnedNodeId ?? hoveredNodeId;
+
+  const layout = threeD ? '3d' : flatRings ? 'rings' : 'free';
+  const setLayout = (next: typeof layout) => {
+    setThreeD(next === '3d');
+    if (next !== '3d') setFlatRings(next === 'rings');
+    fit();
+  };
 
   return (
     <div className="flex h-full w-full flex-col bg-background">
@@ -269,17 +297,42 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
               ),
             }))}
           />
+          <SegmentedControl
+            aria-label={t('visualizer_layout_label')}
+            value={layout}
+            onValueChange={setLayout}
+            options={[
+              {
+                value: 'rings',
+                label: t('visualizer_layout_rings'),
+                title: t('visualizer_layout_rings_title'),
+              },
+              {
+                value: 'free',
+                label: t('visualizer_layout_free'),
+                title: t('visualizer_layout_free_title'),
+              },
+              {
+                value: '3d',
+                label: t('visualizer_3d_switch'),
+                title: t('visualizer_layout_3d_title'),
+              },
+            ]}
+          />
           <Button
-            variant={threeD ? 'secondary' : 'outline'}
+            variant={foldHandhelds ? 'secondary' : 'outline'}
             size="xs"
-            aria-pressed={threeD}
-            onClick={() => setThreeD((on) => !on)}
-            title={t('visualizer_3d_switch_title')}
+            aria-pressed={foldHandhelds}
+            onClick={() => {
+              setFoldHandhelds((on) => !on);
+              setOpenRelays(new Set());
+            }}
+            title={t('visualizer_fold_title')}
           >
-            {t('visualizer_3d_switch')}
+            {t('visualizer_fold_button')}
           </Button>
           <Button variant="outline" size="xs" onClick={fit} title={t('visualizer_fit_title')}>
-            <Maximize className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+            <Maximize className="mr-1.5 hidden h-3.5 w-3.5 sm:block" aria-hidden />
             {t('visualizer_fit_button')}
           </Button>
           <Button
@@ -293,7 +346,7 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
                 : 'visualizer_controls_clear_reset_title'
             )}
           >
-            <Eraser className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+            <Eraser className="mr-1.5 hidden h-3.5 w-3.5 sm:block" aria-hidden />
             {t('visualizer_controls_clear_reset_button')}
           </Button>
           <Button
@@ -303,7 +356,7 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
             onClick={() => setShowControls((on) => !on)}
             title={t('visualizer_controls_toggle_title')}
           >
-            <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+            <SlidersHorizontal className="mr-1.5 hidden h-3.5 w-3.5 sm:block" aria-hidden />
             {t('visualizer_controls_toggle_button')}
           </Button>
         </div>
@@ -334,6 +387,8 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
               pruneStaleMinutes={pruneStaleMinutes}
               setPruneStaleMinutes={setPruneStaleMinutes}
               threeD={threeD}
+              rings={rings}
+              onArrangeAgain={data.arrangeAgain}
               reducedMotion={reducedMotion}
               letEmDrift={letEmDrift}
               setLetEmDrift={setLetEmDrift}
@@ -362,6 +417,14 @@ export function PacketVisualizer3D({ packets, contacts, config }: PacketVisualiz
             canonicalNeighborIds={data.canonicalNeighborIds}
             storedNeighbors={stored?.neighbors ?? null}
             renderedNodeIds={data.renderedNodeIds}
+            folded={(tooltipNodeId && data.folded.get(tooltipNodeId)) || []}
+            isOpen={!!tooltipNodeId && openRelays.has(tooltipNodeId)}
+            onToggleOpen={() => {
+              if (!tooltipNodeId) return;
+              const next = new Set(openRelays);
+              if (!next.delete(tooltipNodeId)) next.add(tooltipNodeId);
+              setOpenRelays(next);
+            }}
             onClose={clearActiveNode}
           />
         </div>

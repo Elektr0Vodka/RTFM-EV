@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { Camera } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useVisualizer3DScene } from '../components/visualizer/useVisualizer3DScene';
+import { nodeAt, useVisualizer3DScene } from '../components/visualizer/useVisualizer3DScene';
 import type { VisualizerData3D } from '../components/visualizer/useVisualizerData3D';
 
 // The real scene and its real mouse and touch controls. Only the drawing itself,
@@ -40,16 +40,16 @@ const frame = (count = 1) =>
     for (let i = 0; i < count; i++) for (const run of frames.splice(0)) run(0);
   });
 
-function send(type: string, x: number, pointerType: string, pointerId = 1) {
+function send(type: string, x: number, pointerType: string, pointerId = 1, y = 350) {
   const event = new Event(type, { bubbles: true });
   Object.assign(event, {
     pointerId,
     pointerType,
     button: 0,
     clientX: x,
-    clientY: 350,
+    clientY: y,
     pageX: x,
-    pageY: 350,
+    pageY: y,
   });
   act(() => void drawn.canvas!.dispatchEvent(event));
 }
@@ -65,9 +65,11 @@ function openScene() {
   const node = (id: string, x: number, y: number) => [id, { id, type: 'repeater', name: id, x, y }];
   const data = {
     nodes: new Map([node('a', 400, 300), node('b', -400, -300)] as [string, object][]),
-    links: new Map(),
+    links: new Map([['a->b', { source: 'a', target: 'b', count: 3, isGuess: false }]]),
     particles: [],
     litLinks: new Map(),
+    rings: [],
+    folded: new Map(),
     isMoving: () => false,
     canonicalNeighborIds: new Map(),
   } as unknown as VisualizerData3D;
@@ -79,6 +81,7 @@ function openScene() {
       autoOrbit: false,
       threeD: false,
       reducedMotion: false,
+      ringLabel: String,
     })
   );
   frame(200);
@@ -113,6 +116,7 @@ describe('moving the fitted graph', () => {
     HTMLCanvasElement.prototype.getContext = (() => ({
       createRadialGradient: () => ({ addColorStop() {} }),
       fillRect() {},
+      measureText: (text: string) => ({ width: 6 * text.length }),
     })) as never;
   });
   afterEach(() => {
@@ -167,5 +171,72 @@ describe('moving the fitted graph', () => {
     send('pointerup', 300, 'mouse');
     frame(200);
     expect(at().distanceTo(start)).toBeLessThan(2);
+  });
+});
+
+describe('names and pointing', () => {
+  // The same stand-ins as above.
+  beforeEach(() => {
+    frames = [];
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => frames.push(run));
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+  });
+
+  const written = () =>
+    [...document.querySelectorAll<HTMLElement>('[data-testid="visualizer-names"] > div')]
+      .filter((name) => name.style.display !== 'none')
+      .map((name) => ({
+        text: name.textContent,
+        at: name.style.transform.match(/-?[\d.]+/g)!.map(Number) as [number, number],
+      }));
+  const click = (x: number, y: number, pointerType: string) => {
+    send('pointerdown', x, pointerType, 1, y);
+    send('mousedown', x, pointerType, 1, y);
+    send('pointerup', x, pointerType, 1, y);
+    send('mouseup', x, pointerType, 1, y);
+    frame();
+  };
+
+  it('writes both names, and opens a node by a click on its name', () => {
+    const { result } = openScene();
+    const names = written();
+    expect(names.map((name) => name.text).sort()).toEqual(['a', 'b']);
+    const [x, y] = names.find((name) => name.text === 'a')!.at;
+    click(x + 2, y + 5, 'mouse');
+    expect(result.current.pinnedNodeId).toBe('a');
+    expect(result.current.hoveredNeighborIds).toEqual(['b']);
+  });
+
+  it('takes the node itself, then the name, then what is near', () => {
+    const nodes = new Map([
+      ['under', { x: 100, y: 100, r: 4 }],
+      ['near', { x: 120, y: 100, r: 4 }],
+    ]);
+    const named = { nodeAt: () => 'named' };
+    expect(nodeAt({ x: 102, y: 101 }, nodes, named, 18)).toBe('under');
+    expect(nodeAt({ x: 110, y: 100 }, nodes, named, 18)).toBe('named');
+    expect(nodeAt({ x: 112, y: 100 }, nodes, null, 18)).toBe('near');
+    expect(nodeAt({ x: 200, y: 100 }, nodes, null, 18)).toBeNull();
+  });
+
+  it('lets a finger miss a node by more than a mouse', () => {
+    const { result } = openScene();
+    const [x, y] = written().find((name) => name.text === 'b')!.at;
+    // The name is under its node: this is well above and to the side of both.
+    const [besideX, besideY] = [x + 3 + 18, y - 10];
+    click(besideX, besideY, 'mouse');
+    expect(result.current.pinnedNodeId).toBeNull();
+    click(besideX, besideY, 'touch');
+    expect(result.current.pinnedNodeId).toBe('b');
   });
 });

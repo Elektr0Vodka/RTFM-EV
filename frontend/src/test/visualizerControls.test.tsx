@@ -23,6 +23,8 @@ const show = (over: Partial<Parameters<typeof VisualizerControls>[0]> = {}) =>
       pruneStaleMinutes={10}
       setPruneStaleMinutes={vi.fn()}
       threeD
+      rings={false}
+      onArrangeAgain={vi.fn()}
       reducedMotion={false}
       letEmDrift
       setLetEmDrift={vi.fn()}
@@ -67,6 +69,15 @@ describe('VisualizerControls', () => {
     expect(screen.getByLabelText('Orbit the mesh')).not.toBeChecked();
     expect(screen.getByText('Oooh Big Stretch!')).toBeDisabled();
     expect(screen.getByText(/asks for less motion/)).toBeInTheDocument();
+  });
+
+  it('has nothing about the moving layout with the rings, and arranges them again', () => {
+    const onArrangeAgain = vi.fn();
+    show({ threeD: false, rings: true, onArrangeAgain });
+    expect(screen.queryByLabelText(/Repulsion/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Let 'em drift")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Arrange again'));
+    expect(onArrangeAgain).toHaveBeenCalled();
   });
 
   it('has nothing to orbit when the graph is flat', () => {

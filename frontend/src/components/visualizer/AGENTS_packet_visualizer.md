@@ -1,6 +1,6 @@
 # PacketVisualizer3D Architecture
 
-This document explains the architecture and design of the `PacketVisualizer3D` component, which renders a real-time force-directed graph (flat or 3D) of mesh network packet traffic using Three.js and `d3-force-3d`.
+This document explains the architecture and design of the `PacketVisualizer3D` component, which renders a graph on rings of hops (or a force-directed one, flat or 3D) of mesh network packet traffic using Three.js and `d3-force-3d`.
 
 ## Overview
 
@@ -58,12 +58,12 @@ Canonical projection → Aggregate by key → Observation window → Publish →
 
 Scene creation, render-loop updates, raycasting hover, and click-to-pin interaction live in `components/visualizer/useVisualizer3DScene.ts`.
 
-- `THREE.WebGLRenderer` + `CSS2DRenderer` (text labels overlaid on 3D scene)
+- `THREE.WebGLRenderer`, with the names in one layer of plain elements over it (`nameLayer.ts`)
 - `OrbitControls` for camera interaction (orbit, pan, zoom)
-- `THREE.Mesh` with `SphereGeometry` per node + `CSS2DObject` labels
+- `THREE.Mesh` with `SphereGeometry` per node, scaled up when needed so a node never gets smaller than 3 px on the screen
 - `LinkLines` (`linkLines.ts`) for links: three's wide lines (`LineSegments2`), one object per width, dash and drawing order, colour per link; buffers grow and are updated in place
 - `THREE.Points` with vertex colors for particles (persistent geometry + circular sprite texture)
-- `THREE.Raycaster` for hover/click detection on node spheres
+- `nodeAt()` for hover and click: the node right there, else the one whose name is there, else the nearest within 6 px (mouse) or 18 px (finger)
 
 ### Shared Utilities
 
@@ -181,7 +181,16 @@ function publishPacket(pending: PendingPacket) {
 
 **Key insight:** Particles start with negative progress. This creates smooth flow through multi-hop paths without pausing at intermediate nodes.
 
-## D3 Force Simulation (3D)
+## Rings, Names and Folding
+
+- `ringLayout.ts` (no React, no chance): `planRings(nodes, links, before?)` gives every node a hop, an angle and a radius. Hops: sure links first, then guesses, then through companions. A first plan (or one for a graph with twice the nodes, or mostly others) starts from the tree of shortest routes and sweeps over the rings towards the neighbours. With `before` nobody who stays on their ring moves; the others take the nearest free angle.
+- `placesMemory.ts` keeps `RingMemory` in `localStorage` (`remoteterm-visualizer-places`), per radio. Without it other packet counts turned the picture by up to 170 degrees between visits.
+- `placeNames.ts` (no DOM) decides which names have room, in the order given; `nameLayer.ts` measures and writes them. Ring captions take part, right after your own radio.
+- Folding is in `useVisualizerData3D` (`fold`): only contacts of type companion with one repeater as their only drawn neighbour. They leave `nodes` and `links`, and `folded` says where they went.
+- With the rings on the simulation is empty and stopped, so `isMoving()` is false.
+- `rings`, `foldHandhelds` and `openRelays` go into effects: pass the same object when nothing changed.
+
+## D3 Force Simulation (Free and 3D)
 
 The layout uses `d3-force-3d` with `.numDimensions(3)`:
 
@@ -395,11 +404,11 @@ PacketVisualizer3D.tsx
 │   ├── Observation-window packet aggregation
 │   └── Particle publishing
 └── MAIN COMPONENT (PacketVisualizer3D)
-    ├── Three.js scene setup (WebGLRenderer, CSS2DRenderer, OrbitControls)
-    ├── Node mesh management (SphereGeometry + CSS2DObject labels)
+    ├── Three.js scene setup (WebGLRenderer, NameLayer, OrbitControls)
+    ├── Node mesh management (SphereGeometry)
     ├── Link rendering (LinkLines: wide lines per look, updated in place)
     ├── Particle rendering (persistent Points + dynamic position/color buffer updates)
-    ├── Raycasting (hover detection, click-to-pin)
+    ├── Hover detection and click-to-pin (`nodeAt`)
     ├── State (options, pinned/hovered node, neighbors; change-detected UI updates)
     └── JSX (container, legend overlay, options panel, tooltip)
 
@@ -427,4 +436,5 @@ types/d3-force-3d.d.ts
 - **Particle culling**: Particles removed when progress > 1
 - **Change-detected React updates**: Hover + neighbor UI state updates only when values change
 - **requestAnimationFrame**: Render loop tied to display refresh rate
-- **CSS2DRenderer z-index**: Set to 1 so UI overlays (z-10) render above node labels
+- **Names z-index**: 1, so UI overlays (z-10) are above the names
+- **Frames with only moving dots** redraw the dots and nothing else: lines, names and places are worked out again only when something changed or the picture moved

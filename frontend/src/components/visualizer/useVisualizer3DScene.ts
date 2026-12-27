@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 
 import { THEME_CHANGE_EVENT } from '../../utils/theme';
 import { getLinkId } from '../../utils/visualizerUtils';
 import type { VisualizerData3D } from './useVisualizerData3D';
 import { LinkLines } from './linkLines';
+import { NameLayer, type SceneName } from './nameLayer';
+import { RingLines } from './ringLines';
 import {
   AGE_SHADES,
   arraysEqual,
@@ -17,6 +18,7 @@ import {
   LIVE_SHADES,
   readSceneColors,
   shadeColor,
+  type GraphNode,
   type NodeMeshData,
   type SceneColors,
 } from './shared';
@@ -30,6 +32,14 @@ const FIT_MARGIN_PX = 40;
 /** Over every link, and over that. */
 const HIGHLIGHT_ORDER = 50;
 const PARTICLE_ORDER = 60;
+/** From however far, a node stays at least this large on the screen: its radius in pixels. */
+const MIN_NODE_PX = 3;
+const MIN_SELF_PX = 6;
+/** How far beside a node still counts as on it, in pixels. */
+const MOUSE_REACH = 6;
+const TOUCH_REACH = 18;
+/** On the rings a node that gets another place goes there in steps of this part. */
+const GLIDE = 0.18;
 
 /** Where the camera has to look, and from how far, to have every point in view. */
 export function fitView(
@@ -56,12 +66,31 @@ export function fitView(
   return { center, distance: Math.min(MAX_DISTANCE, Math.max(MIN_FIT_DISTANCE, distance)) };
 }
 
+/** The node at a place in the picture: right there, or its name is, or the nearest in reach. */
+export function nodeAt(
+  at: { x: number; y: number },
+  onScreen: Map<string, { x: number; y: number; r: number }>,
+  names: Pick<NameLayer, 'nodeAt'> | null,
+  reach: number
+): string | null {
+  let nearest: string | null = null;
+  let best = reach;
+  for (const [id, { x, y, r }] of onScreen) {
+    const beside = Math.hypot(x - at.x, y - at.y) - r;
+    if (beside <= best) [nearest, best] = [id, beside];
+  }
+  if (best <= 0) return nearest;
+  return names?.nodeAt(at) ?? nearest;
+}
+
 interface UseVisualizer3DSceneArgs {
   containerRef: RefObject<HTMLDivElement | null>;
   data: VisualizerData3D;
   autoOrbit: boolean;
   threeD: boolean;
   reducedMotion: boolean;
+  /** What is written at a ring: "2 hops". */
+  ringLabel: (hop: number, loose: boolean) => string;
 }
 
 interface UseVisualizer3DSceneResult {
@@ -80,22 +109,24 @@ export function useVisualizer3DScene({
   autoOrbit,
   threeD,
   reducedMotion,
+  ringLabel,
 }: UseVisualizer3DSceneArgs): UseVisualizer3DSceneResult {
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
-  const cssRendererRef = useRef<CSS2DRenderer | null>(null);
+  const namesRef = useRef<NameLayer | null>(null);
+  const ringLinesRef = useRef<RingLines | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const nodeMeshesRef = useRef<Map<string, NodeMeshData>>(new Map());
-  const raycastTargetsRef = useRef<THREE.Mesh[]>([]);
   const linkLinesRef = useRef<LinkLines | null>(null);
   const particlePointsRef = useRef<THREE.Points | null>(null);
   const particleTextureRef = useRef<THREE.Texture | null>(null);
   const particlePositionBufferRef = useRef<Float32Array>(new Float32Array(0));
   const particleColorBufferRef = useRef<Float32Array>(new Float32Array(0));
-  const raycasterRef = useRef(new THREE.Raycaster());
-  // null: the mouse is not over the graph, so nothing is pointed at.
-  const mouseRef = useRef<THREE.Vector2 | null>(null);
+  // In pixels. null: the mouse is not over the graph, so nothing is pointed at.
+  const mouseRef = useRef<{ x: number; y: number } | null>(null);
+  // Where each node is on the screen, and its radius there.
+  const onScreenRef = useRef<Map<string, { x: number; y: number; r: number }>>(new Map());
   // Where each node is drawn. Its layout position, but held still for a while
   // with reduced motion.
   const drawnRef = useRef<Map<string, THREE.Vector3>>(new Map());
@@ -108,6 +139,7 @@ export function useVisualizer3DScene({
   const threeDRef = useRef(threeD);
   const reducedMotionRef = useRef(reducedMotion);
   const dataRef = useRef(data);
+  const ringLabelRef = useRef(ringLabel);
 
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const hoveredNodeIdRef = useRef<string | null>(null);
@@ -120,6 +152,11 @@ export function useVisualizer3DScene({
     dataRef.current = data;
     dirtyRef.current = true;
   }, [data]);
+
+  useEffect(() => {
+    ringLabelRef.current = ringLabel;
+    dirtyRef.current = true;
+  }, [ringLabel]);
 
   useEffect(() => {
     reducedMotionRef.current = reducedMotion;
@@ -173,14 +210,8 @@ export function useVisualizer3DScene({
     const particleTexture = new THREE.CanvasTexture(texCanvas);
     particleTextureRef.current = particleTexture;
 
-    const cssRenderer = new CSS2DRenderer();
-    cssRenderer.domElement.style.position = 'absolute';
-    cssRenderer.domElement.style.top = '0';
-    cssRenderer.domElement.style.left = '0';
-    cssRenderer.domElement.style.pointerEvents = 'none';
-    cssRenderer.domElement.style.zIndex = '1';
-    container.appendChild(cssRenderer.domElement);
-    cssRendererRef.current = cssRenderer;
+    const names = new NameLayer(container);
+    namesRef.current = names;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -204,6 +235,7 @@ export function useVisualizer3DScene({
     });
 
     linkLinesRef.current = new LinkLines(scene);
+    ringLinesRef.current = new RingLines(scene);
 
     const particleGeometry = new THREE.BufferGeometry();
     const particleMaterial = new THREE.PointsMaterial({
@@ -225,7 +257,6 @@ export function useVisualizer3DScene({
       // Hidden (the packet feed is open on a phone): no size, so no aspect either.
       if (width === 0 || height === 0) return;
       renderer.setSize(width, height);
-      cssRenderer.setSize(width, height);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       dirtyRef.current = true;
@@ -258,21 +289,18 @@ export function useVisualizer3DScene({
       if (renderer.domElement.parentNode) {
         renderer.domElement.parentNode.removeChild(renderer.domElement);
       }
-      if (cssRenderer.domElement.parentNode) {
-        cssRenderer.domElement.parentNode.removeChild(cssRenderer.domElement);
-      }
+      names.dispose();
       for (const nd of nodeMeshes.values()) {
-        nd.mesh.remove(nd.label);
-        nd.labelDiv.remove();
         scene.remove(nd.mesh);
         nd.mesh.geometry.dispose();
         (nd.mesh.material as THREE.Material).dispose();
       }
       nodeMeshes.clear();
-      raycastTargetsRef.current = [];
 
       linkLinesRef.current?.dispose();
       linkLinesRef.current = null;
+      ringLinesRef.current?.dispose();
+      ringLinesRef.current = null;
       if (particlePointsRef.current) {
         scene.remove(particlePointsRef.current);
         particlePointsRef.current.geometry.dispose();
@@ -286,7 +314,7 @@ export function useVisualizer3DScene({
       sceneRef.current = null;
       cameraRef.current = null;
       rendererRef.current = null;
-      cssRendererRef.current = null;
+      namesRef.current = null;
       controlsRef.current = null;
     };
   }, [containerRef]);
@@ -341,14 +369,14 @@ export function useVisualizer3DScene({
     const camera = cameraRef.current;
     if (!renderer || !camera) return;
 
+    const inPicture = (event: MouseEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    };
     // A finger does not hover: a tap is a click, below.
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') return;
-      const rect = renderer.domElement.getBoundingClientRect();
-      mouseRef.current = new THREE.Vector2(
-        ((event.clientX - rect.left) / rect.width) * 2 - 1,
-        -((event.clientY - rect.top) / rect.height) * 2 + 1
-      );
+      mouseRef.current = inPicture(event);
       dirtyRef.current = true;
     };
     const onPointerLeave = () => {
@@ -357,6 +385,10 @@ export function useVisualizer3DScene({
     };
 
     let mouseDownPos = { x: 0, y: 0 };
+    let reach = MOUSE_REACH;
+    const onPointerDown = (event: PointerEvent) => {
+      reach = event.pointerType === 'mouse' ? MOUSE_REACH : TOUCH_REACH;
+    };
 
     const onMouseDown = (event: MouseEvent) => {
       mouseDownPos = { x: event.clientX, y: event.clientY };
@@ -367,17 +399,8 @@ export function useVisualizer3DScene({
       const dy = event.clientY - mouseDownPos.y;
       if (dx * dx + dy * dy > 25) return;
 
-      const rect = renderer.domElement.getBoundingClientRect();
-      const clickMouse = new THREE.Vector2(
-        ((event.clientX - rect.left) / rect.width) * 2 - 1,
-        -((event.clientY - rect.top) / rect.height) * 2 + 1
-      );
-
-      const raycaster = raycasterRef.current;
-      raycaster.setFromCamera(clickMouse, camera);
-      const intersects = raycaster.intersectObjects(raycastTargetsRef.current, false);
-      const clickedObject = intersects[0]?.object as THREE.Mesh | undefined;
-      const clickedId = (clickedObject?.userData?.nodeId as string | undefined) ?? null;
+      const at = inPicture(event);
+      const clickedId = nodeAt(at, onScreenRef.current, namesRef.current, reach);
 
       if (clickedId === pinnedNodeIdRef.current) {
         pinnedNodeIdRef.current = null;
@@ -394,11 +417,13 @@ export function useVisualizer3DScene({
 
     renderer.domElement.addEventListener('pointermove', onPointerMove);
     renderer.domElement.addEventListener('pointerleave', onPointerLeave);
+    renderer.domElement.addEventListener('pointerdown', onPointerDown);
     renderer.domElement.addEventListener('mousedown', onMouseDown);
     renderer.domElement.addEventListener('mouseup', onMouseUp);
     return () => {
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('mousedown', onMouseDown);
       renderer.domElement.removeEventListener('mouseup', onMouseUp);
     };
@@ -408,188 +433,18 @@ export function useVisualizer3DScene({
     const scene = sceneRef.current;
     const camera = cameraRef.current;
     const renderer = rendererRef.current;
-    const cssRenderer = cssRendererRef.current;
+    const names = namesRef.current;
     const controls = controlsRef.current;
-    if (!scene || !camera || !renderer || !cssRenderer || !controls) return;
+    if (!scene || !camera || !renderer || !names || !controls) return;
 
     let running = true;
     let wasMoving = false;
     let heldSince = 0;
+    let gliding = false;
 
-    const animate = () => {
-      if (!running) return;
-      requestAnimationFrame(animate);
-
-      const colors = colorsRef.current;
-      // Hidden by the packet feed on a phone: nothing to draw, and no dots to
-      // save up for when it is back.
-      if (!colors || !renderer.domElement.parentElement?.clientWidth) {
-        dataRef.current.particles.length = 0;
-        return;
-      }
-
-      const { nodes, links, particles, litLinks, isMoving } = dataRef.current;
-      const now = Date.now();
-      const moving = isMoving();
-      const cameraMoved = controls.update();
-      if (
-        !dirtyRef.current &&
-        !moving &&
-        !wasMoving &&
-        !cameraMoved &&
-        particles.length === 0 &&
-        litLinks.size === 0
-      ) {
-        return;
-      }
-      dirtyRef.current = false;
-
-      for (const [key, until] of litLinks) if (until < now) litLinks.delete(key);
-
+    const drawParticles = () => {
+      const { particles } = dataRef.current;
       const drawn = drawnRef.current;
-      const hold = reducedMotionRef.current && moving && now - heldSince < STILL_MS;
-      if (!hold) heldSince = now;
-      wasMoving = moving;
-      for (const node of nodes.values()) {
-        const at = drawn.get(node.id);
-        if (!at) drawn.set(node.id, new THREE.Vector3(node.x ?? 0, node.y ?? 0, node.z ?? 0));
-        else if (!hold) at.set(node.x ?? 0, node.y ?? 0, node.z ?? 0);
-      }
-      for (const id of drawn.keys()) if (!nodes.has(id)) drawn.delete(id);
-
-      if (fittingRef.current && !heldRef.current && drawn.size > 0) {
-        const goal = fitView(
-          drawn.values(),
-          camera,
-          renderer.domElement.clientHeight,
-          threeDRef.current
-        );
-        const offset = camera.position.clone().sub(controls.target);
-        const wanted = goal.center.clone().add(offset.clone().setLength(goal.distance));
-        const off = Math.max(
-          wanted.distanceTo(camera.position),
-          goal.center.distanceTo(controls.target)
-        );
-        // Glide there, or be there at once with reduced motion.
-        const step = reducedMotionRef.current || off < 1 ? 1 : 0.12;
-        controls.target.lerp(goal.center, step);
-        camera.position.lerp(wanted, step);
-        controls.update();
-        if (step < 1) dirtyRef.current = true;
-      }
-
-      const currentNodeIds = new Set<string>();
-
-      for (const node of nodes.values()) {
-        currentNodeIds.add(node.id);
-
-        let nd = nodeMeshesRef.current.get(node.id);
-        if (!nd) {
-          const isSelf = node.type === 'self';
-          const radius = isSelf ? 12 : 6;
-          const geometry = new THREE.SphereGeometry(radius, 16, 12);
-          const material = new THREE.MeshBasicMaterial({
-            color: getBaseNodeColor(node, colors),
-          });
-          const mesh = new THREE.Mesh(geometry, material);
-          mesh.userData.nodeId = node.id;
-          scene.add(mesh);
-
-          const labelDiv = document.createElement('div');
-          labelDiv.style.fontSize = '11px';
-          labelDiv.style.fontFamily = 'sans-serif';
-          labelDiv.style.textAlign = 'center';
-          labelDiv.style.whiteSpace = 'nowrap';
-          labelDiv.style.textShadow =
-            '0 0 4px hsl(var(--background)), 0 0 2px hsl(var(--background))';
-          const label = new CSS2DObject(labelDiv);
-          label.position.set(0, -(radius + 6), 0);
-          mesh.add(label);
-
-          nd = { mesh, label, labelDiv };
-          nodeMeshesRef.current.set(node.id, nd);
-          raycastTargetsRef.current.push(mesh);
-        }
-
-        nd.mesh.position.copy(drawn.get(node.id)!);
-        const labelColor = node.isAmbiguous
-          ? 'hsl(var(--muted-foreground))'
-          : 'hsl(var(--foreground))';
-        if (nd.labelDiv.style.color !== labelColor) {
-          nd.labelDiv.style.color = labelColor;
-        }
-        const labelText = getSceneNodeLabel(node);
-        if (nd.labelDiv.textContent !== labelText) {
-          nd.labelDiv.textContent = labelText;
-        }
-      }
-
-      for (const [id, nd] of nodeMeshesRef.current) {
-        if (!currentNodeIds.has(id)) {
-          nd.mesh.remove(nd.label);
-          nd.labelDiv.remove();
-          scene.remove(nd.mesh);
-          nd.mesh.geometry.dispose();
-          (nd.mesh.material as THREE.Material).dispose();
-          const meshIdx = raycastTargetsRef.current.indexOf(nd.mesh);
-          if (meshIdx >= 0) raycastTargetsRef.current.splice(meshIdx, 1);
-          nodeMeshesRef.current.delete(id);
-        }
-      }
-
-      let hitObject: THREE.Mesh | undefined;
-      if (mouseRef.current) {
-        raycasterRef.current.setFromCamera(mouseRef.current, camera);
-        const intersects = raycasterRef.current.intersectObjects(raycastTargetsRef.current, false);
-        hitObject = intersects[0]?.object as THREE.Mesh | undefined;
-      }
-      const hitId = (hitObject?.userData?.nodeId as string | undefined) ?? null;
-      if (hitId !== hoveredNodeIdRef.current) {
-        hoveredNodeIdRef.current = hitId;
-        setHoveredNodeId(hitId);
-      }
-      const activeId = pinnedNodeIdRef.current ?? hoveredNodeIdRef.current;
-
-      const connectedIds = activeId ? new Set<string>([activeId]) : null;
-
-      const lines = linkLinesRef.current;
-      if (lines) {
-        const ages = AGE_SHADES.map((shade) => shadeColor(shade, colors));
-        const live = LIVE_SHADES.map((shade) => shadeColor(shade, colors));
-        const highlight = new THREE.Color(colors.active);
-        lines.begin();
-        for (const [key, link] of links) {
-          const { sourceId, targetId } = getLinkId(link);
-          const from = drawn.get(sourceId);
-          const to = drawn.get(targetId);
-          if (!from || !to) continue;
-
-          const { stored, isGuess } = link;
-          lines.add(
-            {
-              width: LINK_WIDTHS[stored?.widthStep ?? 0],
-              dashed: isGuess,
-              // Recent over old, and a wide line over a thin one.
-              order: stored ? (2 - stored.ageStep) * LINK_WIDTHS.length + stored.widthStep : 0,
-            },
-            from,
-            to,
-            stored ? ages[stored.ageStep] : live[isGuess ? 1 : 0]
-          );
-
-          const active = !!activeId && (sourceId === activeId || targetId === activeId);
-          if (active) connectedIds?.add(sourceId === activeId ? targetId : sourceId);
-          if (active || litLinks.has(key)) {
-            lines.add({ width: 2, dashed: false, order: HIGHLIGHT_ORDER }, from, to, highlight);
-          }
-        }
-        const distance = camera.position.distanceTo(controls.target);
-        lines.finish(
-          renderer.domElement.clientHeight /
-            (2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))
-        );
-      }
-
       let writeIdx = 0;
       for (let readIdx = 0; readIdx < particles.length; readIdx++) {
         const particle = particles[readIdx];
@@ -637,8 +492,7 @@ export function useVisualizer3DScene({
 
         for (const p of particles) {
           if (p.progress < 0) continue;
-          if (!currentNodeIds.has(p.fromNodeId) || !currentNodeIds.has(p.toNodeId)) continue;
-
+          // The dot of a node that is not drawn has no place, so it is not drawn either.
           const fromNode = drawn.get(p.fromNodeId);
           const toNode = drawn.get(p.toNodeId);
           if (!fromNode || !toNode) continue;
@@ -666,6 +520,167 @@ export function useVisualizer3DScene({
         geometry.setDrawRange(0, visibleCount);
         particlePoints.visible = visibleCount > 0;
       }
+    };
+
+    const animate = () => {
+      if (!running) return;
+      requestAnimationFrame(animate);
+
+      const colors = colorsRef.current;
+      // Hidden by the packet feed on a phone: nothing to draw, and no dots to
+      // save up for when it is back.
+      if (!colors || !renderer.domElement.parentElement?.clientWidth) {
+        dataRef.current.particles.length = 0;
+        return;
+      }
+
+      const { nodes, links, particles, litLinks, rings, folded, isMoving } = dataRef.current;
+      const now = Date.now();
+      const moving = isMoving();
+      const cameraMoved = controls.update();
+      let changed = dirtyRef.current || moving || wasMoving || cameraMoved || gliding;
+      dirtyRef.current = false;
+      if (litLinks.size > 0) changed = true;
+      for (const [key, until] of litLinks) if (until < now) litLinks.delete(key);
+      if (!changed && particles.length === 0) return;
+      // Only dots travel: what stands still does not have to be worked out again.
+      if (!changed) {
+        drawParticles();
+        renderer.render(scene, camera);
+        return;
+      }
+
+      const drawn = drawnRef.current;
+      const hold = reducedMotionRef.current && moving && now - heldSince < STILL_MS;
+      if (!hold) heldSince = now;
+      wasMoving = moving;
+      gliding = false;
+      const goal = new THREE.Vector3();
+      for (const node of nodes.values()) {
+        const at = drawn.get(node.id);
+        goal.set(node.x ?? 0, node.y ?? 0, node.z ?? 0);
+        if (!at) drawn.set(node.id, goal.clone());
+        else if (rings.length > 0 && !reducedMotionRef.current && at.distanceTo(goal) > 1) {
+          at.lerp(goal, GLIDE);
+          gliding = true;
+        } else if (!hold) at.copy(goal);
+      }
+      for (const id of drawn.keys()) if (!nodes.has(id)) drawn.delete(id);
+
+      if (fittingRef.current && !heldRef.current && drawn.size > 0) {
+        const whole = fitView(
+          drawn.values(),
+          camera,
+          renderer.domElement.clientHeight,
+          threeDRef.current
+        );
+        const offset = camera.position.clone().sub(controls.target);
+        const wanted = whole.center.clone().add(offset.clone().setLength(whole.distance));
+        const off = Math.max(
+          wanted.distanceTo(camera.position),
+          whole.center.distanceTo(controls.target)
+        );
+        // Glide there, or be there at once with reduced motion.
+        const step = reducedMotionRef.current || off < 1 ? 1 : 0.12;
+        controls.target.lerp(whole.center, step);
+        camera.position.lerp(wanted, step);
+        controls.update();
+        if (step < 1) dirtyRef.current = true;
+      }
+
+      const currentNodeIds = new Set<string>();
+
+      for (const node of nodes.values()) {
+        currentNodeIds.add(node.id);
+
+        let nd = nodeMeshesRef.current.get(node.id);
+        if (!nd) {
+          const isSelf = node.type === 'self';
+          const radius = isSelf ? 12 : 6;
+          const geometry = new THREE.SphereGeometry(radius, 16, 12);
+          const material = new THREE.MeshBasicMaterial({
+            color: getBaseNodeColor(node, colors),
+          });
+          const mesh = new THREE.Mesh(geometry, material);
+          mesh.userData.nodeId = node.id;
+          scene.add(mesh);
+          nd = { mesh, radius };
+          nodeMeshesRef.current.set(node.id, nd);
+        }
+        nd.mesh.position.copy(drawn.get(node.id)!);
+      }
+
+      for (const [id, nd] of nodeMeshesRef.current) {
+        if (!currentNodeIds.has(id)) {
+          scene.remove(nd.mesh);
+          nd.mesh.geometry.dispose();
+          (nd.mesh.material as THREE.Material).dispose();
+          nodeMeshesRef.current.delete(id);
+        }
+      }
+
+      // Pixels for one unit, at one unit from the camera.
+      const width = renderer.domElement.clientWidth;
+      const height = renderer.domElement.clientHeight;
+      const pixels = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+      camera.updateMatrixWorld();
+      const onScreen = onScreenRef.current;
+      onScreen.clear();
+      for (const [id, { mesh, radius }] of nodeMeshesRef.current) {
+        const away = -goal.copy(mesh.position).applyMatrix4(camera.matrixWorldInverse).z;
+        const own = (radius * pixels) / Math.max(away, camera.near);
+        const r = Math.max(own, id === 'self' ? MIN_SELF_PX : MIN_NODE_PX);
+        mesh.scale.setScalar(r / own);
+        if (away < camera.near) continue;
+        goal.applyMatrix4(camera.projectionMatrix);
+        onScreen.set(id, { x: ((goal.x + 1) * width) / 2, y: ((1 - goal.y) * height) / 2, r });
+      }
+
+      const hitId = mouseRef.current && nodeAt(mouseRef.current, onScreen, names, MOUSE_REACH);
+      if (hitId !== hoveredNodeIdRef.current) {
+        hoveredNodeIdRef.current = hitId;
+        setHoveredNodeId(hitId);
+      }
+      const activeId = pinnedNodeIdRef.current ?? hoveredNodeIdRef.current;
+
+      const connectedIds = activeId ? new Set<string>([activeId]) : null;
+
+      const lines = linkLinesRef.current;
+      if (lines) {
+        const ages = AGE_SHADES.map((shade) => shadeColor(shade, colors));
+        const live = LIVE_SHADES.map((shade) => shadeColor(shade, colors));
+        const highlight = new THREE.Color(colors.active);
+        lines.begin();
+        for (const [key, link] of links) {
+          const { sourceId, targetId } = getLinkId(link);
+          const from = drawn.get(sourceId);
+          const to = drawn.get(targetId);
+          if (!from || !to) continue;
+
+          const { stored, isGuess } = link;
+          lines.add(
+            {
+              width: LINK_WIDTHS[stored?.widthStep ?? 0],
+              dashed: isGuess,
+              // Recent over old, and a wide line over a thin one.
+              order: stored ? (2 - stored.ageStep) * LINK_WIDTHS.length + stored.widthStep : 0,
+            },
+            from,
+            to,
+            stored ? ages[stored.ageStep] : live[isGuess ? 1 : 0]
+          );
+
+          const active = !!activeId && (sourceId === activeId || targetId === activeId);
+          if (active) connectedIds?.add(sourceId === activeId ? targetId : sourceId);
+          if (active || litLinks.has(key)) {
+            lines.add({ width: 2, dashed: false, order: HIGHLIGHT_ORDER }, from, to, highlight);
+          }
+        }
+        const distance = camera.position.distanceTo(controls.target);
+        lines.finish(pixels / distance);
+      }
+
+      drawParticles();
 
       const nextNeighbors = connectedIds
         ? Array.from(connectedIds)
@@ -690,8 +705,47 @@ export function useVisualizer3DScene({
         }
       }
 
+      ringLinesRef.current?.draw(rings, colors);
+      const uses = new Map<string, number>();
+      for (const link of links.values()) {
+        const { sourceId, targetId } = getLinkId(link);
+        uses.set(sourceId, (uses.get(sourceId) ?? 0) + link.count);
+        uses.set(targetId, (uses.get(targetId) ?? 0) + link.count);
+      }
+      const rank = (node: GraphNode) =>
+        node.id === activeId
+          ? 0
+          : node.type === 'self'
+            ? 1
+            : connectedIds?.has(node.id)
+              ? 2
+              : node.type === 'repeater'
+                ? 3
+                : 4;
+      const sceneNames: SceneName[] = [];
+      for (const node of nodes.values()) {
+        const at = onScreen.get(node.id);
+        if (!at) continue;
+        sceneNames.push({
+          ...at,
+          id: node.id,
+          text: getSceneNodeLabel(node),
+          folded: folded.get(node.id)?.length ?? 0,
+          muted: node.isAmbiguous,
+          rank: rank(node),
+          uses: uses.get(node.id) ?? 0,
+        });
+      }
+      const ringNames = rings.map(({ hop, radius, loose }) => ({
+        text: ringLabelRef.current(hop, loose),
+        // Up from the middle of the picture: the rings are only drawn flat.
+        at: (angle: number) => {
+          goal.set(radius * Math.sin(angle), radius * Math.cos(angle), 0).project(camera);
+          return { x: ((goal.x + 1) * width) / 2, y: ((1 - goal.y) * height) / 2 };
+        },
+      }));
+      names.draw(sceneNames, ringNames, { width, height });
       renderer.render(scene, camera);
-      cssRenderer.render(scene, camera);
     };
 
     animate();

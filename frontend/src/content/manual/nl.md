@@ -862,9 +862,13 @@ Een live grafiek van de nodes die je radio hoorde en de verbindingen die hun pak
 
 Een lijn wordt alleen getekend als een pakket bewijst dat het die hop heeft afgelegd. Flood-pakketten doen dat: elke repeater voegt er zijn code aan toe. De lokale advert van een node die je radio zelf hoort ook. Andere directe pakketten en traces dragen de route die ze nog moeten afleggen en worden daarom weggelaten, hier en in de pakketlijnen van de Nodekaart. Een repeatercode kan één byte zijn die meerdere nodes delen, dus een lijn kan nog steeds bij de verkeerde node eindigen; **(?)** markeert een node waarvan bekend is dat het een gok is.
 
-- De grafiek opent plat en passend in beeld, tot je hem zelf verschuift. **Passend** toont hem weer helemaal. **3D** wisselt naar een grafiek die je kunt draaien.
+- **Ringen** zet je radio in het midden en elke andere node op de ring van zijn aantal hops, over de verbindingen in de grafiek. Nodes blijven staan waar ze staan, ook bij je volgende bezoek in deze browser; een nieuwe krijgt een vrije plek bij zijn buren. De buitenste gestreepte ring is voor nodes zonder route naar je radio in de grafiek. **Opnieuw indelen** (bij **Bediening**, **Geavanceerd**) geeft elke node een nieuwe plek.
+- **Vrij** is de indeling waarin nodes elkaar wegduwen, en **3D** is hetzelfde als een grafiek die je kunt draaien.
+- **Companions invouwen** toont companions die aan één repeater hangen als een getal bij die repeater, zoals **+5**. De regel bovenaan zegt hoeveel het er zijn. Tik op de repeater en **Toon ze** opent ze; ze staan er dan vlak achter. Zonder invouwen worden ze allemaal getekend.
+- Namen staan er waar ruimte is: eerst je radio, dan de node die je aanwijst of aantikt met zijn buren, dan de drukste repeaters. Zoom in voor meer. Een node zonder naam kun je ook aanwijzen of aantikken.
+- De grafiek blijft passend in beeld tot je hem zelf verschuift. **Passend** toont hem weer helemaal.
 - **Pakketfeed** opent de pakketten naast de grafiek, op een telefoon in plaats ervan.
-- **Bediening** opent de legenda, het tijdvenster en de andere instellingen. **Laat ze driften**, **Om het mesh cirkelen** (in 3D) en **Oooh Grote Stretch!** staan onder **Geavanceerd**.
+- **Bediening** opent de legenda, het tijdvenster en de andere instellingen. **Laat ze driften** en **Oooh Grote Stretch!** (in **Vrij** en **3D**) en **Om het mesh cirkelen** (in **3D**) staan onder **Geavanceerd**.
 - Wijs een node aan of tik erop voor zijn kaart.
 - **Wissen & resetten** maakt de grafiek leeg. Zolang de pagina open blijft, wordt alleen getekend wat daarna gehoord wordt.
 

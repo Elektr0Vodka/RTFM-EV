@@ -862,9 +862,13 @@ A live graph of the nodes your radio heard and the links their packets took. The
 
 A line is drawn only when a packet proves it travelled that hop. Flooded packets do: every repeater adds its code to them. So does the local advert of a node your radio hears itself. Other direct packets and traces carry the route they still have to go, so they are left out, here and in the packet lines of the Node Map. A repeater code can be a single byte that several nodes share, so a line can still end at the wrong node; **(?)** marks a node that is known to be a guess.
 
-- The graph opens flat and fitted into view, until you move it yourself. **Fit** shows all of it again. **3D** switches to a graph you can turn.
+- **Rings** puts your radio in the middle and every other node on the ring of its number of hops, over the links in the graph. Nodes stay where they are, also on your next visit in this browser; a new one gets a free place near its neighbours. The outer dashed ring is for nodes with no route to your radio in the graph. **Arrange again** (under **Controls**, **Advanced**) gives every node a new place.
+- **Free** is the layout in which nodes push each other away, and **3D** the same as a graph you can turn.
+- **Fold companions** shows companions that hang on one repeater as a number at that repeater, like **+5**. The line at the top says how many there are. Tap the repeater and **Show them** opens them, and they stand right behind it. Unfolded they are drawn too, all of them.
+- Names are written where there is room: your radio first, then the node you point at or tapped with its neighbours, then the busiest repeaters. Zoom in for more. You can also point at or tap a node without a name.
+- The graph stays fitted into view until you move it yourself. **Fit** shows all of it again.
 - **Packet Feed** opens the packets beside the graph, on a phone in its place.
-- **Controls** opens the legend, the time window and the other settings. **Let 'em drift**, **Orbit the mesh** (in 3D) and **Oooh Big Stretch!** are under **Advanced**.
+- **Controls** opens the legend, the time window and the other settings. **Let 'em drift** and **Oooh Big Stretch!** (in **Free** and **3D**) and **Orbit the mesh** (in **3D**) are under **Advanced**.
 - Point at a node or tap it for its card.
 - **Clear & reset** empties the graph. While the page stays open, only what is heard after that is drawn.
 

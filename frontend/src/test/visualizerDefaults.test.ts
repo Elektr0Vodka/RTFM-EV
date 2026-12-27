@@ -9,6 +9,8 @@ afterEach(() => localStorage.clear());
 describe('how the visualizer opens', () => {
   it('opens flat and at rest, with the graph alone on the page', () => {
     expect(getVisualizerSettings()).toMatchObject({
+      rings: true,
+      foldHandhelds: true,
       threeD: false,
       letEmDrift: false,
       autoOrbit: false,

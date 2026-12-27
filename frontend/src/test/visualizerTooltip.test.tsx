@@ -28,6 +28,9 @@ describe('VisualizerTooltip', () => {
         canonicalNeighborIds={new Map()}
         storedNeighbors={null}
         renderedNodeIds={new Set()}
+        folded={[]}
+        isOpen={false}
+        onToggleOpen={vi.fn()}
         onClose={vi.fn()}
       />
     );
@@ -75,6 +78,9 @@ describe('VisualizerTooltip', () => {
         canonicalNeighborIds={new Map([[node.id, [neighbor.id, hiddenRepeater.id]]])}
         storedNeighbors={null}
         renderedNodeIds={new Set([node.id, neighbor.id])}
+        folded={[]}
+        isOpen={false}
+        onToggleOpen={vi.fn()}
         onClose={vi.fn()}
       />
     );

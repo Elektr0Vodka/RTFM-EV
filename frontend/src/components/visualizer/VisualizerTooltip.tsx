@@ -12,6 +12,11 @@ interface VisualizerTooltipProps {
   /** Of a stored period: the neighbours, with how often each was seen. */
   storedNeighbors: StoredGraph['neighbors'] | null;
   renderedNodeIds: Set<string>;
+  /** The handhelds folded into this node; empty for a node without. */
+  folded: readonly string[];
+  /** Its handhelds were opened here. */
+  isOpen: boolean;
+  onToggleOpen: () => void;
   onClose: () => void;
 }
 
@@ -21,6 +26,9 @@ export function VisualizerTooltip({
   canonicalNeighborIds,
   storedNeighbors,
   renderedNodeIds,
+  folded,
+  isOpen,
+  onToggleOpen,
   onClose,
 }: VisualizerTooltipProps) {
   const t = useT();
@@ -45,7 +53,8 @@ export function VisualizerTooltip({
         count,
         isGuess,
         ambiguousNames: neighbor.ambiguousNames,
-        hidden: !renderedNodeIds.has(nid),
+        folded: folded.includes(nid),
+        hidden: !renderedNodeIds.has(nid) && !folded.includes(nid),
       };
     })
     .filter((neighbor): neighbor is NonNullable<typeof neighbor> => neighbor !== null);
@@ -98,6 +107,16 @@ export function VisualizerTooltip({
             )}
           </div>
         )}
+        {(folded.length > 0 || isOpen) && (
+          <div className="mt-1 flex flex-wrap items-center gap-2 border-t border-border pt-1">
+            {folded.length > 0 && (
+              <span>{t('visualizer_folded_here', { count: folded.length })}</span>
+            )}
+            <Button variant="outline" size="xs" onClick={onToggleOpen}>
+              {t(isOpen ? 'visualizer_fold_again' : 'visualizer_unfold')}
+            </Button>
+          </div>
+        )}
         {neighbors.length > 0 && (
           <div className="text-muted-foreground border-t border-border pt-1 mt-1">
             <div className="mb-0.5">{t('visualizer_tooltip_traffic_exchanged')}</div>
@@ -114,6 +133,12 @@ export function VisualizerTooltip({
                           : 'visualizer_tooltip_count',
                         { count: neighbor.count }
                       )}
+                    </span>
+                  )}
+                  {neighbor.folded && (
+                    <span className="text-muted-foreground/60">
+                      {' '}
+                      {t('visualizer_tooltip_folded')}
                     </span>
                   )}
                   {neighbor.hidden && (

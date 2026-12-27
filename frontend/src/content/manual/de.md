@@ -862,9 +862,13 @@ Ein Live-Graph der Knoten, die dein Funkgerät gehört hat, und der Verbindungen
 
 Eine Linie wird nur gezeichnet, wenn ein Paket beweist, dass es diesen Hop genommen hat. Flood-Pakete tun das: Jeder Repeater fügt ihnen seinen Code hinzu. Der lokale Advert eines Knotens, den dein Funkgerät selbst hört, ebenso. Andere direkte Pakete und Traces tragen die Route, die noch vor ihnen liegt, und werden deshalb weggelassen, hier und bei den Paketlinien der Knotenkarte. Ein Repeater-Code kann ein einzelnes Byte sein, das mehrere Knoten teilen, also kann eine Linie immer noch beim falschen Knoten enden; **(?)** markiert einen Knoten, von dem bekannt ist, dass er geraten ist.
 
-- Der Graph öffnet flach und eingepasst, bis du ihn selbst bewegst. **Einpassen** zeigt ihn wieder ganz. **3D** wechselt zu einem Graphen, den du drehen kannst.
+- **Ringe** setzt dein Funkgerät in die Mitte und jeden anderen Knoten auf den Ring seiner Hop-Anzahl, über die Verbindungen im Graphen. Knoten bleiben, wo sie sind, auch bei deinem nächsten Besuch in diesem Browser; ein neuer bekommt einen freien Platz bei seinen Nachbarn. Der äußere gestrichelte Ring ist für Knoten ohne Route zu deinem Funkgerät im Graphen. **Neu anordnen** (unter **Bedienelemente**, **Erweitert**) gibt jedem Knoten einen neuen Platz.
+- **Frei** ist die Anordnung, in der Knoten sich abstoßen, und **3D** dasselbe als Graph, den du drehen kannst.
+- **Companions einklappen** zeigt Companions, die an einem einzigen Repeater hängen, als Zahl an diesem Repeater, etwa **+5**. Die Zeile oben sagt, wie viele es sind. Tippe auf den Repeater, und **Anzeigen** öffnet sie; sie stehen dann direkt dahinter. Ohne Einklappen werden sie alle gezeichnet.
+- Namen stehen dort, wo Platz ist: zuerst dein Funkgerät, dann der Knoten, auf den du zeigst oder tippst, mit seinen Nachbarn, dann die Repeater mit dem meisten Verkehr. Zoome hinein für mehr. Auch auf einen Knoten ohne Namen kannst du zeigen oder tippen.
+- Der Graph bleibt eingepasst, bis du ihn selbst bewegst. **Einpassen** zeigt ihn wieder ganz.
 - **Paket-Feed** öffnet die Pakete neben dem Graphen, auf einem Telefon an seiner Stelle.
-- **Bedienelemente** öffnet die Legende, das Zeitfenster und die anderen Einstellungen. **Treiben lassen**, **Um das Mesh kreisen** (in 3D) und **Oooh, große Dehnung!** stehen unter **Erweitert**.
+- **Bedienelemente** öffnet die Legende, das Zeitfenster und die anderen Einstellungen. **Treiben lassen** und **Oooh, große Dehnung!** (in **Frei** und **3D**) und **Um das Mesh kreisen** (in **3D**) stehen unter **Erweitert**.
 - Zeige auf einen Knoten oder tippe ihn an, um seine Karte zu sehen.
 - **Löschen & zurücksetzen** leert den Graphen. Solange die Seite offen bleibt, wird nur gezeichnet, was danach gehört wird.
 

@@ -2,7 +2,6 @@ import type { TFn } from '../../i18n';
 import * as THREE from 'three';
 import type { SimulationLinkDatum } from 'd3-force';
 import type { SimulationNodeDatum3D } from 'd3-force-3d';
-import type { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 
 import type { NodeType } from '../../utils/visualizerUtils';
 import { isDarkTheme } from '../../utils/theme';
@@ -27,6 +26,8 @@ export interface GraphLink extends SimulationLinkDatum<GraphNode> {
   hasDirectObservation: boolean;
   hasHiddenIntermediate: boolean;
   hiddenHopLabels: string[];
+  /** How many packets used it. */
+  count: number;
   /** An end of it may be another node than the one it is drawn to. */
   isGuess: boolean;
   /** Of a stored period only: how much used (0 to 3) and how long ago. */
@@ -77,8 +78,8 @@ export function shadeColor({ token, share }: LinkShade, colors: SceneColors): TH
 
 export interface NodeMeshData {
   mesh: THREE.Mesh;
-  label: CSS2DObject;
-  labelDiv: HTMLDivElement;
+  /** Of the ball itself, before it is made larger to stay visible from afar. */
+  radius: number;
 }
 
 const NODE_COLORS = {
