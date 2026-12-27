@@ -77,11 +77,18 @@ export function impactValue(metric: ImpactMetric, value: number): string {
   return unit ? `${text} ${unit}` : text;
 }
 
-/** With its sign, also for a difference that rounds to nothing. */
-export function impactDifference(metric: ImpactMetric, value: number): string {
-  const text = impactValue(metric, value);
-  if (!/[1-9]/.test(value.toFixed(decimals(impactUnit(metric))))) return text.replace('-', '');
-  return value > 0 ? `+${text}` : text;
+/**
+ * After minus before, with its sign; nothing left after rounding has none. Two
+ * dBm levels differ in dB, two percentages in percentage points.
+ */
+export function impactDifference(metric: ImpactMetric, value: number, t: TFn): string {
+  const unit = impactUnit(metric);
+  const digits = value.toFixed(decimals(unit));
+  const none = !/[1-9]/.test(digits);
+  const number = none ? digits.replace('-', '') : value > 0 ? `+${digits}` : digits;
+  if (unit === '%') return t('event_impact_percentage_points', { value: number });
+  const differenceUnit = unit === 'dBm' ? 'dB' : unit;
+  return differenceUnit ? `${number} ${differenceUnit}` : number;
 }
 
 /** "3 d", "1 d 4 h", "5 h". */

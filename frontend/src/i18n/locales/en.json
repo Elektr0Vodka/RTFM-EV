@@ -11282,5 +11282,6 @@
   "event_impact_metric_room_post_pushes": "Room posts pushed",
   "event_impact_from_repeater_telemetry": "{name} (telemetry)",
   "event_impact_from_contact_telemetry": "{name} (sensors)",
-  "event_impact_from_snmp": "{name} (SNMP)"
+  "event_impact_from_snmp": "{name} (SNMP)",
+  "event_impact_percentage_points": "{value} percentage points"
 }

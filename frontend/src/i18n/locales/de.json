@@ -11287,5 +11287,6 @@
   "event_impact_metric_room_post_pushes": "Zugestellte Room-Nachrichten",
   "event_impact_from_repeater_telemetry": "{name} (Telemetrie)",
   "event_impact_from_contact_telemetry": "{name} (Sensoren)",
-  "event_impact_from_snmp": "{name} (SNMP)"
+  "event_impact_from_snmp": "{name} (SNMP)",
+  "event_impact_percentage_points": "{value} Prozentpunkte"
 }

@@ -8,6 +8,7 @@ import {
   impactLabel,
   impactLength,
   impactUnit,
+  impactValue,
 } from '../eventMarks/impactLabels';
 import { resetEventStoreForTests } from '../eventMarks/store';
 import { translate } from '../i18n/i18n';
@@ -113,7 +114,7 @@ describe('Before and after', () => {
     expect(before).toHaveTextContent('-110.0 dBm');
     expect(before).toHaveTextContent('-111.0 dBm to -109.0 dBm');
     expect(before).toHaveTextContent('Hours72');
-    expect(within(result).getByTestId('impact-difference')).toHaveTextContent('+10.0 dBm');
+    expect(within(result).getByTestId('impact-difference')).toHaveTextContent(/\+10\.0 dB(?!m)/);
     expect(within(result).queryByTestId('impact-during')).toBeNull();
   });
 
@@ -150,18 +151,59 @@ describe('Names and numbers', () => {
   const t = (key: string, vars?: Record<string, string | number>) =>
     translate({ en } as never, 'en', key, vars);
 
+  const value = (source: ImpactMetric['source'], key: string, extra?: Partial<ImpactMetric>) => ({
+    id: `${source}:${key}:`,
+    source,
+    key,
+    channel: null,
+    kind: 'reading' as const,
+    ...extra,
+  });
+
   it('signs a difference, also a small one', () => {
-    expect(impactDifference(NOISE, -0.01)).toBe('0.0 dBm');
-    expect(impactDifference(NOISE, -2)).toBe('-2.0 dBm');
-    expect(impactDifference(NOISE, 2)).toBe('+2.0 dBm');
+    expect(impactDifference(NOISE, -0.01, t)).toBe('0.0 dB');
+    expect(impactDifference(NOISE, -2, t)).toBe('-2.0 dB');
+    expect(impactDifference(NOISE, 2, t)).toBe('+2.0 dB');
+  });
+
+  it('gives the difference of two dBm levels in dB, and the levels in dBm', () => {
+    for (const metric of [
+      NOISE,
+      value('repeater_telemetry', 'noise_floor_dbm'),
+      value('repeater_telemetry', 'last_rssi_dbm'),
+      value('snmp', 'noise_floor'),
+      value('snmp', 'last_rssi'),
+      value('snmp', 'wifi_rssi'),
+    ]) {
+      expect(impactValue(metric, -110)).toBe('-110.0 dBm');
+      expect(impactDifference(metric, -3, t)).toBe('-3.0 dB');
+    }
+  });
+
+  it('gives the difference of two percentages in percentage points', () => {
+    for (const metric of [
+      value('own', 'tx_airtime', { kind: 'hour' }),
+      value('own', 'rx_airtime', { kind: 'hour' }),
+      value('repeater_telemetry', 'airtime_seconds', { kind: 'rate' }),
+      value('contact_telemetry', 'humidity', { channel: 1 }),
+    ]) {
+      expect(impactValue(metric, 40)).toBe('40.00 %');
+      expect(impactDifference(metric, 1.65, t)).toBe('+1.65 percentage points');
+      expect(impactDifference(metric, -0.001, t)).toBe('0.00 percentage points');
+    }
+  });
+
+  it('keeps a difference of temperatures in degrees', () => {
+    const temperature = value('contact_telemetry', 'temperature', { channel: 1 });
+    expect(impactDifference(temperature, -1.5, t)).toBe('-1.5 °C');
   });
 
   it('keeps the minus of a fall smaller than one', () => {
     const battery: ImpactMetric = { ...NOISE, id: 'own:battery:', key: 'battery' };
-    expect(impactDifference(battery, -0.13)).toBe('-0.13 V');
-    expect(impactDifference(battery, -0.001)).toBe('0.00 V');
-    expect(impactDifference(battery, 0.13)).toBe('+0.13 V');
-    expect(impactDifference(NOISE, -0.5)).toBe('-0.5 dBm');
+    expect(impactDifference(battery, -0.13, t)).toBe('-0.13 V');
+    expect(impactDifference(battery, -0.001, t)).toBe('0.00 V');
+    expect(impactDifference(battery, 0.13, t)).toBe('+0.13 V');
+    expect(impactDifference(NOISE, -0.5, t)).toBe('-0.5 dB');
   });
 
   it('writes a length in days and hours', () => {

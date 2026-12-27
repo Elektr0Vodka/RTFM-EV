@@ -48,7 +48,7 @@ What is not there: RX airtime and receive errors of an OpenHop radio (not stored
 
 ### Points, medians and when nothing is compared
 
-- Each side shows the **median**, the **middle half** (from the 25th to the 75th percentile) and the number of points. The difference is the median after minus the median before.
+- Each side shows the **median**, the **middle half** (from the 25th to the 75th percentile) and the number of points. The difference is the median after minus the median before. The difference between two dBm levels is given in dB, between two percentages in percentage points.
 - A difference is only shown when each side has at least **12 hours**, or **5 readings or intervals** for a node's stored values. Under that the view says that no comparison is made.
 - An hour without data is not a zero. Packets and messages count only for hours in which the app recorded its radio statistics in at least 45 minutes; such an hour with nothing in it was really quiet and counts as 0. Airtime and receive errors need that much of the hour covered too.
 - Counters that start again (a restart of the radio or node) are left out rather than read as a drop, and so are pairs of node readings more than 26 hours apart.

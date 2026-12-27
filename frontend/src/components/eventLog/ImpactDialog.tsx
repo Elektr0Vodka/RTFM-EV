@@ -156,7 +156,7 @@ function MetricResult({
       ) : (
         <p className="text-sm" data-testid="impact-difference">
           {t('event_impact_difference')}:{' '}
-          <span className="font-semibold">{impactDifference(metric, difference)}</span>
+          <span className="font-semibold">{impactDifference(metric, difference, t)}</span>
         </p>
       )}
       <div className={`grid gap-2 ${shown.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
