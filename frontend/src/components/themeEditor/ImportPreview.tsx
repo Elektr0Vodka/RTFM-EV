@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 
 import { useT } from '../../i18n';
+import { alikePairs } from '../../lib/themes/alikeColors';
 import {
   contrastPairs,
   ratioText,
@@ -9,6 +10,7 @@ import {
   shownColors,
   type BuiltInLook,
 } from '../../lib/themes/pageColors';
+import { DATA_TOKENS } from '../../lib/themes/paintTheme';
 import {
   THEME_SCHEMA,
   THEME_TONES,
@@ -20,9 +22,10 @@ import { safeColors } from '../../lib/themes/safeColors';
 import { isCrtThemeId } from '../../utils/crt';
 import { repaintTheme, THEMES } from '../../utils/theme';
 import { ThemeSwatch } from '../settings/ThemeSelector';
+import { DataSample } from './DataSample';
 import { LeftOutNote } from './LeftOutNote';
 import { swatches } from './swatches';
-import { usePairName, useTokenName } from './tokenNames';
+import { useAlikeText, usePairName, useTokenName } from './tokenNames';
 
 /** How many of the weak colour pairs are named. */
 const WEAK_SHOWN = 4;
@@ -81,14 +84,24 @@ function Version({
   const t = useT();
   const nameOf = useTokenName();
   const pairName = usePairName();
+  const alikeText = useAlikeText();
   const { base, colors } = version;
   const [look, setLook] = useState<BuiltInLook | null>(null);
   useLayoutEffect(() => setLook(readBuiltInTheme(base, colors.card, repaintTheme)), [base, colors]);
 
   const builtIn = look?.colors ?? {};
   const shown = shownColors(version, builtIn);
-  const weak = contrastPairs(shown, shownColors({ base, colors: {} }, builtIn)).filter(
-    (pair) => pair.worse
+  const before = shownColors({ base, colors: {} }, builtIn);
+  const worse = contrastPairs(shown, before, colors).filter((pair) => pair.worse);
+  // Only the first few are named: text before the colours of charts, packets and nodes.
+  const weak = [
+    ...worse.filter(({ text }) => !DATA_TOKENS.has(text)),
+    ...worse.filter(({ text }) => DATA_TOKENS.has(text)),
+  ];
+  const alike = alikePairs(shown, before, colors);
+  // An example of the charts, packets and nodes, where the theme has colours for them.
+  const samples = THEME_SCHEMA.dataColors.filter((group) =>
+    THEME_SCHEMA.colors[group as 'charts'].some((token) => colors[token])
   );
   const replaced = replacedText(version, builtIn);
   // As the page will look, with the colours that the app replaces.
@@ -127,6 +140,9 @@ function Version({
           {t('theme_editor_sample')}
         </span>
       </div>
+      {samples.map((group) => (
+        <DataSample key={group} group={group} colors={seen} />
+      ))}
       {weak.length > 0 ? (
         <div className="text-xs">
           <p className="font-medium text-warning">
@@ -142,6 +158,18 @@ function Version({
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">{t('theme_import_fine')}</p>
+      )}
+      {alike.length > 0 && (
+        <div className="text-xs">
+          <p className="font-medium text-warning">
+            {t('theme_import_alike', { count: alike.length })}
+          </p>
+          <ul className="list-disc pl-5">
+            {alike.slice(0, WEAK_SHOWN).map((pair) => (
+              <li key={`${pair.a} ${pair.b}`}>{alikeText(pair)}</li>
+            ))}
+          </ul>
+        </div>
       )}
       {replaced.length > 0 && (
         <p className="text-xs">

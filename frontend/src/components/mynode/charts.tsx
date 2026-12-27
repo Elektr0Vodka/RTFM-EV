@@ -2,13 +2,13 @@
  * My Node chart primitives: the small SVG bar and line charts and the bin
  * helpers behind them. Used by the My Node dashboard cards.
  */
-import { CHART_COLORS } from '../charts/chartTheme';
+import { CHART, CHART_COLORS } from '../charts/chartTheme';
 import { useState } from 'react';
 import type { AirtimeSample, BatterySample, NoiseFloorSample, RawPacket } from '../../types';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import { mvToPercent } from '../../utils/batteryDisplay';
 import type { TFn } from '../../i18n';
-import { typeColor } from './packetTypeColors';
+import { chartColor, packetColor } from '../../utils/dataPalette';
 
 export const BIN_COUNT = 40;
 
@@ -648,7 +648,7 @@ export function StackedBarChart({
               y={yOff.toFixed(1)}
               width={barW.toFixed(1)}
               height={h.toFixed(1)}
-              fill={typeColor(pt)}
+              fill={packetColor(pt)}
               fillOpacity={hov === i ? 1 : 0.85}
               rx="0.5"
             />
@@ -698,7 +698,7 @@ export function StackedBarChart({
               textAnchor="middle"
               y={`${17 + ti * 9}`}
               fontSize="7"
-              fill={typeColor(pt)}
+              fill={packetColor(pt)}
             >
               {pt}: {c}
             </text>
@@ -999,7 +999,7 @@ export function NoiseFloorLineChart({
   const tMin = timestamps[0];
   const tMax = timestamps[timestamps.length - 1];
   const tRange = tMax - tMin || 1;
-  const color = 'var(--cat-violet)';
+  const color = CHART.violet;
   const id = 'noise-floor-grad';
 
   function xPos(i: number): number {
@@ -1207,7 +1207,7 @@ export function BatteryLineChart({
   const tMin = timestamps[0];
   const tMax = timestamps[timestamps.length - 1];
   const tRange = tMax - tMin || 1;
-  const color = 'var(--cat-green)';
+  const color = chartColor(1, 'var(--cat-green)');
   const id = 'battery-grad';
 
   function xPos(i: number): number {

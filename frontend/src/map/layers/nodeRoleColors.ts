@@ -4,6 +4,7 @@ import {
   CONTACT_TYPE_ROOM,
   CONTACT_TYPE_SENSOR,
 } from '../../types';
+import { themeDataColor } from '../../lib/themes/paintTheme';
 import type { CvdMode, Tone } from '../../utils/accessibility';
 import { getDataColors } from '../../utils/cvd/palettes';
 import { NODE_TYPE_STROKE } from './nodesLayer';
@@ -45,12 +46,35 @@ export const MCEU_ROLE_COLORS: Readonly<Record<Tone, NodeRoleColors>> = {
   },
 };
 
-/** The stock role colours of a theme: the MCEU themes have their own, every
+/** What a role is called in a made theme (lib/themes/themeSchema.json). */
+export const ROLE_TOKENS: Readonly<Record<number, string>> = {
+  [CONTACT_TYPE_CLIENT]: 'node-companion',
+  [CONTACT_TYPE_REPEATER]: 'node-repeater',
+  [CONTACT_TYPE_ROOM]: 'node-room',
+  [CONTACT_TYPE_SENSOR]: 'node-sensor',
+};
+/** The radio the app is connected to, where a page draws it in a colour of its own. */
+export const OWN_RADIO_COLOR = '#3b82f6';
+/** `OWN_RADIO_COLOR` unless the theme on the page names another one; for a map or a canvas. */
+export const ownRadioColor = (): string => themeDataColor('node-self') ?? OWN_RADIO_COLOR;
+
+/** The role colours of a built-in theme: the MCEU themes have their own, every
  *  other theme draws the app's. The one place role colour asks for the theme. */
-export function themeRoleColors(themeId: string): NodeRoleColors {
+export function builtInRoleColors(themeId: string): NodeRoleColors {
   if (themeId === 'mceu-light') return MCEU_ROLE_COLORS.light;
   if (themeId === 'mceu-dark') return MCEU_ROLE_COLORS.dark;
   return DEFAULT_NODE_ROLE_COLORS;
+}
+
+/** The stock role colours on the page: those of the built-in theme `themeId`, with
+ *  what the made theme over it names. */
+export function themeRoleColors(themeId: string): NodeRoleColors {
+  const stock = builtInRoleColors(themeId);
+  const made = Object.entries(ROLE_TOKENS).flatMap(([type, token]) => {
+    const color = themeDataColor(token);
+    return color ? [[type, color] as const] : [];
+  });
+  return made.length > 0 ? { ...stock, ...Object.fromEntries(made) } : stock;
 }
 
 /** The colour of one node. A set without an unknown colour (every theme but

@@ -42,6 +42,7 @@ import {
 import { useRawPacketStatsSession } from '../stores/rawPacketStore';
 import { getContactDisplayName } from '../utils/pubkey';
 import { formatDateTime } from '../utils/dateTimeFormat';
+import { chartColor, packetColor } from '../utils/dataPalette';
 import { cn } from '@/lib/utils';
 import { useT, type TFn } from '../i18n';
 import { INSTALL } from '../eventMarks/subject';
@@ -52,6 +53,8 @@ import { INSTALL } from '../eventMarks/subject';
 // Trends "Live" tab or anywhere else.
 
 const TIMELINE_FILL_COLORS = CHART_SERIES;
+const seriesFill = (index: number) =>
+  chartColor(index, TIMELINE_FILL_COLORS[index % TIMELINE_FILL_COLORS.length]);
 
 /**
  * Build a stable name→color mapping so the same type always gets the same
@@ -59,23 +62,21 @@ const TIMELINE_FILL_COLORS = CHART_SERIES;
  */
 function buildColorMap(
   names: readonly string[],
-  colors: readonly string[] = TIMELINE_FILL_COLORS
+  colorOf: (index: number, name: string) => string
 ): Map<string, string> {
-  const map = new Map<string, string>();
-  for (let i = 0; i < names.length; i++) {
-    map.set(names[i], colors[i % colors.length]);
-  }
-  return map;
+  return new Map(names.map((name, i) => [name, colorOf(i, name)]));
 }
 
 function colorForIndex(index: number, colorMap?: Map<string, string>, name?: string): string {
   if (colorMap && name && colorMap.has(name)) {
     return colorMap.get(name)!;
   }
-  return TIMELINE_FILL_COLORS[index % TIMELINE_FILL_COLORS.length];
+  return seriesFill(index);
 }
 
-const PAYLOAD_TYPE_COLOR_MAP = buildColorMap(KNOWN_PAYLOAD_TYPES);
+const PAYLOAD_TYPE_COLOR_MAP = buildColorMap(KNOWN_PAYLOAD_TYPES, (i, type) =>
+  packetColor(type, seriesFill(i))
+);
 
 // Raw feed keeps its short live windows as extras before the shared base set,
 // and "session" as a special extra. Base windows are DB-backed.
@@ -486,7 +487,7 @@ function TimelineChart({
             <span key={type} className="inline-flex items-center gap-1">
               <span
                 className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: colorMap.get(type) ?? TIMELINE_FILL_COLORS[0] }}
+                style={{ backgroundColor: colorMap.get(type) ?? seriesFill(0) }}
               />
               <span>{type}</span>
             </span>
@@ -505,7 +506,7 @@ function TimelineChart({
           }}
           legend={typeOrder.map((type) => ({
             label: type,
-            color: colorMap.get(type) ?? TIMELINE_FILL_COLORS[0],
+            color: colorMap.get(type) ?? seriesFill(0),
           }))}
         >
           <ResponsiveContainer width="100%" height={110}>
@@ -527,7 +528,7 @@ function TimelineChart({
                   key={type}
                   dataKey={type}
                   stackId="packets"
-                  fill={colorMap.get(type) ?? TIMELINE_FILL_COLORS[0]}
+                  fill={colorMap.get(type) ?? seriesFill(0)}
                   radius={i === typeOrder.length - 1 ? [2, 2, 0, 0] : undefined}
                 />
               ))}
@@ -549,7 +550,7 @@ export function PacketFeedStatsPanel({ contacts }: { contacts: Contact[] }) {
     () =>
       cvdMode === 'off'
         ? PAYLOAD_TYPE_COLOR_MAP
-        : buildColorMap(KNOWN_PAYLOAD_TYPES, cvdColors.series),
+        : buildColorMap(KNOWN_PAYLOAD_TYPES, (i) => cvdColors.series[i % cvdColors.series.length]),
     [cvdMode, cvdColors]
   );
   const rawPacketStatsSession = useRawPacketStatsSession();

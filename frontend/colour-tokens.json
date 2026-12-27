@@ -186,7 +186,7 @@
     "src/utils/visualizerUtils.ts": "Packet visualizer canvas colours.",
     "src/utils/statusDotPulse.ts": "Status-dot pulse colours are drawn on a canvas.",
     "src/hooks/useFaviconBadge.ts": "The favicon is an image outside the page; CSS variables do not reach it.",
-    "src/components/mynode/packetTypeColors.ts": "Packet-type category colours: the one shared table. The soundscape canvas reads it, so the values stay literal.",
+    "src/utils/dataPalette.ts": "The data palette: the packet type, route and hash size colours, read by charts and by canvases. A made theme goes over them.",
     "src/components/mynode/radar/radar.ts": "Radar canvas colours.",
     "src/components/SoundscapeView.tsx": "Soundscape canvas: a fixed dark art surface, drawn on a canvas.",
     "src/components/NeighborsMiniMap.tsx": "Map markers and paint over the map tiles.",
@@ -220,16 +220,6 @@
     },
     "src/components/snmp/snmpFields.ts": {
       "#a16207": "Graph series palette: the dark yellow stays dark so it does not run into amber."
-    },
-    "src/components/MeshPacketTypesPanel.tsx": {
-      "hsl(220, 9%, 55%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts).",
-      "hsl(192, 78%, 46%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts).",
-      "hsl(336, 70%, 56%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts).",
-      "hsl(135, 60%, 44%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts).",
-      "hsl(40, 85%, 50%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts).",
-      "hsl(222, 68%, 58%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts).",
-      "hsl(28, 82%, 54%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts).",
-      "hsl(282, 58%, 54%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts)."
     },
     "src/components/PictureSendDialog.tsx": {
       "bg-white": "Picture preview: transparent pictures are shown on white, as they will be sent."

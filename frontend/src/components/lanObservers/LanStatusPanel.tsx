@@ -4,6 +4,7 @@ import { useT } from '../../i18n';
 import type { LanStatusSample } from '../../types';
 import { Loading } from '../ui/loading';
 import { LanNoiseByHour } from './LanNoiseByHour';
+import { CHART } from '../charts/chartTheme';
 import { LanTimeChart, type LanTimePoint } from './LanTimeChart';
 import { useRefreshed } from './useRefreshed';
 
@@ -38,26 +39,26 @@ function reported(samples: LanStatusSample[], key: 'battery_mv' | 'noise_floor')
 const CHARTS = [
   {
     title: 'lan_obs_battery',
-    color: 'var(--cat-amber)',
+    color: CHART.amber,
     unit: 'V',
     points: (samples: LanStatusSample[]) =>
       reported(samples, 'battery_mv').map(({ time, value }) => ({ time, value: value / 1000 })),
   },
   {
     title: 'lan_obs_noise_floor',
-    color: 'var(--cat-sky)',
+    color: CHART.sky,
     unit: 'dBm',
     points: (samples: LanStatusSample[]) => reported(samples, 'noise_floor'),
   },
   {
     title: 'lan_obs_tx_air',
-    color: 'var(--cat-rose)',
+    color: CHART.rose,
     unit: '%',
     points: (samples: LanStatusSample[]) => airtimePoints(samples, 'tx_air_secs'),
   },
   {
     title: 'lan_obs_rx_air',
-    color: 'var(--cat-emerald)',
+    color: CHART.emerald,
     unit: '%',
     points: (samples: LanStatusSample[]) => airtimePoints(samples, 'rx_air_secs'),
   },

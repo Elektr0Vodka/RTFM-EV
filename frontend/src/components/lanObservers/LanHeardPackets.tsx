@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { useSeriesColor } from '../../hooks/useCvdColors';
+import { useCvdColor } from '../../hooks/useCvdColors';
 import { useT } from '../../i18n';
 import { NOTHING_HIDDEN } from '../../utils/packetTypeTraffic';
 import { viewpointBuckets, viewpointValues } from '../../utils/viewpointTraffic';
@@ -19,7 +19,7 @@ const MAX_HOURS = 31 * 24;
 /** What one observer heard over a period, by packet type. */
 export function LanHeardPackets({ publicKey, hours }: { publicKey: string; hours: number }) {
   const t = useT();
-  const seriesColor = useSeriesColor();
+  const seriesColor = useCvdColor();
   const { traffic, error } = useObserverTraffic(publicKey, Math.min(hours, MAX_HOURS));
   const buckets = useMemo(
     () =>

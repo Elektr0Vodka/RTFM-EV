@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { useSeriesColor } from '../../hooks/useCvdColors';
+import { useCvdColor } from '../../hooks/useCvdColors';
 import { useT } from '../../i18n';
 import {
   NOTHING_HIDDEN,
@@ -40,7 +40,7 @@ export function ViewpointPacketTypes({
   onLoadingChange: (loading: boolean) => void;
 }) {
   const t = useT();
-  const seriesColor = useSeriesColor();
+  const seriesColor = useCvdColor();
   const { traffic, error } = useViewpointTraffic({ hours, refreshKey, onLoadingChange });
   const [splitBy, setSplitBy] = useState<TrafficDimension>('type');
   const [style, setStyle] = useState<ChartStyle>('lines');

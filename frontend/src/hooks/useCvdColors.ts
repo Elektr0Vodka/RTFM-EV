@@ -7,6 +7,7 @@ import {
   type Tone,
 } from '../utils/accessibility';
 import { getDataColors, type DataColors } from '../utils/cvd/palettes';
+import { chartColor } from '../utils/dataPalette';
 import { THEME_CHANGE_EVENT } from '../utils/theme';
 
 function pageTone(): Tone {
@@ -43,15 +44,27 @@ export function useCvdColors(tone?: Tone): DataColors {
 }
 
 /**
- * Colour for chart series `i`: the chart's own colour when the mode is off,
- * otherwise the palette's series (cycled). Use for charts that tell several
- * series apart by colour; single-colour charts need nothing.
+ * Colour `i` of things that a chart tells apart: `offColor` when the mode is off,
+ * otherwise the palette's series (cycled). For colours that mean something by
+ * themselves (packet types, a status, a colour somebody picked); the lines of a
+ * chart use `useSeriesColor`.
  */
-export function useSeriesColor(): (i: number, offColor: string) => string {
+export function useCvdColor(): (i: number, offColor: string) => string {
   const mode = useCvdMode();
   const { series } = useCvdColors();
   return useCallback(
     (i: number, offColor: string) => (mode === 'off' ? offColor : series[i % series.length]),
     [mode, series]
   );
+}
+
+/**
+ * Colour for chart series `i`: the chart's own colour, or the one a made theme has
+ * for that series; the palette's while a mode is on. Use for charts that tell
+ * several series apart by colour. A chart with one colour uses `CHART`
+ * (components/charts/chartTheme.ts).
+ */
+export function useSeriesColor(): (i: number, ownColor: string) => string {
+  const color = useCvdColor();
+  return useCallback((i: number, ownColor: string) => color(i, chartColor(i, ownColor)), [color]);
 }

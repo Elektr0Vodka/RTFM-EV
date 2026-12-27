@@ -23,7 +23,7 @@ import {
   rxErrorBins,
   sampleTime,
 } from '../../../mynode/charts';
-import { typeColor } from '../../../mynode/packetTypeColors';
+import { packetColor } from '../../../../utils/dataPalette';
 import { ChartCard } from '../../../mynode/parts';
 import type { CardRenderProps } from '../../cardTypes';
 import { chartRange, type ChartConfig } from './common';
@@ -142,7 +142,7 @@ export function PacketTypesChartCard(props: Props) {
         title={t('node_chart_packets_by_type')}
         timeOf={binTime}
         marks={nodeMarks('node-types')}
-        legend={types.map((pt) => ({ label: pt, color: typeColor(pt) }))}
+        legend={types.map((pt) => ({ label: pt, color: packetColor(pt) }))}
       >
         {(b) => <StackedBarChart bins={b} windowSeconds={r.windowSeconds} t={t} />}
       </ZoomableBinChart>
@@ -152,7 +152,7 @@ export function PacketTypesChartCard(props: Props) {
             <span key={pt} className="flex items-center gap-1 text-micro text-muted-foreground">
               <span
                 className="h-1.5 w-1.5 rounded-full shrink-0"
-                style={{ background: typeColor(pt) }}
+                style={{ background: packetColor(pt) }}
               />
               {pt}
             </span>

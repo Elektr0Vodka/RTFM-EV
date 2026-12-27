@@ -25,7 +25,7 @@ import {
   voiceOfType,
 } from '../soundscape/rules';
 import { KNOWN_PAYLOAD_TYPES } from '../utils/rawPacketStats';
-import { typeColor } from '../components/mynode/packetTypeColors';
+import { packetToken } from '../utils/dataPalette';
 
 const near = (a: number, b: number, eps = 0.01) => expect(Math.abs(a - b)).toBeLessThan(eps);
 const store = (init: Record<string, string> = {}) => {
@@ -41,9 +41,16 @@ const store = (init: Record<string, string> = {}) => {
 describe('soundscape voices', () => {
   it('has a voice per group of packet types, coloured like the packet type charts', () => {
     expect(VOICE_KEYS).toEqual(['advert', 'channel', 'direct', 'ack', 'route', 'request', 'other']);
-    expect(VOICES.advert.color).toBe(typeColor('Advert'));
-    expect(VOICES.channel.color).toBe(typeColor('GroupText'));
-    expect(VOICES.other.color).toBe(typeColor('Control'));
+    const tokens = VOICE_KEYS.map((k) => packetToken(VOICES[k].colorOf));
+    expect(tokens).toEqual([
+      'packet-advert',
+      'packet-group-text',
+      'packet-text-message',
+      'packet-ack',
+      'packet-path',
+      'packet-request',
+      'packet-control',
+    ]);
   });
 
   it('maps every payload type to a voice, and anything unknown to other', () => {

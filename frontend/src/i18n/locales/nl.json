@@ -11235,7 +11235,7 @@
   "theme_editor_changed": "{count} gewijzigd",
   "theme_editor_hex": "{name}, waarde",
   "theme_editor_reset_value": "{name}: terug naar het ingebouwde thema",
-  "theme_editor_cvd": "De kleurenblindmodus staat aan. Die gaat voor de statuskleuren van een thema, dus wijzigingen daaraan zie je hier niet.",
+  "theme_editor_cvd": "De kleurenblindmodus staat aan. Die gaat voor de status-, grafiek-, pakket- en nodekleuren van een thema, dus wijzigingen daaraan zie je hier niet in de app. In de voorbeelden wel.",
   "theme_editor_contrast_low": "{pair}: contrast {ratio}:1 is slecht leesbaar.",
   "theme_editor_contrast_hint": "Tekst is goed leesbaar vanaf een contrast van 4,5:1, een lijn of stip vanaf 3:1. De slechtst leesbare staan bovenaan. De getallen gelden voor de kleuren zoals jij ze koos, ook waar de app een andere toont.",
   "theme_editor_replaced": "De app toont een andere kleur voor: {names}. Zo blijven alarmen, fouten, knoppen en de tekst van vensters leesbaar.",
@@ -11250,6 +11250,17 @@
     "one": "Door jouw kleuren is één kleurenpaar slecht leesbaar. Zie Contrast.",
     "other": "Door jouw kleuren zijn {count} kleurenparen slecht leesbaar. Zie Contrast."
   },
+  "theme_editor_alike_count": {
+    "one": "Door jouw kleuren is één paar grafiek-, pakket- of nodekleuren moeilijk uit elkaar te houden.",
+    "other": "Door jouw kleuren zijn {count} paren grafiek-, pakket- of nodekleuren moeilijk uit elkaar te houden."
+  },
+  "theme_editor_alike": "{a} en {b} zijn moeilijk uit elkaar te houden.",
+  "theme_editor_alike_cvd": "{a} en {b} zijn voor kleurenblinden moeilijk uit elkaar te houden.",
+  "theme_editor_alike_hint": "Wat het meest op elkaar lijkt staat bovenaan. In grafieken en lijsten staat de naam altijd bij de kleur, dus het leest hierdoor alleen minder snel.",
+  "theme_editor_example": "{group}: een voorbeeld",
+  "theme_editor_charts_hint": "De lijnen en balken van een grafiek, op volgorde. Een kleur die je niet instelt volgt in de meeste grafieken Categorieën; sommige hebben een andere volgorde. Kleuren met een betekenis, zoals fouten, komen uit Status of Categorieën.",
+  "theme_editor_packets_hint": "Pakkettypes in grafieken en lijsten, en de lichtjes van het klanklandschap. Pakketten die over de kaart of in de Mesh Visualizer bewegen houden hun eigen kleuren.",
+  "theme_editor_nodes_hint": "De ring van een node op de kaart en in de legenda. Een kleur die op de kaart zelf is gekozen gaat voor. Je eigen radio staat op het kaartje met de buren van een repeater.",
   "theme_editor_save": "Opslaan en gebruiken",
   "theme_editor_save_weak_title": "Een slecht leesbaar thema opslaan?",
   "theme_editor_save_weak_confirm": "Met de kleuren die je koos is sommige tekst slecht leesbaar: {names}. De app toont waar het kan een andere kleur.",
@@ -11281,7 +11292,11 @@
   "theme_import_sets": "Verandert ook: {names}.",
   "theme_import_weak": {
     "one": "Eén kleurenpaar is slecht leesbaar:",
-    "other": "{count} kleurenparen zijn slecht leesbaar. De slechtste:"
+    "other": "{count} kleurenparen zijn slecht leesbaar. De belangrijkste:"
+  },
+  "theme_import_alike": {
+    "one": "Eén paar grafiek-, pakket- of nodekleuren is moeilijk uit elkaar te houden:",
+    "other": "{count} paren grafiek-, pakket- of nodekleuren zijn moeilijk uit elkaar te houden. De meest gelijke:"
   },
   "theme_import_fine": "De kleuren zijn even goed leesbaar als in het ingebouwde thema, of beter.",
   "theme_import_try": "Uitproberen",
@@ -11347,7 +11362,10 @@
   "theme_group_badges": "Tellers en labels",
   "theme_group_sidebar": "Zijbalk",
   "theme_group_console": "Console en code",
-  "theme_group_categories": "Grafieken en categorieën",
+  "theme_group_categories": "Categorieën",
+  "theme_group_charts": "Grafieken",
+  "theme_group_packets": "Pakkettypes",
+  "theme_group_nodes": "Nodetypes",
   "theme_color_background": "Achtergrond",
   "theme_color_foreground": "Tekst",
   "theme_color_muted": "Rustig vlak",
@@ -11402,6 +11420,7 @@
   "theme_color_console_bg": "Achtergrond van de console",
   "theme_color_code_editor_bg": "Achtergrond van de code-editor",
   "theme_color_crt_phosphor": "CRT-gloed",
+  "theme_color_chart": "Grafiekkleur {number}",
   "theme_editor_tab_general": "Thema",
   "event_impact_open": "Vergelijk voor en na",
   "event_impact_action": "Vergelijk voor en na: {title}",

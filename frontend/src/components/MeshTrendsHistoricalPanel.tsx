@@ -2,6 +2,7 @@ import {
   CHART_AXIS_TICK,
   CHART_GRID_PROPS,
   CHART_TOOLTIP_STYLE,
+  CHART,
   CHART_SERIES,
 } from './charts/chartTheme';
 import { useState, useEffect } from 'react';
@@ -217,15 +218,15 @@ function PacketsPerHourChart({ buckets }: { buckets: { timestamp: number; count:
             <Area
               type="monotone"
               dataKey="count"
-              stroke="var(--cat-sky)"
-              fill="var(--cat-sky)"
+              stroke={CHART.sky}
+              fill={CHART.sky}
               fillOpacity={0.15}
               strokeWidth={1.5}
               dot={false}
               isAnimationActive={false}
               activeDot={{
                 r: 4,
-                fill: 'var(--cat-sky)',
+                fill: CHART.sky,
                 strokeWidth: 2,
                 stroke: 'hsl(var(--popover))',
               }}
@@ -309,15 +310,15 @@ function NoiseFloorChart({
             <Area
               type="linear"
               dataKey="noise_floor"
-              stroke="var(--cat-violet)"
-              fill="var(--cat-violet)"
+              stroke={CHART.violet}
+              fill={CHART.violet}
               fillOpacity={0.15}
               strokeWidth={1.5}
               dot={false}
               isAnimationActive={false}
               activeDot={{
                 r: 4,
-                fill: 'var(--cat-violet)',
+                fill: CHART.violet,
                 strokeWidth: 2,
                 stroke: 'hsl(var(--popover))',
               }}

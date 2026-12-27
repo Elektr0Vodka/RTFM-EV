@@ -1,9 +1,9 @@
 /**
  * The role colours as `--role-*` custom properties on <html>, for marks drawn
- * with CSS (the MCEU avatar rings). Set under the MCEU themes only, from the
- * same source as the map: a picked colour, else the colourblind palette, else
- * the theme's. Reads the theme that is painted, so a chat popup with its own
- * skin gets its own.
+ * with CSS (the MCEU avatar rings). Set under the MCEU themes and a made theme
+ * with role colours, from the same source as the map: a picked colour, else the
+ * colourblind palette, else the theme's. Reads the theme that is painted, so a
+ * chat popup with its own skin gets its own.
  */
 import {
   DEFAULT_NODE_ROLE_COLORS,
@@ -39,7 +39,9 @@ export function refreshRoleTokens(): void {
       ? null
       : effectiveRoleColors(getSavedNodeRoleColors(), getSavedCvdMode(), surfaceTone(), stock);
   for (const [type, name] of Object.entries(ROLE_NAMES)) {
-    if (colors) root.style.setProperty(`--role-${name}`, colors[Number(type)]);
+    // Only the MCEU sets have a colour for an unknown node.
+    const color = colors?.[Number(type)];
+    if (color) root.style.setProperty(`--role-${name}`, color);
     else root.style.removeProperty(`--role-${name}`);
   }
 }

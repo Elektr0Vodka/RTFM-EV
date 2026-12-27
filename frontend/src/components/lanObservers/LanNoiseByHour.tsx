@@ -4,6 +4,7 @@ import { useT } from '../../i18n';
 import type { LanStatusSample } from '../../types';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import { noiseByHour } from '../../utils/lanObserverStats';
+import { CHART } from '../charts/chartTheme';
 
 const day = (time: number) => formatDateTime(time, { weekday: 'short', day: 'numeric' });
 const GRID = 'grid grid-cols-[3.5rem_repeat(24,minmax(0,1fr))] items-center gap-0.5';
@@ -33,7 +34,7 @@ export function LanNoiseByHour({ samples }: { samples: LanStatusSample[] }) {
                   noise === null
                     ? undefined
                     : {
-                        background: `color-mix(in srgb, var(--cat-sky) ${strength(noise)}%, transparent)`,
+                        background: `color-mix(in srgb, ${CHART.sky} ${strength(noise)}%, transparent)`,
                       }
                 }
               />

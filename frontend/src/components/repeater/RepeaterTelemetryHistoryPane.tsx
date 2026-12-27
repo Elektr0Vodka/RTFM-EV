@@ -1,9 +1,10 @@
-import { CHART_AXIS_TICK, CHART_TOOLTIP_STYLE } from '../charts/chartTheme';
+import { CHART, CHART_AXIS_TICK, CHART_TOOLTIP_STYLE } from '../charts/chartTheme';
+import { chartColor } from '../../utils/dataPalette';
 import { fileStamp, toLocalIsoString } from '../../utils/timeStamp';
 import { csvNumber, escapeCsvValue } from '../../utils/csv';
 import { downloadBlob } from '../../utils/download';
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { useSeriesColor } from '../../hooks/useCvdColors';
+import { useCvdColor, useSeriesColor } from '../../hooks/useCvdColors';
 import {
   AreaChart,
   Area,
@@ -60,33 +61,41 @@ interface BuiltinMetricConfig {
 }
 
 const BUILTIN_METRIC_CONFIG: Record<BuiltinMetric, BuiltinMetricConfig> = {
-  battery_volts: { labelKey: 'repeater_metric_voltage', unit: 'V', color: 'var(--cat-green)' },
+  battery_volts: {
+    labelKey: 'repeater_metric_voltage',
+    unit: 'V',
+    color: chartColor(1, 'var(--cat-green)'),
+  },
   noise_floor_dbm: {
     labelKey: 'repeater_noise_floor_label',
     unit: 'dBm',
-    color: 'var(--cat-violet)',
+    color: CHART.violet,
   },
-  packets: { labelKey: 'repeater_packets_label', unit: '', color: 'var(--cat-sky)' },
+  packets: { labelKey: 'repeater_packets_label', unit: '', color: CHART.sky },
   recv_errors: { labelKey: 'repeater_rx_errors_label', unit: '', color: 'var(--cat-red)' },
-  uptime_seconds: { labelKey: 'repeater_uptime_label', unit: 's', color: 'var(--cat-amber)' },
+  uptime_seconds: { labelKey: 'repeater_uptime_label', unit: 's', color: CHART.amber },
   neighbor_count: {
     labelKey: 'repeater_metric_neighbor_count',
     unit: '',
-    color: 'var(--cat-cyan)',
+    color: chartColor(6, 'var(--cat-cyan)'),
   },
-  region_count: { labelKey: 'repeater_metric_region_count', unit: '', color: 'var(--cat-purple)' },
+  region_count: {
+    labelKey: 'repeater_metric_region_count',
+    unit: '',
+    color: chartColor(7, 'var(--cat-purple)'),
+  },
 };
 
 const BUILTIN_METRICS: BuiltinMetric[] = Object.keys(BUILTIN_METRIC_CONFIG) as BuiltinMetric[];
 
 // Stable color rotation for dynamic LPP sensors
 const LPP_COLORS = [
-  'var(--cat-pink)',
-  'var(--cat-teal)',
+  CHART.pink,
+  CHART.teal,
   'var(--cat-orange)',
   'var(--cat-indigo)',
-  'var(--cat-lime)',
-  'var(--cat-rose)',
+  CHART.lime,
+  CHART.rose,
 ];
 
 /** Assign disambiguated flat keys to an array of LPP sensors.
@@ -377,6 +386,7 @@ export function TelemetryHistoryPane({
   const t = useT();
   // Several series in one chart: colourblind palette when a mode is on.
   const seriesColor = useSeriesColor();
+  const cvdColor = useCvdColor();
   const { distanceUnit } = useDistanceUnit();
   const [metric, setMetric] = useState<string | null>(null);
   const [toggling, setToggling] = useState(false);
@@ -567,18 +577,19 @@ export function TelemetryHistoryPane({
         },
       ];
     }
+    // Errors have a meaning: no series of a made theme.
     if (activeMetric === 'recv_errors') {
       return [
         {
           key: 'recv_errors',
-          color: seriesColor(0, 'var(--cat-red)'),
+          color: cvdColor(0, 'var(--cat-red)'),
           axis: 'left' as const,
           line: false,
           label: t('repeater_rx_errors_label'),
         },
         {
           key: 'recv_error_pct',
-          color: seriesColor(1, 'var(--cat-amber)'),
+          color: cvdColor(1, 'var(--cat-amber)'),
           axis: 'right' as const,
           line: false,
           label: t('repeater_series_error_rate'),
@@ -594,7 +605,7 @@ export function TelemetryHistoryPane({
         label: activeConfig.label,
       },
     ];
-  }, [activeMetric, activeConfig, t, seriesColor]);
+  }, [activeMetric, activeConfig, t, seriesColor, cvdColor]);
 
   const leftKeys = useMemo(
     () => series.filter((s) => s.axis === 'left').map((s) => s.key),

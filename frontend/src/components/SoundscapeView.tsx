@@ -14,6 +14,9 @@ import {
   useSoundscape,
 } from '../soundscape/controller';
 import { SoundscapeBedToggle, SoundscapeMoodPicker, SoundscapeVolume } from './SoundscapeMenu';
+import { usePaintedColors } from '../hooks/usePaintedColors';
+import { contrastRatio } from '../utils/cvd/colorMath';
+import { ownPacketColor, paintedPacketColor } from '../utils/dataPalette';
 import { PageBody, PageHeader, PageShell } from './ui/page';
 
 const MAX_LIGHTS = 300;
@@ -26,8 +29,31 @@ interface Light extends SoundLight {
 }
 
 /** An `hsl(...)` colour with an alpha. */
-function withAlpha(hsl: string, a: number): string {
-  return hsl.replace('hsl(', 'hsla(').replace(/\)\s*$/, `, ${a.toFixed(3)})`);
+const STAGE = '#000000';
+
+/** `color` is `hsl(...)`, or `#rrggbb` when it comes from a made theme. A light that is
+ *  born after the frame began asks for an alpha just below 0. */
+export function withAlpha(color: string, alpha: number): string {
+  const a = Math.min(1, Math.max(0, alpha));
+  if (color.startsWith('#')) {
+    return `${color}${Math.round(a * 255)
+      .toString(16)
+      .padStart(2, '0')}`;
+  }
+  return color.replace('hsl(', 'hsla(').replace(/\)\s*$/, `, ${a.toFixed(3)})`);
+}
+
+/** The colour of each voice: its packet type's. The stage is black under every theme,
+ *  so a colour of a made theme that would not show there does not count. */
+function voiceColors(): Record<VoiceKey, string> {
+  const colorOf = (type: string) => {
+    const color = paintedPacketColor(type);
+    return color.startsWith('#') && contrastRatio(color, STAGE) < 3 ? ownPacketColor(type) : color;
+  };
+  return Object.fromEntries(VOICE_KEYS.map((k) => [k, colorOf(VOICES[k].colorOf)])) as Record<
+    VoiceKey,
+    string
+  >;
 }
 
 /**
@@ -39,6 +65,9 @@ function withAlpha(hsl: string, a: number): string {
 export function SoundscapeView() {
   const t = useT();
   const { on } = useSoundscape();
+  const colors = usePaintedColors(voiceColors);
+  const colorsRef = useRef(colors);
+  colorsRef.current = colors;
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -102,7 +131,7 @@ export function SoundscapeView() {
       const s = Math.min(W, H) / 560;
       lights = lights.filter((p) => now - p.born < p.life);
       for (const p of lights) {
-        const col = VOICES[p.k].color;
+        const col = colorsRef.current[p.k];
         const f = (now - p.born) / p.life;
         const x = (p.x + p.drift * f) * W;
         const y = p.y * H;
@@ -200,7 +229,7 @@ export function SoundscapeView() {
             aria-label={t('soundscape_heard')}
           >
             {VOICE_KEYS.map((k) => (
-              <span key={k} style={{ color: VOICES[k].color }}>
+              <span key={k} style={{ color: colors[k] }}>
                 {t(`soundscape_voice_${k}`)} <b>{counts[k]}</b>
               </span>
             ))}

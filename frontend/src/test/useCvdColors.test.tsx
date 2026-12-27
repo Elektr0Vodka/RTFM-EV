@@ -47,7 +47,9 @@ describe('useSeriesColor', () => {
 
   it('keeps the chart’s own colour when off', () => {
     const { result } = renderHook(() => useSeriesColor());
-    expect(result.current(3, '#123456')).toBe('#123456');
+    // Behind the name that a made theme can give this series.
+    expect(result.current(3, '#123456')).toBe('var(--chart-4, #123456)');
+    expect(result.current(8, '#123456')).toBe('#123456');
   });
 
   it('cycles through the palette series under a mode', () => {

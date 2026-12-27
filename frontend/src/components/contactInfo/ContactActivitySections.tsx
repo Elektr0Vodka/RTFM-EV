@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import { ResponsiveContainer } from '../charts/ResponsiveContainer';
 import { isPublicChannelKey } from '../../utils/publicChannel';
+import { chartColor } from '../../utils/dataPalette';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import { handleKeyboardActivate } from '../../utils/a11y';
 import { type TFn } from '../../i18n';
@@ -161,22 +162,26 @@ export function ActivityChartsSection({
             ariaLabel={t('a11y_messages_per_hour')}
             points={analytics.hourly_activity}
             series={[
-              { key: 'last_24h_count', color: 'var(--cat-blue)', label: t('common_last_24h') },
+              {
+                key: 'last_24h_count',
+                color: chartColor(0, 'var(--cat-blue)'),
+                label: t('common_last_24h'),
+              },
               {
                 key: 'last_week_average',
-                color: 'var(--cat-orange)',
+                color: chartColor(1, 'var(--cat-orange)'),
                 label: t('contact_7_day_avg'),
               },
               {
                 key: 'all_time_average',
-                color: 'var(--cat-slate)',
+                color: chartColor(2, 'var(--cat-slate)'),
                 label: t('contact_all_time_avg'),
               },
             ]}
             legendItems={[
-              { label: t('common_last_24h'), color: 'var(--cat-blue)' },
-              { label: t('contact_7_day_avg'), color: 'var(--cat-orange)' },
-              { label: t('contact_all_time_avg'), color: 'var(--cat-slate)' },
+              { label: t('common_last_24h'), color: chartColor(0, 'var(--cat-blue)') },
+              { label: t('contact_7_day_avg'), color: chartColor(1, 'var(--cat-orange)') },
+              { label: t('contact_all_time_avg'), color: chartColor(2, 'var(--cat-slate)') },
             ]}
             valueFormatter={(value) => value.toFixed(value % 1 === 0 ? 0 : 1)}
             tickFormatter={(bucket) =>
@@ -198,7 +203,11 @@ export function ActivityChartsSection({
             ariaLabel={t('a11y_messages_per_week')}
             points={analytics.weekly_activity}
             series={[
-              { key: 'message_count', color: 'var(--cat-green)', label: t('contact_messages') },
+              {
+                key: 'message_count',
+                color: chartColor(1, 'var(--cat-green)'),
+                label: t('contact_messages'),
+              },
             ]}
             valueFormatter={(value) => value.toFixed(0)}
             tickFormatter={(bucket) =>

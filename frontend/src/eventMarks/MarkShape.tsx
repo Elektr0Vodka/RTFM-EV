@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 import { cn } from '@/lib/utils';
-import { useSeriesColor } from '../hooks/useCvdColors';
+import { useCvdColor } from '../hooks/useCvdColors';
 import type { EventCategory } from '../types';
 
 /** A category's own colour as CSS: a theme token, or the colour somebody picked. */
@@ -10,8 +10,8 @@ export const colourCss = (colour: string): string =>
 
 /** The colour of each category, from the colourblind palette while that is on. */
 export function useMarkColour(): (category: EventCategory) => string {
-  const seriesColour = useSeriesColor();
-  return (category) => seriesColour(category.sort, colourCss(category.colour));
+  const cvdColour = useCvdColor();
+  return (category) => cvdColour(category.sort, colourCss(category.colour));
 }
 
 /** Set on the element that carries `event-mark-*` classes (index.css). */

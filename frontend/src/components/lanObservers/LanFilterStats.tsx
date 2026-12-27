@@ -14,6 +14,7 @@ import { FilterRules } from '../filterRules/FilterRules';
 import { formatDuration } from '../repeater/repeaterPaneShared';
 import { StatTile } from '../ui/stat-tile';
 import { ago } from './LanObserverTitle';
+import { CHART } from '../charts/chartTheme';
 import { LanTimeChart } from './LanTimeChart';
 import { useRefreshed } from './useRefreshed';
 
@@ -49,19 +50,19 @@ const CHARTS = [
     key: 'dropped',
     title: 'lan_obs_filter_rate_all',
     dryTitle: 'lan_obs_filter_would_rate_all',
-    color: 'var(--cat-sky)',
+    color: CHART.sky,
   },
   {
     key: 'forged',
     title: 'lan_obs_filter_rate_forged',
     dryTitle: 'lan_obs_filter_would_rate_forged',
-    color: 'var(--cat-violet)',
+    color: CHART.violet,
   },
   {
     key: 'air_gate',
     title: 'lan_obs_filter_rate_air_gate',
     dryTitle: 'lan_obs_filter_would_rate_air_gate',
-    color: 'var(--cat-amber)',
+    color: CHART.amber,
   },
 ] as const;
 

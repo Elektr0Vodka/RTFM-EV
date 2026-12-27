@@ -12,10 +12,12 @@ import {
   CHART_AXIS_TICK,
   CHART_GRID_PROPS,
   CHART_TOOLTIP_CONTENT_STYLE,
+  CHART,
   CHART_SERIES_TYPES,
 } from './charts/chartTheme';
 import { useEffect, useMemo, useState } from 'react';
-import { useSeriesColor } from '../hooks/useCvdColors';
+import { useCvdColor, useSeriesColor } from '../hooks/useCvdColors';
+import { chartColor, packetColor } from '../utils/dataPalette';
 import {
   Bar,
   BarChart,
@@ -67,6 +69,7 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes, publicKey }: Props
   const t = useT();
   // Series and payload types are told apart by colour.
   const seriesColor = useSeriesColor();
+  const cvdColor = useCvdColor();
   const [data, setData] = useState<RelayDetailResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const hexKey = relayHexes.join(',');
@@ -272,7 +275,10 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes, publicKey }: Props
             items={data.payload_types.map((c, i) => ({
               label: c.key,
               count: c.count,
-              color: seriesColor(i, TYPE_COLORS[i % TYPE_COLORS.length]),
+              color: cvdColor(
+                i,
+                packetColor(c.key, chartColor(i, TYPE_COLORS[i % TYPE_COLORS.length]))
+              ),
             }))}
           />
         </section>
@@ -292,7 +298,7 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes, publicKey }: Props
                 <Bar
                   dataKey="count"
                   name={t('relay_detail_series_copies')}
-                  fill="var(--cat-violet)"
+                  fill={CHART.violet}
                   isAnimationActive={false}
                 />
               </BarChart>

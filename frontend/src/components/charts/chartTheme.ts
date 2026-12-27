@@ -4,6 +4,8 @@
  * the tooltip box, axis ticks and the grid.
  */
 
+import { CHART_SLOT_HUES, chartColor } from '../../utils/dataPalette';
+
 /** Theme colours as SVG/CSS colour strings. */
 export const CHART_COLORS = {
   /** Grid lines, axis lines, tooltip border. */
@@ -44,9 +46,18 @@ export const CAT = {
   slate: 'var(--cat-slate)',
 } as const;
 
+/**
+ * The same hues for a chart with one colour, as a made theme can change them: the
+ * series of that hue in utils/dataPalette.ts, so `CHART.sky` is series 1. Two such
+ * charts beside each other keep different colours.
+ */
+export const CHART = Object.fromEntries(
+  CHART_SLOT_HUES.map((hue, i) => [hue, chartColor(i, CAT[hue])])
+) as Record<(typeof CHART_SLOT_HUES)[number], string>;
+
 /*
- * Series orders that several charts share. Colourblind mode swaps them for its
- * own palette through useSeriesColor() / useCvdColors() (hooks/useCvdColors).
+ * Series orders that several charts share. A made theme and colourblind mode swap
+ * them for their own colours through useSeriesColor() (hooks/useCvdColors).
  * scripts/colour_tokens.py points a chart's own copy of one of these lists here.
  */
 /** The default order: the same five hues as the colourblind-off chart series. */

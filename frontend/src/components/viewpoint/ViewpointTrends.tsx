@@ -15,6 +15,7 @@ import { bucketSizeText, valueColor, valueLabel } from '../MeshPacketTypesPanel'
 import { Loading } from '../ui/loading';
 import { useObserverSources, ViewpointNodeStatus } from './ViewpointNodeStatus';
 import { useViewpointTraffic } from './useViewpointTraffic';
+import { CHART } from '../charts/chartTheme';
 import { ViewpointTrafficChart } from './ViewpointTrafficChart';
 import { ViewpointTrafficNotes } from './ViewpointTrafficNotes';
 
@@ -93,7 +94,7 @@ export function ViewpointTrends() {
             </h4>
             <ViewpointTrafficChart
               buckets={buckets}
-              series={[{ value: 'packets', label: packetsLabel, color: 'var(--cat-sky)' }]}
+              series={[{ value: 'packets', label: packetsLabel, color: CHART.sky }]}
               label={t('viewpoint_trends_packets')}
               graph="trends-packets"
             />

@@ -13,7 +13,7 @@ import {
   soundscapeDebug,
 } from '../soundscape/controller';
 import { SoundscapeMenu } from '../components/SoundscapeMenu';
-import { SoundscapeView } from '../components/SoundscapeView';
+import { SoundscapeView, withAlpha } from '../components/SoundscapeView';
 import { resetRawPacketStore, seedRawPacketStore } from '../stores/rawPacketStore';
 import type { RawPacketStatsObservation } from '../utils/rawPacketStats';
 import type { Contact } from '../types';
@@ -277,5 +277,16 @@ describe('soundscape controls', () => {
     expect(soundscapeCounts().advert).toBe(1);
     expect(soundscapeCounts().ack).toBe(0);
     vi.restoreAllMocks();
+  });
+});
+
+describe('the colour of a light', () => {
+  it.each([
+    [-0.002, '#2db44f00', 'hsla(135, 60%, 44%, 0.000)'],
+    [0.5, '#2db44f80', 'hsla(135, 60%, 44%, 0.500)'],
+    [1.2, '#2db44fff', 'hsla(135, 60%, 44%, 1.000)'],
+  ])('is one the canvas takes at alpha %s', (alpha, hex, hsl) => {
+    expect(withAlpha('#2db44f', alpha)).toBe(hex);
+    expect(withAlpha('hsl(135, 60%, 44%)', alpha)).toBe(hsl);
   });
 });

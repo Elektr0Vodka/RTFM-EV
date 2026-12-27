@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api';
 import { useT, type TFn } from '../../i18n';
 import type { NoiseFloorSample, RawPacket } from '../../types';
-import { typeColor } from './packetTypeColors';
+import { packetColor } from '../../utils/dataPalette';
 import { ExpandableChart } from '../charts/ChartExpand';
 import { setVisibleInterval } from '../../utils/visibleInterval';
 import { ToggleChip } from '../ui/toggle-chip';
@@ -237,7 +237,7 @@ export function LiveSignalCard({ packets }: { packets: RawPacket[] }) {
             plot={LIVE_PLOT_FRAC}
             marks={{ graph: 'node-live-signal', subject: INSTALL }}
             legend={[
-              ...types.map((type) => ({ label: type, color: typeColor(type) })),
+              ...types.map((type) => ({ label: type, color: packetColor(type) })),
               { label: t('node_signal_noise_legend'), color: 'hsl(var(--muted-foreground))' },
             ]}
           >
@@ -284,7 +284,7 @@ export function LiveSignalCard({ packets }: { packets: RawPacket[] }) {
                   cx={x(p.t)}
                   cy={y(p.rssi)}
                   r={3}
-                  fill={typeColor(p.type)}
+                  fill={packetColor(p.type)}
                   fillOpacity={0.85}
                 >
                   <title>
@@ -324,7 +324,7 @@ export function LiveSignalCard({ packets }: { packets: RawPacket[] }) {
             <span key={type} className="flex items-center gap-1">
               <span
                 className="h-2 w-2 shrink-0 rounded-full"
-                style={{ background: typeColor(type) }}
+                style={{ background: packetColor(type) }}
               />
               {type}
             </span>

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useT } from '../../../../i18n';
-import { useSeriesColor } from '../../../../hooks/useCvdColors';
+import { useCvdColor } from '../../../../hooks/useCvdColors';
 import {
   NOTHING_HIDDEN,
   buildBuckets,
@@ -45,7 +45,7 @@ export function parsePacketTypesConfig(v: unknown): PacketTypesConfig {
 /** Mesh Health "Packet types" chart: received packets over time. Read-only. */
 export function MeshPacketTypesCard({ card, timeRange }: CardRenderProps<PacketTypesConfig>) {
   const t = useT();
-  const seriesColor = useSeriesColor();
+  const seriesColor = useCvdColor();
   const config = parsePacketTypesConfig(card.config);
   const w = cardWindow(timeRange, config.window);
   const { data, error, loading } = useSharedQuery(

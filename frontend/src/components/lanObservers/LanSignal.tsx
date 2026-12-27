@@ -12,7 +12,12 @@ import { api } from '../../api';
 import { useT } from '../../i18n';
 import { heardSignals, median } from '../../utils/lanObserverStats';
 import { errorText } from '../../utils/localizedError';
-import { CHART_AXIS_TICK, CHART_GRID_PROPS, CHART_TOOLTIP_STYLE } from '../charts/chartTheme';
+import {
+  CHART,
+  CHART_AXIS_TICK,
+  CHART_GRID_PROPS,
+  CHART_TOOLTIP_STYLE,
+} from '../charts/chartTheme';
 import { ResponsiveContainer } from '../charts/ResponsiveContainer';
 import { Loading } from '../ui/loading';
 import { StatTile } from '../ui/stat-tile';
@@ -77,12 +82,7 @@ export function LanSignal({ publicKey }: { publicKey: string }) {
               axisLine={false}
             />
             <RechartsTooltip {...CHART_TOOLTIP_STYLE} cursor={false} />
-            <Scatter
-              data={signals}
-              fill="var(--cat-sky)"
-              fillOpacity={0.45}
-              isAnimationActive={false}
-            />
+            <Scatter data={signals} fill={CHART.sky} fillOpacity={0.45} isAnimationActive={false} />
           </ScatterChart>
         </ResponsiveContainer>
       </div>

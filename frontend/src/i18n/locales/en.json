@@ -11230,7 +11230,7 @@
   "theme_editor_changed": "{count} changed",
   "theme_editor_hex": "{name}, value",
   "theme_editor_reset_value": "{name}: back to the built-in theme",
-  "theme_editor_cvd": "Colorblind mode is on. It goes before the status colors of a theme, so changes to those do not show here.",
+  "theme_editor_cvd": "Colorblind mode is on. It goes before the status, chart, packet and node colors of a theme, so changes to those do not show in the app here. The examples do show them.",
   "theme_editor_contrast_low": "{pair}: contrast {ratio}:1 is hard to read.",
   "theme_editor_contrast_hint": "Text is easy to read from a contrast of 4.5:1, a line or a dot from 3:1. The hardest to read come first. The numbers are for the colors as you chose them, also where the app shows another one.",
   "theme_editor_replaced": "The app shows another color for: {names}. That keeps alarms, errors, buttons and the text of windows readable.",
@@ -11245,6 +11245,17 @@
     "one": "Your colors make one color pair hard to read. See Contrast.",
     "other": "Your colors make {count} color pairs hard to read. See Contrast."
   },
+  "theme_editor_alike_count": {
+    "one": "Your colors make one pair of chart, packet or node colors hard to tell apart.",
+    "other": "Your colors make {count} pairs of chart, packet or node colors hard to tell apart."
+  },
+  "theme_editor_alike": "{a} and {b} are hard to tell apart.",
+  "theme_editor_alike_cvd": "{a} and {b} are hard to tell apart for people who are colorblind.",
+  "theme_editor_alike_hint": "The most alike come first. In charts and lists the name is always beside the color, so this only makes them slower to read.",
+  "theme_editor_example": "{group}: an example",
+  "theme_editor_charts_hint": "The lines and bars of a chart, in their order. A color that you do not set follows Categories in most charts; some have another order. Colors with a meaning, such as errors, come from Status or Categories.",
+  "theme_editor_packets_hint": "Packet types in charts and lists, and the lights of the soundscape. Packets that move over the map or in the Mesh Visualizer keep their own colors.",
+  "theme_editor_nodes_hint": "The ring of a node on the map and in its legend. A color that was picked on the map itself goes first. Your own radio is on the small map with the neighbors of a repeater.",
   "theme_editor_save": "Save and use",
   "theme_editor_save_weak_title": "Save a theme that is hard to read?",
   "theme_editor_save_weak_confirm": "With the colors you chose, some text is hard to read: {names}. The app shows another color where it can.",
@@ -11276,7 +11287,11 @@
   "theme_import_sets": "Also changes: {names}.",
   "theme_import_weak": {
     "one": "One color pair is hard to read:",
-    "other": "{count} color pairs are hard to read. The hardest:"
+    "other": "{count} color pairs are hard to read. The most important:"
+  },
+  "theme_import_alike": {
+    "one": "One pair of chart, packet or node colors is hard to tell apart:",
+    "other": "{count} pairs of chart, packet or node colors are hard to tell apart. The most alike:"
   },
   "theme_import_fine": "Its colors are as easy to read as in the built-in theme, or easier.",
   "theme_import_try": "Try it",
@@ -11342,7 +11357,10 @@
   "theme_group_badges": "Counters and badges",
   "theme_group_sidebar": "Sidebar",
   "theme_group_console": "Console and code",
-  "theme_group_categories": "Charts and categories",
+  "theme_group_categories": "Categories",
+  "theme_group_charts": "Charts",
+  "theme_group_packets": "Packet types",
+  "theme_group_nodes": "Node types",
   "theme_color_background": "Background",
   "theme_color_foreground": "Text",
   "theme_color_muted": "Quiet area",
@@ -11397,6 +11415,7 @@
   "theme_color_console_bg": "Console background",
   "theme_color_code_editor_bg": "Code editor background",
   "theme_color_crt_phosphor": "CRT glow",
+  "theme_color_chart": "Chart color {number}",
   "theme_editor_tab_general": "Theme",
   "event_impact_open": "Compare before and after",
   "event_impact_action": "Compare before and after: {title}",

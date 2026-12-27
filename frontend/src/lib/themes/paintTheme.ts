@@ -73,6 +73,16 @@ export function tokenValue(token: string, hex: string): string {
   return WHOLE.has(token) ? `hsl(${value})` : value;
 }
 
+/**
+ * The colours of charts, packets and nodes (utils/dataPalette.ts). No stylesheet has
+ * them: what a theme does not name keeps the colour that the chart has of its own.
+ */
+export const DATA_TOKENS: ReadonlySet<string> = new Set(
+  THEME_SCHEMA.dataColors.flatMap(
+    (group) => THEME_SCHEMA.colors[group as keyof typeof THEME_SCHEMA.colors]
+  )
+);
+
 const LIT = 'mceu-selected';
 const LIT_TEXT = 'mceu-selected-foreground';
 const SURFACES = ['background', 'card', 'popover'];
@@ -153,7 +163,8 @@ export type StatusColors = (tone: ThemeTone) => ThemeColors;
  * built-in theme under it has for these names, as far as they are known. `status`:
  * what the colourblind mode puts over any theme. Its colours were picked for the
  * cards of the built-in themes, so on these surfaces they get another shade where
- * they need one.
+ * they need one. Its palette for charts and maps goes before the colours a theme has
+ * for them, so those are not on the page then.
  */
 export function colorProperties(
   { base, colors }: ThemeVersion,
@@ -168,10 +179,9 @@ export function colorProperties(
     : own;
   return [
     ...mceuFollowers(base, own, builtIn),
-    ...Object.entries(safe).map(([token, hex]): [string, string] => [
-      `--${token}`,
-      tokenValue(token, hex),
-    ]),
+    ...Object.entries(safe)
+      .filter(([token]) => !status || !DATA_TOKENS.has(token))
+      .map(([token, hex]): [string, string] => [`--${token}`, tokenValue(token, hex)]),
     ...derivedFixes({ ...usual, ...safe }, usual, wrote).map(([name, hex]): [string, string] => [
       name,
       `hsl(${triplet(hexToHsl(hex))})`,
@@ -259,7 +269,7 @@ function fill(sheet: CSSStyleSheet, selector: string, properties: [string, strin
   for (const [name, value] of properties) rule.style.setProperty(name, value);
 }
 
-let painted: { version: ThemeVersion; builtIn: ThemeColors } | null = null;
+let painted: { version: ThemeVersion; builtIn: ThemeColors; status?: StatusColors } | null = null;
 
 /**
  * Paint `version` of `theme` over the built-in theme in `data-theme`, or take a
@@ -293,7 +303,19 @@ export function paintMadeTheme(made: { theme: MadeTheme; version: ThemeVersion }
 export function paintStatusColors(status: StatusColors | null): Map<string, string> | null {
   const sheet = painted && styleSheet();
   if (!painted || !sheet) return null;
-  const properties = colorProperties(painted.version, painted.builtIn, status ?? undefined);
+  painted.status = status ?? undefined;
+  const properties = colorProperties(painted.version, painted.builtIn, painted.status);
   fill(sheet, COLOR_RULE, properties);
   return new Map(properties);
+}
+
+/**
+ * `#rrggbb` that the made theme on the page has for a colour of charts, packets or
+ * nodes; undefined where there is no such theme, where it does not name that colour,
+ * and while the colourblind mode is on. For a canvas or a map, when it paints.
+ */
+export function themeDataColor(token: string): string | undefined {
+  return painted && !painted.status && DATA_TOKENS.has(token)
+    ? painted.version.colors[token]
+    : undefined;
 }
