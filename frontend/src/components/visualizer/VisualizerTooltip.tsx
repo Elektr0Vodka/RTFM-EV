@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
 import type { PacketNetworkNode } from '../../networkGraph/packetNetworkGraph';
+import type { Contact } from '../../types';
+import { nodeKindLabel } from './nodeRoles';
 import { formatRelativeTime } from './shared';
 import type { StoredGraph } from './storedMesh';
 import { useT } from '../../i18n';
@@ -8,6 +10,8 @@ import { Button } from '../ui/button';
 
 interface VisualizerTooltipProps {
   activeNodeId: string | null;
+  /** The contact that the node is, if it is one. */
+  contact: Contact | undefined;
   canonicalNodes: Map<string, PacketNetworkNode>;
   canonicalNeighborIds: Map<string, string[]>;
   /** Of a stored period: the neighbours, with how often each was seen. */
@@ -27,6 +31,7 @@ interface VisualizerTooltipProps {
 
 export function VisualizerTooltip({
   activeNodeId,
+  contact,
   canonicalNodes,
   canonicalNeighborIds,
   storedNeighbors,
@@ -90,9 +95,9 @@ export function VisualizerTooltip({
         </div>
         <div className="text-muted-foreground">{t('visualizer_tooltip_id', { id: node.id })}</div>
         <div className="text-muted-foreground">
-          {node.isAmbiguous
-            ? t('visualizer_tooltip_type_ambiguous', { type: node.type })
-            : t('visualizer_tooltip_type', { type: node.type })}
+          {t(node.isAmbiguous ? 'visualizer_tooltip_type_ambiguous' : 'visualizer_tooltip_type', {
+            type: nodeKindLabel(node, contact, t),
+          })}
         </div>
         {node.probableIdentity && (
           <div className="text-muted-foreground">

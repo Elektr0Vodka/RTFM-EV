@@ -572,6 +572,7 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
           {played && source && <NotHeard source={source} store={clock.store} />}
           <VisualizerTooltip
             activeNodeId={tooltipNodeId}
+            contact={activeContact}
             canonicalNodes={data.canonicalNodes}
             canonicalNeighborIds={data.canonicalNeighborIds}
             storedNeighbors={stored?.neighbors ?? null}
