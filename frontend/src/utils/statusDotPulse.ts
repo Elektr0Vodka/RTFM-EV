@@ -1,3 +1,5 @@
+import { packetColor } from './dataPalette';
+
 export const STATUS_DOT_PULSE_CHANGE_EVENT = 'remoteterm-status-dot-pulse-change';
 export const STATUS_DOT_PULSE_PACKET_EVENT = 'remoteterm-status-dot-pulse-packet';
 
@@ -39,9 +41,9 @@ export function payloadTypeToPulseKind(payloadType: string | null | undefined): 
 }
 
 const PULSE_COLORS: Record<StatusDotPulseKind, string> = {
-  channel: 'hsl(210, 90%, 55%)', // blue
-  dm: 'hsl(270, 75%, 60%)', // purple
-  advert: 'hsl(185, 85%, 55%)', // cyan
+  channel: packetColor('GroupText', 'hsl(210, 90%, 55%)'), // blue
+  dm: packetColor('TextMessage', 'hsl(270, 75%, 60%)'), // purple
+  advert: packetColor('Advert', 'hsl(185, 85%, 55%)'), // cyan
   other: 'hsl(140, 80%, 22%)', // dark green
 };
 

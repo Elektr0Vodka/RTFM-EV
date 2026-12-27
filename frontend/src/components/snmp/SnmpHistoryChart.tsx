@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, isAbortError } from '../../api';
 import { useT } from '../../i18n';
 import type { SnmpHistoryEntry } from '../../types';
+import { CHART } from '../charts/chartTheme';
 import { SnmpSeriesChart } from './SnmpSeriesChart';
 import {
   SNMP_FIELDS,
@@ -16,7 +17,7 @@ import { contactSubject } from '../../eventMarks/subject';
 
 export { toChartPoints, type SnmpChartPoint } from './snmpSeries';
 
-const CHART_COLOR = 'var(--cat-sky)';
+const CHART_COLOR = CHART.sky;
 
 const RANGES: { hours: number; labelKey: string }[] = [
   { hours: 24, labelKey: 'snmp_range_24h' },

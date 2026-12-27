@@ -1140,6 +1140,87 @@
     "shape.__proto__",
     "shape.hasOwnProperty"
    ]
+  },
+  {
+   "name": "colours of charts, packets and nodes",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "chart-1": "#0ea5e9",
+       "chart-8": "#84cc16",
+       "packet-advert": "#22d3ee",
+       "packet-group-text": "#a78bfa",
+       "packet-unknown": "#888888",
+       "node-self": "#ffffff",
+       "node-room": "#123456"
+      }
+     }
+    }
+   },
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "chart-1": "#0ea5e9",
+       "chart-8": "#84cc16",
+       "packet-advert": "#22d3ee",
+       "packet-group-text": "#a78bfa",
+       "packet-unknown": "#888888",
+       "node-self": "#ffffff",
+       "node-room": "#123456"
+      }
+     }
+    }
+   },
+   "ignored": []
+  },
+  {
+   "name": "chart, packet and node colours that a newer app has",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "chart-1": "#0ea5e9",
+       "chart-9": "#0ea5e9",
+       "packet-voice": "#0ea5e9",
+       "node-observer": "url(https://evil.example/x.png)",
+       "packet": "#0ea5e9"
+      }
+     }
+    }
+   },
+   "theme": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "chart-1": "#0ea5e9"
+      }
+     }
+    }
+   },
+   "ignored": [
+    "variants.dark.colors.chart-9",
+    "variants.dark.colors.packet-voice",
+    "variants.dark.colors.node-observer",
+    "variants.dark.colors.packet"
+   ]
   }
  ],
  "refused": [
@@ -2424,6 +2505,96 @@
    },
    "code": "not-a-theme",
    "path": ""
+  },
+  {
+   "name": "chart-1: address",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "chart-1": "url(https://evil.example/x.png)"
+      }
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark.colors.chart-1"
+  },
+  {
+   "name": "packet-advert: variable with an address behind it",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "packet-advert": "var(--x, url(//evil.example/a))"
+      }
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark.colors.packet-advert"
+  },
+  {
+   "name": "node-self: end of rule",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "node-self": "#1f5f8b;} body{display:none} a{"
+      }
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark.colors.node-self"
+  },
+  {
+   "name": "packet-ack: colour with a share",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "packet-ack": "#1f5f8b80"
+      }
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark.colors.packet-ack"
+  },
+  {
+   "name": "chart-2: number",
+   "doc": {
+    "format": "rtfm-ev-theme",
+    "version": 1,
+    "name": "North Sea",
+    "variants": {
+     "dark": {
+      "base": "original",
+      "colors": {
+       "chart-2": 123456
+      }
+     }
+    }
+   },
+   "code": "bad-value",
+   "path": "variants.dark.colors.chart-2"
   }
  ]
 }

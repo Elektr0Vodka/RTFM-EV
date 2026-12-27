@@ -14,7 +14,7 @@ import { useRawPackets } from '../../../../stores/rawPacketStore';
 import { handleKeyboardActivate } from '../../../../utils/a11y';
 import { formatCoordinates, useCoordinateFormat } from '../../../../utils/coordinateFormat';
 import { LiveSignalCard } from '../../../mynode/LiveSignalCard';
-import { typeColor } from '../../../mynode/packetTypeColors';
+import { packetColor } from '../../../../utils/dataPalette';
 import {
   HBarSection,
   SectionTitle,
@@ -362,7 +362,7 @@ export function StatsCard({ timeRange }: Props) {
                   share:
                     historicalStats.total_packets > 0 ? count / historicalStats.total_packets : 0,
                 }))}
-              colorFn={typeColor}
+              colorFn={(type) => packetColor(type)}
             />
           )}
 
@@ -445,7 +445,7 @@ export function SessionBreakdownsCard(_props: Props) {
           <HBarSection
             title={t('packet_types_title')}
             items={snapshot.payloadBreakdown}
-            colorFn={typeColor}
+            colorFn={(type) => packetColor(type)}
           />
           <HBarSection
             title={t('packet_route_mix_title')}

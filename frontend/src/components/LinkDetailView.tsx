@@ -4,7 +4,8 @@ import {
   CHART_SERIES_TYPES,
 } from './charts/chartTheme';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSeriesColor } from '../hooks/useCvdColors';
+import { useCvdColor, useSeriesColor } from '../hooks/useCvdColors';
+import { chartColor, packetColor } from '../utils/dataPalette';
 import {
   Bar,
   BarChart,
@@ -85,6 +86,7 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
   const t = useT();
   // Packet types and the SNR/RSSI pair are told apart by colour.
   const seriesColor = useSeriesColor();
+  const cvdColor = useCvdColor();
   const [rangeId, setRangeId] = useState<string>(ALL_TIME_RANGE.id);
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
@@ -372,7 +374,10 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
                         key={ty}
                         dataKey={ty}
                         stackId="t"
-                        fill={seriesColor(i, TYPE_COLORS[i % TYPE_COLORS.length])}
+                        fill={cvdColor(
+                          i,
+                          packetColor(ty, chartColor(i, TYPE_COLORS[i % TYPE_COLORS.length]))
+                        )}
                         isAnimationActive={false}
                       />
                     ))}

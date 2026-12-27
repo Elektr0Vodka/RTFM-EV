@@ -2,17 +2,19 @@ import { useState } from 'react';
 import { RotateCcw, TriangleAlert } from 'lucide-react';
 
 import { useT } from '../../i18n';
+import type { AlikePair } from '../../lib/themes/alikeColors';
 import { ratioText, toHex, type ContrastPair } from '../../lib/themes/pageColors';
 import { THEME_SCHEMA, type ThemeColors, type ThemeVersion } from '../../lib/themes/parseTheme';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import { usePairName, useTokenName } from './tokenNames';
+import { DataSample, hasSample } from './DataSample';
+import { useAlikeText, usePairName, useTokenName } from './tokenNames';
 
 interface ColorFieldProps {
   name: string;
   value: string;
   changed: boolean;
-  /** What is harder to read than in the built-in theme because of this colour. */
+  /** What is harder to read or to tell apart than in the built-in theme because of this colour. */
   warning?: string;
   onChange: (hex: string | null) => void;
 }
@@ -71,24 +73,28 @@ interface ColorsTabProps {
   version: ThemeVersion;
   shown: ThemeColors;
   pairs: ContrastPair[];
+  alike: AlikePair[];
   onColor: (token: string, hex: string | null) => void;
 }
 
 /** Every colour of a theme, in groups that open and close. */
-export function ColorsTab({ version, shown, pairs, onColor }: ColorsTabProps) {
+export function ColorsTab({ version, shown, pairs, alike, onColor }: ColorsTabProps) {
   const t = useT();
   const nameOf = useTokenName();
   const pairName = usePairName();
+  const alikeText = useAlikeText();
   const warningFor = (token: string) =>
-    pairs
-      .filter((pair) => pair.worse && (pair.text === token || pair.ground === token))
-      .map((pair) =>
-        t('theme_editor_contrast_low', {
-          pair: pairName(pair.text, pair.ground),
-          ratio: ratioText(pair.ratio),
-        })
-      )
-      .join('\n');
+    [
+      ...pairs
+        .filter((pair) => pair.worse && (pair.text === token || pair.ground === token))
+        .map((pair) =>
+          t('theme_editor_contrast_low', {
+            pair: pairName(pair.text, pair.ground),
+            ratio: ratioText(pair.ratio),
+          })
+        ),
+      ...alike.filter(({ a, b }) => a === token || b === token).map(alikeText),
+    ].join('\n');
   return (
     <div className="flex flex-col">
       {Object.entries(THEME_SCHEMA.colors).map(([group, tokens], index) => {
@@ -104,6 +110,14 @@ export function ColorsTab({ version, shown, pairs, onColor }: ColorsTabProps) {
               )}
             </summary>
             <div className="pb-2">
+              {hasSample(group) && (
+                <>
+                  <DataSample group={group} colors={shown} />
+                  <p className="pb-1 text-xs text-muted-foreground">
+                    {t(`theme_editor_${group}_hint`)}
+                  </p>
+                </>
+              )}
               {tokens
                 .filter((token) => shown[token])
                 .map((token) => (

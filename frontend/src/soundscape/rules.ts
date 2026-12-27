@@ -4,8 +4,6 @@
 // No Web Audio here: the engine is soundscape/engine.ts, the packet source soundscape/feed.ts,
 // the shared state soundscape/controller.ts.
 
-import { typeColor } from '../components/mynode/packetTypeColors';
-
 // The voices of the soundscape. Each listens to a group of payload types (as the raw feed names
 // them) and has its level, how often its loop speaks (density), the length of its loop in seconds
 // and the most notes it plays a turn. The loops have lengths that never line up, so the piece does
@@ -28,7 +26,8 @@ export interface VoiceSpec {
   density: number;
   loop: number;
   notes: number;
-  color: string;
+  /** The packet type whose colour the light of this voice has. */
+  colorOf: string;
 }
 
 export const VOICES: Readonly<Record<VoiceKey, VoiceSpec>> = {
@@ -38,7 +37,7 @@ export const VOICES: Readonly<Record<VoiceKey, VoiceSpec>> = {
     density: 0.6,
     loop: 17.8,
     notes: 3,
-    color: typeColor('Advert'),
+    colorOf: 'Advert',
   },
   channel: {
     types: ['GroupText'],
@@ -46,7 +45,7 @@ export const VOICES: Readonly<Record<VoiceKey, VoiceSpec>> = {
     density: 0.5,
     loop: 15.1,
     notes: 2,
-    color: typeColor('GroupText'),
+    colorOf: 'GroupText',
   },
   direct: {
     types: ['TextMessage'],
@@ -54,16 +53,16 @@ export const VOICES: Readonly<Record<VoiceKey, VoiceSpec>> = {
     density: 0.45,
     loop: 23.1,
     notes: 2,
-    color: typeColor('TextMessage'),
+    colorOf: 'TextMessage',
   },
-  ack: { types: ['Ack'], level: 0.35, density: 0.5, loop: 11.9, notes: 3, color: typeColor('Ack') },
+  ack: { types: ['Ack'], level: 0.35, density: 0.5, loop: 11.9, notes: 3, colorOf: 'Ack' },
   route: {
     types: ['Path', 'Trace'],
     level: 0.6,
     density: 0.5,
     loop: 31.7,
     notes: 1,
-    color: typeColor('Path'),
+    colorOf: 'Path',
   },
   request: {
     types: ['Request', 'Response', 'AnonRequest'],
@@ -71,7 +70,7 @@ export const VOICES: Readonly<Record<VoiceKey, VoiceSpec>> = {
     density: 0.45,
     loop: 19.7,
     notes: 3,
-    color: typeColor('Request'),
+    colorOf: 'Request',
   },
   other: {
     types: [],
@@ -79,7 +78,7 @@ export const VOICES: Readonly<Record<VoiceKey, VoiceSpec>> = {
     density: 0.4,
     loop: 41.3,
     notes: 1,
-    color: typeColor('Control'),
+    colorOf: 'Control',
   },
 };
 

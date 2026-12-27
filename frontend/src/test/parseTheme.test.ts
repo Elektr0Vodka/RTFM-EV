@@ -10,7 +10,10 @@ import {
   writeTheme,
   type MadeTheme,
 } from '../lib/themes/parseTheme';
+import { DATA_TOKENS } from '../lib/themes/paintTheme';
 import { CRT_EFFECTS } from '../utils/crt';
+import { ROLE_TOKENS } from '../map/layers/nodeRoleColors';
+import { CHART_SLOT_HUES, PACKET_TYPE_COLORS } from '../utils/dataPalette';
 import { FOLLOW_OS_THEME_ID, MCEU_FOLLOW_OS_THEME_ID, THEMES } from '../utils/theme';
 
 interface Example {
@@ -100,8 +103,25 @@ describe('the theme schema', () => {
   const css = readFileSync('src/index.css', 'utf-8');
 
   it('names tokens the app has, each once', () => {
-    for (const token of COLOR_TOKENS) expect(css).toMatch(new RegExp(`^\\s*--${token}:`, 'm'));
+    for (const token of COLOR_TOKENS) {
+      const inCss = new RegExp(`^\\s*--${token}:`, 'm').test(css);
+      // Those of charts, packets and nodes are only there while a made theme names them.
+      expect([token, inCss]).toEqual([token, !DATA_TOKENS.has(token)]);
+    }
     expect(new Set(COLOR_TOKENS).size).toBe(COLOR_TOKENS.length);
+  });
+
+  it('has a colour for every packet type and node role, and the series of a chart', () => {
+    const { charts, packets, nodes } = THEME_SCHEMA.colors;
+    expect(charts).toEqual(CHART_SLOT_HUES.map((_, i) => `chart-${i + 1}`));
+    expect([...packets].sort()).toEqual(
+      Object.keys(PACKET_TYPE_COLORS)
+        .map((name) => `packet-${name}`)
+        .sort()
+    );
+    expect([...nodes].sort()).toEqual(['node-self', ...Object.values(ROLE_TOKENS)].sort());
+    // Whole colours: they stand alone in `var(--chart-1, ...)`.
+    expect(THEME_SCHEMA.wholeColors).toEqual(expect.arrayContaining(THEME_SCHEMA.dataColors));
   });
 
   it('never offers what could hide or move something', () => {

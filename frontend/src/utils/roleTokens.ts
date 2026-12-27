@@ -1,8 +1,8 @@
 /**
  * The role colours as `--role-*` custom properties on <html>, for marks drawn
- * with CSS (the MCEU avatar rings). Set under the MCEU themes only, from the
- * same source as the map: a picked colour, else the colourblind palette, else
- * the theme's. Reads the theme that is painted, so a chat popup with its own
+ * with CSS (the MCEU avatar rings). Set under the MCEU themes and a made theme
+ * with role colours, from the same source as the map: a picked colour, else the
+ * colourblind palette, else the theme's. Reads the theme that is painted, so a chat popup with its own
  * skin gets its own.
  */
 import {

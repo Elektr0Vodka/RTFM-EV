@@ -18,11 +18,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '../api';
 import { useT, type TFn } from '../i18n';
-import { useSeriesColor } from '../hooks/useCvdColors';
+import { useCvdColor } from '../hooks/useCvdColors';
 import { ZoomableBinChart } from './charts/ZoomableBinChart';
 import { ChartHoverTooltip } from './charts/ChartHoverTooltip';
 import { useChartHeight, useChartWidth } from './charts/useChartSize';
-import { typeColor } from './mynode/packetTypeColors';
 import {
   type TimeWindow,
   StatTile,
@@ -43,6 +42,7 @@ import {
   type TrafficBucket,
   type TrafficDimension,
 } from '../utils/packetTypeTraffic';
+import { hashSizeColor, PACKET_TYPE_COLORS, packetColor, routeColor } from '../utils/dataPalette';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { SegmentedControl } from './ui/segmented';
 import { INSTALL } from '../eventMarks/subject';
@@ -78,21 +78,6 @@ const HASH_LABEL_KEYS: Record<string, string> = {
   '0': 'mesh_ptypes_unknown',
 };
 
-// Own colours, not theme tokens: several themes give --info and --primary the
-// same blue. Unknown values are grey.
-const UNKNOWN_COLOR = 'hsl(220, 9%, 55%)';
-const ROUTE_COLORS: Record<string, string> = {
-  Flood: 'hsl(192, 78%, 46%)',
-  TransportFlood: 'hsl(336, 70%, 56%)',
-  Direct: 'hsl(135, 60%, 44%)',
-  TransportDirect: 'hsl(40, 85%, 50%)',
-};
-const HASH_COLORS: Record<string, string> = {
-  '1': 'hsl(222, 68%, 58%)',
-  '2': 'hsl(28, 82%, 54%)',
-  '3': 'hsl(282, 58%, 54%)',
-};
-
 /** Shown name of a dimension value; payload types keep their protocol names. */
 export function valueLabel(dimension: TrafficDimension, value: string, t: TFn): string {
   if (dimension === 'route') return ROUTE_LABEL_KEYS[value] ? t(ROUTE_LABEL_KEYS[value]) : value;
@@ -101,9 +86,9 @@ export function valueLabel(dimension: TrafficDimension, value: string, t: TFn): 
 }
 
 export function valueColor(dimension: TrafficDimension, value: string): string {
-  if (dimension === 'route') return ROUTE_COLORS[value] ?? UNKNOWN_COLOR;
-  if (dimension === 'hash') return HASH_COLORS[value] ?? UNKNOWN_COLOR;
-  return value === 'UNKNOWN' ? UNKNOWN_COLOR : typeColor(value);
+  if (dimension === 'route') return routeColor(value);
+  if (dimension === 'hash') return hashSizeColor(value);
+  return value === 'UNKNOWN' ? packetColor(value, PACKET_TYPE_COLORS.unknown) : packetColor(value);
 }
 
 const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
@@ -341,7 +326,7 @@ export function ToggleChip({
 
 export function MeshPacketTypesPanel({ selectedWindow, refreshKey, onLoadingChange }: Props) {
   const t = useT();
-  const seriesColor = useSeriesColor();
+  const seriesColor = useCvdColor();
   const [report, setReport] = useState<PacketTypeTrafficReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

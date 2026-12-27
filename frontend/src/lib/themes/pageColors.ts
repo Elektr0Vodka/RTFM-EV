@@ -2,7 +2,9 @@
 // a colour that a made theme does not set, and what it measures contrast with.
 
 import { contrastRatio, hexToHsl, hslTripletToHex } from '../../utils/cvd/colorMath';
-import { colorProperties, paintMadeTheme } from './paintTheme';
+import { builtInRoleColors, OWN_RADIO_COLOR, ROLE_TOKENS } from '../../map/layers/nodeRoleColors';
+import { CHART_SLOT_HUES, PACKET_TYPE_COLORS } from '../../utils/dataPalette';
+import { colorProperties, DATA_TOKENS, paintMadeTheme } from './paintTheme';
 import { COLOR_TOKENS, THEME_SCHEMA, type ThemeColors, type ThemeVersion } from './parseTheme';
 import { safeColors } from './safeColors';
 
@@ -41,6 +43,24 @@ export interface BuiltInLook {
 const cache = new Map<string, BuiltInLook>();
 
 /**
+ * The colours of charts, packets and nodes under the built-in theme `base`. They are
+ * no properties of the page (utils/dataPalette.ts). Without the series of a chart:
+ * those are category colours, which the made theme may have changed (`shownColors`).
+ */
+function builtInDataColors(base: string): ThemeColors {
+  const roles = builtInRoleColors(base);
+  return {
+    ...Object.fromEntries(
+      Object.entries(PACKET_TYPE_COLORS).map(([name, color]) => [`packet-${name}`, toHex(color)!])
+    ),
+    'node-self': OWN_RADIO_COLOR,
+    ...Object.fromEntries(
+      Object.entries(ROLE_TOKENS).map(([type, token]) => [token, roles[Number(type)]])
+    ),
+  };
+}
+
+/**
  * The colours (and the corner size, in px) of the built-in theme `base`. `card`
  * is the made theme's own card colour: the status and category colours have a
  * set for light and one for dark cards (`data-tone`).
@@ -76,7 +96,7 @@ export function readBuiltInTheme(
       return hex ? [[token, hex] as const] : [];
     });
     const result = {
-      colors: Object.fromEntries(found),
+      colors: { ...Object.fromEntries(found), ...builtInDataColors(base) },
       radius: Math.round(parseFloat(style.getPropertyValue('--radius')) * 16) || 0,
     };
     cache.set(key, result);
@@ -106,7 +126,13 @@ export function shownColors(version: ThemeVersion, builtIn: ThemeColors): ThemeC
     const hex = token in builtIn || COLOR_TOKENS.includes(token) ? toHex(value) : null;
     if (hex) shown[token] = hex;
   }
-  return { ...shown, ...version.colors };
+  Object.assign(shown, version.colors);
+  // What most charts have for a series that the theme does not name.
+  CHART_SLOT_HUES.forEach((hue, i) => {
+    const color = shown[`cat-${hue}`];
+    if (color) shown[`chart-${i + 1}`] ??= color;
+  });
+  return shown;
 }
 
 /** The text colours of the theme that the page shows another colour for. */
@@ -130,15 +156,19 @@ export interface ContrastPair {
  * built-in theme, which has weak pairs of its own.
  */
 export function contrastPairs(colors: ThemeColors, before: ThemeColors = {}): ContrastPair[] {
-  return (THEME_SCHEMA.contrast as [string, string, number][])
-    .filter(([text, ground]) => colors[text] && colors[ground])
-    .map(([text, ground, min]) => {
-      const ratio = contrastRatio(colors[text], colors[ground]);
-      const was =
-        before[text] && before[ground] ? contrastRatio(before[text], before[ground]) : min;
-      return { text, ground, min, ratio, worse: ratio < min && ratio < was };
-    })
-    .sort((a, b) => a.ratio / a.min - b.ratio / b.min);
+  return (
+    (THEME_SCHEMA.contrast as [string, string, number][])
+      .filter(([text, ground]) => colors[text] && colors[ground])
+      .map(([text, ground, min]) => {
+        const ratio = contrastRatio(colors[text], colors[ground]);
+        const was =
+          before[text] && before[ground] ? contrastRatio(before[text], before[ground]) : min;
+        return { text, ground, min, ratio, worse: ratio < min && ratio < was };
+      })
+      // Of the 28 colours of charts, packets and nodes only what the theme changed.
+      .filter(({ text, worse }) => !DATA_TOKENS.has(text) || worse || colors[text] !== before[text])
+      .sort((a, b) => a.ratio / a.min - b.ratio / b.min)
+  );
 }
 
 /** Two decimals, rounded down: 4.499 is not 4.5. */

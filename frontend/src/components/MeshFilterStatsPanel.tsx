@@ -18,7 +18,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { apiFetch } from '../api';
 import type { AppSettingsUpdate, Contact } from '../types';
 import { useT } from '../i18n';
-import { useSeriesColor } from '../hooks/useCvdColors';
+import { useCvdColor } from '../hooks/useCvdColors';
 import { AddToBotListDialog, type BotListTarget } from './AddToBotListDialog';
 import { ZoomableBinChart } from './charts/ZoomableBinChart';
 import { ChartHoverTooltip } from './charts/ChartHoverTooltip';
@@ -132,7 +132,7 @@ export function TrendChart({
   const pw = W - pad.left - pad.right;
   const ph = H - pad.top - pad.bottom;
   const n = series.length;
-  const seriesColor = useSeriesColor();
+  const seriesColor = useCvdColor();
 
   const valueOf = (bucket: FilterStatsBucket, key: (typeof SERIES)[number]['key']) =>
     mode === 'share'
@@ -305,7 +305,7 @@ export function MeshFilterStatsPanel({
   const [channel, setChannel] = useState('');
   // The channels of the last unfiltered answer, so the filter keeps its options.
   const [knownChannels, setKnownChannels] = useState<FilterStatsChannel[]>([]);
-  const seriesColor = useSeriesColor();
+  const seriesColor = useCvdColor();
   const [scramble, setScramble] = useState(false);
   const [trendMode, setTrendMode] = useState<TrendMode>('count');
   const [botTarget, setBotTarget] = useState<BotListTarget | null>(null);

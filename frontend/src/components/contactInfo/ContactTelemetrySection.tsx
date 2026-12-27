@@ -1,4 +1,5 @@
 import { CHART_AXIS_TICK, CHART_TOOLTIP_STYLE, CHART_SERIES_TELEMETRY } from '../charts/chartTheme';
+import { chartColor } from '../../utils/dataPalette';
 import { useCallback, useMemo, useState } from 'react';
 import { Activity, ChevronDown, ChevronRight } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip } from 'recharts';
@@ -113,7 +114,7 @@ export function ContactTelemetrySection({
     return Array.from(seen.entries()).map(([key, info], i) => ({
       key,
       label: formatLppLabel(info.type_name),
-      color: LPP_CHART_COLORS[i % LPP_CHART_COLORS.length],
+      color: chartColor(i, LPP_CHART_COLORS[i % LPP_CHART_COLORS.length]),
       ...info,
     }));
   }, [telemetryHistory]);

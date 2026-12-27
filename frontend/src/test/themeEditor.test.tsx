@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { MadeThemes } from '../components/themeEditor/MadeThemes';
 import { ThemeEditorHost } from '../components/themeEditor/ThemeEditorHost';
+import { tokenNameKey } from '../components/themeEditor/tokenNames';
 import de from '../i18n/locales/de.json';
 import en from '../i18n/locales/en.json';
 import nl from '../i18n/locales/nl.json';
@@ -10,6 +11,7 @@ import { I18nProvider } from '../i18n/I18nProvider';
 import { resetMadeThemesForTests } from '../lib/themes/madeThemes';
 import { loadMadeThemes } from '../lib/themes/madeThemeSync';
 import { contrastPairs, isWeak, ratioText, shownColors, toHex } from '../lib/themes/pageColors';
+import { themeDataColor } from '../lib/themes/paintTheme';
 import { COLOR_TOKENS, THEME_SCHEMA, type MadeTheme } from '../lib/themes/parseTheme';
 import {
   changeTheme,
@@ -743,6 +745,54 @@ describe('the theme editor', () => {
   });
 });
 
+describe('colours of charts, packets and nodes', () => {
+  const sample = (group: string) =>
+    document.querySelector(`[data-theme-sample="${group}"]`) as SVGElement;
+
+  it('starts from the colours the charts have, and shows a change in the example', async () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'New theme' }));
+    const advert = await screen.findByLabelText('ADVERT');
+    expect(advert).toHaveValue('#1aacd1');
+    expect(colorField('Own radio').value).toBe('#3b82f6');
+    expect(sample('packets').innerHTML).toContain('#1aacd1');
+    fireEvent.change(advert, { target: { value: '#ff00aa' } });
+    await waitFor(() => expect(sample('packets').innerHTML).toContain('#ff00aa'));
+    expect(sample('packets').innerHTML).not.toContain('#1aacd1');
+    // Really on the page, for the charts of the app.
+    await waitFor(() => expect(paintedColor('--packet-advert')).toMatch(/^hsl\(/));
+    expect(themeDataColor('packet-advert')).toBe('#ff00aa');
+  });
+
+  it('a series that is not set follows its category', async () => {
+    document.head.innerHTML += '<style>:root{--cat-sky:hsl(199 89% 48%)}</style>';
+    applyTheme('lagoon-pop');
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'New theme' }));
+    await screen.findByLabelText('Chart color 1');
+    fireEvent.change(colorField('Sky blue'), { target: { value: '#aa00ff' } });
+    await waitFor(() => expect(colorField('Chart color 1').value).toBe('#aa00ff'));
+    fireEvent.change(colorField('Chart color 1'), { target: { value: '#00ff00' } });
+    await waitFor(() => expect(colorField('Chart color 1').value).toBe('#00ff00'));
+    expect(colorField('Sky blue').value).toBe('#aa00ff');
+  });
+
+  it('warns about two that look alike, and still saves', async () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'New theme' }));
+    fireEvent.change(await screen.findByLabelText('Repeater'), { target: { value: '#e0e0e0' } });
+    fireEvent.change(colorField('Sensor'), { target: { value: '#e1e1e1' } });
+    expect(
+      await screen.findByText(/one pair of chart, packet or node colors hard to tell apart/)
+    ).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Contrast/ }));
+    expect(
+      await screen.findByText('Repeater and Sensor are hard to tell apart.')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save and use' })).toBeEnabled();
+  });
+});
+
 describe('steps back', () => {
   const setName = (name: string, key: string) => changeTheme((now) => ({ ...now, name }), key);
   const name = () => getThemeDraft().draft?.theme.name;
@@ -834,11 +884,9 @@ describe('the way out of a theme that cannot be read', () => {
 it('has a name for every value of the format, in every language', () => {
   const keys = [
     ...Object.keys(THEME_SCHEMA.colors).map((group) => `theme_group_${group}`),
-    ...COLOR_TOKENS.map((token) =>
-      token.startsWith('cat-')
-        ? `event_colour_${token.slice(4)}`
-        : `theme_color_${token.replace(/-/g, '_')}`
-    ),
+    ...THEME_SCHEMA.dataColors.map((group) => `theme_editor_${group}_hint`),
+    // None for a packet type: it has its name in the protocol.
+    ...COLOR_TOKENS.flatMap((token) => tokenNameKey(token) ?? []),
     ...THEME_SCHEMA.shape.borderStyle.map((style) => `theme_border_${style}`),
     ...THEME_SCHEMA.shape.shadow.map((shadow) => `theme_shadow_${shadow}`),
     ...THEME_SCHEMA.effects.map((effect) => `settings_crt_effect_${effect}`),

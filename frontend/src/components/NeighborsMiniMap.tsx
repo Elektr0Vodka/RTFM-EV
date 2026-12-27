@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Popup as MlPopup, type Map as MlMap } from 'maplibre-gl';
 import { MiniMap } from '../map/MiniMap';
 import { useCvdColors, useCvdMode } from '../hooks/useCvdColors';
+import { usePaintedColors } from '../hooks/usePaintedColors';
+import { OWN_RADIO_COLOR, ownRadioColor } from '../map/layers/nodeRoleColors';
 import type { Tone } from '../utils/accessibility';
+import { mixOklab } from '../utils/cvd/colorMath';
 import { useT } from '../i18n';
 
 interface Neighbor {
@@ -21,6 +24,10 @@ interface Props {
 }
 
 type ValidNeighbor = Neighbor & { lat: number; lon: number };
+
+/** The edge of the own radio's dot: a darker shade of it. */
+const radioEdge = (color: string) =>
+  color === OWN_RADIO_COLOR ? '#1d4ed8' : mixOklab(color, '#000000', 0.75);
 
 /** snr < 0 bad, 0..6 mid, >= 6 good: red / yellow / green, or the given
  *  colourblind stops. */
@@ -46,6 +53,10 @@ export function NeighborsMiniMap({ neighbors, radioLat, radioLon, radioName }: P
   const snrExpr = cvdMode === 'off' ? snrStepExpr() : snrStepExpr(cvdColors.signal);
   const snrExprRef = useRef(snrExpr);
   snrExprRef.current = snrExpr;
+
+  const radioColor = usePaintedColors(ownRadioColor);
+  const radioColorRef = useRef(radioColor);
+  radioColorRef.current = radioColor;
 
   const valid = neighbors.filter((n): n is ValidNeighbor => n.lat != null && n.lon != null);
   const hasRadio = radioLat != null && radioLon != null && !(radioLat === 0 && radioLon === 0);
@@ -103,7 +114,7 @@ export function NeighborsMiniMap({ neighbors, radioLat, radioLon, radioName }: P
           source: 'nm-lines',
           layout: { 'line-cap': 'round' },
           paint: {
-            'line-color': '#3b82f6',
+            'line-color': radioColorRef.current,
             'line-width': 1.5,
             'line-opacity': 0.5,
             'line-dasharray': [2, 2],
@@ -139,9 +150,9 @@ export function NeighborsMiniMap({ neighbors, radioLat, radioLon, radioName }: P
           source: 'nm-radio',
           paint: {
             'circle-radius': 8,
-            'circle-color': '#3b82f6',
+            'circle-color': radioColorRef.current,
             'circle-opacity': 1,
-            'circle-stroke-color': '#1d4ed8',
+            'circle-stroke-color': radioEdge(radioColorRef.current),
             'circle-stroke-width': 2,
           },
         });
@@ -189,6 +200,14 @@ export function NeighborsMiniMap({ neighbors, radioLat, radioLon, radioName }: P
     // snrExpr is rebuilt each render; its inputs are the dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cvdMode, cvdColors]);
+  useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const m = mapRef.current as any;
+    if (!m?.getLayer?.('nm-radio')) return;
+    m.setPaintProperty('nm-lines', 'line-color', radioColor);
+    m.setPaintProperty('nm-radio', 'circle-color', radioColor);
+    m.setPaintProperty('nm-radio', 'circle-stroke-color', radioEdge(radioColor));
+  }, [radioColor]);
   useEffect(
     () => () => {
       popupRef.current?.remove();

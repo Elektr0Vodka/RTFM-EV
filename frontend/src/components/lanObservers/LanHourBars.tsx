@@ -1,6 +1,7 @@
 import { useT } from '../../i18n';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import { packetsPerHour } from '../../utils/lanObserverStats';
+import { CHART } from '../charts/chartTheme';
 import { useObserverTraffic } from './useObserverTraffic';
 
 const whole = new Intl.NumberFormat();
@@ -34,8 +35,8 @@ export function LanHourBars({ publicKey }: { publicKey: string }) {
             >
               {packets > 0 && (
                 <span
-                  className="min-h-px w-full rounded-t-sm bg-[var(--cat-sky)]"
-                  style={{ height: `${(packets / peak) * 100}%` }}
+                  className="min-h-px w-full rounded-t-sm"
+                  style={{ height: `${(packets / peak) * 100}%`, backgroundColor: CHART.sky }}
                 />
               )}
             </span>

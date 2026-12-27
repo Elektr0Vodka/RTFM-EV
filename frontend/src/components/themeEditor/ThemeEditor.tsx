@@ -4,6 +4,7 @@ import { Redo2, Undo2 } from 'lucide-react';
 import { ApiError } from '../../api';
 import { useT } from '../../i18n';
 import { saveMadeTheme } from '../../lib/themes/madeThemeSync';
+import { alikePairs } from '../../lib/themes/alikeColors';
 import {
   contrastPairs,
   readBuiltInTheme,
@@ -196,10 +197,12 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
   const version = theme.variants[tone]!;
   const look = useBuiltIn(version);
   const shown = useMemo(() => shownColors(version, look?.colors ?? {}), [version, look]);
-  const pairs = useMemo(() => {
-    const before = shownColors({ base: version.base, colors: {} }, look?.colors ?? {});
-    return contrastPairs(shown, before);
-  }, [shown, version.base, look]);
+  const before = useMemo(
+    () => shownColors({ base: version.base, colors: {} }, look?.colors ?? {}),
+    [version.base, look]
+  );
+  const pairs = useMemo(() => contrastPairs(shown, before), [shown, before]);
+  const alike = useMemo(() => alikePairs(shown, before), [shown, before]);
   const worse = pairs.filter((pair) => pair.worse).length;
   const replaced = useMemo(() => replacedText(version, look?.colors ?? {}), [version, look]);
   const changed = isChanged(draft);
@@ -430,7 +433,9 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
           </TabsTrigger>
           <TabsTrigger value="contrast" className={TAB_CLASS}>
             {t('theme_editor_tab_contrast')}
-            {worse > 0 && <span className="ml-1 text-warning">({worse})</span>}
+            {worse + alike.length > 0 && (
+              <span className="ml-1 text-warning">({worse + alike.length})</span>
+            )}
           </TabsTrigger>
           {compact && (
             <TabsTrigger value="general" className={TAB_CLASS}>
@@ -447,7 +452,15 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
           {getSavedCvdMode() !== 'off' && (
             <p className="pb-2 text-xs text-muted-foreground">{t('theme_editor_cvd')}</p>
           )}
-          {look && <ColorsTab version={version} shown={shown} pairs={pairs} onColor={setColor} />}
+          {look && (
+            <ColorsTab
+              version={version}
+              shown={shown}
+              pairs={pairs}
+              alike={alike}
+              onColor={setColor}
+            />
+          )}
         </TabsContent>
         <TabsContent value="shape">
           <ShapeTab
@@ -458,7 +471,7 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
           />
         </TabsContent>
         <TabsContent value="contrast">
-          <ContrastTab pairs={pairs} shown={shown} replaced={replaced} />
+          <ContrastTab pairs={pairs} alike={alike} shown={shown} replaced={replaced} />
         </TabsContent>
       </Tabs>
 
@@ -475,6 +488,11 @@ function EditorBody({ draft, compact }: { draft: ThemeDraft; compact?: boolean }
         )}
         {worse > 0 && (
           <p className="text-xs text-warning">{t('theme_editor_weak_count', { count: worse })}</p>
+        )}
+        {alike.length > 0 && (
+          <p className="text-xs text-warning">
+            {t('theme_editor_alike_count', { count: alike.length })}
+          </p>
         )}
         <div className="flex items-center gap-2">
           {compact && undoButtons}

@@ -8,6 +8,7 @@ import { toast } from '../components/ui/sonner';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { packText } from '../lib/textCode';
 import { resetMadeThemesForTests } from '../lib/themes/madeThemes';
+import { themeDataColor } from '../lib/themes/paintTheme';
 import { COLOR_TOKENS, THEME_SCHEMA, type MadeTheme } from '../lib/themes/parseTheme';
 import { DRAFT_KEY, getThemeDraft, resetThemeDraftForTests } from '../lib/themes/themeDraft';
 import { readSharedTheme, THEME_CODE_PREFIX, themeCode } from '../lib/themes/themeFile';
@@ -166,6 +167,21 @@ describe('importing a theme', () => {
     expect(await within(dialog).findByText(/hard to read/)).toBeInTheDocument();
     expect(dialog).toHaveTextContent(/Text on .*: 1\.\d+:1/);
     expect(dialog).toHaveTextContent('The app shows another color for');
+    expect(button('Try it')).toBeEnabled();
+  });
+
+  it('shows its charts and packets, and warns about two that look alike', async () => {
+    show();
+    const dialog = openImport();
+    const colors = { 'packet-ack': '#707070', 'packet-path': '#717171' };
+    paste(await themeCode(theme({ variants: { dark: { base: 'original', colors } } })));
+    expect(
+      await within(dialog).findByText('ACK and PATH are hard to tell apart.')
+    ).toBeInTheDocument();
+    const samples = [...dialog.querySelectorAll('[data-theme-sample]')];
+    expect(samples.map((one) => one.getAttribute('data-theme-sample'))).toEqual(['packets']);
+    expect(samples[0].innerHTML).toContain('#707070');
+    expect(themeDataColor('packet-ack')).toBeUndefined();
     expect(button('Try it')).toBeEnabled();
   });
 
