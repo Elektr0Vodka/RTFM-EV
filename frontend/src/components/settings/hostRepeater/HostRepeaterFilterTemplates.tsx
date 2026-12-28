@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   applyTemplate,
+  defaultFilter,
   filterBlock,
   loadTemplateUndo,
   ORDINARY_STOPPED,
@@ -43,6 +44,14 @@ function describeChanges(t: TFn, from: FilterBlock, to: FilterBlock): Change[] {
     t(v ? 'settings_host_repeater_template_on' : 'settings_host_repeater_template_off');
   const zeroOff = (v: number) => (v > 0 ? String(v) : onOff(false));
   const list = (v: string[]) => v.join(', ') || none;
+  const channels = (v: FilterBlock['filter_channels']) =>
+    list(
+      v.map((c) =>
+        c.hash_only
+          ? `${c.name} (${t('settings_host_repeater_channel_hash_only')})`
+          : c.name || c.hash
+      )
+    );
   const rules = (v: FilterBlock['filter_sender_rules']) =>
     list(
       v.map((r) => {
@@ -81,12 +90,20 @@ function describeChanges(t: TFn, from: FilterBlock, to: FilterBlock): Change[] {
     row('filter_snr', (b) => (b.filter_snr_min === null ? onOff(false) : `${b.filter_snr_min}`)),
     row('filter_sender_heading', (b) => rules(b.filter_sender_rules)),
     row('filter_text_heading', (b) => rules(b.filter_text_rules)),
-    row('channels_heading', (b) => list(b.filter_channels.map((c) => c.name || c.hash))),
+    row('channels_heading', (b) => channels(b.filter_channels)),
     row('filter_paths_heading', (b) => list(b.filter_paths)),
     row('filter_watch_heading', (b) => list(b.filter_watch)),
     row('filter_allow_heading', (b) => list(b.filter_allow.map((a) => a.pattern))),
     row('filter_path_first', (b) =>
       t(`settings_host_repeater_filter_path_first_${b.filter_path_first}`)
+    ),
+    row('filter_forged_heading', (b) => list(b.filter_forged_hops)),
+    row('filter_forged_run', (b) => String(b.filter_forged_run)),
+    row('filter_air_gate', (b) => onOff(b.filter_air_gate)),
+    row('filter_air_limit', (b) =>
+      b.filter_air_limit > 0
+        ? `${b.filter_air_limit}`
+        : t('settings_host_repeater_filter_air_limit_auto')
     ),
     row('filter_loop_check', (b) => onOff(b.filter_loop_check)),
     row('filter_unscoped_heading', (b) =>
@@ -100,7 +117,7 @@ function describeChanges(t: TFn, from: FilterBlock, to: FilterBlock): Change[] {
     row('filter_advert_time', (b) => onOff(b.filter_advert_time)),
     row('filter_advert_skew_minutes', (b) => String(b.filter_advert_skew_minutes)),
     row('filter_whitelist_enabled', (b) => onOff(b.filter_whitelist_enabled)),
-    row('filter_whitelist_heading', (b) => list(b.filter_whitelist.map((c) => c.name || c.hash))),
+    row('filter_whitelist_heading', (b) => channels(b.filter_whitelist)),
     row('filter_whitelist_limit', (b) => zeroOff(b.filter_whitelist_limit)),
     row('filter_whitelist_limit_hour', (b) => String(b.filter_whitelist_limit_hour)),
     ...Object.keys(to.filter_types).map((name) => ({
@@ -159,6 +176,13 @@ export function HostRepeaterFilterTemplates({ draft, saved, dirty, set }: Props)
     if (!template || !next) return;
     set(next);
     setPending({ name: template.name, before: current });
+    setChoice('');
+  };
+
+  const defaults = defaultFilter(current);
+  const reset = () => {
+    set(defaults);
+    setPending({ name: t('settings_host_repeater_filter_reset_name'), before: current });
     setChoice('');
   };
 
@@ -295,6 +319,17 @@ export function HostRepeaterFilterTemplates({ draft, saved, dirty, set }: Props)
           <Button type="button" disabled={changes.length === 0} onClick={apply}>
             {t('settings_host_repeater_template_apply')}
           </Button>
+        </div>
+      )}
+
+      {!template && !sameFilter(current, defaults) && (
+        <div className="space-y-1">
+          <Button type="button" variant="outline" onClick={reset}>
+            {t('settings_host_repeater_filter_reset')}
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            {t('settings_host_repeater_filter_reset_desc')}
+          </p>
         </div>
       )}
 

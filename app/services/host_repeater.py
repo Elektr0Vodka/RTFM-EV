@@ -520,6 +520,7 @@ class HostRepeaterRuntime:
             return None
         try:
             self.engine.configure(public_key=radio.public_key, radio=radio.radio)
+            self.engine.record_heard(raw, time.monotonic())
             hold_ms = self.engine.rx_delay_ms(raw, snr)
             if hold_ms > 0:
                 self._hold(raw, snr, rssi, arrival, result or {}, pre or PreFacts(), radio, hold_ms)

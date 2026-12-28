@@ -904,7 +904,7 @@ export const CLI_COMMANDS: CliCommand[] = [
   {
     category: 'DMC Filter',
     syntax:
-      'filter stats <hops|rate|channel|hash|malformed|top|advert|path|air|sender|text|allow|age|snr|loop|whitelist|unscoped|multipart|flow|sweep|dead|key>',
+      'filter stats <hops|rate|channel|hash|malformed|top|advert|path|air|sender|text|allow|age|snr|loop|whitelist|unscoped|multipart|flow|sweep|dead|key|forged|air gate>',
     description: 'Drops for one topic (DMC)',
   },
   { category: 'DMC Filter', syntax: 'filter hops', description: 'View hop limits (DMC)' },
@@ -1238,6 +1238,56 @@ export const CLI_COMMANDS: CliCommand[] = [
     category: 'DMC Filter',
     syntax: 'filter key clear',
     description: 'Remove every key rule (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter forged',
+    description: 'Made-up hops command help (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter forged list [from]',
+    description: 'The list of made-up hops (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter forged add <hash,hash,...>',
+    description: 'Add made-up hops of 4 or 6 hex digits, no spaces (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter forged remove <hash,hash,...>',
+    description: 'Take hops off the list (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter forged clear',
+    description: 'Empty the list of made-up hops (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter forged run <2-8>',
+    description: 'Hops from the start that must all be listed (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter air',
+    description: 'Airtime per neighbour over the past hour (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter air gate <on|off>',
+    description: 'Stop relaying channel traffic and adverts from a neighbour at the limit (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter air limit <1-100|auto>',
+    description: 'Limit per neighbour in percent of an hour; auto is the legal one (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter air clear',
+    description: 'Set the airtime per neighbour back to zero (DMC)',
   },
 
   { category: 'DMC Fleet', syntax: 'fleet', description: 'Fleet job state and last job (DMC)' },

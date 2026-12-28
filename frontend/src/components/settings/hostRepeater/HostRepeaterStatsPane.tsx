@@ -3,9 +3,10 @@ import { Button } from '../../ui/button';
 import { ShareCardDialog } from '../../../share/ShareCardDialog';
 import { useHostRepeaterFilterBuild } from '../../../share/cards/useFilterShare';
 import { useT } from '../../../i18n';
-import type { HostRepeaterPercentiles, HostRepeaterStats } from '../../../types';
+import type { Contact, HostRepeaterPercentiles, HostRepeaterStats } from '../../../types';
 import { formatDateTime } from '../../../utils/dateTimeFormat';
 import { Table, TableBody, TableHeader, TableRow, TableScroll } from '../../ui/table';
+import { HopLabel, HopNamesToggle, useHopNames } from './HopNames';
 
 interface Props {
   stats: HostRepeaterStats | null;
@@ -13,6 +14,10 @@ interface Props {
   onReset: (lifetime?: boolean) => void;
   /** Fresh daily budgets for the channels that are not on the whitelist. */
   onResetWhitelistLimit: () => void;
+  /** Known repeaters, to show a neighbour by name. */
+  repeaters: Contact[];
+  /** Forget the nodes behind the advert checks, or the airtime per neighbour. */
+  onClearFilterMemory: (what: 'adverts' | 'air') => void;
 }
 
 const RECENT_ROWS = 25;
@@ -41,7 +46,8 @@ function reasonLabel(t: ReturnType<typeof useT>, reason: string): string {
 function FilterDetail({
   stats,
   onResetWhitelistLimit,
-}: Pick<Props, 'onResetWhitelistLimit'> & { stats: HostRepeaterStats }) {
+  onClearFilterMemory,
+}: Pick<Props, 'onResetWhitelistLimit' | 'onClearFilterMemory'> & { stats: HostRepeaterStats }) {
   const t = useT();
   const f = stats.filter;
   if (!f || (!f.enabled && f.dryrun_hits === 0)) return null;
@@ -127,6 +133,17 @@ function FilterDetail({
           })}
         </span>
       )}
+      {(f.advert.window_h > 0 || time?.enabled) && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="justify-self-start"
+          onClick={() => onClearFilterMemory('adverts')}
+        >
+          {t('settings_host_repeater_filter_stats_advert_clear')}
+        </Button>
+      )}
       {f.whitelist?.enabled && f.whitelist.channels === 0 && (
         <span className="text-warning">
           {t('settings_host_repeater_filter_stats_whitelist_empty')}
@@ -176,6 +193,77 @@ function FilterDetail({
       {f.age.max_mins > 0 && !f.age.clock_set && (
         <span className="text-warning">{t('settings_host_repeater_filter_stats_clock_unset')}</span>
       )}
+    </div>
+  );
+}
+
+/** Airtime received per neighbour. Measured with the filter off too, so an operator can
+ * look at it before turning the gate on. */
+function AirDetail({
+  stats,
+  repeaters,
+  onClearFilterMemory,
+}: Pick<Props, 'onClearFilterMemory' | 'repeaters'> & { stats: HostRepeaterStats }) {
+  const t = useT();
+  const air = stats.filter?.air;
+  const names = useHopNames(air?.neighbours.map((n) => n.hash) ?? [], repeaters);
+  if (!air || (!air.enabled && air.neighbours.length === 0)) return null;
+  return (
+    <div className="grid gap-1 rounded border border-input p-2 text-sm">
+      <span className="font-semibold">{t('settings_host_repeater_filter_air_heading')}</span>
+      <span className="text-muted-foreground">
+        {t(
+          air.enabled
+            ? 'settings_host_repeater_filter_stats_air_gate_on'
+            : 'settings_host_repeater_filter_stats_air_gate_off',
+          {
+            limit:
+              air.limit === null
+                ? t('settings_host_repeater_filter_stats_air_no_limit')
+                : `${air.limit}%`,
+            drops: air.drops,
+          }
+        )}
+      </span>
+      {air.enabled && air.limit === null && (
+        <span className="text-warning">
+          {t('settings_host_repeater_filter_stats_air_inactive')}
+        </span>
+      )}
+      {air.neighbours.length > 0 && <HopNamesToggle hops={names} />}
+      {air.neighbours.length > 0 ? (
+        <ul
+          className="flex flex-wrap gap-x-4 text-muted-foreground"
+          aria-label={t('settings_host_repeater_filter_air_heading')}
+        >
+          {air.neighbours.map((n) => (
+            <li key={n.hash} className={`min-w-0 ${n.over ? 'text-warning' : ''}`}>
+              <HopLabel hash={n.hash} hops={names} className="break-words" />{' '}
+              <span className="tabular-nums">
+                {(Math.floor(n.used_ms / 3600) / 10).toFixed(1)}%
+              </span>
+              {n.over && ` (${t('settings_host_repeater_filter_stats_air_over')})`}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <span className="text-muted-foreground">
+          {t('settings_host_repeater_filter_stats_air_none')}
+        </span>
+      )}
+      <span className="text-xs text-muted-foreground">
+        {t('settings_host_repeater_filter_stats_air_desc')}
+      </span>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="justify-self-start"
+        disabled={air.neighbours.length === 0}
+        onClick={() => onClearFilterMemory('air')}
+      >
+        {t('settings_host_repeater_filter_stats_air_clear')}
+      </Button>
     </div>
   );
 }
@@ -270,7 +358,13 @@ function Percentiles({ label, p }: { label: string; p: HostRepeaterPercentiles }
 }
 
 /** Shadow-mode statistics: what RTFM-EV would have forwarded, how fast, at what airtime. */
-export function HostRepeaterStatsPane({ stats, onReset, onResetWhitelistLimit }: Props) {
+export function HostRepeaterStatsPane({
+  stats,
+  repeaters,
+  onReset,
+  onResetWhitelistLimit,
+  onClearFilterMemory,
+}: Props) {
   const t = useT();
   // Share card 5d: the lifetime totals (a PNG; no history is kept to animate).
   const [shareOpen, setShareOpen] = useState(false);
@@ -413,7 +507,12 @@ export function HostRepeaterStatsPane({ stats, onReset, onResetWhitelistLimit }:
         )}
       </div>
 
-      <FilterDetail stats={stats} onResetWhitelistLimit={onResetWhitelistLimit} />
+      <FilterDetail
+        stats={stats}
+        onResetWhitelistLimit={onResetWhitelistLimit}
+        onClearFilterMemory={onClearFilterMemory}
+      />
+      <AirDetail stats={stats} repeaters={repeaters} onClearFilterMemory={onClearFilterMemory} />
       <NeighbourDetail stats={stats} />
 
       {tx && (tx.armed || tx.sent > 0 || tx.send_errors > 0) && (

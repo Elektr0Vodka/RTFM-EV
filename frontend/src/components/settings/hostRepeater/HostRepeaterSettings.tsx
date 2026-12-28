@@ -896,7 +896,12 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
               onChange={(entries) => set({ filter_channels: entries })}
             />
           </div>
-          <HostRepeaterFilterExtras draft={draft} set={set} stats={hr.stats?.filter} />
+          <HostRepeaterFilterExtras
+            draft={draft}
+            set={set}
+            repeaters={repeaters}
+            stats={hr.stats?.filter}
+          />
         </div>
       </details>
 
@@ -992,8 +997,10 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
       {(state.state === 'shadow' || armed) && (
         <HostRepeaterStatsPane
           stats={hr.stats}
+          repeaters={repeaters}
           onReset={(lifetime) => void hr.resetStats(lifetime)}
           onResetWhitelistLimit={() => void hr.resetWhitelistLimit()}
+          onClearFilterMemory={(what) => void hr.clearFilterMemory(what)}
         />
       )}
     </div>

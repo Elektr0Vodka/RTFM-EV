@@ -638,6 +638,11 @@ def _filter_rule_sections(snapshot: dict[str, Any]) -> dict[str, Any]:
         }
     if path_first := snapshot.get("path_first"):
         out["path_first"] = {"hops": path_first["hops"], "later": path_first["later"]}
+    # The firmware's names; the hashes on the list and the neighbours stay here.
+    if forged := snapshot.get("forged"):
+        out["forged"] = {"listed": forged["listed"], "run": forged["run"]}
+    if air := snapshot.get("air"):
+        out["air_gate"] = {key: air[key] for key in ("enabled", "limit", "over")}
     return out
 
 

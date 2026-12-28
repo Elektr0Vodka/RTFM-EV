@@ -42,8 +42,12 @@ interface TemplateSettings {
     rateLimit?: number;
     rateSecs?: number;
     soft?: number;
+    /** The radio did not send this rate limit, so the current one stays. */
+    rateUnread?: boolean;
   } | null)[];
   channels?: string[];
+  /** Names in `channels` matched on their hash byte alone. */
+  hashOnly?: string[];
   paths?: string[];
   senders?: TemplateRule[];
   texts?: TemplateRule[];
@@ -51,6 +55,11 @@ interface TemplateSettings {
   allows?: { sender: string; channel?: string }[];
   loopCheck?: boolean;
   pathFirst?: number;
+  forgedHops?: string[];
+  forgedRun?: number;
+  airGate?: boolean;
+  /** Percent of an hour; 0 = the legal limit. */
+  airLimit?: number;
   /** Per payload type like `perType`; null = off. */
   unscopedHops?: (number | null)[];
   advertTime?: boolean;
@@ -58,9 +67,13 @@ interface TemplateSettings {
   whitelistEnabled?: boolean;
   /** `Public`, `#name`s and hash bytes (`5A` or `0x5a`). */
   whitelist?: string[];
+  /** Names in `whitelist` matched on their hash byte alone. */
+  whitelistHashOnly?: string[];
   whitelistLimit?: number;
   /** null = not read from the node: the default. */
   whitelistLimitHour?: number | null;
+  /** Lists the radio could not send whole: an import leaves them as they are. */
+  clipped?: string[];
 }
 
 export interface FilterTemplate {
@@ -108,6 +121,7 @@ const ID = /^(?=.{1,48}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const TAG = /^(?=.{1,24}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FIRMWARE = /^v\d+\.\d+(?:\.\d+){0,2}(?:-[a-z0-9.]+)?$/;
 const PATH = /^(?:[0-9A-Fa-f]{2}){1,4}$/;
+const HOP = /^(?:[0-9A-Fa-f]{2}){2,3}$/;
 const HASHTAG = /^#\S+$/;
 const HASH_BYTE = /^(?:0x)?([0-9A-Fa-f]{2})$/;
 
@@ -143,8 +157,9 @@ const isTypeLimits = (v: unknown) =>
   (isObj(v) &&
     optional(isInt(0, 64))(v.hops) &&
     optional(isInt(0, 65535))(v.rateLimit) &&
-    optional(isInt(1, 86400))(v.rateSecs) &&
-    optional(isInt(0, 65535))(v.soft));
+    optional(isInt(0, 0xffffffff))(v.rateSecs) &&
+    optional(isInt(0, 65535))(v.soft) &&
+    optional(isBool)(v.rateUnread));
 
 const isHashByte = (v: unknown) => typeof v === 'string' && HASH_BYTE.test(v);
 const isChannel = (v: unknown) => isWord(31)(v) && (v === 'Public' || HASHTAG.test(v as string));
@@ -160,6 +175,7 @@ const SUPPORTED: Record<string, (v: unknown) => boolean> = {
   snrMin: (v) => v === null || (typeof v === 'number' && v >= -30 && v <= 20),
   perType: isList(12, isTypeLimits),
   channels: isList(16, isChannel),
+  hashOnly: isList(16, isText(31)),
   paths: isList(16, (v) => typeof v === 'string' && PATH.test(v)),
   senders: isList(8, isRule(15)),
   texts: isList(8, isRule(23)),
@@ -171,13 +187,32 @@ const SUPPORTED: Record<string, (v: unknown) => boolean> = {
   ),
   loopCheck: isBool,
   pathFirst: isInt(0, 3),
+  forgedHops: isList(128, (v) => typeof v === 'string' && HOP.test(v)),
+  forgedRun: isInt(2, 8),
+  airGate: isBool,
+  airLimit: isInt(0, 100),
   unscopedHops: isList(12, (v) => v === null || isInt(0, 64)(v)),
   advertTime: isBool,
   advertSkewMins: isInt(1, 10080),
   whitelistEnabled: isBool,
   whitelist: isList(16, (v) => isChannel(v) || isHashByte(v)),
+  whitelistHashOnly: isList(16, isText(31)),
   whitelistLimit: isInt(0, 9999),
   whitelistLimitHour: (v) => v === null || isInt(0, 23)(v),
+  // Every list kind of the toolbox; those without a counterpart here change nothing.
+  clipped: isList(9, (v) =>
+    [
+      'channels',
+      'whitelist',
+      'paths',
+      'watch',
+      'senders',
+      'texts',
+      'allows',
+      'keys',
+      'forged',
+    ].includes(v as string)
+  ),
 };
 
 /** Toolbox settings without a counterpart here, and when a file really uses them. */
@@ -185,10 +220,7 @@ const isFilled = (v: unknown) => Array.isArray(v) && v.some((x) => x !== null);
 const isOn = (v: unknown) => v === true;
 const isPositive = (v: unknown) => typeof v === 'number' && v > 0;
 const UNSUPPORTED: Record<string, (v: unknown) => boolean> = {
-  hashOnly: isFilled,
   watchKeys: (v) => isObj(v) && Object.keys(v).length > 0,
-  // A hash byte in the whitelist is matched as one here too.
-  whitelistHashOnly: (v) => Array.isArray(v) && v.some((x) => !isHashByte(x)),
   multipart: isOn,
   flow: (v) =>
     isObj(v) && (isOn(v.enabled) || isPositive(v.sweepTargets) || isPositive(v.deadRequests)),
@@ -315,6 +347,10 @@ export const TEMPLATE_KEYS = [
   'filter_allow',
   'filter_loop_check',
   'filter_path_first',
+  'filter_forged_hops',
+  'filter_forged_run',
+  'filter_air_gate',
+  'filter_air_limit',
   'filter_unscoped_hops',
   'filter_advert_time',
   'filter_advert_skew_minutes',
@@ -330,6 +366,10 @@ export type FilterBlock = Pick<HostRepeaterSettings, (typeof TEMPLATE_KEYS)[numb
 const LATER_CHECKS_OFF = {
   filter_loop_check: false,
   filter_path_first: 0,
+  filter_forged_hops: [],
+  filter_forged_run: 3,
+  filter_air_gate: false,
+  filter_air_limit: 0,
   filter_unscoped_hops: {},
   filter_advert_time: false,
   filter_advert_skew_minutes: 60,
@@ -368,7 +408,13 @@ export function applyTemplate(
     .filter(
       (a) => !current.filter_allow.some((x) => x.pattern === a.pattern && x.channel === a.channel)
     );
-  return {
+  const named = (name: string, hashOnly: string[] = []) => ({
+    hash: '',
+    label: '',
+    name,
+    hash_only: hashOnly.includes(name),
+  });
+  const next: FilterBlock = {
     filter_enabled: s.enabled,
     filter_dryrun: dryRun,
     filter_min_hash_bytes: s.minHashBytes ?? 1,
@@ -376,18 +422,19 @@ export function applyTemplate(
     filter_types: Object.fromEntries(
       TYPE_DEFAULTS.map(([name, limits], i) => {
         const own = s.perType?.[i];
+        const kept = own?.rateUnread ? current.filter_types[name] : undefined;
         return [
           name,
           {
             hops_max: own?.hops ?? limits.hops_max,
-            rate_limit: own?.rateLimit ?? limits.rate_limit,
-            rate_secs: own?.rateSecs ?? limits.rate_secs,
-            soft: own?.soft ?? limits.soft,
+            rate_limit: kept?.rate_limit ?? own?.rateLimit ?? limits.rate_limit,
+            rate_secs: kept?.rate_secs ?? own?.rateSecs ?? limits.rate_secs,
+            soft: kept?.soft ?? own?.soft ?? limits.soft,
           },
         ];
       })
     ),
-    filter_channels: (s.channels ?? []).map((name) => ({ hash: '', label: '', name })),
+    filter_channels: (s.channels ?? []).map((name) => named(name, s.hashOnly)),
     filter_advert_hours: s.advertHours ?? 0,
     filter_age_minutes: s.ageMins ?? 0,
     filter_snr_min: s.snrMin ?? null,
@@ -398,6 +445,10 @@ export function applyTemplate(
     filter_allow: [...current.filter_allow, ...allow],
     filter_loop_check: s.loopCheck ?? false,
     filter_path_first: s.pathFirst ?? 0,
+    filter_forged_hops: [...new Set((s.forgedHops ?? []).map((hop) => hop.toUpperCase()))],
+    filter_forged_run: s.forgedRun ?? 3,
+    filter_air_gate: s.airGate ?? false,
+    filter_air_limit: s.airLimit ?? 0,
     filter_unscoped_hops: Object.fromEntries(
       TYPE_DEFAULTS.flatMap(([name], i) => {
         const hops = s.unscopedHops?.[i];
@@ -409,11 +460,33 @@ export function applyTemplate(
     filter_whitelist_enabled: s.whitelistEnabled ?? false,
     filter_whitelist: (s.whitelist ?? []).map((entry) => {
       const hash = HASH_BYTE.exec(entry)?.[1].toLowerCase() ?? '';
-      return { hash, label: '', name: hash ? '' : entry };
+      return hash
+        ? { hash, label: '', name: '', hash_only: false }
+        : named(entry, s.whitelistHashOnly);
     }),
     filter_whitelist_limit: s.whitelistLimit ?? 0,
     filter_whitelist_limit_hour: s.whitelistLimitHour ?? 0,
   };
+  // Watched channels and exceptions are only ever added to, so they need no entry here.
+  const lists = {
+    channels: 'filter_channels',
+    whitelist: 'filter_whitelist',
+    paths: 'filter_paths',
+    senders: 'filter_sender_rules',
+    texts: 'filter_text_rules',
+    forged: 'filter_forged_hops',
+  } as const;
+  for (const [kind, key] of Object.entries(lists)) {
+    if (s.clipped?.includes(kind)) Object.assign(next, { [key]: current[key] });
+  }
+  return next;
+}
+
+/** The filter as on a new installation (`filter reset`): off, with no lists or exceptions. */
+export function defaultFilter(current: FilterBlock): FilterBlock {
+  const empty = { ...current, filter_watch: [], filter_allow: [] };
+  const template = { settings: { enabled: false } } as FilterTemplate;
+  return applyTemplate(template, empty, false);
 }
 
 // ── undo ────────────────────────────────────────────────────────────────────
@@ -430,7 +503,13 @@ export function loadTemplateUndo(): TemplateUndo | null {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(UNDO_KEY) ?? 'null');
     if (!isObj(value) || !isTemplateText(value.name) || !isObj(value.before)) return null;
-    const before = { ...LATER_CHECKS_OFF, ...value.before };
+    const before: Obj = { ...LATER_CHECKS_OFF, ...value.before };
+    // Entries from before a name could match on its hash byte alone.
+    for (const key of ['filter_channels', 'filter_whitelist']) {
+      const entries = before[key];
+      if (Array.isArray(entries))
+        before[key] = entries.map((e) => ({ ...e, hash_only: e.hash_only ?? false }));
+    }
     return TEMPLATE_KEYS.every((k) => k in before)
       ? ({ name: value.name, before } as unknown as TemplateUndo)
       : null;

@@ -123,7 +123,7 @@ describe('DMC firmware commands', () => {
       'set dc.gate <on|off>',
       'get dc.gate.status',
       'filter rate <type> <limit> <secs> [soft]',
-      'filter stats <hops|rate|channel|hash|malformed|top|advert|path|air|sender|text|allow|age|snr|loop|whitelist|unscoped|multipart|flow|sweep|dead|key>',
+      'filter stats <hops|rate|channel|hash|malformed|top|advert|path|air|sender|text|allow|age|snr|loop|whitelist|unscoped|multipart|flow|sweep|dead|key|forged|air gate>',
       'filter watch add <#name>',
       'set mqtt.tx <on|off|advert>',
       'set mqtt1.preset <name>',
@@ -252,6 +252,13 @@ describe('DMC firmware commands', () => {
       'filter key add <hex> [secs]',
       'filter key remove <hex>',
       'filter key clear',
+      'filter forged list [from]',
+      'filter forged add <hash,hash,...>',
+      'filter forged run <2-8>',
+      'filter air',
+      'filter air gate <on|off>',
+      'filter air limit <1-100|auto>',
+      'filter air clear',
     ]) {
       expect(find(syntax), syntax).toBeDefined();
     }

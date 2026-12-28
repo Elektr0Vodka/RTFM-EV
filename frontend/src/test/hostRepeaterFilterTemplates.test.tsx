@@ -25,6 +25,10 @@ const start = {
   filter_age_minutes: 0,
   filter_loop_check: false,
   filter_path_first: 0,
+  filter_forged_hops: [],
+  filter_forged_run: 3,
+  filter_air_gate: false,
+  filter_air_limit: 0,
   filter_unscoped_hops: {},
   filter_advert_time: false,
   filter_advert_skew_minutes: 60,
@@ -145,6 +149,25 @@ describe('HostRepeaterFilterTemplates', () => {
     expect(screen.getByRole('status')).toHaveTextContent('from before Spam: persona names');
     await click('Undo template');
     expect(draft).toEqual(start);
+  });
+
+  it('puts the filter back to its defaults, and undoes that', async () => {
+    render(<Form />);
+    await click('Reset the filter to its defaults');
+    expect(draft).toMatchObject({
+      filter_enabled: false,
+      filter_sender_rules: [],
+      filter_watch: [],
+      filter_forged_hops: [],
+    });
+    expect(
+      screen.queryByRole('button', { name: 'Reset the filter to its defaults' })
+    ).not.toBeInTheDocument();
+    await click('Undo template');
+    expect(draft).toMatchObject({
+      filter_sender_rules: start.filter_sender_rules,
+      filter_watch: ['private'],
+    });
   });
 
   it('loads a toolbox file and refuses a wrong one', async () => {

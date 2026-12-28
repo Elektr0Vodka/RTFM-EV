@@ -6,7 +6,7 @@ import { HostRepeaterFilterExtras } from '../components/settings/hostRepeater/Ho
 import type { TFn } from '../i18n/I18nProvider';
 import { translate, type Catalog } from '../i18n/i18n';
 import en from '../i18n/locales/en.json';
-import type { HostRepeaterFilterStats, HostRepeaterSettings } from '../types';
+import type { Contact, HostRepeaterFilterStats, HostRepeaterSettings } from '../types';
 
 const t: TFn = (key, params) =>
   translate({ en: en as unknown as Catalog, nl: {}, de: {} }, 'en', key, params);
@@ -26,6 +26,10 @@ function makeDraft(overrides: Partial<HostRepeaterSettings> = {}): HostRepeaterS
     filter_types: { ADVERT: {}, GRP_TXT: {} },
     filter_loop_check: false,
     filter_path_first: 0,
+    filter_forged_hops: [],
+    filter_forged_run: 3,
+    filter_air_gate: false,
+    filter_air_limit: 0,
     filter_unscoped_hops: {},
     filter_advert_time: false,
     filter_advert_skew_minutes: 60,
@@ -38,7 +42,11 @@ function makeDraft(overrides: Partial<HostRepeaterSettings> = {}): HostRepeaterS
 }
 
 /** Holds the draft like the settings page does, so a sequence of edits can be followed. */
-function setup(initial: Partial<HostRepeaterSettings> = {}, stats?: HostRepeaterFilterStats) {
+function setup(
+  initial: Partial<HostRepeaterSettings> = {},
+  stats?: HostRepeaterFilterStats,
+  repeaters: Contact[] = []
+) {
   const patches: Partial<HostRepeaterSettings>[] = [];
   let latest = makeDraft(initial);
   function Harness() {
@@ -47,6 +55,7 @@ function setup(initial: Partial<HostRepeaterSettings> = {}, stats?: HostRepeater
       <HostRepeaterFilterExtras
         draft={draft}
         stats={stats}
+        repeaters={repeaters}
         set={(patch) => {
           patches.push(patch);
           latest = { ...latest, ...patch };
@@ -131,6 +140,89 @@ describe('HostRepeaterFilterExtras', () => {
       setup({ filter_loop_check: true, filter_unscoped_hops: { GRP_TXT: 4 } });
       expect(group().open).toBe(false);
       expect(within(group()).getByText('2 on')).toBeInTheDocument();
+    });
+
+    it('fills in the known made-up hops, says whose they are and keeps the list editable', () => {
+      const { current } = setup();
+      expect(
+        screen.getByText(/real repeaters that had nothing to do with the spam/)
+      ).toBeInTheDocument();
+      const fill = screen.getByRole('button', { name: 'Fill in the 52 known hashes' });
+      fireEvent.click(fill);
+      expect(current().filter_forged_hops).toHaveLength(52);
+      expect(current().filter_forged_hops).not.toContain('6ED2');
+      expect(fill).toBeDisabled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Remove 011E' }));
+      expect(current().filter_forged_hops).toHaveLength(51);
+      expect(fill).toBeEnabled();
+      fireEvent.click(screen.getByRole('button', { name: 'Empty the list' }));
+      expect(current().filter_forged_hops).toEqual([]);
+    });
+
+    it('shows made-up hops by name, without guessing between repeaters', () => {
+      const node = (name: string | null, key: string) =>
+        ({ type: 2, name, public_key: key.padEnd(64, '0') }) as Contact;
+      const { current } = setup(
+        { filter_forged_hops: ['BEEF', 'A1B2', 'C3D4', 'E5F6'] },
+        undefined,
+        [
+          node('Alone', 'beef'),
+          node('One', 'a1b201'),
+          node('Two', 'a1b202'),
+          node('Three', 'a1b203'),
+          node(null, 'c3d4'),
+        ]
+      );
+      const list = screen.getByRole('list', { name: 'Made-up hops' });
+      const shown = () =>
+        within(list)
+          .getAllByRole('listitem')
+          .map((li) => li.textContent);
+      const hashes = ['BEEF ×', 'A1B2 ×', 'C3D4 ×', 'E5F6 ×'];
+      expect(shown()).toEqual(hashes);
+      const names = screen.getByRole('button', { name: 'Show names' });
+      fireEvent.click(names);
+      expect(names).toHaveAttribute('aria-pressed', 'true');
+      expect(shown()).toEqual(['Alone ×', 'A1B2: One / Two +1 ×', 'C3D4 ×', 'E5F6 ×']);
+      expect(within(list).getByTitle('One, Two, Three')).toBeInTheDocument();
+      expect(current().filter_forged_hops).toEqual(['BEEF', 'A1B2', 'C3D4', 'E5F6']);
+      fireEvent.click(names);
+      expect(shown()).toEqual(hashes);
+    });
+
+    it('says so when no made-up hop has a known name', () => {
+      setup({ filter_forged_hops: ['BEEF'] });
+      fireEvent.click(screen.getByRole('button', { name: 'Show names' }));
+      expect(screen.getByText(/None of these hashes fits a repeater/)).toBeInTheDocument();
+    });
+
+    it('adds typed made-up hops all together or not at all', () => {
+      const { current } = setup({ filter_forged_hops: ['BEEF'] });
+      const input = screen.getByLabelText('Hashes, e.g. 011E, 01C8');
+      const add = within(input.parentElement!).getByRole('button', { name: 'Add' });
+      expect(add).toBeDisabled();
+      fireEvent.change(input, { target: { value: 'a1b2, c3' } });
+      expect(add).toBeDisabled();
+      expect(screen.getByRole('alert')).toHaveTextContent('4 or 6 hex digits');
+      fireEvent.change(input, { target: { value: 'a1b2, beef c3d4e5' } });
+      fireEvent.click(add);
+      expect(current().filter_forged_hops).toEqual(['BEEF', 'A1B2', 'C3D4E5']);
+      fireEvent.change(screen.getByLabelText('Hops that must be on the list'), {
+        target: { value: '4' },
+      });
+      expect(current().filter_forged_run).toBe(4);
+    });
+
+    it('sets the airtime gate and says how it differs from our own budget', () => {
+      const { current } = setup();
+      fireEvent.click(screen.getByLabelText('Airtime gate'));
+      fireEvent.change(screen.getByLabelText('Limit per neighbor (% of an hour)'), {
+        target: { value: '5' },
+      });
+      expect(current()).toMatchObject({ filter_air_gate: true, filter_air_limit: 5 });
+      expect(screen.getByText(/it limits what this repeater sends itself/)).toBeInTheDocument();
+      expect(screen.getByText('1 on')).toBeInTheDocument();
     });
 
     it('switches the loop and advert time checks', () => {

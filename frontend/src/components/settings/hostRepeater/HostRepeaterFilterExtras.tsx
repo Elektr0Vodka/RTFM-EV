@@ -7,6 +7,7 @@ import { Select } from '../../ui/select';
 import { useT } from '../../../i18n';
 import { HostRepeaterFilterMore } from './HostRepeaterFilterMore';
 import type {
+  Contact,
   HostRepeaterFilterAllow,
   HostRepeaterFilterRule,
   HostRepeaterFilterStats,
@@ -31,6 +32,7 @@ const PATTERN_HINT_ID = 'hr-filter-pattern-hint';
 interface Props {
   draft: Settings;
   set: (patch: Partial<Settings>) => void;
+  repeaters: Contact[];
   stats?: HostRepeaterFilterStats;
 }
 
@@ -47,7 +49,7 @@ function byteLength(text: string): number {
  * limit, minimum SNR, blocked path prefixes, sender / text rules, the watch list the
  * rules may read, the senders they let through, and the group of less common checks.
  */
-export function HostRepeaterFilterExtras({ draft, set, stats }: Props) {
+export function HostRepeaterFilterExtras({ draft, set, repeaters, stats }: Props) {
   const t = useT();
   const [newPath, setNewPath] = useState('');
   const [newWatch, setNewWatch] = useState('');
@@ -304,7 +306,7 @@ export function HostRepeaterFilterExtras({ draft, set, stats }: Props) {
         onChange={(rules) => set({ filter_allow: rules })}
       />
 
-      <HostRepeaterFilterMore draft={draft} set={set} />
+      <HostRepeaterFilterMore draft={draft} set={set} repeaters={repeaters} />
     </div>
   );
 }

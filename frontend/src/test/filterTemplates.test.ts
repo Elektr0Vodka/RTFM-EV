@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   applyTemplate,
   checkFilterTemplate,
+  defaultFilter,
   loadTemplateUndo,
   ORDINARY_STOPPED,
   parseFilterTemplate,
@@ -33,7 +34,7 @@ const current: FilterBlock = {
   filter_min_hash_bytes: 3,
   filter_malformed: true,
   filter_types: { GRP_TXT: { hops_max: 5, rate_limit: 1, rate_secs: 9, soft: 0 } },
-  filter_channels: [{ hash: 'ab', label: '', name: '' }],
+  filter_channels: [{ hash: 'ab', label: '', name: '', hash_only: false }],
   filter_advert_hours: 24,
   filter_age_minutes: 60,
   filter_snr_min: -5,
@@ -44,11 +45,15 @@ const current: FilterBlock = {
   filter_allow: [{ pattern: 'Friend', channel: '' }],
   filter_loop_check: false,
   filter_path_first: 2,
+  filter_forged_hops: ['BEEF'],
+  filter_forged_run: 5,
+  filter_air_gate: true,
+  filter_air_limit: 7,
   filter_unscoped_hops: { ADVERT: 3 },
   filter_advert_time: true,
   filter_advert_skew_minutes: 5,
   filter_whitelist_enabled: true,
-  filter_whitelist: [{ hash: '', label: '', name: '#mine' }],
+  filter_whitelist: [{ hash: '', label: '', name: '#mine', hash_only: false }],
   filter_whitelist_limit: 50,
   filter_whitelist_limit_hour: 4,
 };
@@ -115,10 +120,10 @@ describe('filter templates', () => {
       filter_advert_skew_minutes: 30,
       filter_whitelist_enabled: true,
       filter_whitelist: [
-        { hash: '', label: '', name: 'Public' },
-        { hash: '', label: '', name: '#test' },
-        { hash: '5a', label: '', name: '' },
-        { hash: 'c3', label: '', name: '' },
+        { hash: '', label: '', name: 'Public', hash_only: false },
+        { hash: '', label: '', name: '#test', hash_only: false },
+        { hash: '5a', label: '', name: '', hash_only: false },
+        { hash: 'c3', label: '', name: '', hash_only: false },
       ],
       filter_whitelist_limit: 20,
       filter_whitelist_limit_hour: 3,
@@ -128,6 +133,10 @@ describe('filter templates', () => {
     expect(plain).toMatchObject({
       filter_loop_check: false,
       filter_path_first: 0,
+      filter_forged_hops: [],
+      filter_forged_run: 3,
+      filter_air_gate: false,
+      filter_air_limit: 0,
       filter_unscoped_hops: {},
       filter_advert_time: false,
       filter_advert_skew_minutes: 60,
@@ -135,6 +144,70 @@ describe('filter templates', () => {
       filter_whitelist: [],
       filter_whitelist_limit: 0,
       filter_whitelist_limit_hour: 0,
+    });
+  });
+
+  it('takes over made-up hops, the airtime gate and names on their hash byte', () => {
+    const { template } = checkFilterTemplate(
+      file({
+        forgedHops: ['011e', '011E', 'a1b2c3'],
+        forgedRun: 4,
+        airGate: true,
+        airLimit: 10,
+        channels: ['#busy', '#exact'],
+        hashOnly: ['#busy'],
+        whitelist: ['#mine'],
+        whitelistHashOnly: ['#mine'],
+        perType: [{ rateLimit: 5, rateSecs: 0 }],
+      })
+    );
+    expect(template?.unsupported).toEqual([]);
+    const next = applyTemplate(template!, current, true);
+    expect(next).toMatchObject({
+      filter_forged_hops: ['011E', 'A1B2C3'],
+      filter_forged_run: 4,
+      filter_air_gate: true,
+      filter_air_limit: 10,
+      filter_channels: [
+        { hash: '', label: '', name: '#busy', hash_only: true },
+        { hash: '', label: '', name: '#exact', hash_only: false },
+      ],
+      filter_whitelist: [{ hash: '', label: '', name: '#mine', hash_only: true }],
+    });
+    expect(next.filter_types.REQ.rate_secs).toBe(0);
+  });
+
+  it('leaves alone what the radio could not send whole', () => {
+    const { template } = checkFilterTemplate(
+      file({
+        clipped: ['paths', 'forged', 'keys'],
+        paths: ['c1'],
+        forgedHops: ['011e'],
+        perType: [null, null, null, null, null, { hops: 9, rateUnread: true }],
+      })
+    );
+    const next = applyTemplate(template!, current, true);
+    expect(next.filter_paths).toEqual(['A1']);
+    expect(next.filter_forged_hops).toEqual(['BEEF']);
+    expect(next.filter_types.GRP_TXT).toEqual({
+      hops_max: 9,
+      rate_limit: 1,
+      rate_secs: 9,
+      soft: 0,
+    });
+  });
+
+  it('goes back to the defaults, watched channels and exceptions included', () => {
+    expect(defaultFilter(current)).toMatchObject({
+      filter_enabled: false,
+      filter_dryrun: false,
+      filter_watch: [],
+      filter_allow: [],
+      filter_channels: [],
+      filter_forged_hops: [],
+      filter_forged_run: 3,
+      filter_air_gate: false,
+      filter_air_limit: 0,
     });
   });
 
@@ -155,7 +228,7 @@ describe('filter templates', () => {
       filter_dryrun: true,
       filter_min_hash_bytes: 1,
       filter_malformed: false,
-      filter_channels: [{ hash: '', label: '', name: '#busy' }],
+      filter_channels: [{ hash: '', label: '', name: '#busy', hash_only: false }],
       filter_advert_hours: 0,
       filter_age_minutes: 0,
       filter_snr_min: null,
@@ -196,6 +269,9 @@ describe('filter templates', () => {
     ['a private channel to block', file({ channels: ['secret'] }), 'settings.channels'],
     ['a whitelist name without #', file({ whitelist: ['secret'] }), 'settings.whitelist'],
     ['a path mode out of range', file({ pathFirst: 4 }), 'settings.pathFirst'],
+    ['a made-up hop of one byte', file({ forgedHops: ['01'] }), 'settings.forgedHops'],
+    ['an airtime limit out of range', file({ airLimit: 101 }), 'settings.airLimit'],
+    ['an unknown clipped list', file({ clipped: ['x'] }), 'settings.clipped'],
     ['no object', [], 'JSON'],
   ])('refuses %s', (_label, data, problem) => {
     const result = checkFilterTemplate(data);
@@ -209,9 +285,9 @@ describe('filter templates', () => {
 
   it('names what the host repeater does not have, only when the file uses it', () => {
     const used = checkFilterTemplate(
-      file({ multipart: true, whitelistHashOnly: ['#a'], watch: ['secret'] })
+      file({ multipart: true, keyRules: [{ prefix: 'A1B2C3D4' }], watch: ['secret'] })
     );
-    expect(used.template?.unsupported).toEqual(['multipart', 'whitelistHashOnly', 'watchKeys']);
+    expect(used.template?.unsupported).toEqual(['multipart', 'keyRules', 'watchKeys']);
     expect(
       applyTemplate(used.template!, { ...current, filter_watch: [] }, true).filter_watch
     ).toEqual([]);
@@ -230,7 +306,8 @@ describe('filter templates', () => {
   it('reads an undo record from before the newer checks as having them off', () => {
     const older = Object.fromEntries(
       Object.entries(current).filter(
-        ([key]) => !/loop_check|path_first|unscoped|advert_(time|skew)|whitelist/.test(key)
+        ([key]) =>
+          !/loop_check|path_first|forged|air_|unscoped|advert_(time|skew)|whitelist/.test(key)
       )
     );
     localStorage.setItem(
@@ -241,6 +318,10 @@ describe('filter templates', () => {
       ...older,
       filter_loop_check: false,
       filter_path_first: 0,
+      filter_forged_hops: [],
+      filter_forged_run: 3,
+      filter_air_gate: false,
+      filter_air_limit: 0,
       filter_unscoped_hops: {},
       filter_advert_time: false,
       filter_advert_skew_minutes: 60,
