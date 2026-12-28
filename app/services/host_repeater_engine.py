@@ -663,6 +663,10 @@ class AdvertLimiter:
         self.dropped = 0
         self._last_cleanup = 0.0
 
+    def forget(self) -> None:
+        """Every node gets a full bucket again; the totals stay."""
+        self._state.clear()
+
     def allow(self, key: bytes, now: float) -> bool:
         self._cleanup(now)
         state = self._state.get(key)
@@ -792,6 +796,7 @@ class ForwardingEngine:
         self._max_depth = 0
         self._build_region_tree()
         self._policy_state = PolicyState()
+        self._shadow_judged = False  # since the last arming that started afresh
         # Rules generated at runtime (Spam Guard), evaluated around the user's
         # policy rules. Not part of the settings, so ``configure`` leaves them.
         self._managed_before: tuple[PolicyRule, ...] = ()
@@ -999,9 +1004,23 @@ class ForwardingEngine:
         self._guard.clear()
 
     def forget_shadow_holds(self) -> None:
-        """Shadow mode sends nothing, so what it counted per node says nothing once armed."""
+        """Arming after shadow mode: every allowance starts full, because shadow mode used
+        them up for packets it never sent. What was really heard stays: the duplicate table,
+        the newest advert time per node and the airtime per neighbour. So do the budgets of
+        one minute, which run out by themselves. Nothing happens when shadow mode judged no
+        packet, as when it is off.
+        """
+        if not self._shadow_judged:
+            return
+        self._shadow_judged = False
         self._key_throttle.clear()
         self.clear_flow_memory()
+        self._advert_window.clear()
+        self._advert_limiter.forget()
+        self._build_limiters()
+        self._budget.clear_counts()
+        self._policy_state.clear()
+        self._rule_last.clear()
 
     def reset_filter_counters(self) -> None:
         """``clear stats``: counters only; settings and the advert cache stay."""
@@ -1334,6 +1353,7 @@ class ForwardingEngine:
         score = packet_score(facts.snr, self.radio.sf, rx_len) if self.radio else None
         self._pending_dryrun = None
         self._pending_advert = None
+        self._shadow_judged = self._shadow_judged or not self.armed
         self._key_throttle.forget_undo()
         self._guard.forget_undo()
 

@@ -902,8 +902,11 @@ class HostRepeaterRuntime:
 
     # ── radio stats sampler hook ─────────────────────────────────────────
 
-    def on_armed(self) -> None:
-        self.engine.forget_shadow_holds()
+    def on_armed(self, *, resumed: bool) -> None:
+        """``resumed``: an armed period that goes on after a lost connection. It keeps what
+        it counted, or every reconnect would give each node a fresh allowance."""
+        if not resumed:
+            self.engine.forget_shadow_holds()
 
     def on_forward_dropped(self, claim: Claim | None) -> None:
         """A forward the sender dropped: it does not count for the filter rules on one node."""

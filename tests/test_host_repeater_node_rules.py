@@ -531,7 +531,7 @@ async def hear(rt, raw: bytes, *, late: float = 0.0) -> str:
 
 def runtime_with(rt, **rules):
     base = {"admin_enabled": True, "shadow_enabled": True, "filter_enabled": True}
-    rt.settings = HostRepeaterSettings(**base, **rules)
+    rt.settings = HostRepeaterSettings(**{**base, **rules})
     rt.engine.configure(settings=rt.settings)
     return rt
 
