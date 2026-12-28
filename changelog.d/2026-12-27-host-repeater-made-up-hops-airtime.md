@@ -5,13 +5,13 @@ Branch: `feat/host-repeater-forged-air`. No migration.
 ### Host repeater filter
 
 - **Made-up hops** and an **Airtime gate** under **More checks**, as `filter forged` and `filter air` in the DMC repeater firmware (`dmc-dev`, 26 December 2026). Both are off by default. They count in shadow mode and in dry-run like the other checks.
-- **Made-up hops** drops channel messages and channel data whose first hops are all on a list. The list is empty; **Fill in the 52 known hashes** adds the one from the firmware documentation. Those are real repeaters that had nothing to do with the spam.
+- **Made-up hops** drops channel messages and channel data whose first hops are all on a list. The list is empty; **Fill in the 52 known hashes** adds the one from the firmware documentation. Those are real repeaters that had nothing to do with the spam. Ordinary messages can be dropped too, so try the list in dry-run first.
 - The **Airtime gate** stops forwarding channel traffic and adverts from a neighbour that used up the limit in the past hour. It is separate from the airtime budget of the host repeater itself.
 - The statistics show the airtime per neighbour, also with the gate off, and have buttons to clear it and to forget the remembered adverts.
 - **Show names** at both lists shows a hash by the name of the repeater it fits in your contacts. A hash that fits more than one repeater stays, with the names behind it, instead of picking one.
 - A blocked or whitelisted channel name can match on its hash byte only.
 - The rate window can be 0 seconds, or longer than a day, as in the firmware.
-- **Reset the filter to its defaults**, with undo.
+- **Reset the filter to its defaults**, with undo. The choice under **Always pass traffic from or to** stays.
 - Existing filter settings decide the same as before.
 - Going back to an older version: once the host repeater settings are saved on this version, an older one does not accept them. It then runs with the defaults and logs a warning. The saved settings stay until you save on the older version.
 

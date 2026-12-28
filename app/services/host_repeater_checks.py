@@ -65,7 +65,7 @@ def dmc_path_match(path: bytes, hash_size: int, prefixes: list[bytes], first: in
 def dmc_forged_start(path: bytes, hash_size: int, forged: Collection[bytes], run: int) -> bool:
     """``FilterForged::matches``: the first ``run`` hops are all on the list.
 
-    A listed hash is only compared with hops of its own width; 1-byte hops never match.
+    A listed hash is only compared with hops of its own width.
     """
     if hash_size not in (2, 3):
         return False

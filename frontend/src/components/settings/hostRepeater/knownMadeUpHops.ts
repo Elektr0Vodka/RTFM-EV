@@ -1,9 +1,7 @@
 /**
- * The first hops of the spam generator on the Dutch mesh, as listed under "Made-Up Hops" in
- * the DMC firmware documentation (`docs/packet_filter_reference.md`, 25 December 2026).
- * They are hashes of real repeaters that had nothing to do with the spam. The generator
- * also uses 6ED2 and 9DF4; the documentation leaves those out because genuine routes in
- * Noord-Holland start with them.
+ * The list under "Made-Up Hops" in the DMC firmware documentation
+ * (`docs/packet_filter_reference.md`, 25 December 2026), which says how it was made and how
+ * to use it. The hashes are of real repeaters that had nothing to do with the spam.
  */
 export const KNOWN_MADE_UP_HOPS: readonly string[] = `
   011E 01C8 0490 055F 0990 0C1E 1113 133E 238F 2519 3131 38C9 4747
