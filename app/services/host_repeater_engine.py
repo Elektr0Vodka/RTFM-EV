@@ -1742,7 +1742,7 @@ class ForwardingEngine:
     def _flow_mult(self, cls: str, payload: bytes, facts: RxFacts) -> int:
         """``Filter::flowMult``: more room for a conversation with one of our contacts."""
         if cls == "group":
-            return 1  # who sent it is not readable
+            return 1  # a conversation here is a channel, not a node
         known = payload[0] in facts.acl_hashes or (
             bytes(payload[1 : 1 + PUB_KEY_SIZE]) in facts.acl_keys
             if cls == "anon"

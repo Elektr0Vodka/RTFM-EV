@@ -295,7 +295,7 @@ class FlowLimiter:
 
     SLOTS = 32
     UNIT = 1_000_000  # micro-tokens per packet
-    MACHINE_MIN_GAP = 50  # tenths of a second; shorter gaps say nothing about a pace
+    MACHINE_MIN_GAP = 50  # tenths of a second
     JITTER_MIN = 5
     MACHINE_COUNT = 4
     REGULAR_CAP = 8

@@ -38,8 +38,8 @@ function checksOn(s: Settings): number {
 
 /**
  * The filter checks few operators need, closed by default: made-up hops, the airtime
- * gate, rules by public key, the checks per conversation, loop check, advert time, the hop limit for floods without a region, and the
- * channel whitelist with its daily limit.
+ * gate, rules by public key, the checks per conversation, loop check, advert time, the
+ * hop limit for floods without a region, and the channel whitelist with its daily limit.
  */
 export function HostRepeaterFilterMore({ draft, set, repeaters, contacts }: Props) {
   const t = useT();

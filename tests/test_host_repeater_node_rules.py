@@ -175,7 +175,6 @@ def test_key_rule_blocks_adverts_and_logins_of_one_node(direct):
     others = [
         packet(ADVERT, ALICE, direct=direct),
         login(ALICE, 0x10, direct=direct),
-        # Only the first byte of the sender can be read here: not enough for the rule.
         request(0x10, MALLORY[0], direct=direct),
         request(0x10, MALLORY[0], TXT, direct=direct),
     ]
