@@ -8,8 +8,7 @@ reference to the radio or its send path.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any
+from dataclasses import dataclass
 
 from app.services.host_repeater_engine import RadioParams
 from app.services.openhop import is_openhop
@@ -29,10 +28,11 @@ class RadioSnapshot:
     device_model: str | None
     client_repeat: bool | None
     lock_busy: bool
-    # The radio's last answer to "who are you", a new object for every answer. After a
-    # lost connection the library is connected again before that answer is in, and until
-    # then the facts above are still those of the radio before it.
-    self_info: Any = field(default=None, compare=False, repr=False)
+    # Has the radio said who it is on this connection? After a loss the library is
+    # connected again before that, with the facts above still those of the radio before.
+    identified: bool = True
+    # ``RadioManager.connection_number``: another number means the connection was lost.
+    connection: int = 0
 
     @property
     def is_openhop(self) -> bool:
@@ -80,5 +80,6 @@ def radio_snapshot() -> RadioSnapshot:
         device_model=getattr(manager, "device_model", None),
         client_repeat=getattr(manager, "client_repeat", None),
         lock_busy=bool(lock is not None and lock.locked()),
-        self_info=getattr(mc, "self_info", None),
+        identified=bool(getattr(manager, "radio_identified", False)),
+        connection=getattr(manager, "connection_number", 0),
     )

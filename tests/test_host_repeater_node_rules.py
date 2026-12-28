@@ -743,6 +743,18 @@ async def test_an_advert_the_sender_drops_does_not_hold_its_node(setup, test_db,
 
 
 @pytest.mark.asyncio
+async def test_a_disarm_gives_back_two_adverts_of_one_node(setup, test_db):
+    rt = runtime_with(setup.runtime, duty_cycle_enforced=False, filter_advert_time=True)
+    setup.tx.arm(confirm=True)
+    stamp = int(time.time())
+    for later in (0, 10):
+        assert await hear(rt, stamped(stamp + later)) == "flood"
+    setup.tx.disarm("user")
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, stamped(stamp)) == "flood"
+
+
+@pytest.mark.asyncio
 async def test_an_advert_that_was_sent_holds_its_node(setup, test_db):
     rt = runtime_with(setup.runtime, duty_cycle_enforced=False, filter_advert_hours=12)
     setup.tx.arm(confirm=True)

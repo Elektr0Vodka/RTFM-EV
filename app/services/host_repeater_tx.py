@@ -137,8 +137,8 @@ class HostRepeaterTx:
         # The radio it is armed on, or waits for with a pending re-arm.
         self._armed_key: bytes | None = None
         self._armed_radio: RadioParams | None = None
-        # What the radio said about itself before the connection was lost.
-        self._info_before: Any = None
+        # The connection it is armed on (``RadioManager.connection_number``).
+        self._armed_connection = 0
         self._pending_rearm = False
         self._queue: deque[ForwardJob] = deque()
         self._in_flight: deque[float] = deque()
@@ -188,7 +188,7 @@ class HostRepeaterTx:
             out.append("admin_switch_off")
         if not snap.connected:
             out.append("radio_disconnected")
-        if snap.public_key is None:
+        if snap.public_key is None or not snap.identified:
             out.append("identity_unknown")
         if snap.raw_send_supported is not True:
             out.append("raw_send_unsupported")
@@ -228,6 +228,8 @@ class HostRepeaterTx:
         self.disarm_reason = None
         self._armed_key = snap.public_key
         self._armed_radio = snap.radio
+        self._armed_connection = snap.connection
+        radio_manager.connection_lost_listeners.add(self._on_connection_lost)
         self._errors.clear()
         self._table_full_streak = 0
         self._queue_full_since = None
@@ -247,13 +249,14 @@ class HostRepeaterTx:
         self.runtime.on_mode_change()
         self.armed_since = None
         self._pending_rearm = rearm_when_reconnected
-        self._info_before = radio_snapshot().self_info if rearm_when_reconnected else None
+        radio_manager.connection_lost_listeners.discard(self._on_connection_lost)
         if not self._pending_rearm:
             self._armed_key = None
             self._armed_radio = None
         if self._queue:
             self.stats.dropped_disarmed += len(self._queue)
-            for job in self._queue:
+            # Newest first, so each gives back to what was there before it.
+            for job in reversed(self._queue):
                 self.runtime.on_forward_dropped(job.claim)
             self._queue.clear()
         changed = was_armed or was_pending or reason == "user"
@@ -263,12 +266,27 @@ class HostRepeaterTx:
             logger.warning("Host repeater DISARMED: %s", reason)
         elif was_pending:
             logger.warning("Host repeater will not re-arm by itself: %s", reason)
+        # Also a send that still waits for the radio: it must not go out, or hold the
+        # radio lock, once the next connection is there.
+        self._stop_task()
         if self._pending_rearm:
+            self._task = None
             self._ensure_task()
-        else:
-            self._stop_task()
         if changed:
             self.runtime.broadcast()
+
+    def _disarm_for(self, reason: str) -> None:
+        """An automatic disarm: only a lost connection can lead to a re-arm."""
+        self.disarm(
+            reason,
+            rearm_when_reconnected=(
+                reason == "radio_disconnected" and self.runtime.settings.auto_rearm_after_reconnect
+            ),
+        )
+
+    def _on_connection_lost(self) -> None:
+        if self.armed:
+            self._disarm_for("radio_disconnected")
 
     async def stop(self) -> None:
         """Process shutdown: disarm and cancel the scheduler."""
@@ -359,10 +377,10 @@ class HostRepeaterTx:
     async def _tick(self, now: float, snap: RadioSnapshot) -> None:
         """One scheduler pass: guards, optional re-arm, then every due job."""
         if self._pending_rearm and not self.armed:
-            if not snap.connected or snap.radio is None or snap.radio.freq_mhz is None:
+            if not snap.connected or not snap.identified:
+                return  # what is known is still of the connection before
+            if snap.radio is None or snap.radio.freq_mhz is None:
                 return  # not read yet
-            if snap.self_info is not None and snap.self_info is self._info_before:
-                return  # connected again, but these are still the facts of before
             other = self._other_radio(snap)
             if other is not None:
                 # Armed on one radio is no permission to transmit on another.
@@ -375,13 +393,7 @@ class HostRepeaterTx:
             return
         reason = self._guard(now, snap)
         if reason is not None:
-            self.disarm(
-                reason,
-                rearm_when_reconnected=(
-                    reason == "radio_disconnected"
-                    and self.runtime.settings.auto_rearm_after_reconnect
-                ),
-            )
+            self._disarm_for(reason)
             return
         while self.armed and self._queue and self._queue[0].send_at <= now:
             job = self._queue.popleft()
@@ -405,14 +417,18 @@ class HostRepeaterTx:
             return "radio_settings_changed"
         return None
 
-    def _guard(self, now: float, snap: RadioSnapshot) -> str | None:
-        if not snap.connected:
+    def _radio_guard(self, snap: RadioSnapshot) -> str | None:
+        """Is this still the connection and the radio it was armed on?"""
+        if not snap.connected or snap.connection != self._armed_connection:
             return "radio_disconnected"
         if snap.client_repeat:
             return "firmware_repeat_on"
-        other = self._other_radio(snap)
-        if other is not None:
-            return other
+        return self._other_radio(snap)
+
+    def _guard(self, now: float, snap: RadioSnapshot) -> str | None:
+        reason = self._radio_guard(snap)
+        if reason is not None:
+            return reason
         if (
             self._queue_full_since is not None
             and now - self._queue_full_since > QUEUE_STUCK_SECONDS
@@ -431,6 +447,11 @@ class HostRepeaterTx:
     async def _hand_over(self, job: ForwardJob) -> None:
         """Hand one job to the firmware, retrying a busy radio lock until the deadline."""
         while self.armed:
+            # Before every attempt: a send or a busy radio can take longer than a tick.
+            reason = self._radio_guard(radio_snapshot())
+            if reason is not None:
+                self._disarm_for(reason)
+                return
             try:
                 async with radio_manager.radio_operation(
                     "host_repeater_forward", blocking=False
@@ -446,10 +467,7 @@ class HostRepeaterTx:
                 await asyncio.sleep(LOCK_RETRY_SECONDS)
                 continue
             except RadioDisconnectedError:
-                self.disarm(
-                    "radio_disconnected",
-                    rearm_when_reconnected=self.runtime.settings.auto_rearm_after_reconnect,
-                )
+                self._disarm_for("radio_disconnected")
                 return
             except Exception as exc:
                 self._record_send_error(f"{type(exc).__name__}: {exc}", table_full=False)

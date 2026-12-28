@@ -10,7 +10,7 @@ import asyncio
 import time
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 from meshcore.events import EventType
@@ -57,6 +57,7 @@ class FakeRadio:
         self.busy_once = 0
         self.disconnected = False
         self.results: list[object] = []
+        self.connection_lost_listeners: set = set()
 
     @asynccontextmanager
     async def radio_operation(self, name: str, **kwargs):
@@ -349,42 +350,15 @@ async def test_a_radio_that_is_not_read_yet_neither_arms_nor_cancels(setup, unre
 @pytest.mark.asyncio
 async def test_a_pending_rearm_waits_for_facts_read_after_the_reconnect(setup, same_radio):
     """Connected again, but the radio has not said yet who it is."""
-    before = {"name": "me"}
-    setup.current["snap"] = snap(self_info=before)
     tx = await waiting_for(setup)
-    await tx._tick(2.0, snap(self_info=before))
+    await tx._tick(2.0, snap(identified=False, connection=1))
     assert not tx.armed and tx.rearm_pending
-    if same_radio:
-        await tx._tick(3.0, snap(self_info=dict(before)))
-        assert tx.armed
-    else:
-        await tx._tick(3.0, snap(self_info=dict(before), public_key=bytes(32)))
-        assert not tx.armed and tx.disarm_reason == "identity_changed"
-
-
-def test_every_answer_of_the_radio_is_a_new_object(monkeypatch):
-    from meshcore import MeshCore
-    from meshcore.events import Event
-
-    from app.services import host_repeater_link
-
-    async def run():
-        mc = MeshCore(MagicMock())
-        manager = SimpleNamespace(meshcore=mc, is_connected=True)
-        monkeypatch.setattr(host_repeater_link, "radio_manager", SimpleNamespace(manager=manager))
-        await mc.dispatcher.start()
-        answers = []
-        for _ in range(2):
-            info = {"public_key": KEY.hex()}
-            await mc.dispatcher.dispatch(Event(EventType.SELF_INFO, info))
-            await asyncio.sleep(0.05)
-            answers.append(host_repeater_link.radio_snapshot())
-        await mc.dispatcher.stop()
-        return answers
-
-    first, second = asyncio.run(run())
-    assert first.public_key == second.public_key == KEY
-    assert first.self_info is not None and first.self_info is not second.self_info
+    after = snap(connection=1) if same_radio else snap(connection=1, public_key=bytes(32))
+    setup.current["snap"] = after
+    await tx._tick(3.0, after)
+    assert tx.armed is same_radio and not tx.rearm_pending
+    if not same_radio:
+        assert tx.disarm_reason == "identity_changed"
 
 
 @pytest.mark.asyncio

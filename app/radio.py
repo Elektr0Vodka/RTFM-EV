@@ -5,10 +5,11 @@ import platform
 import re
 import time
 from collections import OrderedDict
+from collections.abc import Callable
 from contextlib import asynccontextmanager, nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from meshcore import EventType, MeshCore
 from meshcore.ble_cx import BleConnectAfterPairingError
@@ -239,6 +240,12 @@ class RadioManager:
         # Set when meshcore re-established the transport on its own; the
         # connection monitor then re-runs post-connect setup.
         self._library_reconnect_pending: bool = False
+        # Counts connections: a new number for every transport and after every loss, also
+        # one that the library repairs by itself. The radio is identified when it has
+        # answered on the current one; until then ``self_info`` can be of the radio before.
+        self.connection_number: int = 0
+        self._identified_connection: int | None = None
+        self.connection_lost_listeners: set[Callable[[], None]] = set()
         self._frontend_reconnect_error_broadcasts: int = 0
         self._last_reconnect_error_code: str | None = None
         self.device_info_loaded: bool = False
@@ -665,7 +672,51 @@ class RadioManager:
             await self._connect_ble()
         else:
             await self._connect_serial()
+        self._watch_connection()
         self._watch_library_reconnects()
+
+    @property
+    def radio_identified(self) -> bool:
+        """Has the radio said who it is on the connection of now?"""
+        return self._identified_connection == self.connection_number
+
+    def _watch_connection(self) -> None:
+        """Record every loss of the transport at the moment it happens.
+
+        meshcore repairs a lost transport within about a second and sends no event for
+        the loss, so polling ``is_connected`` can miss it. The transport's own callback
+        cannot. After a loss only an answer that comes in on the repaired connection
+        counts: it may be another radio, or one that never answers.
+        """
+        mc = self._meshcore
+        self.connection_number += 1
+        if mc is None:
+            return
+        if mc.is_connected and mc.self_info:
+            self._identified_connection = self.connection_number
+
+        async def _on_lost(reason: str = "unknown") -> None:
+            if self._meshcore is mc:
+                self._connection_lost()
+            await mc.connection_manager.handle_disconnect(reason)
+
+        # Async like the library's own handler, which stores ``self_info`` and was
+        # subscribed first: the facts are in place when this runs.
+        async def _on_self_info(_event) -> None:
+            if self._meshcore is mc and mc.is_connected:
+                self._identified_connection = self.connection_number
+
+        connection: Any = mc.connection_manager.connection  # not in the library's protocol
+        connection.set_disconnect_callback(_on_lost)
+        mc.subscribe(EventType.SELF_INFO, _on_self_info)  # type: ignore[arg-type]
+
+    def _connection_lost(self) -> None:
+        self.connection_number += 1
+        for listener in tuple(self.connection_lost_listeners):
+            try:
+                listener()
+            except Exception:
+                logger.exception("Connection loss listener failed")
 
     def _watch_library_reconnects(self) -> None:
         """Flag transport reconnects that meshcore performs on its own.

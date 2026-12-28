@@ -147,6 +147,7 @@ class TestHostRepeater:
             {
                 "connected": True,
                 "public_key": b"x",
+                "identified": True,
                 "raw_send_supported": True,
                 "client_repeat": False,
                 "is_openhop": False,
