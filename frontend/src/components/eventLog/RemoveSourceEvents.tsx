@@ -4,6 +4,7 @@ import type { EventSource } from '../../types';
 import { Button } from '../ui/button';
 import { useConfirm } from '../ui/confirm-dialog';
 import { toast } from '../ui/sonner';
+import { filesNote } from './attachments';
 
 /** Take everything one automatic source added out of the log, after a yes. */
 export function RemoveSourceEvents({
@@ -23,10 +24,11 @@ export function RemoveSourceEvents({
   const remove = async () => {
     const ok = await confirm({
       title: t('event_source_remove_title'),
-      description: t('event_source_remove_confirm', {
-        name: t(`event_source_${source.id}`),
-        count: source.events,
-      }),
+      description:
+        t('event_source_remove_confirm', {
+          name: t(`event_source_${source.id}`),
+          count: source.events,
+        }) + (await filesNote(t)),
       confirmLabel: t('event_source_remove_yes'),
       destructive: true,
     });

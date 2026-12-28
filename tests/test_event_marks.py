@@ -495,7 +495,7 @@ class TestExportImport:
         content = response.text
         assert content.splitlines()[0] == (
             '\ufeff"category","title","starts_at","ends_at","time_zone","about","note",'
-            '"shown_on_graphs","subject_type","subject_key","ongoing"'
+            '"shown_on_graphs","subject_type","subject_key","ongoing","locations"'
         )
         assert "'=HYPERLINK" in content
         assert "2025-10-09T08:53:20+00:00" in content

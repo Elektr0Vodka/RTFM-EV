@@ -24,6 +24,7 @@ import { Label } from '../ui/label';
 import { Loading } from '../ui/loading';
 import { SettingRow } from '../ui/setting-row';
 import { toast } from '../ui/sonner';
+import { AttachmentSettings } from './AttachmentSettings';
 
 /** The server's limit (app/models.py). */
 const NAME_MAX_LENGTH = 40;
@@ -327,6 +328,7 @@ export function EventMarksSettings() {
           )}
         </div>
       </section>
+      <AttachmentSettings />
     </div>
   );
 }

@@ -1871,6 +1871,34 @@ export interface EventMark {
   hidden: boolean;
   created_at: number;
   updated_at: number;
+  attachments?: EventAttachment[];
+}
+
+/** An uploaded file, or a web address or path the user typed. */
+export interface EventAttachment {
+  id: number;
+  kind: 'file' | 'location';
+  name: string;
+  /** Bytes; null for a location. */
+  size: number | null;
+  /** The file is not on the server's disk any more. */
+  missing?: boolean;
+}
+
+/** For the whole install. */
+export interface EventAttachmentSettings {
+  max_file_mb: number;
+  max_per_event: number;
+  /** A file goes with its event or attachment. */
+  delete_files: boolean;
+}
+
+export interface EventAttachmentStatus extends EventAttachmentSettings {
+  /** Uploaded files that belong to an event, and their size together. */
+  files: number;
+  bytes: number;
+  /** Where the server keeps them. */
+  folder: string;
 }
 
 export type ImpactSource =

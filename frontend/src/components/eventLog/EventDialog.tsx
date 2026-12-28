@@ -36,6 +36,8 @@ import { Label } from '../ui/label';
 import { Select } from '../ui/select';
 import { toast } from '../ui/sonner';
 import { Textarea } from '../ui/textarea';
+import { filesNoteText, uploadedFiles, useAttachmentEdits } from './attachments';
+import { AttachmentFields } from './EventAttachments';
 import { EventMarksSettings } from './EventMarksSettings';
 
 // With the charts it draws, so only fetched when asked for.
@@ -108,9 +110,11 @@ export function EventDialog({
   const [note, setNote] = useState(cut ? '' : (event?.note ?? ''));
   const [noteMissing, setNoteMissing] = useState(cut);
   // The event as the form opened it: saving sends only what differs from it, so
-  // what changed meanwhile (an end the app filled in) is left alone.
-  const [opened] = useState(event);
+  // what changed meanwhile (an end the app filled in) is left alone. A new event
+  // is here once it is stored and one of its attachments failed.
+  const [opened, setOpened] = useState(event);
   const openedNote = useRef(event?.note ?? '');
+  const attachments = useAttachmentEdits(event?.attachments ?? []);
   const [managing, setManaging] = useState(false);
   const [comparing, setComparing] = useState(false);
   const [categoryId, setCategoryId] = useState<number | null>(event?.category_id ?? null);
@@ -196,10 +200,21 @@ export function EventDialog({
     setProblem(null);
     setBusy(true);
     try {
+      let stored = opened;
       if (opened) {
         const changes = changedFields(opened, fields);
-        if (Object.keys(changes).length > 0) await api.updateEventMark(opened.id, changes);
-      } else await api.createEventMark(fields);
+        if (Object.keys(changes).length > 0) {
+          stored = await api.updateEventMark(opened.id, changes);
+        }
+      } else stored = await api.createEventMark(fields);
+      if (stored && attachments.dirty && !(await attachments.save(stored.id))) {
+        openedNote.current = stored.note ?? '';
+        setOpened(stored);
+        eventMarksChanged();
+        setProblem(t('event_attachments_failed'));
+        setBusy(false);
+        return;
+      }
       eventMarksChanged();
       onClose();
     } catch (err) {
@@ -421,6 +436,7 @@ export function EventDialog({
               onChange={(e) => setNote(e.target.value)}
             />
           </div>
+          <AttachmentFields eventId={opened?.id ?? null} edits={attachments} disabled={busy} />
           <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm">
             <Checkbox checked={hidden} onCheckedChange={setHidden} />
             {t('event_hide')}
@@ -469,7 +485,12 @@ export function EventDialog({
           open={asking}
           destructive
           title={t('event_delete_title')}
-          description={t('event_delete_confirm', { title: event?.title ?? '' })}
+          description={
+            t('event_delete_confirm', { title: event?.title ?? '' }) +
+            (attachments.status && uploadedFiles(event?.attachments) > 0
+              ? ` ${filesNoteText(t, attachments.status)}`
+              : '')
+          }
           confirmLabel={t('common_delete')}
           onConfirm={() => void remove()}
           onCancel={() => setAsking(false)}

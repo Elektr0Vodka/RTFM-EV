@@ -156,6 +156,9 @@ import type {
   EventImportResult,
   EventCategoryInput,
   EventImpact,
+  EventAttachment,
+  EventAttachmentSettings,
+  EventAttachmentStatus,
   EventMark,
   EventMarkInput,
   EventMarkPage,
@@ -1543,6 +1546,34 @@ export const api = {
     fetchJson<EventMark>(`/event-marks/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   deleteEventMark: (id: number) =>
     fetchJson<{ deleted: boolean }>(`/event-marks/${id}`, { method: 'DELETE' }),
+  getEventAttachmentSettings: () =>
+    fetchJson<EventAttachmentStatus>('/event-marks/attachment-settings'),
+  updateEventAttachmentSettings: (settings: EventAttachmentSettings) =>
+    fetchJson<EventAttachmentStatus>('/event-marks/attachment-settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    }),
+  /** The body is the file. Its name goes in a header, so it stays out of access logs. */
+  uploadEventFile: (eventId: number, file: File) =>
+    fetchJson<EventAttachment>(`/event-marks/${eventId}/attachments/file`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-File-Name': encodeURIComponent(file.name),
+      },
+      body: file,
+    }),
+  addEventLocation: (eventId: number, location: string) =>
+    fetchJson<EventAttachment>(`/event-marks/${eventId}/attachments/location`, {
+      method: 'POST',
+      body: JSON.stringify({ location }),
+    }),
+  removeEventAttachment: (eventId: number, id: number) =>
+    fetchJson<{ deleted: boolean }>(`/event-marks/${eventId}/attachments/${id}`, {
+      method: 'DELETE',
+    }),
+  eventFileUrl: (eventId: number, id: number) =>
+    `${API_BASE}/event-marks/${eventId}/attachments/${id}`,
   /** A download of the events `params` leaves; without any, of every one. */
   eventExportUrl: (
     format: 'json' | 'csv' | 'md',

@@ -8,14 +8,40 @@ Nothing is recorded by itself. A new or upgraded install has no events, shows no
 
 ## The Event log page
 
-**Monitor > Event log** (`#event-log`) lists the events by their start, the latest first. Each row reads: category and time, the title, what it is about, then the note. **Order** turns that round (**Oldest first**); it does not group by category, and each browser remembers its choice. **Add event** asks for:
+**Monitor > Event log** (`#event-log`) lists the events by their start, the latest first. Each row reads: category and time, the title, what it is about, then the note and the [attachments](#attachments). **Order** turns that round (**Oldest first**); it does not group by category, and each browser remembers its choice. **Add event** asks for:
 
 - a **title** (up to 120 characters) and an optional **note** (up to 10,000), shown as plain text in a fixed-width font with its line breaks and runs of spaces kept; a long note is folded in the list, with **Show the whole note**;
+- optional [attachments](#attachments), under the note;
 - a **category**;
 - a **time**, or a start and an end when it lasted a while;
 - what it is **about**: the whole install, one node, one channel or one of your own radios.
 
 Filter the list by category, subject and time. Press the name of a node, channel or radio in the list to see only the events about it. An event can be hidden: it stays in the list and is not drawn on graphs.
+
+## Attachments
+
+An event can have attachments, of two kinds. None is needed.
+
+- **Add file** opens the file picker of your computer or phone, which also reaches network drives. The server keeps a copy, so the file opens on every device that uses the app. A later change to the original does not reach the copy.
+- **Add location** stores a web address or a path as text (up to 2,000 characters). Nothing is copied and the server never opens it. An address that starts with `http://` or `https://` opens with a click. Any other text, such as `\\nas\photos\roof.jpg`, has a **Copy** button: a browser does not open a path on your computer or network from a web page.
+
+What you add or remove takes effect with **Save**. If a file fails, the event is saved, the form stays open and says why; **Save** again tries only what is left.
+
+Pictures (PNG, JPEG, GIF, WebP), PDF and plain text open in a new tab. Everything else is downloaded, also web pages and SVG, because those could run a script inside the app.
+
+**Settings**, on the tab **Categories and marks** and under **Settings > Appearance and accessibility > Event marks on graphs**. They count for everyone who uses this install; there is no **This device only** for them.
+
+| Setting | Default | Range |
+| --- | --- | --- |
+| Largest file, in MB | 25 | 1 to 1000 |
+| Attachments on one event | 20 | 1 to 100 |
+| Delete uploaded files together with the event or attachment | on | on or off |
+
+- A lower limit counts for what is added from then on.
+- The question before you delete an event, an import or the events of a source says what happens to uploaded files. With the last setting off they stay in the folder on the server and you delete them there yourself. Their names there are a random part and the original name. The original on your computer or network is never touched.
+- The files are in a folder next to the database, `data/meshcore.db.attachments` by default; the settings show the folder and how much is in it. They are **not** part of the database backup, see [Backup](../backup-and-upgrade.md#backup). A file that is not there any more is listed as **File is missing**.
+- An export has the locations and not the files. Attachments are not shown on graphs.
+- An attachment on an event the app found counts as an edit: the app then leaves its title and note alone.
 
 ## Compare before and after
 
@@ -182,9 +208,9 @@ Events imported before 27 December 2026 were stored as typed by you, and cannot 
 
 Under the list on the Event log page:
 
-- **Export CSV** saves one row per event, for a spreadsheet: category, title, start, end, time zone, about, note, shown on graphs, the subject's type and key, and whether a period was still going on. Times are in this browser's time zone with their offset (`2026-12-24T09:00:00+01:00`). The file starts with a UTF-8 byte order mark so Excel reads it right, notes keep their line breaks, and a text that a spreadsheet would read as a formula gets a leading `'`. Every field is quoted. **CSV separator** picks a comma or a semicolon; it starts on the semicolon when the app is in Dutch or German, which is what Excel expects there. The formula guard also covers text after a comma, semicolon or new line, so a spreadsheet that splits on the other separator finds no formula either; such a guard is taken off again on import.
+- **Export CSV** saves one row per event, for a spreadsheet: category, title, start, end, time zone, about, note, shown on graphs, the subject's type and key, whether a period was still going on, and the locations attached to it (one per line). Times are in this browser's time zone with their offset (`2026-12-24T09:00:00+01:00`). The file starts with a UTF-8 byte order mark so Excel reads it right, notes keep their line breaks, and a text that a spreadsheet would read as a formula gets a leading `'`. Every field is quoted. **CSV separator** picks a comma or a semicolon; it starts on the semicolon when the app is in Dutch or German, which is what Excel expects there. The formula guard also covers text after a comma, semicolon or new line, so a spreadsheet that splits on the other separator finds no formula either; such a guard is taken off again on import.
 - **Export JSON** saves the events with the categories and their colours and shapes; it is the fullest form for moving a log to another install.
-- **Export Markdown** saves a log to read, with each note in a code block so it stays as typed. It cannot be imported.
+- **Export Markdown** saves a log to read, with each note in a code block so it stays as typed, and the names of the attachments. It cannot be imported.
 - While the list is filtered, a choice next to the buttons picks **All events** or **What the filter shows**. Hidden events are included either way, and the file follows the list's order.
 - **Import** adds the events of a CSV or JSON file (CSV needs the columns `category`, `title` and `starts_at`; semicolons work too). A category that does not exist yet is created. An event with the same category, title, time, subject and note as one you have is left out, so importing a file twice adds nothing. A note counts: if you change a note and then import an older backup, the old version is added as a second copy. A period that was still going on when you exported it is matched by category, title, start and subject, so it is not added again once it has ended. The "still going on" state itself is not carried over: an open period you import becomes an ordinary moment without an end. Rows that cannot be read are listed; the others are imported. A category that cannot be created (a name over 40 characters, or more than 50 categories) has its events moved to **Note**; the page says how many rows and which names. It also says how many categories were created and how many rows were not read. One file holds at most 20,000 events and 64 million characters.
 

@@ -14,15 +14,17 @@ import io
 import json
 import re
 from datetime import UTC, datetime, timedelta, timezone, tzinfo
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 from app.event_sources import spam_site
 from app.models import (
+    EVENT_ATTACHMENTS_MAX,
     EVENT_CATEGORY_MAX,
     EventCategory,
     EventCategoryInput,
+    EventLocation,
     EventMark,
     EventMarkInput,
 )
@@ -47,6 +49,7 @@ CSV_COLUMNS = [
     "subject_type",
     "subject_key",
     "ongoing",
+    "locations",
 ]
 FileFormat = Literal["json", "csv"]
 ExportFormat = Literal["json", "csv", "md"]
@@ -76,6 +79,7 @@ class ImportedEvent(EventMarkInput):
     """An event of a file; ``was_ongoing`` when it had not ended yet."""
 
     was_ongoing: bool = False
+    locations: Annotated[list[EventLocation], Field(max_length=EVENT_ATTACHMENTS_MAX)] = []
 
 
 class ImportRefused(ValueError):
@@ -91,6 +95,11 @@ def _about(event: EventMark) -> str:
     if event.subject_type == "install":
         return "Whole install"
     return event.subject_name or (event.subject_key or "")[:12]
+
+
+def _locations(event: EventMark) -> list[str]:
+    """Uploaded files stay on this server; only what the user typed travels."""
+    return [a.name for a in event.attachments if a.kind == "location"]
 
 
 def export_json(categories: list[EventCategory], events: list[EventMark]) -> str:
@@ -122,6 +131,7 @@ def export_json(categories: list[EventCategory], events: list[EventMark]) -> str
                     "subject_type": e.subject_type,
                     "subject_key": e.subject_key,
                     "hidden": e.hidden,
+                    "locations": _locations(e),
                 }
                 for e in events
             ],
@@ -158,6 +168,7 @@ def export_csv(
                 e.subject_type,
                 _guard(e.subject_key or ""),
                 "yes" if e.ongoing else "no",
+                _guard("\n".join(_locations(e))),
             ]
         )
     return "\ufeff" + out.getvalue()
@@ -192,6 +203,11 @@ def export_markdown(
             longest = max((len(run) for run in re.findall("`+", e.note)), default=0)
             fence = "`" * max(3, longest + 1)
             lines += ["", fence, e.note, fence]
+        if e.attachments:
+            lines += ["", "Attachments:", ""]
+            lines += [
+                f"- {_md(a.name)}" + (" (file)" if a.kind == "file" else "") for a in e.attachments
+            ]
     return "\n".join(lines) + "\n"
 
 
@@ -264,11 +280,14 @@ def read_file(format: FileFormat, content: str) -> tuple[list[dict], list[dict]]
             categories = []
             events = []
             for row in reader:
-                event = {
+                event: dict[str, Any] = {
                     k: _UNGUARD.sub(r"\1", v or "") for k, v in row.items() if k in CSV_COLUMNS
                 }
                 if "shown_on_graphs" in event:
                     event["hidden"] = str(event["shown_on_graphs"].strip().lower() == "no").lower()
+                event["locations"] = [
+                    line for line in event.get("locations", "").splitlines() if line.strip()
+                ]
                 events.append(event)
                 if len(events) > MAX_EVENTS:
                     break
@@ -320,6 +339,7 @@ def event_of(row: dict, category_id: int, zone: tzinfo = UTC) -> ImportedEvent:
                 "hidden": hidden.strip().lower() == "true"
                 if isinstance(hidden, str)
                 else bool(hidden),
+                "locations": row.get("locations") or [],
                 "was_ongoing": str(ongoing).strip().lower() in ("true", "yes"),
             }
         )

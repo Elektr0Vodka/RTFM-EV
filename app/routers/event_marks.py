@@ -9,16 +9,20 @@ import asyncio
 import time
 from datetime import date
 from typing import Annotated, Any, Literal, TypeVar, get_args
+from urllib.parse import unquote
 
 import aiosqlite
 from fastapi import APIRouter, HTTPException, Path, Query, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, ValidationError
 
 from app import event_transfer as transfer
 from app.event_sources import sources, spam_site
 from app.models import (
     EVENT_CATEGORY_MAX,
+    EventAttachment,
+    EventAttachmentSettings,
+    EventAttachmentStatus,
     EventCategory,
     EventCategoryInput,
     EventCategoryUpdate,
@@ -27,6 +31,7 @@ from app.models import (
     EventImportRemoved,
     EventImportRequest,
     EventImportResult,
+    EventLocationInput,
     EventMark,
     EventMarkInput,
     EventMarkPage,
@@ -45,9 +50,10 @@ from app.models import (
     SpamSiteKind,
     SqliteInt,
 )
+from app.repository.event_attachments import EventAttachmentRepository, TooMany
 from app.repository.event_marks import EventCategoryRepository, EventMarkRepository
 from app.repository.event_sources import EventSourceRepository, StoredSource
-from app.services import event_impact
+from app.services import backup_space, event_files, event_impact
 from app.services.event_collector import event_collector
 from app.services.new_nodes import resolve_zone
 from app.services.spam_site_fetch import TooSoon, check_url
@@ -503,6 +509,32 @@ async def preview_source(
     )
 
 
+def _refused_attachment(code: str, status: int, detail: str, value: int = 0) -> JSONResponse:
+    """With ``code`` and ``params``, so the app can say why in the user's language."""
+    return JSONResponse(
+        status_code=status,
+        content={"detail": detail, "code": code, "params": {"value": value} if value else {}},
+    )
+
+
+async def _too_many() -> JSONResponse:
+    limit = (await EventAttachmentRepository.settings()).max_per_event
+    return _refused_attachment("too_many", 409, f"At most {limit} attachments", limit)
+
+
+@router.get("/attachment-settings", response_model=EventAttachmentStatus)
+async def get_attachment_settings() -> EventAttachmentStatus:
+    """The limits, whether files go with their event, and what is stored now."""
+    return await EventAttachmentRepository.status()
+
+
+@router.put("/attachment-settings", response_model=EventAttachmentStatus)
+async def set_attachment_settings(body: EventAttachmentSettings) -> EventAttachmentStatus:
+    """For the whole install. A lower limit leaves what is there."""
+    await EventAttachmentRepository.save_settings(body)
+    return await EventAttachmentRepository.status()
+
+
 @router.get("/{event_id}", response_model=EventMark)
 async def get_event(event_id: RowId) -> EventMark:
     """One event."""
@@ -553,5 +585,81 @@ async def delete_event(event_id: RowId) -> dict[str, bool]:
     """Delete an event."""
     if not await EventMarkRepository.delete(event_id):
         raise HTTPException(status_code=404, detail="Event not found")
+    _changed()
+    return {"deleted": True}
+
+
+@router.post("/{event_id}/attachments/location", response_model=EventAttachment)
+async def add_location(event_id: RowId, body: EventLocationInput) -> EventAttachment | JSONResponse:
+    """Attach a web address or a path. It is stored as text and never opened."""
+    try:
+        attachment = await EventAttachmentRepository.add(event_id, body.location)
+    except TooMany:
+        return await _too_many()
+    if attachment is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    _changed()
+    return attachment
+
+
+@router.post("/{event_id}/attachments/file", response_model=EventAttachment)
+async def add_file(event_id: RowId, request: Request) -> EventAttachment | JSONResponse:
+    """Attach a file. The body is the file, read only as far as the size limit;
+    ``X-File-Name`` is its name, percent-encoded."""
+    encoded = request.headers.get("x-file-name")
+    if encoded is None:
+        raise HTTPException(status_code=422, detail="The header X-File-Name is missing")
+    name = event_files.shown_name(unquote(encoded))
+    room = await EventAttachmentRepository.room(event_id)
+    if room is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    if not room:
+        return await _too_many()
+    limit = (await EventAttachmentRepository.settings()).max_file_mb
+    try:
+        saved = await event_files.save(request.stream(), name, limit * 1024 * 1024)
+    except event_files.TooLarge:
+        return _refused_attachment("too_large", 413, f"A file is at most {limit} MB", limit)
+    except event_files.EmptyFile:
+        return _refused_attachment("empty", 422, "The file is empty")
+    except OSError as exc:
+        if not backup_space.is_disk_full(exc):
+            raise
+        return _refused_attachment("disk_full", 507, "The server's disk is full")
+    attachment = None
+    try:
+        attachment = await EventAttachmentRepository.add(event_id, name, saved)
+    except TooMany:
+        return await _too_many()
+    finally:
+        if attachment is None:
+            await event_files.remove([saved.stored])
+    if attachment is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    _changed()
+    return attachment
+
+
+@router.get("/{event_id}/attachments/{attachment_id}")
+async def get_file(event_id: RowId, attachment_id: RowId) -> FileResponse:
+    """An uploaded file. Pictures, PDF and plain text open; the rest downloads."""
+    file = await EventAttachmentRepository.file(event_id, attachment_id)
+    if file is None or await event_files.missing([file.stored]):
+        raise HTTPException(status_code=404, detail="File not found")
+    download = file.media_type == event_files.DOWNLOAD
+    return FileResponse(
+        event_files.folder() / file.stored,
+        media_type=file.media_type,
+        filename=file.name,
+        content_disposition_type="attachment" if download else "inline",
+        headers={"Cache-Control": "private, no-cache"},
+    )
+
+
+@router.delete("/{event_id}/attachments/{attachment_id}")
+async def remove_attachment(event_id: RowId, attachment_id: RowId) -> dict[str, bool]:
+    """Remove an attachment, and its file unless the user keeps files."""
+    if not await EventAttachmentRepository.remove(event_id, attachment_id):
+        raise HTTPException(status_code=404, detail="Attachment not found")
     _changed()
     return {"deleted": True}
