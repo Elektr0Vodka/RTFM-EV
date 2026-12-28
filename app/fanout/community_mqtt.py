@@ -1179,7 +1179,7 @@ class CommunityMqttPublisher(BaseMqttPublisher):
             public_key_hex=pubkey_hex,
             host_repeater_state=state,
             since=host_repeater.stats.since,
-            filter_snapshot=host_repeater.engine.filter_snapshot(wall),
+            filter_snapshot=host_repeater.engine.filter_snapshot(wall, time.monotonic()),
             region_gate=host_repeater.engine.gate_snapshot(time.monotonic()),
             now=wall,
         )
