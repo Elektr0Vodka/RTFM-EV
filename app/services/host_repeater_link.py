@@ -28,6 +28,11 @@ class RadioSnapshot:
     device_model: str | None
     client_repeat: bool | None
     lock_busy: bool
+    # Has the radio said who it is on this connection? After a loss the library is
+    # connected again before that, with the facts above still those of the radio before.
+    identified: bool = True
+    # ``RadioManager.connection_number``: another number means the connection was lost.
+    connection: int = 0
 
     @property
     def is_openhop(self) -> bool:
@@ -75,4 +80,6 @@ def radio_snapshot() -> RadioSnapshot:
         device_model=getattr(manager, "device_model", None),
         client_repeat=getattr(manager, "client_repeat", None),
         lock_busy=bool(lock is not None and lock.locked()),
+        identified=bool(getattr(manager, "radio_identified", False)),
+        connection=getattr(manager, "connection_number", 0),
     )

@@ -2,12 +2,16 @@ import asyncio
 import logging
 from datetime import UTC, datetime
 
+from meshcore import EventType
+
 from app.perf.recorders import loops as perf_loops
 
 logger = logging.getLogger(__name__)
 
 POST_CONNECT_SETUP_TIMEOUT_SECONDS = 300
 POST_CONNECT_SETUP_MAX_ATTEMPTS = 2
+IDENTIFY_TIMEOUT_SECONDS = 5
+IDENTIFY_ATTEMPTS = 2
 
 
 def _clean_device_string(value: object) -> str | None:
@@ -23,6 +27,22 @@ def _decode_fixed_string(raw: bytes, start: int, length: int) -> str | None:
     return _clean_device_string(
         raw[start : start + length].decode("utf-8", "ignore").replace("\0", "")
     )
+
+
+async def identify_radio(radio_manager, mc) -> None:
+    """Make sure the radio has said who it is on this connection.
+
+    After a reconnect meshcore asks once and waits two seconds. When that answer is lost,
+    what it knows is still of the radio before, and setup would file data under it. The
+    connection monitor runs a failed setup again, so this keeps asking.
+    """
+    if radio_manager.radio_identified:
+        return
+    for _ in range(IDENTIFY_ATTEMPTS):
+        result = await mc.commands.send_appstart(timeout=IDENTIFY_TIMEOUT_SECONDS)
+        if result is not None and result.type == EventType.SELF_INFO:
+            return
+    raise RuntimeError("The radio did not say who it is after the reconnect")
 
 
 async def run_post_connect_setup(radio_manager) -> None:
@@ -71,6 +91,8 @@ async def run_post_connect_setup(radio_manager) -> None:
                 mc = radio_manager.meshcore
                 if not mc:
                     return
+
+                await identify_radio(radio_manager, mc)
 
                 # Record which radio this is (plan 18) before anything samples
                 # or stores data for it. Never raises.

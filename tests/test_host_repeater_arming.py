@@ -22,6 +22,7 @@ from tests.test_host_repeater_node_rules import (
     packet,
     request,
     runtime_with,
+    stamped,
 )
 from tests.test_host_repeater_node_rules import _any_signature as _any_signature
 from tests.test_host_repeater_tx import setup as setup
@@ -144,6 +145,10 @@ async def test_the_totals_of_the_advert_limiter_go_on_after_arming(setup, test_d
     assert (limiter["allowed"], limiter["dropped"], limiter["tracked"]) == (2, 2, 1)
 
 
+def dead_figures(rt) -> dict:
+    return rt.engine.filter_snapshot(time.time(), time.monotonic())["flow"]["dead"]
+
+
 async def lose_connection(setup):
     await setup.tx._tick(time.monotonic(), snap(connected=False))
     assert not setup.tx.armed and setup.tx.rearm_pending
@@ -187,8 +192,38 @@ async def test_an_answer_heard_in_shadow_mode_lifts_the_hold_of_armed_mode(setup
     assert await hear(rt, request(0x20, 0x10, RESPONSE)) == "flood"
     setup.tx.arm(confirm=True)
     assert await hear(rt, request(0x10, 0x20)) == "flood"
-    revived = rt.engine.filter_snapshot(time.time(), time.monotonic())["flow"]["dead"]["revived"]
-    assert revived == 1
+    assert dead_figures(rt)["revived"] == 1
+
+
+@pytest.mark.asyncio
+async def test_an_answer_that_lifts_the_hold_of_both_modes_counts_once(setup, test_db):
+    rt = with_rules(setup, {"filter_dead_requests": 1})
+    assert [await hear(rt, request(0x10, 0x20)) for _ in range(2)] == ["flood", "filter_dead"]
+    setup.tx.arm(confirm=True)
+    assert [await hear(rt, request(0x10, 0x20)) for _ in range(2)] == ["flood", "filter_dead"]
+    await setup.tx._send(setup.tx._queue.popleft())
+    assert await hear(rt, request(0x20, 0x10, RESPONSE)) == "flood"
+    assert dead_figures(rt)["revived"] == 1
+    rt.engine.reset_filter_counters()
+    assert dead_figures(rt)["revived"] == 0
+
+
+@pytest.mark.asyncio
+async def test_the_figures_follow_the_mode_before_the_next_packet(setup, test_db):
+    rt = with_rules(setup, {"filter_dead_requests": 1, **GATE})
+    assert await hear(rt, request(0x10, 0x20)) == "flood"
+    now = time.monotonic()
+    for ago in (30, 20, 10, 0):
+        rt.engine.add_tx(now - ago, 6000, pretended=True)
+
+    def figures():
+        return dead_figures(rt)["held"], rt.engine.gate_snapshot(now)["duty_percent"] > 0
+
+    assert figures() == (1, True)
+    setup.tx.arm(confirm=True)
+    assert figures() == (0, False)
+    setup.tx.disarm("user")
+    assert figures() == (1, True)
 
 
 CLEARED = {
@@ -285,23 +320,38 @@ async def test_another_save_keeps_a_pending_rearm(setup, test_db):
 async def test_what_was_really_heard_stays(setup, test_db):
     rt = with_rules(setup, {"filter_advert_time": True})
     stamp = int(time.time())
-
-    def stamped(at: int, serial: int) -> bytes:
-        body = ALICE + at.to_bytes(4, "little") + bytes([serial]) * 70
-        return frame(FLOOD, ADVERT, 0x41, b"\x77\x78", body)
-
     seen = request(0x10, 0x20)
     assert await hear(rt, seen) == "flood"
-    assert await hear(rt, stamped(stamp, 1)) == "flood"
+    assert await hear(rt, stamped(stamp)) == "flood"
     heard = rt.engine.filter_snapshot(time.time(), time.monotonic())["air"]["neighbours"]
     assert heard and heard[0]["used_ms"] > 0
     setup.tx.arm(confirm=True)
     # A copy still on the air, and an advert older than one already heard.
     assert await hear(rt, seen) == "duplicate"
-    assert await hear(rt, stamped(stamp - 60, 2)) == "filter_advert_time"
-    assert await hear(rt, stamped(stamp + 1, 3)) == "flood"
+    assert await hear(rt, stamped(stamp - 60)) == "filter_advert_time"
+    assert await hear(rt, stamped(stamp + 1)) == "flood"
     after = rt.engine.filter_snapshot(time.time(), time.monotonic())["air"]["neighbours"]
     assert after[0]["used_ms"] >= heard[0]["used_ms"]
+
+
+@pytest.mark.asyncio
+async def test_turning_shadow_mode_on_keeps_what_was_heard(setup, test_db):
+    rt = with_rules(setup, {"filter_advert_time": True, "shadow_enabled": False})
+    stamp = int(time.time())
+    seen = request(0x10, 0x20)
+    setup.tx.arm(confirm=True)
+    assert [await hear(rt, raw) for raw in (seen, stamped(stamp))] == ["flood", "flood"]
+    while setup.tx._queue:
+        await setup.tx._send(setup.tx._queue.popleft())
+    neighbours = rt.engine.filter_snapshot(time.time(), time.monotonic())["air"]["neighbours"]
+    assert neighbours
+    setup.tx.disarm("user")
+    assert await rt.save(rt.version, rt.settings.model_copy(update={"shadow_enabled": True}))
+    after = rt.engine.filter_snapshot(time.time(), time.monotonic())["air"]["neighbours"]
+    assert after == neighbours
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, seen) == "duplicate"
+    assert await hear(rt, stamped(stamp - 60)) == "filter_advert_time"
 
 
 @pytest.mark.asyncio

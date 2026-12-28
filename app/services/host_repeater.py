@@ -615,7 +615,6 @@ class HostRepeaterRuntime:
             )
 
         now = time.monotonic()
-        self.engine.armed = self.armed
         decision = self.engine.decide(raw, facts, now, wall_now=time.time())
         latency_ms = max(0.0, (now - arrival) * 1000.0)
         if decision.forward and latency_ms > self.settings.max_forward_latency_ms:
@@ -906,6 +905,10 @@ class HostRepeaterRuntime:
                     self.stats.echo_after_our_tx += 1
 
     # ── radio stats sampler hook ─────────────────────────────────────────
+
+    def on_mode_change(self) -> None:
+        """Armed or disarmed: the engine judges with, and reports, that mode's own state."""
+        self.engine.armed = self.armed
 
     def on_forward_dropped(self, claim: Claim | None) -> None:
         """A forward the sender dropped: it does not count for the filter rules on one node."""

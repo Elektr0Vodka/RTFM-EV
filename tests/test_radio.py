@@ -194,9 +194,8 @@ class TestRadioManagerConnect:
             rm = RadioManager()
             await rm.connect()
 
-        mock_mc.subscribe.assert_called_once()
-        event_type, on_connected = mock_mc.subscribe.call_args.args
-        assert event_type == EventType.CONNECTED
+        handlers = dict(call.args for call in mock_mc.subscribe.call_args_list)
+        on_connected = handlers[EventType.CONNECTED]
 
         on_connected(Event(EventType.CONNECTED, {"connection_info": "10.0.0.1"}))
         assert rm.library_reconnect_pending is False
@@ -852,6 +851,40 @@ class TestSerialDeviceProbe:
 
 class TestPostConnectSetupOrdering:
     """Tests for post_connect_setup() - verifies drain-before-auto-fetch ordering."""
+
+    @pytest.fixture(autouse=True)
+    def _identified(self, monkeypatch):
+        """The stand-in radios here are put in place without connect()."""
+        from app.radio import RadioManager
+
+        monkeypatch.setattr(RadioManager, "radio_identified", True)
+
+    @pytest.mark.asyncio
+    async def test_setup_asks_who_the_radio_is_before_anything_else(self, monkeypatch):
+        """What is known after a reconnect can be of the radio before it."""
+        from app.radio import RadioManager
+
+        monkeypatch.setattr(RadioManager, "radio_identified", False)
+        rm = RadioManager()
+        rm._meshcore = MagicMock()
+        ask = rm._meshcore.commands.send_appstart = AsyncMock(return_value=None)
+
+        with patch(
+            "app.services.radio_identity.register_connected_radio",
+            new_callable=AsyncMock,
+            side_effect=RuntimeError("got to the registry"),
+        ) as register:
+            with pytest.raises(RuntimeError, match="who it is"):
+                await rm.post_connect_setup()
+            assert ask.await_count == 2
+            register.assert_not_awaited()
+            assert not rm.is_setup_complete and not rm.is_setup_in_progress
+            assert rm._operation_lock is not None and not rm._operation_lock.locked()
+
+            ask.side_effect = [None, MagicMock(type=EventType.SELF_INFO)]
+            with pytest.raises(RuntimeError, match="got to the registry"):
+                await rm.post_connect_setup()
+            assert ask.await_count == 4
 
     @pytest.mark.asyncio
     async def test_drain_runs_before_auto_fetch(self):
