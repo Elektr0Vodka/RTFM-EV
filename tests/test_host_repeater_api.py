@@ -795,7 +795,11 @@ async def test_whitelist_limit_reset_endpoint(test_db, runtime, client):
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "path, method",
-    [("clear-adverts", "clear_advert_memory"), ("clear-air", "clear_air_meter")],
+    [
+        ("clear-adverts", "clear_advert_memory"),
+        ("clear-air", "clear_air_meter"),
+        ("clear-flow", "clear_flow_memory"),
+    ],
 )
 async def test_filter_memory_clear_endpoints(test_db, runtime, client, path, method):
     with patch.object(runtime.engine, method) as clear:

@@ -674,7 +674,7 @@ export const api = {
     fetchJson<{ status: string }>('/radio/host-repeater/whitelist-limit/reset', {
       method: 'POST',
     }),
-  clearHostRepeaterFilterMemory: (what: 'adverts' | 'air') =>
+  clearHostRepeaterFilterMemory: (what: 'adverts' | 'air' | 'flow') =>
     fetchJson<{ status: string }>(`/radio/host-repeater/filter/clear-${what}`, {
       method: 'POST',
     }),

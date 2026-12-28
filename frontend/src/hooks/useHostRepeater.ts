@@ -178,7 +178,7 @@ export function useHostRepeater(enabled: boolean) {
     setStats(await api.getHostRepeaterStats());
   }, []);
 
-  const clearFilterMemory = useCallback(async (what: 'adverts' | 'air') => {
+  const clearFilterMemory = useCallback(async (what: 'adverts' | 'air' | 'flow') => {
     await api.clearHostRepeaterFilterMemory(what);
     setStats(await api.getHostRepeaterStats());
   }, []);

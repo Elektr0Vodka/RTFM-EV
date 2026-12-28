@@ -50,6 +50,10 @@ function show(filter: Partial<HostRepeaterFilterStats>) {
         { type: 2, name: 'Hilltop', public_key: 'a1b2' + '0'.repeat(60) } as Contact,
         { type: 1, name: 'Handheld', public_key: 'c3d4' + '0'.repeat(60) } as Contact,
       ]}
+      contacts={[
+        { type: 2, name: 'Hilltop', public_key: 'a1b2' + '0'.repeat(60) } as Contact,
+        { type: 1, name: 'Handheld', public_key: 'c3d4' + '0'.repeat(60) } as Contact,
+      ]}
       onReset={vi.fn()}
       onResetWhitelistLimit={vi.fn()}
       onClearFilterMemory={clear}
@@ -95,5 +99,74 @@ describe('HostRepeaterStatsPane airtime per neighbour', () => {
     expect(screen.getByText('Dry-run: Filter: airtime gate')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Forget remembered adverts' }));
     expect(clear).toHaveBeenCalledWith('adverts');
+  });
+});
+
+describe('HostRepeaterStatsPane public keys and conversations', () => {
+  const flow = {
+    enabled: false,
+    direct: false,
+    acl_mult: 4,
+    classes: {
+      req: { burst: 3, secs: 60, drops: 7 },
+      conv: { burst: 6, secs: 20, drops: 0 },
+      group: { burst: 10, secs: 12, drops: 2 },
+      anon: { burst: 4, secs: 150, drops: 0 },
+    },
+    direct_drops: 3,
+    evicted: 1,
+    table: { tracked: 5, slots: 32, machine: 2 },
+    sweep: { targets: 0, mins: 60, drops: 0, tracked: 0 },
+    dead: { requests: 0, mins: 10, drops: 0, revived: 0, tracked: 0, held: 0 },
+  };
+  const heading = 'Public keys and conversations';
+
+  it('stays away while none of these checks is on', () => {
+    show({ enabled: true, keys: [], flow });
+    expect(screen.queryByText(heading)).toBeNull();
+  });
+
+  it('names the node of a key rule, and says when it is not a contact', () => {
+    show({
+      enabled: true,
+      keys: [
+        { prefix: 'C3D40000', secs: 0, drops: 4 },
+        { prefix: 'FFFFFFFF', secs: 60, drops: 0 },
+      ],
+      flow,
+    });
+    const rows = screen.getAllByRole('listitem').map((li) => li.textContent);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        'C3D40000 Handheld 4 dropped',
+        'FFFFFFFF (not in your contacts) 0 dropped',
+      ])
+    );
+    // Key rules alone remember no conversations.
+    expect(screen.queryByRole('button', { name: 'Forget the conversations' })).toBeNull();
+  });
+
+  it('shows what each check dropped, and forgets the conversations', async () => {
+    const clear = show({
+      enabled: true,
+      keys: [],
+      flow: {
+        ...flow,
+        enabled: true,
+        direct: true,
+        sweep: { targets: 3, mins: 60, drops: 6, tracked: 1 },
+        dead: { requests: 5, mins: 10, drops: 9, revived: 1, tracked: 4, held: 2 },
+      },
+    });
+    expect(
+      screen.getByText(/Requests and answers 7, .*Channel messages 2, .*3 of them direct/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/5 of at most 32 conversations, 2 at an even pace/)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/6 dropped, keys followed: 1/)).toBeInTheDocument();
+    expect(screen.getByText(/9 dropped, 2 on hold, 1 answered after all/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Forget the conversations' }));
+    expect(clear).toHaveBeenCalledWith('flow');
   });
 });

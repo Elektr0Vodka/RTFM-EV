@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { HostRepeaterFilterTemplates } from '../components/settings/hostRepeater/HostRepeaterFilterTemplates';
+import { FLOW_DEFAULTS } from '../filterTemplates/filterTemplates';
 import type { HostRepeaterSettings } from '../types';
 
 const LIMITS = { hops_max: 8, rate_limit: 5, rate_secs: 60, soft: 0 };
@@ -29,6 +30,15 @@ const start = {
   filter_forged_run: 3,
   filter_air_gate: false,
   filter_air_limit: 0,
+  filter_keys: [],
+  filter_flow: false,
+  filter_flow_direct: false,
+  filter_flow_acl: 4,
+  filter_flow_classes: FLOW_DEFAULTS,
+  filter_sweep_targets: 0,
+  filter_sweep_minutes: 60,
+  filter_dead_requests: 0,
+  filter_dead_minutes: 10,
   filter_unscoped_hops: {},
   filter_advert_time: false,
   filter_advert_skew_minutes: 60,

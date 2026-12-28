@@ -17,7 +17,9 @@ Order of checks:
 4. Repeater firmware gates for floods (``simple_repeater`` ``allowPacketForward``):
    region map (with DMC duty-cycle region gating) / unscoped, flood.max*, loop detect.
 5. DMC RF packet filter for floods (last, like DMC's hook); in dry-run a filter hit is
-   counted and the flood carries on.
+   counted and the flood carries on. Its key rules, and with ``filter_flow_direct`` its
+   conversation limits and login sweep, also judge direct packets we are the next hop of,
+   ahead of the dedup like the firmware.
 6. Per-source advert token bucket (OpenHop ``advert_rate_limit``), adverts only.
 7. Raw-send size limit, the OpenHop duty-cycle window and the hourly share of the
    sub-band's duty-cycle limit.
@@ -48,7 +50,7 @@ import math
 import random
 from collections import OrderedDict, deque
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
 
@@ -68,6 +70,17 @@ from app.services.host_repeater_checks import (
     dmc_last_hop,
     dmc_path_match,
     dmc_path_repeats,
+)
+from app.services.host_repeater_flows import (
+    Claim,
+    FlowGuard,
+    FlowLimiter,
+    KeyThrottle,
+    flow_of,
+    packet_key,
+    reply_of,
+    request_of,
+    to_ms,
 )
 from app.services.host_repeater_patterns import match_name, match_text
 from app.services.host_repeater_policy import PolicyDecision, PolicyState, evaluate_layers
@@ -168,6 +181,10 @@ TOP_SOURCES = 8
 MAX_UNLISTED_ROWS = 32  # unlisted channels shown with their daily count
 # DMC filter reasons (drop reasons, and dry-run hits).
 FILTER_REASONS = (
+    "filter_key",
+    "filter_sweep",
+    "filter_dead",
+    "filter_flow",
     "filter_snr",
     "filter_hash",
     "filter_loop",
@@ -245,6 +262,8 @@ class RxFacts:
     region: str | None = None
     # 1-byte identity hashes that bypass the DMC filter (its "ACL client" check).
     acl_hashes: frozenset[int] = frozenset()
+    # Full public keys of those same contacts, for the checks that see a full key.
+    acl_keys: frozenset[bytes] = frozenset()
     channel_decryptable: bool = False
     channel_sender: str | None = None
     channel_message_body: str | None = None
@@ -280,6 +299,8 @@ class Decision:
     score: float | None = None
     # Filter dry-run: the DMC filter reason this forwarded flood would have been dropped for.
     filter_dryrun: str | None = None
+    # What it used up of the filter rules on one node, see ``ForwardingEngine.give_back``.
+    claim: Claim | None = None
 
     @property
     def payload_type_name(self) -> str:
@@ -569,6 +590,11 @@ class FilterCounters:
     limit_checks: int = 0
     forged: int = 0  # channel floods that start with listed made-up hops
     air_gate: int = 0  # floods from a neighbour at its airtime limit
+    key: dict[tuple[str, int], int] = field(default_factory=dict)  # per (prefix, secs) rule
+    flow: dict[str, int] = field(default_factory=dict)  # per conversation class
+    flow_direct: int = 0  # the ones in ``flow`` that were direct packets
+    sweep: int = 0
+    dead: int = 0
 
     def forget_removed(self, live: dict[str, set]) -> None:
         """Retire the counts of entries that left the settings, per counter name."""
@@ -600,6 +626,10 @@ class FilterCounters:
             "advert_time": self.advert_replay + self.advert_future,
             "forged": self.forged,
             "air_gate": self.air_gate,
+            "key": entries("key"),
+            "flow": sum(self.flow.values()),
+            "sweep": self.sweep,
+            "dead": self.dead,
         }
 
 
@@ -781,6 +811,11 @@ class ForwardingEngine:
         self._budget = ChannelBudget()
         self._air = AirMeter()
         self._forged: frozenset[bytes] = frozenset()
+        # (prefix, rule), longest prefix first: the first match is the one that counts.
+        self._key_rules: list[tuple[bytes, tuple[str, int]]] = []
+        self._key_throttle = KeyThrottle()
+        self._guard = FlowGuard()
+        self._flows = FlowLimiter(settings.filter_flow_classes)
         self._build_filter_content()
 
     # ── configuration ────────────────────────────────────────────────────
@@ -801,6 +836,14 @@ class ForwardingEngine:
             self._build_region_tree()
             self._advert_limiter = self._build_advert_limiter()
             self._advert_window.set_hours(settings.filter_advert_hours)
+            # Conversations keep what they have left; switching a check off forgets them.
+            self._flows.limits = settings.filter_flow_classes
+            if not settings.filter_flow:
+                self._flows.clear()
+            if not settings.filter_sweep_targets:
+                self._guard.clear_sweep()
+            if not settings.filter_dead_requests:
+                self._guard.clear_dead()
             self._build_filter_content()
         if public_key is not None and public_key != self.public_key:
             self.public_key = public_key
@@ -844,6 +887,8 @@ class ForwardingEngine:
         self._advert_times.clear()
         self._budget.start()
         self._air.clear()
+        self._key_throttle.clear()
+        self.clear_flow_memory()
         self._rule_last.clear()
 
     def reset_whitelist_limit(self) -> None:
@@ -911,9 +956,57 @@ class ForwardingEngine:
             "neighbours": rows,
         }
 
+    def _flow_snapshot(self, now: float | None) -> dict:
+        s = self.settings
+        c = self.filter_counters
+        now_ms = None if now is None else to_ms(now)
+        return {
+            "enabled": s.filter_flow,
+            "direct": s.filter_flow_direct,
+            "acl_mult": s.filter_flow_acl,
+            "classes": {
+                name: {"burst": t.burst, "secs": t.secs, "drops": c.flow.get(name, 0)}
+                for name, t in s.filter_flow_classes.items()
+            },
+            "direct_drops": c.flow_direct,
+            "evicted": self._flows.evicted,
+            "table": {
+                "tracked": 0 if now_ms is None else self._flows.tracked(now_ms),
+                "slots": FlowLimiter.SLOTS,
+                "machine": 0 if now_ms is None else self._flows.machines(now_ms),
+            },
+            "sweep": {
+                "targets": s.filter_sweep_targets,  # 0 = off
+                "mins": s.filter_sweep_minutes,
+                "drops": c.sweep,
+                "tracked": 0
+                if now_ms is None
+                else self._guard.sweep_tracked(s.filter_sweep_minutes, now_ms),
+            },
+            "dead": {
+                "requests": s.filter_dead_requests,  # 0 = off
+                "mins": s.filter_dead_minutes,
+                "drops": c.dead,
+                "revived": self._guard.revived,
+                "tracked": 0 if now_ms is None else self._guard.dead_tracked(now_ms),
+                "held": 0 if now_ms is None else self._guard.dead_held(now_ms),
+            },
+        }
+
+    def clear_flow_memory(self) -> None:
+        """``filter flow clear``: every conversation, login key and waiting request."""
+        self._flows.clear()
+        self._guard.clear()
+
+    def forget_shadow_holds(self) -> None:
+        """Shadow mode sends nothing, so what it counted per node says nothing once armed."""
+        self._key_throttle.clear()
+        self.clear_flow_memory()
+
     def reset_filter_counters(self) -> None:
         """``clear stats``: counters only; settings and the advert cache stay."""
         self.filter_counters = FilterCounters()
+        self._flows.evicted = self._guard.revived = 0
 
     def _build_filter_content(self) -> None:
         """Keys the content checks may read, blocked channels, allow exceptions and path
@@ -941,6 +1034,11 @@ class ForwardingEngine:
             self._allow.append((scope, rule.pattern, rule.channel))
         self._path_prefixes = [bytes.fromhex(p) for p in s.filter_paths]
         self._forged = frozenset(bytes.fromhex(h) for h in s.filter_forged_hops)
+        rules = [(r.prefix, r.secs) for r in s.filter_keys]
+        self._key_rules = sorted(
+            ((bytes.fromhex(rule[0]), rule) for rule in rules), key=lambda r: -len(r[0])
+        )
+        self._key_throttle.keep_only(rules)
         senders = {r.pattern for r in s.filter_sender_rules}
         texts = {r.pattern for r in s.filter_text_rules}
         live = {("sender", p) for p in senders} | {("text", p) for p in texts}
@@ -949,6 +1047,7 @@ class ForwardingEngine:
             {
                 "channel": {key for _hash, _secret, key in self._blocked_channels},
                 "path": set(s.filter_paths),
+                "key": set(rules),
                 "sender": senders,
                 "sender_pass": senders,
                 "text": texts,
@@ -1022,6 +1121,11 @@ class ForwardingEngine:
                 "drops": c.forged,
             },
             "air": self._air_snapshot(now),
+            "keys": [
+                {"prefix": r.prefix, "secs": r.secs, "drops": c.key.get((r.prefix, r.secs), 0)}
+                for r in s.filter_keys
+            ],
+            "flow": self._flow_snapshot(now),
             "unscoped": {"hops_max": dict(s.filter_unscoped_hops), "drops": dict(c.unscoped)},
             "whitelist": {
                 "enabled": s.filter_whitelist_enabled,
@@ -1230,17 +1334,17 @@ class ForwardingEngine:
         score = packet_score(facts.snr, self.radio.sf, rx_len) if self.radio else None
         self._pending_dryrun = None
         self._pending_advert = None
+        self._key_throttle.forget_undo()
+        self._guard.forget_undo()
 
         def drop(reason: str, policy: PolicyDecision | None = None) -> Decision:
+            # Only a relayed packet uses up a key rule's period, a login target or counts as
+            # a request. A repeated direct packet does, as in the firmware: it checks later.
+            if reason != "duplicate":
+                self.undo_last()
             saved = None
             if reason in SAVED_AIRTIME_REASONS and self.radio is not None:
-                # Length we would have re-sent: floods grow by our hash, direct
-                # forwards lose the consumed one.
-                if route in (ROUTE_FLOOD, ROUTE_TRANSPORT_FLOOD):
-                    sent_len = rx_len + env.hash_size
-                else:
-                    sent_len = max(1, rx_len - env.hash_size)
-                saved = lora_airtime_ms(sent_len, self.radio, self.settings.preamble_symbols)
+                saved = self._relay_airtime_ms(env, rx_len)
                 if reason in FILTER_REASONS:
                     self.filter_counters.air_ms += saved
             return Decision(
@@ -1346,7 +1450,45 @@ class ForwardingEngine:
             hop_count=hops,
             rx_len=rx_len,
             filter_dryrun=dryrun,
+            claim=self._claim(),
         )
+
+    def _claim(self) -> Claim | None:
+        claim = replace(self._guard.claimed(), key=self._key_throttle.claimed())
+        return None if claim == Claim() else claim
+
+    def undo_last(self) -> None:
+        """The packet judged last is not relayed after all: its key rule period, login target
+        and request do not count. Conversation budgets stay used, as in the firmware."""
+        self._key_throttle.undo()
+        self._guard.undo()
+
+    def give_back(self, claim: Claim | None) -> None:
+        """``undo_last`` for a forward that was dropped later, with others judged since."""
+        if claim is None:
+            return
+        if claim.key is not None:
+            self._key_throttle.give_back(*claim.key)
+        self._guard.give_back(claim)
+
+    def _relay_airtime_ms(self, env: ParsedPacketEnvelope, rx_len: int) -> float:
+        """Airtime of re-sending a packet: a flood grows by our hash, a direct one loses it."""
+        assert self.radio is not None
+        if env.route_type in (ROUTE_FLOOD, ROUTE_TRANSPORT_FLOOD):
+            sent_len = rx_len + env.hash_size
+        else:
+            sent_len = max(1, rx_len - env.hash_size)
+        return lora_airtime_ms(sent_len, self.radio, self.settings.preamble_symbols)
+
+    def _filter_hit(self, reason: str, env: ParsedPacketEnvelope, rx_len: int) -> str | None:
+        """``Filter::drop``: the reason, or None in dry-run, where a hit is counted and
+        billed as "would have saved" and the packet is still forwarded."""
+        if not self.settings.filter_dryrun:
+            return reason
+        self._pending_dryrun = reason
+        self.filter_counters.dryrun_hits += 1
+        self.filter_counters.air_ms += self._relay_airtime_ms(env, rx_len)
+        return None
 
     def _our_hash(self, size: int) -> bytes:
         assert self.public_key is not None
@@ -1393,6 +1535,11 @@ class ForwardingEngine:
         size = env.hash_size
         if env.path[:size] != self._our_hash(size):
             return "not_next_hop"
+
+        if self.settings.filter_enabled:
+            reason = self._dmc_node_checks(env, facts, now)
+            if reason is not None and self._filter_hit(reason, env, len(raw)) is not None:
+                return reason
 
         rest = env.path[size:]
         new_path_byte = _encode_path_byte(size, env.hop_count - 1)
@@ -1501,16 +1648,8 @@ class ForwardingEngine:
 
         if s.filter_enabled:
             reason = self._dmc_filter(env, facts, now, wall_now)
-            if reason is not None:
-                if not s.filter_dryrun:
-                    return reason
-                # Dry-run (Filter::drop): counted and billed as "would have saved", forwarded.
-                self._pending_dryrun = reason
-                self.filter_counters.dryrun_hits += 1
-                assert self.radio is not None
-                self.filter_counters.air_ms += lora_airtime_ms(
-                    len(raw) + env.hash_size, self.radio, s.preamble_symbols
-                )
+            if reason is not None and self._filter_hit(reason, env, len(raw)) is not None:
+                return reason
 
         if (
             ptype == PT_ADVERT
@@ -1551,12 +1690,99 @@ class ForwardingEngine:
                 return None
         return blocked or "unknown_region"
 
+    def _dmc_node_checks(self, env: ParsedPacketEnvelope, facts: RxFacts, now: float) -> str | None:
+        """The start of ``Filter::allowPacketForward``, the part direct packets go through
+        too: key rules, login sweep, requests nobody answers, conversation limits.
+
+        Ahead of the free pass for contacts: a key rule also stops a contact, the other
+        checks leave contacts alone or give them more room.
+        """
+        s = self.settings
+        c = self.filter_counters
+        ptype = env.payload_type
+        payload = env.payload
+        direct = env.route_type in (ROUTE_DIRECT, ROUTE_TRANSPORT_DIRECT)
+        now_ms = to_ms(now)
+
+        def sourced(reason: str) -> str:
+            src = _dmc_src_hash(ptype, payload)
+            if src is not None:
+                _bump(c.sources, src)
+            return reason
+
+        key = packet_key(ptype, payload) if self._key_rules or s.filter_sweep_targets else None
+        if key is not None:
+            rule = next((r for prefix, r in self._key_rules if key.startswith(prefix)), None)
+            if rule is not None and not self._key_throttle.allow(rule, now_ms):
+                _bump(c.key, rule)
+                return sourced("filter_key")
+        # A reply shows its sender is still there, also over a direct route and whatever
+        # becomes of the reply itself.
+        if s.filter_dead_requests and (reply := reply_of(ptype, payload)) is not None:
+            self._guard.dead_reply(*reply)
+        if direct and not s.filter_flow_direct:
+            return None
+        if (s.filter_sweep_targets or s.filter_dead_requests) and (
+            request := request_of(ptype, payload)
+        ) is not None:
+            dst, src = request
+            login = ptype == PT_ANON_REQ
+            known = (
+                bytes(payload[1 : 1 + PUB_KEY_SIZE]) in facts.acl_keys
+                if login
+                else src in facts.acl_hashes
+            )
+            if (
+                s.filter_sweep_targets
+                and login
+                and key is not None
+                and not known
+                and not self._guard.sweep_allow(
+                    key, dst, s.filter_sweep_targets, s.filter_sweep_minutes, now_ms
+                )
+            ):
+                c.sweep += 1
+                return sourced("filter_sweep")
+            # Floods only: a direct request is often answered by a bare ACK, which names nobody.
+            if (
+                s.filter_dead_requests
+                and not direct
+                and not known
+                and dst not in facts.acl_hashes
+                and not self._guard.dead_allow(
+                    dst, src, s.filter_dead_requests, s.filter_dead_minutes, now_ms
+                )
+            ):
+                c.dead += 1
+                return sourced("filter_dead")
+        if s.filter_flow:
+            flow = flow_of(ptype, payload, b"" if direct else env.path[: env.hash_size])
+            if flow is not None and not self._flows.allow(
+                *flow, self._flow_mult(flow[0], payload, facts), now_ms
+            ):
+                _bump(c.flow, flow[0])
+                c.flow_direct += direct
+                return sourced("filter_flow")
+        return None
+
+    def _flow_mult(self, cls: str, payload: bytes, facts: RxFacts) -> int:
+        """``Filter::flowMult``: more room for a conversation with one of our contacts."""
+        if cls == "group":
+            return 1  # a conversation here is a channel, not a node
+        known = payload[0] in facts.acl_hashes or (
+            bytes(payload[1 : 1 + PUB_KEY_SIZE]) in facts.acl_keys
+            if cls == "anon"
+            else payload[1] in facts.acl_hashes
+        )
+        return self.settings.filter_flow_acl if known else 1
+
     def _dmc_filter(
         self, env: ParsedPacketEnvelope, facts: RxFacts, now: float, wall_now: float
     ) -> str | None:
         """DMC ``Filter::allowPacketForward`` for a flood packet, or None to pass.
 
-        Order follows dmc-dev: minimum SNR, hash size, loop check, path prefixes,
+        Order follows dmc-dev: the checks on one node or conversation, contacts pass, minimum
+        SNR, hash size, loop check, path prefixes,
         made-up hops, airtime gate, hops, unscoped hops, advert time, per-origin advert
         window, group checks, rate limiter.
         Group data only meets the channel lists, group text also the content checks. A
@@ -1570,6 +1796,9 @@ class ForwardingEngine:
         ptype = env.payload_type
         payload = env.payload
         name = PAYLOAD_TYPE_NAMES.get(ptype, f"TYPE_{ptype}")
+        reason = self._dmc_node_checks(env, facts, now)
+        if reason is not None:
+            return reason
         if (
             ptype in DMC_ACL_TYPES
             and len(payload) >= 2

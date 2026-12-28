@@ -334,8 +334,9 @@ def test_our_lan_reader_accepts_our_own_filter_message():
     assert report.data.totals.whitelist == 44
     assert report.data.totals.unscoped == 9
     assert report.data.totals.forged == 0 and report.data.totals.air_gate == 0
+    assert report.data.totals.flow == 0 and report.data.totals.key == 0
     # Rules the host repeater does not have are unknown, not 0.
-    assert report.data.totals.flow is None and report.data.totals.key is None
+    assert report.data.totals.multipart is None
 
 
 def test_made_up_hops_and_air_gate_publish_no_hashes():

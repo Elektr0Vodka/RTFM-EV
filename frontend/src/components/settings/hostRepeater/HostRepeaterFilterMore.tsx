@@ -7,6 +7,7 @@ import { Input } from '../../ui/input';
 import { Label } from '../../ui/label';
 import { Select } from '../../ui/select';
 import { HostRepeaterChannelList } from './HostRepeaterChannelList';
+import { HostRepeaterFlowRules, HostRepeaterKeyRules } from './HostRepeaterNodeRules';
 import { HostRepeaterMadeUpHops } from './HostRepeaterMadeUpHops';
 
 /** FILTER_HOPS_MAX. */
@@ -16,6 +17,7 @@ interface Props {
   draft: Settings;
   set: (patch: Partial<Settings>) => void;
   repeaters: Contact[];
+  contacts: Contact[];
 }
 
 /** How many of the checks in this group are on, shown while it is closed. */
@@ -23,6 +25,10 @@ function checksOn(s: Settings): number {
   return [
     s.filter_forged_hops.length > 0,
     s.filter_air_gate,
+    s.filter_keys.length > 0,
+    s.filter_flow,
+    s.filter_sweep_targets > 0,
+    s.filter_dead_requests > 0,
     s.filter_loop_check,
     s.filter_advert_time,
     Object.keys(s.filter_unscoped_hops).length > 0,
@@ -32,10 +38,10 @@ function checksOn(s: Settings): number {
 
 /**
  * The filter checks few operators need, closed by default: made-up hops, the airtime
- * gate, loop check, advert time, the hop limit for floods without a region, and the
- * channel whitelist with its daily limit.
+ * gate, rules by public key, the checks per conversation, loop check, advert time, the
+ * hop limit for floods without a region, and the channel whitelist with its daily limit.
  */
-export function HostRepeaterFilterMore({ draft, set, repeaters }: Props) {
+export function HostRepeaterFilterMore({ draft, set, repeaters, contacts }: Props) {
   const t = useT();
   const on = checksOn(draft);
   const whitelistHeading = t('settings_host_repeater_filter_whitelist_heading');
@@ -105,6 +111,9 @@ export function HostRepeaterFilterMore({ draft, set, repeaters }: Props) {
             {t('settings_host_repeater_filter_air_vs_budget')}
           </p>
         </div>
+
+        <HostRepeaterKeyRules draft={draft} set={set} contacts={contacts} />
+        <HostRepeaterFlowRules draft={draft} set={set} />
 
         {toggle('filter_loop_check', 'hr-filter-loop')}
         {toggle('filter_advert_time', 'hr-filter-advert-time')}

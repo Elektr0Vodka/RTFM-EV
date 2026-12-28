@@ -196,6 +196,7 @@ describe('host repeater policy rule gates', () => {
       <HostRepeaterStatsPane
         stats={stats}
         repeaters={[]}
+        contacts={[]}
         onReset={vi.fn()}
         onResetWhitelistLimit={vi.fn()}
         onClearFilterMemory={vi.fn()}

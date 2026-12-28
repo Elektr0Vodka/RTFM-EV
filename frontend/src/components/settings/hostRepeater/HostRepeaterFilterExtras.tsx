@@ -33,6 +33,7 @@ interface Props {
   draft: Settings;
   set: (patch: Partial<Settings>) => void;
   repeaters: Contact[];
+  contacts: Contact[];
   stats?: HostRepeaterFilterStats;
 }
 
@@ -49,7 +50,7 @@ function byteLength(text: string): number {
  * limit, minimum SNR, blocked path prefixes, sender / text rules, the watch list the
  * rules may read, the senders they let through, and the group of less common checks.
  */
-export function HostRepeaterFilterExtras({ draft, set, repeaters, stats }: Props) {
+export function HostRepeaterFilterExtras({ draft, set, repeaters, contacts, stats }: Props) {
   const t = useT();
   const [newPath, setNewPath] = useState('');
   const [newWatch, setNewWatch] = useState('');
@@ -306,7 +307,7 @@ export function HostRepeaterFilterExtras({ draft, set, repeaters, stats }: Props
         onChange={(rules) => set({ filter_allow: rules })}
       />
 
-      <HostRepeaterFilterMore draft={draft} set={set} repeaters={repeaters} />
+      <HostRepeaterFilterMore draft={draft} set={set} repeaters={repeaters} contacts={contacts} />
     </div>
   );
 }

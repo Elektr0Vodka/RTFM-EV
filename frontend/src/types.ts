@@ -4798,6 +4798,21 @@ export interface HostRepeaterSettings {
   filter_air_gate: boolean;
   /** Percent of an hour, 0 = the legal limit of the frequency. */
   filter_air_limit: number;
+  /** Block (`secs` 0) or slow down nodes by the start of their public key. */
+  filter_keys: HostRepeaterKeyRule[];
+  /** A packet budget per conversation. */
+  filter_flow: boolean;
+  /** Direct packets go through the conversation and login checks too. */
+  filter_flow_direct: boolean;
+  /** How many times the budget a conversation with a contact gets. */
+  filter_flow_acl: number;
+  filter_flow_classes: Record<HostRepeaterFlowClass, HostRepeaterFlowLimits>;
+  /** Nodes one key may log in to per window (0 = off). */
+  filter_sweep_targets: number;
+  filter_sweep_minutes: number;
+  /** Requests without an answer before they wait (0 = off). */
+  filter_dead_requests: number;
+  filter_dead_minutes: number;
   /** Drop floods with the same 2- or 3-byte repeater hash twice in the path. */
   filter_loop_check: boolean;
   /** Hop limit per packet type for floods without a region; a missing type is off. */
@@ -4980,6 +4995,23 @@ export interface HostRepeaterFilterRuleStats extends HostRepeaterFilterRule {
 }
 
 /** DMC filter counters (`stats.filter`), the same shape as the observer `filter` topic. */
+/** Requests and answers, direct messages and paths, channel messages, logins. */
+export type HostRepeaterFlowClass = 'req' | 'conv' | 'group' | 'anon';
+
+export interface HostRepeaterFlowLimits {
+  /** Packets in a row, 0 = no limit. */
+  burst: number;
+  /** Seconds until an empty budget is full again. */
+  secs: number;
+}
+
+export interface HostRepeaterKeyRule {
+  /** 8 to 16 upper-case hex digits. */
+  prefix: string;
+  /** 0 = block, else one packet per this many seconds. */
+  secs: number;
+}
+
 export interface HostRepeaterFilterStats {
   enabled: boolean;
   dryrun: boolean;
@@ -5010,6 +5042,28 @@ export interface HostRepeaterFilterStats {
     over: number;
     drops: number;
     neighbours: { hash: string; used_ms: number; over: boolean }[];
+  };
+  keys?: (HostRepeaterKeyRule & { drops: number })[];
+  flow?: {
+    enabled: boolean;
+    direct: boolean;
+    acl_mult: number;
+    classes: Record<HostRepeaterFlowClass, HostRepeaterFlowLimits & { drops: number }>;
+    direct_drops: number;
+    /** Conversations pushed out of a full table. */
+    evicted: number;
+    /** `machine`: conversations with packets at an even pace. */
+    table: { tracked: number; slots: number; machine: number };
+    sweep: { targets: number; mins: number; drops: number; tracked: number };
+    /** `revived`: held conversations that got an answer after all. */
+    dead: {
+      requests: number;
+      mins: number;
+      drops: number;
+      revived: number;
+      tracked: number;
+      held: number;
+    };
   };
   unscoped?: { hops_max: Record<string, number>; drops: Record<string, number> };
   whitelist?: {

@@ -3,10 +3,15 @@ import { Button } from '../../ui/button';
 import { ShareCardDialog } from '../../../share/ShareCardDialog';
 import { useHostRepeaterFilterBuild } from '../../../share/cards/useFilterShare';
 import { useT } from '../../../i18n';
-import type { Contact, HostRepeaterPercentiles, HostRepeaterStats } from '../../../types';
+import type {
+  Contact,
+  HostRepeaterFlowClass,
+  HostRepeaterPercentiles,
+  HostRepeaterStats,
+} from '../../../types';
 import { formatDateTime } from '../../../utils/dateTimeFormat';
 import { Table, TableBody, TableHeader, TableRow, TableScroll } from '../../ui/table';
-import { HopLabel, HopNamesToggle, useHopNames } from './HopNames';
+import { HopLabel, HopNamesToggle, KeyName, useHopNames } from './HopNames';
 
 interface Props {
   stats: HostRepeaterStats | null;
@@ -16,8 +21,11 @@ interface Props {
   onResetWhitelistLimit: () => void;
   /** Known repeaters, to show a neighbour by name. */
   repeaters: Contact[];
-  /** Forget the nodes behind the advert checks, or the airtime per neighbour. */
-  onClearFilterMemory: (what: 'adverts' | 'air') => void;
+  /** Every contact, to show a key rule by name. */
+  contacts: Contact[];
+  /** Forget the nodes behind the advert checks, the airtime per neighbour, or the
+   * conversations. */
+  onClearFilterMemory: (what: 'adverts' | 'air' | 'flow') => void;
 }
 
 const RECENT_ROWS = 25;
@@ -268,6 +276,93 @@ function AirDetail({
   );
 }
 
+/** Key rules and the checks per conversation, once one of them is on. */
+function FlowDetail({
+  stats,
+  contacts,
+  onClearFilterMemory,
+}: Pick<Props, 'onClearFilterMemory' | 'contacts'> & { stats: HostRepeaterStats }) {
+  const t = useT();
+  const f = stats.filter;
+  const keys = f?.keys ?? [];
+  const flow = f?.flow;
+  if (!f?.enabled || !flow) return null;
+  const { sweep, dead, table } = flow;
+  const remembers = flow.enabled || sweep.targets > 0 || dead.requests > 0;
+  if (keys.length === 0 && !remembers) return null;
+  return (
+    <div className="grid gap-1 rounded border border-input p-2 text-sm">
+      <span className="font-semibold">{t('settings_host_repeater_filter_stats_flow_heading')}</span>
+      {keys.length > 0 && (
+        <ul
+          className="flex flex-wrap gap-x-4 text-muted-foreground"
+          aria-label={t('settings_host_repeater_filter_key_heading')}
+        >
+          {keys.map((rule) => (
+            <li key={rule.prefix} className="min-w-0 break-words">
+              <KeyName prefix={rule.prefix} contacts={contacts} />{' '}
+              <span className="tabular-nums">
+                {t('settings_host_repeater_filter_stats_dropped', { count: rule.drops })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {flow.enabled && (
+        <>
+          <span className="text-muted-foreground">
+            {t('settings_host_repeater_filter_flow')}:{' '}
+            {(Object.keys(flow.classes) as HostRepeaterFlowClass[])
+              .map(
+                (name) =>
+                  `${t(`settings_host_repeater_filter_flow_${name}`)} ${flow.classes[name].drops}`
+              )
+              .join(', ')}
+            {flow.direct &&
+              ` (${t('settings_host_repeater_filter_stats_flow_direct', { count: flow.direct_drops })})`}
+          </span>
+          <span className="text-muted-foreground">
+            {t('settings_host_repeater_filter_stats_flow_table', {
+              tracked: table.tracked,
+              slots: table.slots,
+              machine: table.machine,
+              evicted: flow.evicted,
+            })}
+          </span>
+        </>
+      )}
+      {sweep.targets > 0 && (
+        <span className="text-muted-foreground">
+          {t('settings_host_repeater_filter_stats_sweep', {
+            drops: sweep.drops,
+            tracked: sweep.tracked,
+          })}
+        </span>
+      )}
+      {dead.requests > 0 && (
+        <span className="text-muted-foreground">
+          {t('settings_host_repeater_filter_stats_dead', {
+            drops: dead.drops,
+            held: dead.held,
+            revived: dead.revived,
+          })}
+        </span>
+      )}
+      {remembers && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="justify-self-start"
+          onClick={() => onClearFilterMemory('flow')}
+        >
+          {t('settings_host_repeater_filter_stats_flow_clear')}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 function NeighbourDetail({ stats }: { stats: HostRepeaterStats }) {
   const t = useT();
   const nb = stats.neighbors;
@@ -361,6 +456,7 @@ function Percentiles({ label, p }: { label: string; p: HostRepeaterPercentiles }
 export function HostRepeaterStatsPane({
   stats,
   repeaters,
+  contacts,
   onReset,
   onResetWhitelistLimit,
   onClearFilterMemory,
@@ -512,6 +608,7 @@ export function HostRepeaterStatsPane({
         onResetWhitelistLimit={onResetWhitelistLimit}
         onClearFilterMemory={onClearFilterMemory}
       />
+      <FlowDetail stats={stats} contacts={contacts} onClearFilterMemory={onClearFilterMemory} />
       <AirDetail stats={stats} repeaters={repeaters} onClearFilterMemory={onClearFilterMemory} />
       <NeighbourDetail stats={stats} />
 

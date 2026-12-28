@@ -436,6 +436,7 @@ export function SettingsModal(props: SettingsModalProps) {
               repeaters={(contacts ?? [])
                 .filter((c) => c.type === CONTACT_TYPE_REPEATER)
                 .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))}
+              contacts={contacts ?? []}
             />
           </SettingsBlock>
         ) : null;

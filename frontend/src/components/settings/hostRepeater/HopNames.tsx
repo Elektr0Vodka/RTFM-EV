@@ -87,3 +87,22 @@ export function HopLabel({
     </span>
   );
 }
+
+/**
+ * The start of a public key, with the contact it belongs to. A key rule works for any
+ * node, so one that is not a contact is only shown as such.
+ */
+export function KeyName({ prefix, contacts }: { prefix: string; contacts: Contact[] }) {
+  const t = useT();
+  const names = findContactsByPrefix(prefix, contacts, false).map((c) =>
+    getContactDisplayName(c.name, c.public_key)
+  );
+  return (
+    <>
+      <span className="font-mono text-xs">{prefix}</span>{' '}
+      <span className="break-words">
+        {names.join(' / ') || `(${t('settings_host_repeater_filter_key_unknown')})`}
+      </span>
+    </>
+  );
+}
