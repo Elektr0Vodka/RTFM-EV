@@ -4,8 +4,10 @@ Ported from the firmware rules ``KeyRules.h``, ``FlowGuard.h`` and ``FlowLimiter
 their callers in ``Filter.cpp``. These are the only filter rules direct packets go through.
 """
 
+import asyncio
 import json
 import time
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
 import pytest
@@ -14,6 +16,7 @@ from pydantic import ValidationError
 
 from app.fanout import community_mqtt as cm
 from app.models import ContactUpsert
+from app.radio import RadioDisconnectedError
 from app.repository import ContactRepository
 from app.services.host_repeater import HostRepeaterRuntime
 from app.services.host_repeater_settings import FlowLimits, HostRepeaterSettings, KeyRule
@@ -32,7 +35,7 @@ from tests.test_host_repeater_engine import (
     engine,
     frame,
 )
-from tests.test_host_repeater_tx import err, ok
+from tests.test_host_repeater_tx import _ORIG_ENSURE_TASK, _ORIG_STOP_TASK, HostRepeaterTx, err, ok
 from tests.test_host_repeater_tx import setup as setup
 from tests.test_host_repeater_tx import snap as tx_snap
 
@@ -531,7 +534,7 @@ async def hear(rt, raw: bytes, *, late: float = 0.0) -> str:
 
 def runtime_with(rt, **rules):
     base = {"admin_enabled": True, "shadow_enabled": True, "filter_enabled": True}
-    rt.settings = HostRepeaterSettings(**base, **rules)
+    rt.settings = HostRepeaterSettings(**{**base, **rules})
     rt.engine.configure(settings=rt.settings)
     return rt
 
@@ -622,6 +625,68 @@ async def test_a_forward_that_was_sent_or_may_have_been_keeps_counting(setup, te
         assert await hear(rt, request(0x10, 0x20)) == "filter_dead"
 
 
+@pytest.mark.parametrize("error", [TimeoutError, OSError, RadioDisconnectedError])
+@pytest.mark.asyncio
+async def test_an_error_counts_as_not_sent_only_before_the_hand_over(setup, test_db, error):
+    rt = runtime_with(setup.runtime, duty_cycle_enforced=False, **RULES)
+    out = []
+
+    async def send_then_fail(data, priority=0):
+        out.append(data)
+        raise error("no answer")
+
+    setup.radio._send = send_then_fail
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, request(0x10, 0x20)) == "flood"
+    await setup.tx._send(setup.tx._queue.popleft())
+    assert len(out) == 1
+    setup.tx.arm(confirm=True)  # a lost connection disarmed it
+    assert await hear(rt, request(0x10, 0x20)) == "filter_dead"
+
+    @asynccontextmanager
+    async def fail_first(name, **kwargs):
+        raise error("no radio")
+        yield
+
+    rt.engine.reset_state()
+    setup.tx.arm(confirm=True)
+    working, setup.radio.radio_operation = setup.radio.radio_operation, fail_first
+    assert await hear(rt, request(0x10, 0x20)) == "flood"
+    await setup.tx._send(setup.tx._queue.popleft())
+    setup.radio.radio_operation = working
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, request(0x10, 0x20)) == "flood"
+
+
+@pytest.mark.parametrize("sending", [False, True], ids=["waits for the radio", "being sent"])
+@pytest.mark.asyncio
+async def test_disarming_gives_back_only_what_was_not_handed_over(
+    setup, test_db, monkeypatch, sending
+):
+    monkeypatch.setattr(HostRepeaterTx, "_ensure_task", _ORIG_ENSURE_TASK)
+    monkeypatch.setattr(HostRepeaterTx, "_stop_task", _ORIG_STOP_TASK)
+    rt = runtime_with(setup.runtime, duty_cycle_enforced=False, tx_delay_factor=0.0, **RULES)
+    busy = asyncio.Event()
+
+    async def never_answers(data, priority=0):
+        busy.set()
+        await asyncio.Event().wait()
+
+    setup.radio.busy, setup.radio._send = not sending, never_answers
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, request(0x10, 0x20)) == "flood"
+    for _ in range(200):
+        if busy.is_set() or setup.tx.stats.lock_retries:
+            break
+        await asyncio.sleep(0.01)
+    assert setup.tx.queued == 0
+    task = setup.tx._task
+    setup.tx.disarm("user")
+    await asyncio.gather(task, return_exceptions=True)
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, request(0x10, 0x20)) == ("filter_dead" if sending else "flood")
+
+
 @pytest.mark.asyncio
 async def test_arming_forgets_what_shadow_mode_counted(setup, test_db):
     rt = runtime_with(setup.runtime, **RULES)
@@ -643,6 +708,7 @@ async def test_arming_forgets_what_shadow_mode_counted(setup, test_db):
 
 def test_giving_back_leaves_what_others_did_since():
     eng = filtering(filter_dead_requests=3, filter_dead_minutes=10)
+    eng.armed = True
     forwards = [judge(eng, request(0x10, 0x20)) for _ in range(3)]
     assert judge(eng, request(0x10, 0x20)).reason == "filter_dead"
     eng.give_back(forwards[0].claim)  # two still count: one more may go
@@ -661,6 +727,7 @@ def test_giving_back_leaves_what_others_did_since():
     assert judge(eng, request(0x10, 0x20), NOW + 604).forward
 
     eng = filtering(filter_sweep_targets=1)
+    eng.armed = True
     twice = [judge(eng, login(MALLORY, 0x10)) for _ in range(2)]
     eng.give_back(twice[0].claim)  # the other login to that node was sent
     assert judge(eng, login(MALLORY, 0x11)).reason == "filter_sweep"

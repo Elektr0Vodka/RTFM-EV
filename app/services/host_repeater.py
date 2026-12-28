@@ -458,11 +458,16 @@ class HostRepeaterRuntime:
                 return None
             self.version, self.settings = version, new_settings
             self.engine.configure(settings=new_settings)
-            if self._tx is not None and self._tx.armed and not new_settings.admin_enabled:
-                # The admin half of the server switch was turned off: stop forwarding.
-                self._tx.disarm("user")
+            tx = self._tx
+            admin, rearm = new_settings.admin_enabled, new_settings.auto_rearm_after_reconnect
+            if tx is not None and (
+                (tx.armed and not admin) or (tx.rearm_pending and not (admin and rearm))
+            ):
+                # The admin half of the server switch was turned off: stop forwarding. A
+                # re-arm that waits for the radio goes with it, and with its own setting.
+                tx.disarm("user")
             if self.shadow_active and not was_active:
-                self.engine.reset_state()
+                self.engine.start_shadow()
                 self.reset_stats()
         self.broadcast()
         return version
@@ -635,7 +640,7 @@ class HostRepeaterRuntime:
                 self._tx.enqueue(decision, arrival, now=now)
             else:
                 # Shadow: the region gate sees what a repeater would have sent.
-                self.engine.add_tx(now, decision.airtime_ms or 0.0)
+                self.engine.add_tx(now, decision.airtime_ms or 0.0, pretended=True)
         await self.flush_lifetime()
         return decision
 
@@ -901,9 +906,6 @@ class HostRepeaterRuntime:
                     self.stats.echo_after_our_tx += 1
 
     # ── radio stats sampler hook ─────────────────────────────────────────
-
-    def on_armed(self) -> None:
-        self.engine.forget_shadow_holds()
 
     def on_forward_dropped(self, claim: Claim | None) -> None:
         """A forward the sender dropped: it does not count for the filter rules on one node."""

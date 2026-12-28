@@ -6470,6 +6470,7 @@
   "settings_host_repeater_transmitting": "Forwarding other nodes' packets on air.",
   "settings_host_repeater_disarmed_because": "Disarmed: {reason}.",
   "settings_host_repeater_rearm_pending": "Re-arms automatically when the radio reconnects.",
+  "settings_host_repeater_rearm_cancel": "Cancel re-arming",
   "settings_host_repeater_disarm_user": "stopped by the operator",
   "settings_host_repeater_disarm_radio_disconnected": "radio disconnected",
   "settings_host_repeater_disarm_firmware_repeat_on": "firmware client repeat was turned on",

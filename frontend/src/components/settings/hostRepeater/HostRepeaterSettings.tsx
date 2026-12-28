@@ -399,6 +399,16 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters, con
               <p className="text-xs text-muted-foreground">
                 {t('settings_host_repeater_arm_desc')}
               </p>
+              {state.rearm_pending && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={arming}
+                  onClick={() => void disarm()}
+                >
+                  {t('settings_host_repeater_rearm_cancel')}
+                </Button>
+              )}
               {!armOpen ? (
                 <Button
                   type="button"
