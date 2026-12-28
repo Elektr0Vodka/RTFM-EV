@@ -6470,6 +6470,7 @@
   "settings_host_repeater_transmitting": "Leitet Pakete anderer Knoten über Funk weiter.",
   "settings_host_repeater_disarmed_because": "Entschärft: {reason}.",
   "settings_host_repeater_rearm_pending": "Schaltet automatisch wieder scharf, sobald das Funkgerät wieder verbunden ist.",
+  "settings_host_repeater_rearm_cancel": "Wiederscharfschalten abbrechen",
   "settings_host_repeater_disarm_user": "vom Betreiber gestoppt",
   "settings_host_repeater_disarm_radio_disconnected": "Funkgerät getrennt",
   "settings_host_repeater_disarm_firmware_repeat_on": "Client-Repeat der Firmware wurde eingeschaltet",

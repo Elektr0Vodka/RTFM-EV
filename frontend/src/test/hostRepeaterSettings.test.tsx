@@ -986,6 +986,28 @@ describe('HostRepeaterSettings', () => {
     expect(screen.queryByText('Live repeating is ON')).not.toBeInTheDocument();
   });
 
+  it('shows a pending re-arm and can cancel it', async () => {
+    vi.spyOn(api, 'getHostRepeater').mockResolvedValue(
+      armable(1, { disarm_reason: 'radio_disconnected', rearm_pending: true })
+    );
+    const disarm = vi
+      .spyOn(api, 'disarmHostRepeater')
+      .mockResolvedValue(armable(1, { disarm_reason: 'user' }));
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
+    const cancel = await screen.findByRole('button', { name: 'Cancel re-arming' });
+    expect(screen.getByRole('status')).toHaveTextContent('Re-arms automatically');
+    await userEvent.click(cancel);
+    expect(disarm).toHaveBeenCalledOnce();
+    await waitFor(() => expect(cancel).not.toBeInTheDocument());
+  });
+
   it('shows the blockers from a 409 when arming is refused', async () => {
     vi.spyOn(api, 'getHostRepeater').mockResolvedValue(armable(1));
     vi.spyOn(api, 'setHostRepeaterMode').mockRejectedValue(

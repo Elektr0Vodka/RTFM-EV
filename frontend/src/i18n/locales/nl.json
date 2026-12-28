@@ -6470,6 +6470,7 @@
   "settings_host_repeater_transmitting": "Zendt pakketten van andere nodes door over de ether.",
   "settings_host_repeater_disarmed_because": "Ontwapend: {reason}.",
   "settings_host_repeater_rearm_pending": "Wapent automatisch opnieuw zodra de radio weer verbindt.",
+  "settings_host_repeater_rearm_cancel": "Opnieuw wapenen annuleren",
   "settings_host_repeater_disarm_user": "gestopt door de beheerder",
   "settings_host_repeater_disarm_radio_disconnected": "radio losgekoppeld",
   "settings_host_repeater_disarm_firmware_repeat_on": "client repeat van de firmware is ingeschakeld",

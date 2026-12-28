@@ -218,7 +218,7 @@ class HostRepeaterTx:
         if self.armed:
             return
         assert snap.radio is not None
-        resumed, self._pending_rearm = self._pending_rearm, False
+        self._pending_rearm = False
         self.armed = True
         self.armed_since = time.time()
         self.disarm_reason = None
@@ -227,7 +227,6 @@ class HostRepeaterTx:
         self._errors.clear()
         self._table_full_streak = 0
         self._queue_full_since = None
-        self.runtime.on_armed(resumed=resumed)
         self._ensure_task()
         logger.warning(
             "Host repeater ARMED: forwarding on %.3f MHz (sub-band limit %s%%)",

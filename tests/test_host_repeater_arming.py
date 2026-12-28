@@ -1,8 +1,8 @@
-"""Host repeater: what arming does with the memories that shadow mode filled.
+"""Host repeater: armed mode and shadow mode each have their own allowances.
 
-Shadow mode relays nothing, so an allowance it used up says nothing about what an armed
-repeater sent. What was really heard stays. An armed period that goes on after a lost
-connection keeps everything.
+Shadow mode relays nothing, so what it lets through may not use up what an armed repeater
+still has, and the other way round nothing it does gives an armed repeater a fresh start.
+What was really heard counts in both.
 """
 
 import time
@@ -15,6 +15,8 @@ from tests.test_host_repeater_engine import FLOOD, GRP_TXT, REQ, frame
 from tests.test_host_repeater_node_rules import (
     ADVERT,
     ALICE,
+    PATH,
+    RESPONSE,
     hear,
     login,
     packet,
@@ -87,6 +89,11 @@ ALLOWANCES = {
         lambda: request(0x10, 0x20),
         "filter_flow",
     ),
+    "airtime per minute": (
+        {"duty_cycle_enforced": True, "max_airtime_per_minute_ms": 600},
+        lambda: request(0x10, 0x20),
+        "duty_cycle",
+    ),
     "unanswered request": (
         {"filter_dead_requests": 1},
         lambda: request(0x10, 0x20),
@@ -127,6 +134,154 @@ async def test_a_reconnect_gives_no_new_allowance(setup, test_db, rules, make, r
 
 
 @pytest.mark.asyncio
+async def test_the_totals_of_the_advert_limiter_go_on_after_arming(setup, test_db):
+    rules, make, _ = ALLOWANCES["advert limiter"]
+    rt = with_rules(setup, rules)
+    for _ in range(2):
+        assert [await hear(rt, make()) for _ in range(2)] == ["flood", "advert_rate"]
+        setup.tx.arm(confirm=True)
+    limiter = rt.engine.advert_limiter_snapshot()
+    assert (limiter["allowed"], limiter["dropped"], limiter["tracked"]) == (2, 2, 1)
+
+
+async def lose_connection(setup):
+    await setup.tx._tick(time.monotonic(), snap(connected=False))
+    assert not setup.tx.armed and setup.tx.rearm_pending
+
+
+@each_allowance
+@pytest.mark.asyncio
+async def test_shadow_mode_in_between_gives_no_new_allowance(setup, test_db, rules, make, reason):
+    rt = with_rules(setup, rules)
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, make()) == "flood"
+    await setup.tx._send(setup.tx._queue.popleft())
+    for _ in range(2):
+        setup.tx.disarm("user")
+        assert await hear(rt, packet(PATH, bytes([0x33, 0x44]))) in ("flood", reason)
+        setup.tx.arm(confirm=True)
+        assert await hear(rt, make()) == reason
+
+
+@each_allowance
+@pytest.mark.asyncio
+async def test_shadow_mode_before_a_late_rearm_uses_nothing_up(setup, test_db, rules, make, reason):
+    rt = with_rules(setup, rules)
+    setup.tx.arm(confirm=True)
+    await lose_connection(setup)
+    await setup.tx._tick(time.monotonic(), snap(client_repeat=True))
+    assert not setup.tx.armed and setup.tx.rearm_pending
+    assert [await hear(rt, make()) for _ in range(2)] == ["flood", reason]
+    await setup.tx._tick(time.monotonic(), snap())
+    assert setup.tx.armed
+    assert [await hear(rt, make()) for _ in range(2)] == ["flood", reason]
+
+
+@pytest.mark.asyncio
+async def test_an_answer_heard_in_shadow_mode_lifts_the_hold_of_armed_mode(setup, test_db):
+    rt = with_rules(setup, {"filter_dead_requests": 1})
+    setup.tx.arm(confirm=True)
+    assert [await hear(rt, request(0x10, 0x20)) for _ in range(2)] == ["flood", "filter_dead"]
+    await setup.tx._send(setup.tx._queue.popleft())
+    setup.tx.disarm("user")
+    assert await hear(rt, request(0x20, 0x10, RESPONSE)) == "flood"
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, request(0x10, 0x20)) == "flood"
+    revived = rt.engine.filter_snapshot(time.time(), time.monotonic())["flow"]["dead"]["revived"]
+    assert revived == 1
+
+
+CLEARED = {
+    "conversation": lambda e: e.clear_flow_memory(),
+    "unanswered request": lambda e: e.clear_flow_memory(),
+    "advert window": lambda e: e.clear_advert_memory(),
+    "whitelist budget": lambda e: e.reset_whitelist_limit(),
+}
+
+
+@pytest.mark.parametrize("name", CLEARED)
+@pytest.mark.asyncio
+async def test_a_clear_button_reaches_armed_mode_while_disarmed(setup, test_db, name):
+    rules, make, _ = ALLOWANCES[name]
+    rt = with_rules(setup, rules)
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, make()) == "flood"
+    await setup.tx._send(setup.tx._queue.popleft())
+    setup.tx.disarm("user")
+    assert await hear(rt, packet(PATH, bytes([0x33, 0x44]))) == "flood"
+    CLEARED[name](rt.engine)
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, make()) == "flood"
+
+
+OFF = {
+    "conversation": {"filter_flow": False},
+    "unanswered request": {"filter_dead_requests": 0},
+    "advert window": {"filter_advert_hours": 0},
+    "whitelist budget": {"filter_whitelist_limit": 0},
+    "key rule": {"filter_keys": []},
+    "throttled text rule": {"filter_text_rules": []},
+}
+
+
+@pytest.mark.parametrize("name", OFF)
+@pytest.mark.asyncio
+async def test_switching_a_rule_off_while_disarmed_reaches_armed_mode(setup, test_db, name):
+    rules, make, _ = ALLOWANCES[name]
+    rt = with_rules(setup, rules)
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, make()) == "flood"
+    await setup.tx._send(setup.tx._queue.popleft())
+    setup.tx.disarm("user")
+    assert await hear(rt, packet(PATH, bytes([0x33, 0x44]))) == "flood"
+    on = rt.settings
+    rt.engine.configure(settings=on.model_copy(update=OFF[name]))
+    rt.engine.configure(settings=on)
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, make()) == "flood"
+
+
+@pytest.mark.asyncio
+async def test_turning_shadow_mode_on_gives_armed_mode_no_new_allowance(setup, test_db):
+    rt = with_rules(setup, {"filter_advert_hours": 12, "shadow_enabled": False})
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, advert()) == "flood"
+    await setup.tx._send(setup.tx._queue.popleft())
+    setup.tx.disarm("user")
+    assert await rt.save(rt.version, rt.settings.model_copy(update={"shadow_enabled": True}))
+    assert await hear(rt, advert()) == "flood"
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, advert()) == "filter_advert"
+
+
+# ── a pending re-arm ────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("switch", ["admin_enabled", "auto_rearm_after_reconnect"])
+@pytest.mark.asyncio
+async def test_switching_off_cancels_a_pending_rearm(setup, test_db, switch):
+    rt = with_rules(setup, {})
+    setup.tx.arm(confirm=True)
+    await lose_connection(setup)
+    on = rt.settings
+    assert await rt.save(rt.version, on.model_copy(update={switch: False}))
+    assert not setup.tx.rearm_pending and not rt.public_state()["rearm_pending"]
+    assert await rt.save(rt.version, on)
+    await setup.tx._tick(time.monotonic(), snap())
+    assert not setup.tx.armed  # only with a confirmation
+
+
+@pytest.mark.asyncio
+async def test_another_save_keeps_a_pending_rearm(setup, test_db):
+    rt = with_rules(setup, {})
+    setup.tx.arm(confirm=True)
+    await lose_connection(setup)
+    assert await rt.save(rt.version, rt.settings.model_copy(update={"filter_advert_hours": 3}))
+    await setup.tx._tick(time.monotonic(), snap())
+    assert setup.tx.armed
+
+
+@pytest.mark.asyncio
 async def test_what_was_really_heard_stays(setup, test_db):
     rt = with_rules(setup, {"filter_advert_time": True})
     stamp = int(time.time())
@@ -158,3 +313,32 @@ async def test_arming_again_without_shadow_mode_gives_no_new_allowance(setup, te
     setup.tx.disarm("user")
     setup.tx.arm(confirm=True)
     assert await hear(rt, advert()) == "filter_advert"
+
+
+# ── the region gate ─────────────────────────────────────────────────────
+
+
+GATE = {
+    "dc_gate_enabled": True,
+    "regions": [{"name": "nl"}, {"name": "nl-ut", "parent": "nl"}],
+}
+
+
+@pytest.mark.asyncio
+async def test_pretended_airtime_does_not_close_the_gate_of_armed_mode(setup, test_db):
+    eng = with_rules(setup, GATE).engine
+    for second in range(0, 40, 10):
+        eng.add_tx(second, 6000, pretended=True)
+    assert eng.gate_snapshot(40)["level"] == 2
+    eng.armed = True
+    assert eng.gate_snapshot(40)["level"] == 0
+
+
+@pytest.mark.parametrize("armed", [False, True])
+@pytest.mark.asyncio
+async def test_what_the_radio_sent_counts_for_the_gate_in_both(setup, test_db, armed):
+    eng = with_rules(setup, GATE).engine
+    for second in range(0, 40, 10):
+        eng.add_tx(second, 6000)
+    eng.armed = armed
+    assert eng.gate_snapshot(40)["level"] == 2

@@ -663,10 +663,6 @@ class AdvertLimiter:
         self.dropped = 0
         self._last_cleanup = 0.0
 
-    def forget(self) -> None:
-        """Every node gets a full bucket again; the totals stay."""
-        self._state.clear()
-
     def allow(self, key: bytes, now: float) -> bool:
         self._cleanup(now)
         state = self._state.get(key)
@@ -764,6 +760,51 @@ class TxDutyWindow:
         self._slot_start += steps * self.SLOT_SECONDS
 
 
+class ModeState:
+    """What forwards use up. Armed mode and shadow mode each have their own, so a forward
+    shadow mode only pretends takes nothing from armed mode and gives nothing back to it."""
+
+    def __init__(self, settings: HostRepeaterSettings) -> None:
+        self.minute = _DutyWindow()
+        self.policy = PolicyState()
+        self.advert_window = AdvertOriginWindow(settings.filter_advert_hours)
+        # Throttle state per (rule list, pattern), monotonic like the firmware's millis.
+        self.rule_last: dict[tuple[str, str], float] = {}
+        self.budget = ChannelBudget()
+        self.keys = KeyThrottle()
+        self.guard = FlowGuard()
+        self.flows = FlowLimiter(settings.filter_flow_classes)
+        self.tx_duty = TxDutyWindow()
+        self.gate_level = 0
+        self.gate_next: float | None = None
+        self.build_limiters(settings)
+
+    def build_limiters(self, s: HostRepeaterSettings) -> None:
+        by_code = {name: code for code, name in PAYLOAD_TYPE_NAMES.items()}
+        self.limiters = {
+            by_code[name]: DmcLimiter(limits.rate_limit, limits.rate_secs, limits.soft)
+            for name, limits in s.filter_types.items()
+        }
+        self.adverts = AdvertLimiter(
+            s.advert_bucket_capacity,
+            s.advert_refill_tokens,
+            s.advert_refill_interval_seconds,
+            s.advert_min_interval_seconds,
+        )
+
+    def configure(self, s: HostRepeaterSettings) -> None:
+        self.build_limiters(s)
+        self.advert_window.set_hours(s.filter_advert_hours)
+        # Conversations keep what they have left; switching a check off forgets them.
+        self.flows.limits = s.filter_flow_classes
+        if not s.filter_flow:
+            self.flows.clear()
+        if not s.filter_sweep_targets:
+            self.guard.clear_sweep()
+        if not s.filter_dead_requests:
+            self.guard.clear_dead()
+
+
 class ForwardingEngine:
     """Stateful decision engine: seen table, DMC limiters, duty-cycle window, region gate."""
 
@@ -776,7 +817,6 @@ class ForwardingEngine:
     ) -> None:
         self._rng = rng or random.Random()
         self._seen: OrderedDict[str, float] = OrderedDict()
-        self._duty = _DutyWindow()
         # Airtime of the last hour: forwards decided while armed, forwards decided in
         # shadow (never sent, so they do not count once armed), the radio's own sends.
         self.armed = False
@@ -786,25 +826,16 @@ class ForwardingEngine:
         self.settings = settings
         self.public_key = public_key
         self.radio = radio
-        self._limiters: dict[int, DmcLimiter] = {}
-        self._build_limiters()
-        self._advert_limiter = self._build_advert_limiter()
-        self._tx_duty = TxDutyWindow()
-        self._gate_level = 0
-        self._gate_next: float | None = None
+        self._for_armed = ModeState(settings)
+        self._for_shadow = ModeState(settings)
         self._depths: dict[str, int] = {}
         self._max_depth = 0
         self._build_region_tree()
-        self._policy_state = PolicyState()
-        self._shadow_judged = False  # since the last arming that started afresh
         # Rules generated at runtime (Spam Guard), evaluated around the user's
         # policy rules. Not part of the settings, so ``configure`` leaves them.
         self._managed_before: tuple[PolicyRule, ...] = ()
         self._managed_after: tuple[PolicyRule, ...] = ()
         self.filter_counters = FilterCounters()
-        self._advert_window = AdvertOriginWindow(settings.filter_advert_hours)
-        # Throttle state per (rule list, pattern), monotonic like the firmware's millis.
-        self._rule_last: dict[tuple[str, str], float] = {}
         # (hash byte, key) of the watch list, in order; Public is always read first.
         self._watched: list[tuple[int, bytes]] = []
         self._allow: list[tuple[int | None, str, str]] = []
@@ -813,15 +844,19 @@ class ForwardingEngine:
         # Origin of an advert the filter let through; its window starts on a forward.
         self._pending_advert: bytes | None = None
         self._advert_times = AdvertTimes()
-        self._budget = ChannelBudget()
         self._air = AirMeter()
         self._forged: frozenset[bytes] = frozenset()
         # (prefix, rule), longest prefix first: the first match is the one that counts.
         self._key_rules: list[tuple[bytes, tuple[str, int]]] = []
-        self._key_throttle = KeyThrottle()
-        self._guard = FlowGuard()
-        self._flows = FlowLimiter(settings.filter_flow_classes)
         self._build_filter_content()
+
+    @property
+    def _mode(self) -> ModeState:
+        return self._for_armed if self.armed else self._for_shadow
+
+    @property
+    def _modes(self) -> tuple[ModeState, ModeState]:
+        return self._for_armed, self._for_shadow
 
     # ── configuration ────────────────────────────────────────────────────
 
@@ -835,20 +870,12 @@ class ForwardingEngine:
         if settings is not None:
             if bool(settings.filter_whitelist_limit) != bool(self.settings.filter_whitelist_limit):
                 # Nothing is carried over from before the limit was off.
-                self._budget.start()
+                for mode in self._modes:
+                    mode.budget.start()
             self.settings = settings
-            self._build_limiters()
+            for mode in self._modes:
+                mode.configure(settings)
             self._build_region_tree()
-            self._advert_limiter = self._build_advert_limiter()
-            self._advert_window.set_hours(settings.filter_advert_hours)
-            # Conversations keep what they have left; switching a check off forgets them.
-            self._flows.limits = settings.filter_flow_classes
-            if not settings.filter_flow:
-                self._flows.clear()
-            if not settings.filter_sweep_targets:
-                self._guard.clear_sweep()
-            if not settings.filter_dead_requests:
-                self._guard.clear_dead()
             self._build_filter_content()
         if public_key is not None and public_key != self.public_key:
             self.public_key = public_key
@@ -877,32 +904,32 @@ class ForwardingEngine:
             depths[name] = depth
         self._depths = depths
         self._max_depth = max(depths.values(), default=0)
-        if not self.settings.dc_gate_enabled:
-            self._gate_level = 0
-            self._gate_next = None
-        self._gate_level = min(self._gate_level, self._max_depth)
+        for mode in self._modes:
+            if not self.settings.dc_gate_enabled:
+                mode.gate_level = 0
+                mode.gate_next = None
+            mode.gate_level = min(mode.gate_level, self._max_depth)
 
     def reset_state(self) -> None:
+        self._for_armed = ModeState(self.settings)
+        self.start_shadow()
+
+    def start_shadow(self) -> None:
+        """Shadow mode was switched on: nothing counts from before, except in armed mode."""
+        self._for_shadow = ModeState(self.settings)
         self._seen.clear()
-        self._duty = _DutyWindow()
-        self._build_limiters()
-        self._advert_limiter = self._build_advert_limiter()
-        self._policy_state.clear()
-        self._advert_window.clear()
         self._advert_times.clear()
-        self._budget.start()
         self._air.clear()
-        self._key_throttle.clear()
-        self.clear_flow_memory()
-        self._rule_last.clear()
 
     def reset_whitelist_limit(self) -> None:
         """``filter whitelist limit reset``: every unlisted channel gets a fresh budget."""
-        self._budget.clear_counts()
+        for mode in self._modes:
+            mode.budget.clear_counts()
 
     def clear_advert_memory(self) -> None:
         """``filter advert clear``: every node may advertise again, whatever it sent before."""
-        self._advert_window.clear()
+        for mode in self._modes:
+            mode.advert_window.clear()
         self._advert_times.clear()
 
     def clear_air_meter(self) -> None:
@@ -974,11 +1001,11 @@ class ForwardingEngine:
                 for name, t in s.filter_flow_classes.items()
             },
             "direct_drops": c.flow_direct,
-            "evicted": self._flows.evicted,
+            "evicted": sum(mode.flows.evicted for mode in self._modes),
             "table": {
-                "tracked": 0 if now_ms is None else self._flows.tracked(now_ms),
+                "tracked": 0 if now_ms is None else self._mode.flows.tracked(now_ms),
                 "slots": FlowLimiter.SLOTS,
-                "machine": 0 if now_ms is None else self._flows.machines(now_ms),
+                "machine": 0 if now_ms is None else self._mode.flows.machines(now_ms),
             },
             "sweep": {
                 "targets": s.filter_sweep_targets,  # 0 = off
@@ -986,46 +1013,29 @@ class ForwardingEngine:
                 "drops": c.sweep,
                 "tracked": 0
                 if now_ms is None
-                else self._guard.sweep_tracked(s.filter_sweep_minutes, now_ms),
+                else self._mode.guard.sweep_tracked(s.filter_sweep_minutes, now_ms),
             },
             "dead": {
                 "requests": s.filter_dead_requests,  # 0 = off
                 "mins": s.filter_dead_minutes,
                 "drops": c.dead,
-                "revived": self._guard.revived,
-                "tracked": 0 if now_ms is None else self._guard.dead_tracked(now_ms),
-                "held": 0 if now_ms is None else self._guard.dead_held(now_ms),
+                "revived": sum(mode.guard.revived for mode in self._modes),
+                "tracked": 0 if now_ms is None else self._mode.guard.dead_tracked(now_ms),
+                "held": 0 if now_ms is None else self._mode.guard.dead_held(now_ms),
             },
         }
 
     def clear_flow_memory(self) -> None:
         """``filter flow clear``: every conversation, login key and waiting request."""
-        self._flows.clear()
-        self._guard.clear()
-
-    def forget_shadow_holds(self) -> None:
-        """Arming after shadow mode: every allowance starts full, because shadow mode used
-        them up for packets it never sent. What was really heard stays: the duplicate table,
-        the newest advert time per node and the airtime per neighbour. So do the budgets of
-        one minute, which run out by themselves. Nothing happens when shadow mode judged no
-        packet, as when it is off.
-        """
-        if not self._shadow_judged:
-            return
-        self._shadow_judged = False
-        self._key_throttle.clear()
-        self.clear_flow_memory()
-        self._advert_window.clear()
-        self._advert_limiter.forget()
-        self._build_limiters()
-        self._budget.clear_counts()
-        self._policy_state.clear()
-        self._rule_last.clear()
+        for mode in self._modes:
+            mode.flows.clear()
+            mode.guard.clear()
 
     def reset_filter_counters(self) -> None:
         """``clear stats``: counters only; settings and the advert cache stay."""
         self.filter_counters = FilterCounters()
-        self._flows.evicted = self._guard.revived = 0
+        for mode in self._modes:
+            mode.flows.evicted = mode.guard.revived = 0
 
     def _build_filter_content(self) -> None:
         """Keys the content checks may read, blocked channels, allow exceptions and path
@@ -1057,11 +1067,12 @@ class ForwardingEngine:
         self._key_rules = sorted(
             ((bytes.fromhex(rule[0]), rule) for rule in rules), key=lambda r: -len(r[0])
         )
-        self._key_throttle.keep_only(rules)
         senders = {r.pattern for r in s.filter_sender_rules}
         texts = {r.pattern for r in s.filter_text_rules}
         live = {("sender", p) for p in senders} | {("text", p) for p in texts}
-        self._rule_last = {k: v for k, v in self._rule_last.items() if k in live}
+        for mode in self._modes:
+            mode.keys.keep_only(rules)
+            mode.rule_last = {k: v for k, v in mode.rule_last.items() if k in live}
         self.filter_counters.forget_removed(
             {
                 "channel": {key for _hash, _secret, key in self._blocked_channels},
@@ -1085,7 +1096,7 @@ class ForwardingEngine:
         limit, hour = s.filter_whitelist_limit, s.filter_whitelist_limit_hour
         if now is not None:
             self._tick_budget(now, wall_now)
-        unlisted = self._budget.rows(limit) if limit else []
+        unlisted = self._mode.budget.rows(limit) if limit else []
         top = sorted(c.sources.items(), key=lambda kv: (-kv[1], kv[0]))[:TOP_SOURCES]
         hash_top = sorted(c.hash_type.items(), key=lambda kv: (-kv[1], kv[0]))[:3]
 
@@ -1123,7 +1134,7 @@ class ForwardingEngine:
             "top_sources": [{"hash": f"{h:02x}", "drops": n} for h, n in top],
             "advert": {
                 "window_h": s.filter_advert_hours,
-                "cache": self._advert_window.count,
+                "cache": self._mode.advert_window.count,
                 "cache_size": DMC_ADVERT_CACHE_SIZE,
             },
             "advert_time": {
@@ -1156,7 +1167,7 @@ class ForwardingEngine:
                     "over": c.limit_over,
                     "checks": c.limit_checks,
                     "blocked": sum(1 for row in unlisted if row["state"] != "ok"),
-                    "next_check_secs": self._budget.secs_to_next_check(now, wall_now, hour)
+                    "next_check_secs": self._mode.budget.secs_to_next_check(now, wall_now, hour)
                     if limit and now is not None
                     else None,
                     "unlisted": unlisted[:MAX_UNLISTED_ROWS],
@@ -1189,22 +1200,12 @@ class ForwardingEngine:
             },
         }
 
-    def _build_advert_limiter(self) -> AdvertLimiter:
-        s = self.settings
-        return AdvertLimiter(
-            s.advert_bucket_capacity,
-            s.advert_refill_tokens,
-            s.advert_refill_interval_seconds,
-            s.advert_min_interval_seconds,
-        )
-
     def advert_limiter_snapshot(self) -> dict:
-        lim = self._advert_limiter
         return {
             "enabled": self.settings.advert_limiter_enabled,
-            "tracked": lim.tracked,
-            "allowed": lim.allowed,
-            "dropped": lim.dropped,
+            "tracked": self._mode.adverts.tracked,
+            "allowed": sum(mode.adverts.allowed for mode in self._modes),
+            "dropped": sum(mode.adverts.dropped for mode in self._modes),
         }
 
     def rx_delay_ms(self, raw: bytes, snr: float | None) -> float:
@@ -1218,15 +1219,8 @@ class ForwardingEngine:
         airtime = lora_airtime_ms(len(raw), self.radio, self.settings.preamble_symbols)
         return rx_delay_ms(score, airtime, self.settings.rx_delay_base)
 
-    def _build_limiters(self) -> None:
-        by_code = {name: code for code, name in PAYLOAD_TYPE_NAMES.items()}
-        self._limiters = {
-            by_code[name]: DmcLimiter(limits.rate_limit, limits.rate_secs, limits.soft)
-            for name, limits in self.settings.filter_types.items()
-        }
-
     def airtime_used_ms(self, now: float) -> float:
-        return self._duty.used(now)
+        return self._mode.minute.used(now)
 
     def add_own_tx(self, now: float, airtime_ms: float) -> None:
         """Airtime of the radio's own sends, for the hourly budget."""
@@ -1250,44 +1244,47 @@ class ForwardingEngine:
         """The whitelist limit's daily check. On every packet, so it never waits long."""
         s = self.settings
         limit, hour = s.filter_whitelist_limit, s.filter_whitelist_limit_hour
-        if s.filter_enabled and limit > 0 and self._budget.tick(now, wall_now, hour, limit):
-            self.filter_counters.limit_checks += 1
+        if not s.filter_enabled or limit <= 0:
+            return
+        for mode in self._modes:
+            if mode.budget.tick(now, wall_now, hour, limit) and mode is self._mode:
+                self.filter_counters.limit_checks += 1
 
     # ── DMC duty-cycle region gating ─────────────────────────────────────
 
-    def _gate_catch_up(self, now: float) -> None:
+    def _gate_catch_up(self, mode: ModeState, now: float) -> None:
         """Replay the 10 s gate checks due up to ``now`` (``MyMesh::loop``)."""
         s = self.settings
         if not s.dc_gate_enabled:
-            self._gate_level = 0
-            self._gate_next = None
+            mode.gate_level = 0
+            mode.gate_next = None
             return
-        if self._gate_next is None:
-            self._gate_next = now
+        if mode.gate_next is None:
+            mode.gate_next = now
         threshold = s.dc_gate_duty_threshold
         recover = max(0, threshold - s.dc_gate_duty_hysteresis)
-        while self._gate_next <= now:
-            at = self._gate_next
-            duty = self._tx_duty.percent(at)
+        while mode.gate_next <= now:
+            at = mode.gate_next
+            duty = mode.tx_duty.percent(at)
             step = DC_GATE_INTERVAL_SECONDS
             if duty > threshold:
-                if self._gate_level < self._max_depth:
-                    self._gate_level += 1
-            elif self._gate_level > 0 and duty < recover:
-                self._gate_level -= 1
+                if mode.gate_level < self._max_depth:
+                    mode.gate_level += 1
+            elif mode.gate_level > 0 and duty < recover:
+                mode.gate_level -= 1
                 step += self._rng.uniform(0.0, DC_GATE_RECOVER_JITTER_SECONDS)
-            self._gate_next = at + step
-            if self._gate_level == 0 and duty <= threshold:
+            mode.gate_next = at + step
+            if mode.gate_level == 0 and duty <= threshold:
                 # Without new airtime the reading only falls, so nothing changes until now.
-                if self._gate_next <= now:
-                    self._gate_next = now + DC_GATE_INTERVAL_SECONDS
+                if mode.gate_next <= now:
+                    mode.gate_next = now + DC_GATE_INTERVAL_SECONDS
                 break
 
     def _wildcard_gated(self) -> bool:
-        return self._gate_level >= 1 and self._max_depth > 0
+        return self._mode.gate_level >= 1 and self._max_depth > 0
 
     def _region_gated(self, name: str) -> bool:
-        level = self._gate_level
+        level = self._mode.gate_level
         depth = self._depths.get(name, 0)
         return (
             level >= 2
@@ -1296,20 +1293,22 @@ class ForwardingEngine:
             and name != self.settings.home_region
         )
 
-    def add_tx(self, now: float, airtime_ms: float) -> None:
-        """Airtime the radio transmitted (``Dispatcher::loop`` at send complete)."""
-        self._gate_catch_up(now)
-        if airtime_ms > 0:
-            self._tx_duty.add(now, airtime_ms)
+    def add_tx(self, now: float, airtime_ms: float, *, pretended: bool = False) -> None:
+        """Airtime the radio transmitted (``Dispatcher::loop`` at send complete), or
+        ``pretended``: what shadow mode would have sent, which only shadow mode counts."""
+        for mode in (self._for_shadow,) if pretended else self._modes:
+            self._gate_catch_up(mode, now)
+            if airtime_ms > 0:
+                mode.tx_duty.add(now, airtime_ms)
 
     def gate_snapshot(self, now: float) -> dict:
-        self._gate_catch_up(now)
+        self._gate_catch_up(self._mode, now)
         gated = [r.name for r in self.settings.regions if self._region_gated(r.name)]
         return {
             "enabled": self.settings.dc_gate_enabled,
-            "level": self._gate_level,
+            "level": self._mode.gate_level,
             "max_level": self._max_depth,
-            "duty_percent": self._tx_duty.percent(now),
+            "duty_percent": self._mode.tx_duty.percent(now),
             "threshold": self.settings.dc_gate_duty_threshold,
             "hysteresis": self.settings.dc_gate_duty_hysteresis,
             "wildcard_gated": self._wildcard_gated(),
@@ -1353,9 +1352,8 @@ class ForwardingEngine:
         score = packet_score(facts.snr, self.radio.sf, rx_len) if self.radio else None
         self._pending_dryrun = None
         self._pending_advert = None
-        self._shadow_judged = self._shadow_judged or not self.armed
-        self._key_throttle.forget_undo()
-        self._guard.forget_undo()
+        self._mode.keys.forget_undo()
+        self._mode.guard.forget_undo()
 
         def drop(reason: str, policy: PolicyDecision | None = None) -> Decision:
             # Only a relayed packet uses up a key rule's period, a login target or counts as
@@ -1389,7 +1387,7 @@ class ForwardingEngine:
         if self.radio is None:
             return drop("no_radio")
 
-        self._gate_catch_up(now)
+        self._gate_catch_up(self._mode, now)
         self._tick_budget(now, wall_now)
         policy = evaluate_layers(
             self._managed_before,
@@ -1398,7 +1396,7 @@ class ForwardingEngine:
             self._policy_fields(env, facts),
             packet_hash=pkt_hash,
             now=now,
-            state=self._policy_state,
+            state=self._mode.policy,
         )
         if policy.action == "drop":
             return drop("policy_drop", policy)
@@ -1435,16 +1433,16 @@ class ForwardingEngine:
 
         if (
             self.settings.duty_cycle_enforced
-            and self._duty.used(now) + airtime > self.settings.max_airtime_per_minute_ms
+            and self._mode.minute.used(now) + airtime > self.settings.max_airtime_per_minute_ms
         ):
             return drop("duty_cycle", policy)
         hour_budget, hour_used = self.hour_budget_ms(), self.hour_used_ms(now)
         if hour_budget is not None and hour_used + airtime > hour_budget:
             return drop("duty_cycle", policy)
-        self._duty.entries.append((now, airtime))
+        self._mode.minute.entries.append((now, airtime))
         (self._hour_armed if self.armed else self._hour_shadow).entries.append((now, airtime))
         if self._pending_advert is not None:
-            self._advert_window.record(self._pending_advert, now)
+            self._mode.advert_window.record(self._pending_advert, now)
             if self.settings.filter_advert_time:
                 self._advert_times.record(
                     self._pending_advert,
@@ -1474,22 +1472,23 @@ class ForwardingEngine:
         )
 
     def _claim(self) -> Claim | None:
-        claim = replace(self._guard.claimed(), key=self._key_throttle.claimed())
+        claim = replace(self._mode.guard.claimed(), key=self._mode.keys.claimed())
         return None if claim == Claim() else claim
 
     def undo_last(self) -> None:
         """The packet judged last is not relayed after all: its key rule period, login target
         and request do not count. Conversation budgets stay used, as in the firmware."""
-        self._key_throttle.undo()
-        self._guard.undo()
+        self._mode.keys.undo()
+        self._mode.guard.undo()
 
     def give_back(self, claim: Claim | None) -> None:
-        """``undo_last`` for a forward that was dropped later, with others judged since."""
+        """``undo_last`` for a forward that was dropped later, with others judged since.
+        Only armed mode hands forwards on, so they are its own, also after a disarm."""
         if claim is None:
             return
         if claim.key is not None:
-            self._key_throttle.give_back(*claim.key)
-        self._guard.give_back(claim)
+            self._for_armed.keys.give_back(*claim.key)
+        self._for_armed.guard.give_back(claim)
 
     def _relay_airtime_ms(self, env: ParsedPacketEnvelope, rx_len: int) -> float:
         """Airtime of re-sending a packet: a flood grows by our hash, a direct one loses it."""
@@ -1674,7 +1673,7 @@ class ForwardingEngine:
         if (
             ptype == PT_ADVERT
             and s.advert_limiter_enabled
-            and not self._advert_limiter.allow(bytes(payload[:PUB_KEY_SIZE]), now)
+            and not self._mode.adverts.allow(bytes(payload[:PUB_KEY_SIZE]), now)
         ):
             return "advert_rate"
 
@@ -1733,13 +1732,14 @@ class ForwardingEngine:
         key = packet_key(ptype, payload) if self._key_rules or s.filter_sweep_targets else None
         if key is not None:
             rule = next((r for prefix, r in self._key_rules if key.startswith(prefix)), None)
-            if rule is not None and not self._key_throttle.allow(rule, now_ms):
+            if rule is not None and not self._mode.keys.allow(rule, now_ms):
                 _bump(c.key, rule)
                 return sourced("filter_key")
         # A reply shows its sender is still there, also over a direct route and whatever
         # becomes of the reply itself.
         if s.filter_dead_requests and (reply := reply_of(ptype, payload)) is not None:
-            self._guard.dead_reply(*reply)
+            for mode in self._modes:
+                mode.guard.dead_reply(*reply)
         if direct and not s.filter_flow_direct:
             return None
         if (s.filter_sweep_targets or s.filter_dead_requests) and (
@@ -1757,7 +1757,7 @@ class ForwardingEngine:
                 and login
                 and key is not None
                 and not known
-                and not self._guard.sweep_allow(
+                and not self._mode.guard.sweep_allow(
                     key, dst, s.filter_sweep_targets, s.filter_sweep_minutes, now_ms
                 )
             ):
@@ -1769,7 +1769,7 @@ class ForwardingEngine:
                 and not direct
                 and not known
                 and dst not in facts.acl_hashes
-                and not self._guard.dead_allow(
+                and not self._mode.guard.dead_allow(
                     dst, src, s.filter_dead_requests, s.filter_dead_minutes, now_ms
                 )
             ):
@@ -1777,7 +1777,7 @@ class ForwardingEngine:
                 return sourced("filter_dead")
         if s.filter_flow:
             flow = flow_of(ptype, payload, b"" if direct else env.path[: env.hash_size])
-            if flow is not None and not self._flows.allow(
+            if flow is not None and not self._mode.flows.allow(
                 *flow, self._flow_mult(flow[0], payload, facts), now_ms
             ):
                 _bump(c.flow, flow[0])
@@ -1891,7 +1891,7 @@ class ForwardingEngine:
                 return sourced("filter_advert_time")
         # Ahead of the per-type limiter, so a repeat advert never eats a legitimate one's budget.
         origin = bytes(payload[:PUB_KEY_SIZE]) if ptype == PT_ADVERT else None
-        if origin is not None and not self._advert_window.check(origin, now):
+        if origin is not None and not self._mode.advert_window.check(origin, now):
             c.advert += 1
             return sourced("filter_advert")
         if ptype == PT_GRP_TXT:
@@ -1902,7 +1902,7 @@ class ForwardingEngine:
             reason = None
         if reason is not None:
             return reason
-        limiter = self._limiters.get(ptype)
+        limiter = self._mode.limiters.get(ptype)
         if limiter is not None and not limiter.allow(now, self._rng.randrange(256)):
             _bump(c.rate, name)
             return sourced("filter_rate")
@@ -1949,7 +1949,7 @@ class ForwardingEngine:
         if _match_channel(self._whitelist, payload) is not None:
             return None
         if s.filter_whitelist_limit > 0:
-            if self._budget.allow(payload[0], s.filter_whitelist_limit):
+            if self._mode.budget.allow(payload[0], s.filter_whitelist_limit):
                 c.limit_passed += 1
                 return None
             c.limit_over += 1
@@ -2052,9 +2052,9 @@ class ForwardingEngine:
                 continue
             if rule.secs > 0:
                 key = (kind, rule.pattern)
-                last = self._rule_last.get(key)
+                last = self._mode.rule_last.get(key)
                 if last is None or now - last >= rule.secs:
-                    self._rule_last[key] = now
+                    self._mode.rule_last[key] = now
                     _bump(passes, rule.pattern)
                     continue
             return rule.pattern

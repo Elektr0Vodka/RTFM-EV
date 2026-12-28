@@ -640,6 +640,7 @@ async def test_an_error_counts_as_not_sent_only_before_the_hand_over(setup, test
     assert await hear(rt, request(0x10, 0x20)) == "flood"
     await setup.tx._send(setup.tx._queue.popleft())
     assert len(out) == 1
+    setup.tx.arm(confirm=True)  # a lost connection disarmed it
     assert await hear(rt, request(0x10, 0x20)) == "filter_dead"
 
     @asynccontextmanager
@@ -649,9 +650,11 @@ async def test_an_error_counts_as_not_sent_only_before_the_hand_over(setup, test
 
     rt.engine.reset_state()
     setup.tx.arm(confirm=True)
-    setup.radio.radio_operation = fail_first
+    working, setup.radio.radio_operation = setup.radio.radio_operation, fail_first
     assert await hear(rt, request(0x10, 0x20)) == "flood"
     await setup.tx._send(setup.tx._queue.popleft())
+    setup.radio.radio_operation = working
+    setup.tx.arm(confirm=True)
     assert await hear(rt, request(0x10, 0x20)) == "flood"
 
 
@@ -680,6 +683,7 @@ async def test_disarming_gives_back_only_what_was_not_handed_over(
     task = setup.tx._task
     setup.tx.disarm("user")
     await asyncio.gather(task, return_exceptions=True)
+    setup.tx.arm(confirm=True)
     assert await hear(rt, request(0x10, 0x20)) == ("filter_dead" if sending else "flood")
 
 
@@ -704,6 +708,7 @@ async def test_arming_forgets_what_shadow_mode_counted(setup, test_db):
 
 def test_giving_back_leaves_what_others_did_since():
     eng = filtering(filter_dead_requests=3, filter_dead_minutes=10)
+    eng.armed = True
     forwards = [judge(eng, request(0x10, 0x20)) for _ in range(3)]
     assert judge(eng, request(0x10, 0x20)).reason == "filter_dead"
     eng.give_back(forwards[0].claim)  # two still count: one more may go
@@ -722,6 +727,7 @@ def test_giving_back_leaves_what_others_did_since():
     assert judge(eng, request(0x10, 0x20), NOW + 604).forward
 
     eng = filtering(filter_sweep_targets=1)
+    eng.armed = True
     twice = [judge(eng, login(MALLORY, 0x10)) for _ in range(2)]
     eng.give_back(twice[0].claim)  # the other login to that node was sent
     assert judge(eng, login(MALLORY, 0x11)).reason == "filter_sweep"
