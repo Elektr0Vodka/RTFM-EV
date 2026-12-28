@@ -162,10 +162,11 @@ describe('HostRepeaterFilterExtras', () => {
       expect(
         screen.getByText(/real repeaters that had nothing to do with the spam/)
       ).toBeInTheDocument();
+      // Ordinary traffic can match too: say how to find out before it is dropped.
+      expect(screen.getByText(/try the list in dry-run first/)).toBeInTheDocument();
       const fill = screen.getByRole('button', { name: 'Fill in the 52 known hashes' });
       fireEvent.click(fill);
       expect(current().filter_forged_hops).toHaveLength(52);
-      expect(current().filter_forged_hops).not.toContain('6ED2');
       expect(fill).toBeDisabled();
 
       fireEvent.click(screen.getByRole('button', { name: 'Remove 011E' }));

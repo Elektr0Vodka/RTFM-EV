@@ -179,6 +179,17 @@ async def test_filter_topic_needs_the_toggle_and_an_active_host_repeater(monkeyp
 
 
 @pytest.mark.asyncio
+async def test_published_filter_counts_the_neighbours_over_the_air_limit(monkeypatch):
+    """Through ``_publish_filter``: the airtime rows need the clock it passes along."""
+    rt = _runtime(filter_enabled=True, filter_air_gate=True, filter_air_limit=1)
+    rt.engine._air.record(bytes.fromhex("beef"), 50_000, time.monotonic())  # over 1% of an hour
+    rt.engine._air.record(bytes.fromhex("a1b2"), 1_000, time.monotonic())
+    pub, published = _publisher(monkeypatch, rt)
+    assert await pub._publish_filter(_settings())
+    assert published[0][1]["air_gate"] == {"enabled": True, "limit": 1.0, "over": 1}
+
+
+@pytest.mark.asyncio
 async def test_own_neighbors_published_once_per_completed_poll(monkeypatch):
     rt = _runtime(
         regions=[RegionConfig(name="nl"), RegionConfig(name="be", deny_flood=True)],

@@ -127,7 +127,7 @@ def test_only_hops_of_the_same_width_match():
     assert dmc_forged_start(A + B + D, 2, forged, 2)
     assert not dmc_forged_start(A + D + B, 2, forged, 2)
     assert not dmc_forged_start(A, 2, forged, 2)
-    # A 3-byte hop is not cut down to a 2-byte entry, and 1-byte hops never match.
+    # A 3-byte hop is not cut down to a 2-byte entry.
     assert not dmc_forged_start(A + b"\x01" + B + b"\x01", 3, forged, 2)
     assert not dmc_forged_start(b"\x01\x01\x01", 1, forged, 2)
 
@@ -212,7 +212,7 @@ def test_every_received_flood_counts_also_with_the_filter_off():
 def test_spam_with_only_made_up_hops_is_not_credited_to_the_last_one():
     eng = filtering(filter_forged_hops=LISTED)
     eng.record_heard(flood(A, B, C), NOW)
-    eng.record_heard(flood(A, B), NOW)  # shorter than the run: could be real
+    eng.record_heard(flood(A, B), NOW)
     eng.record_heard(flood(A, B, C, D), NOW)
     eng.record_heard(flood(A, B, A, ptype=TXT), NOW)
     rows = eng.filter_snapshot(WALL, NOW)["air"]["neighbours"]

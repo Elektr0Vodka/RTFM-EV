@@ -6,6 +6,7 @@ their callers in ``Filter.cpp``. These are the only filter rules direct packets 
 
 import json
 import time
+from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
@@ -22,6 +23,7 @@ from tests.test_host_repeater_engine import (
     GRP_TXT,
     NOW,
     OUR_KEY,
+    RADIO,
     REQ,
     TRACE,
     TXT,
@@ -452,6 +454,39 @@ def test_mqtt_gets_counts_but_no_keys():
     assert payload["flow"]["sweep"]["targets"] == 0 and payload["flow"]["dead"]["requests"] == 0
     assert "keys" not in payload
     assert MALLORY[:4].hex() not in json.dumps(payload).lower()
+
+
+@pytest.mark.asyncio
+async def test_published_message_has_the_live_counts(monkeypatch):
+    """Through ``_publish_filter``: what is followed now needs the clock it passes along."""
+    rt = HostRepeaterRuntime()
+    rt.settings = HostRepeaterSettings(
+        shadow_enabled=True,
+        filter_enabled=True,
+        filter_sweep_targets=3,
+        filter_dead_requests=1,
+        **flows(req=(5, 600)),
+    )
+    rt.engine.configure(settings=rt.settings, public_key=OUR_KEY, radio=RADIO)
+    now = time.monotonic()
+    reasons(rt.engine, [login(MALLORY, 0x10)], now - 60)
+    # An even pace, so the conversation also counts as a machine.
+    reasons(rt.engine, [request(0x10, 0x20, RESPONSE) for _ in range(6)], now - 60, step=10.0)
+    reasons(rt.engine, [request(0x11, 0x21)], now)
+    pub, sent = cm.CommunityMqttPublisher(), []
+
+    async def publish(topic, payload, **kwargs):
+        sent.append(payload)
+
+    monkeypatch.setattr(pub, "publish", publish)
+    monkeypatch.setattr(pub, "_self_identity", lambda: ("Node", "ab" * 32))
+    monkeypatch.setattr("app.services.host_repeater.host_repeater", rt)
+    settings = SimpleNamespace(community_mqtt_publish_filter=True, community_mqtt_iata="AMS")
+    assert await pub._publish_filter(settings)
+    flow = sent[0]["flow"]
+    assert flow["table"] == {"tracked": 3, "slots": 32, "machine": 1}
+    assert flow["sweep"]["tracked"] == 1
+    assert (flow["dead"]["tracked"], flow["dead"]["held"]) == (2, 2)
 
 
 @pytest.mark.asyncio

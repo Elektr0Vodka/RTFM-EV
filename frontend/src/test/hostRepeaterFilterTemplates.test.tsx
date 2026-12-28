@@ -162,13 +162,14 @@ describe('HostRepeaterFilterTemplates', () => {
   });
 
   it('puts the filter back to its defaults, and undoes that', async () => {
-    render(<Form />);
+    render(<Form initial={{ ...start, filter_acl_bypass: 'contacts' }} />);
     await click('Reset the filter to its defaults');
     expect(draft).toMatchObject({
       filter_enabled: false,
       filter_sender_rules: [],
       filter_watch: [],
       filter_forged_hops: [],
+      filter_acl_bypass: 'contacts', // the text says that this choice stays
     });
     expect(
       screen.queryByRole('button', { name: 'Reset the filter to its defaults' })
@@ -177,6 +178,7 @@ describe('HostRepeaterFilterTemplates', () => {
     expect(draft).toMatchObject({
       filter_sender_rules: start.filter_sender_rules,
       filter_watch: ['private'],
+      filter_acl_bypass: 'contacts',
     });
   });
 
