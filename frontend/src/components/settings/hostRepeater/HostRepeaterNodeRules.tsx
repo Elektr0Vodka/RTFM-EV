@@ -27,30 +27,6 @@ interface Props {
 const shown = (value: number) => (Number.isFinite(value) ? value : '');
 const typed = (value: string) => (value === '' ? NaN : Number(value));
 
-const filled = (value: number, fallback: number) => (Number.isFinite(value) ? value : fallback);
-
-/** Save refuses an empty number, so one that is hidden with its check gets its default back. */
-function fillHidden(s: Settings): Partial<Settings> {
-  const patch: Partial<Settings> = {};
-  if (!s.filter_flow) {
-    patch.filter_flow_acl = filled(s.filter_flow_acl, 4);
-    patch.filter_flow_classes = { ...s.filter_flow_classes };
-    for (const name of FLOW_CLASSES) {
-      const { burst, secs } = s.filter_flow_classes[name];
-      const usual = FLOW_DEFAULTS[name];
-      patch.filter_flow_classes[name] = {
-        burst: filled(burst, usual.burst),
-        secs: filled(secs, usual.secs),
-      };
-    }
-  }
-  if (s.filter_sweep_targets === 0) {
-    patch.filter_sweep_minutes = filled(s.filter_sweep_minutes, 60);
-  }
-  if (s.filter_dead_requests === 0) patch.filter_dead_minutes = filled(s.filter_dead_minutes, 10);
-  return patch;
-}
-
 /** Block or slow down one node by its public key (`filter key`). */
 export function HostRepeaterKeyRules({ draft, set, contacts }: Props & { contacts: Contact[] }) {
   const t = useT();
@@ -138,10 +114,8 @@ export function HostRepeaterKeyRules({ draft, set, contacts }: Props & { contact
  * The checks per conversation (`filter flow`): a packet budget each, logins to many nodes
  * with one key, and requests that never get an answer.
  */
-export function HostRepeaterFlowRules({ draft, set: update }: Props) {
+export function HostRepeaterFlowRules({ draft, set }: Props) {
   const t = useT();
-  const set = (patch: Partial<Settings>) =>
-    update({ ...patch, ...fillHidden({ ...draft, ...patch }) });
 
   const toggle = (key: 'filter_flow' | 'filter_flow_direct', id: string) => (
     <div className="flex items-start gap-2">

@@ -277,6 +277,46 @@ describe('HostRepeaterFilterExtras', () => {
       expect(current().filter_unscoped_hops).toEqual({});
     });
 
+    it('leaves no empty number behind in a field that is hidden again', () => {
+      const { current } = setup({
+        filter_flow: true,
+        filter_sweep_targets: 3,
+        filter_dead_requests: 5,
+        filter_advert_time: true,
+        filter_whitelist_limit: 20,
+      });
+      const type = (label: string, value: string) =>
+        fireEvent.change(screen.getByLabelText(label), { target: { value } });
+      const name = (key: string) => t(`settings_host_repeater_filter_${key}`);
+      type('Logins: In a row', '');
+      type('Logins: Refill (s)', '90');
+      for (const key of [
+        'flow_acl',
+        'sweep_minutes',
+        'dead_minutes',
+        'advert_skew_minutes',
+        'whitelist_limit_hour',
+      ]) {
+        type(name(key), '');
+      }
+      // Still visible: the user can see what Save objects to.
+      expect(current().filter_flow_classes.anon.burst).toBeNaN();
+      expect(current().filter_advert_skew_minutes).toBeNaN();
+      expect(current().filter_whitelist_limit_hour).toBeNaN();
+      fireEvent.click(screen.getByLabelText(name('flow')));
+      fireEvent.click(screen.getByLabelText(name('advert_time')));
+      for (const key of ['sweep_targets', 'dead_requests', 'whitelist_limit']) type(name(key), '0');
+      expect(current()).toMatchObject({
+        filter_flow: false,
+        filter_flow_acl: 4,
+        filter_flow_classes: { req: { burst: 3, secs: 60 }, anon: { burst: 4, secs: 90 } },
+        filter_sweep_minutes: 60,
+        filter_dead_minutes: 10,
+        filter_advert_skew_minutes: 60,
+        filter_whitelist_limit_hour: 0,
+      });
+    });
+
     it('fills the whitelist and its daily limit', () => {
       const { current } = setup();
       const list = screen.getByLabelText(t('settings_host_repeater_filter_whitelist_heading'));

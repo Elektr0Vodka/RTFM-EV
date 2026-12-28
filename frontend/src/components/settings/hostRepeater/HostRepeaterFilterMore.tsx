@@ -9,6 +9,7 @@ import { Select } from '../../ui/select';
 import { HostRepeaterChannelList } from './HostRepeaterChannelList';
 import { HostRepeaterFlowRules, HostRepeaterKeyRules } from './HostRepeaterNodeRules';
 import { HostRepeaterMadeUpHops } from './HostRepeaterMadeUpHops';
+import { fillHidden } from './hiddenNumbers';
 
 /** FILTER_HOPS_MAX. */
 const MAX_HOPS = 64;
@@ -41,8 +42,10 @@ function checksOn(s: Settings): number {
  * gate, rules by public key, the checks per conversation, loop check, advert time, the
  * hop limit for floods without a region, and the channel whitelist with its daily limit.
  */
-export function HostRepeaterFilterMore({ draft, set, repeaters, contacts }: Props) {
+export function HostRepeaterFilterMore({ draft, set: update, repeaters, contacts }: Props) {
   const t = useT();
+  const set = (patch: Partial<Settings>) =>
+    update({ ...patch, ...fillHidden({ ...draft, ...patch }) });
   const on = checksOn(draft);
   const whitelistHeading = t('settings_host_repeater_filter_whitelist_heading');
 
