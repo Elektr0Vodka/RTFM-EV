@@ -21,6 +21,8 @@ export const SIDEBAR_AUTO_RAIL_QUERY = '(max-width: 1099.98px)';
 export const CHAT_LIST_COLUMN_QUERY = '(min-width: 1100px)';
 // Room for the theme editor beside the app; below it the editor is a sheet.
 export const THEME_EDITOR_DOCK_QUERY = '(min-width: 1280px)';
+// The jump rail beside a long list: room for its strip, and ticks too small to tap.
+export const LIST_RAIL_QUERY = '(min-width: 1024px) and (pointer: fine)';
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => {
@@ -86,4 +88,9 @@ export function useIsThemeEditorDocked(): boolean {
 /** Wide enough for the separate chat list column. */
 export function useIsChatListColumnWidth(): boolean {
   return useMediaQuery(CHAT_LIST_COLUMN_QUERY);
+}
+
+/** Wide enough, and with a mouse or touchpad, for the jump rail beside a list. */
+export function useIsListRailScreen(): boolean {
+  return useMediaQuery(LIST_RAIL_QUERY);
 }

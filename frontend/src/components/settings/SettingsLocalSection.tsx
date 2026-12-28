@@ -21,6 +21,7 @@ import { Label } from '../ui/label';
 import { SettingsBlock } from './SettingsBlock';
 import { SettingsScopeBadge } from './SettingsScopeBadge';
 import { AccessibilitySettings } from './AccessibilitySettings';
+import { ListRailSettings } from './ListRailSettings';
 import { ChatListSettings } from './ChatListSettings';
 import { CollapsedSidebarSettings } from './CollapsedSidebarSettings';
 import { DistressAlertSettings } from './DistressAlertSettings';
@@ -1053,6 +1054,10 @@ export function SettingsLocalSection({
 
       <SettingsBlock id="chat-list">
         <ChatListSettings />
+      </SettingsBlock>
+
+      <SettingsBlock id="list-rail">
+        <ListRailSettings />
       </SettingsBlock>
 
       <SettingsBlock id="collapsed-sidebar">

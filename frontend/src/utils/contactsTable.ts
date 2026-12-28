@@ -109,7 +109,8 @@ export function buildContactRows(
       blockedBy: byKey && byName ? 'both' : byKey ? 'key' : byName ? 'name' : null,
       groupIds: groupsByKey.get(key) ?? [],
       hops: contact.direct_path_len >= 0 ? contact.direct_path_len : null,
-      lastHeard: contact.last_seen ?? contact.last_advert ?? null,
+      // A radio can report 0 for a time it does not have.
+      lastHeard: contact.last_seen || contact.last_advert || null,
     };
   });
 }
@@ -177,13 +178,33 @@ const POLICY_ORDER: Record<RadioPolicy, number> = { pinned: 0, auto: 1, excluded
 
 // One collator for every name compare: `localeCompare` with options builds a
 // new one per call, which made sorting a few thousand rows take seconds.
-const nameCollator = new Intl.Collator(undefined, { sensitivity: 'base' });
+export const nameCollator = new Intl.Collator(undefined, { sensitivity: 'base' });
 // Keys are lowercase hex: plain code-unit order.
 const compareKeys = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 function compareNullable(a: number | null, b: number | null): number {
   // Missing values sort last in both directions (handled by the caller).
   return (a ?? 0) - (b ?? 0);
+}
+
+/** The names of a contact's groups, in the order the Groups sort compares them. */
+export function contactGroupNames(row: ContactRow, groupNames: Map<string, string>): string[] {
+  return row.groupIds
+    .map((id) => groupNames.get(id) ?? '')
+    .filter(Boolean)
+    .sort();
+}
+
+/**
+ * Name by name, so everyone with the same first group stands together. The
+ * plain compare keeps names that differ only in capitals apart.
+ */
+function compareGroupNames(a: string[], b: string[]): number {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    const order = nameCollator.compare(a[i], b[i]) || compareKeys(a[i], b[i]);
+    if (order) return order;
+  }
+  return a.length - b.length;
 }
 
 /**
@@ -197,11 +218,9 @@ export function sortContactRows(
   groupNames: Map<string, string> = new Map()
 ): ContactRow[] {
   const sign = dir === 'asc' ? 1 : -1;
-  const groupLabel = (row: ContactRow) =>
-    row.groupIds
-      .map((id) => groupNames.get(id) ?? '')
-      .sort()
-      .join(', ');
+  const namesOf = new Map(
+    field === 'groups' ? rows.map((row) => [row, contactGroupNames(row, groupNames)]) : []
+  );
   const numeric = (row: ContactRow): number | null => {
     switch (field) {
       case 'type':
@@ -209,7 +228,7 @@ export function sortContactRows(
       case 'last_heard':
         return row.lastHeard;
       case 'first_heard':
-        return row.contact.first_seen;
+        return row.contact.first_seen || null;
       case 'hops':
         return row.hops;
       case 'on_radio':
@@ -228,10 +247,10 @@ export function sortContactRows(
     if (field === 'name') return sign * byName(a, b);
     if (field === 'key') return sign * compareKeys(a.key, b.key);
     if (field === 'groups') {
-      const ga = groupLabel(a);
-      const gb = groupLabel(b);
-      if (!ga !== !gb) return ga ? -1 : 1;
-      return sign * nameCollator.compare(ga, gb) || byName(a, b);
+      const ga = namesOf.get(a) ?? [];
+      const gb = namesOf.get(b) ?? [];
+      if (!ga.length !== !gb.length) return ga.length ? -1 : 1;
+      return sign * compareGroupNames(ga, gb) || byName(a, b);
     }
     const va = numeric(a);
     const vb = numeric(b);
