@@ -149,6 +149,7 @@ import { CHAT_LIST_COLUMN_QUERY, MOBILE_QUERY } from '../map/controls/breakpoint
 import { resetConversationPreviewsForTests } from '../stores/conversationPreviewStore';
 import {
   CHAT_LIST_MODE_KEY,
+  setSavedChatListHidden,
   setSavedChatListMode,
   setSavedLastChat,
 } from '../utils/chatListPreference';
@@ -433,6 +434,96 @@ describe('chat list layout', () => {
     expect(columnShown()).toBe(true);
     expect(chatsEntry()).not.toBeInTheDocument();
     expect(document.querySelector('main')).toBe(main);
+  }, 60_000);
+
+  it.each([
+    ['original', false],
+    ['original', true],
+    ['mceu-dark', false],
+    ['mceu-dark', true],
+  ] as const)(
+    'Chats hides the column on an open chat and shows it again (%s, rail %s)',
+    async (theme, rail) => {
+      state.wide = true;
+      applyTheme(theme);
+      if (rail) localStorage.setItem('remoteterm-sidebar-rail-collapsed', 'true');
+      setSavedChatListMode('column-chats');
+      await renderApp();
+      const before = column()!;
+      const hash = window.location.hash;
+      expect(chatsEntry()).toHaveAttribute('aria-expanded', 'true');
+
+      fireEvent.click(chatsEntry()!);
+      // Not even the strip of avatars is left, and the chat stays open.
+      expect(columnShown()).toBe(false);
+      expect(chatsEntry()).toHaveAttribute('aria-expanded', 'false');
+      expect(chatsEntry()).toHaveAttribute('aria-current', 'page');
+      expect(window.location.hash).toBe(hash);
+
+      fireEvent.click(chatsEntry()!);
+      expect(columnShown()).toBe(true);
+      expect(column()).toBe(before);
+      expect(window.location.hash).toBe(hash);
+    },
+    60_000
+  );
+
+  it('keeps the column hidden on other chats, and Chats on a tool page brings it back', async () => {
+    state.wide = true;
+    setSavedChatListMode('column-chats');
+    await renderApp();
+    fireEvent.click(chatsEntry()!);
+    await goTo(`#contact/${ALICE}/Alice`);
+    expect(columnShown()).toBe(false);
+    await goTo('#map');
+    // It opens a page here, it does not fold anything.
+    expect(chatsEntry()).not.toHaveAttribute('aria-expanded');
+    fireEvent.click(chatsEntry()!);
+    expect(window.location.hash).toContain(ALICE);
+    expect(columnShown()).toBe(true);
+  }, 60_000);
+
+  it('Chats on the info page of a contact goes to the chat', async () => {
+    state.wide = true;
+    setSavedChatListMode('column-chats');
+    await renderApp();
+    await goTo(`#contact-info/${ALICE}/Alice`);
+    fireEvent.click(chatsEntry()!);
+    expect(window.location.hash).toContain(CHANNEL_A);
+    expect(columnShown()).toBe(true);
+  }, 60_000);
+
+  it('hides a folded column too, and it comes back folded', async () => {
+    state.wide = true;
+    setSavedChatListMode('column-chats');
+    await renderApp();
+    fireEvent.click(within(column()!).getByTestId('chat-list-toggle'));
+    fireEvent.click(chatsEntry()!);
+    expect(columnShown()).toBe(false);
+    fireEvent.click(chatsEntry()!);
+    expect(columnShown()).toBe(true);
+    expect(column()).toHaveAttribute('data-collapsed', 'true');
+  }, 60_000);
+
+  it('remembers a hidden column, and a choice in the setting shows it again', async () => {
+    state.wide = true;
+    setSavedChatListMode('column-chats');
+    setSavedChatListHidden(true);
+    await renderApp();
+    expect(columnShown()).toBe(false);
+    // This choice has no Chats entry, so the column may never stay away.
+    act(() => setSavedChatListMode('column'));
+    expect(columnShown()).toBe(true);
+    act(() => setSavedChatListMode('column-chats'));
+    expect(columnShown()).toBe(true);
+  }, 60_000);
+
+  it('does not hide the always-on column with a leftover hidden state', async () => {
+    state.wide = true;
+    localStorage.setItem(CHAT_LIST_MODE_KEY, 'column');
+    setSavedChatListHidden(true);
+    await renderApp();
+    expect(columnShown()).toBe(true);
   }, 60_000);
 
   it('has the Chats entry in the collapsed sidebar rail too', async () => {

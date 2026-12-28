@@ -449,11 +449,11 @@ export const Sidebar = memo(function Sidebar({
           <div key="sec-tools" data-buddy-anchor={BUDDY_ANCHORS.sidebarTools}>
             <SidebarSectionHeader
               title={t('nav_tools_heading')}
-              collapsed={!toolsOnly && collapsed.tools}
-              onToggle={() => toggleCollapsed('tools')}
+              collapsed={collapsed.tools}
+              // The tools-only view has nothing else to show: a plain title there.
+              onToggle={toolsOnly ? undefined : () => toggleCollapsed('tools')}
               isSearching={isSearching}
             />
-            {/* The tools-only view has nothing else to show. */}
             {(toolsOnly || !collapsed.tools) && toolGroupRows}
           </div>
         );

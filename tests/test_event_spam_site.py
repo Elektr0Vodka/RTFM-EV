@@ -21,6 +21,7 @@ from app.event_sources import sources, spam_site
 from app.outbound_guard import LanDataRefused, handling_lan_data, reset_refusals
 from app.repository.event_marks import EventMarkRepository
 from app.repository.event_sources import EventSourceRepository
+from app.routers import event_marks as event_marks_router
 from app.services import event_collector as event_collector_module
 from app.services import spam_site_fetch, url_safety
 from app.services.event_collector import event_collector
@@ -235,7 +236,6 @@ class TestReading:
             data([day("2026-06-05")] * 5001),
             data([day("2026-06-05", echo=6), day("2026-06-05", echo=6)]),
             data([day("2023-12-31", echo=40)]),
-            data([day((datetime.now(UTC).date() + timedelta(days=2)).isoformat(), echo=40)]),
             "[" * 200_000,
             data() + " " * spam_site.MAX_BYTES,
         ],
@@ -248,6 +248,12 @@ class TestReading:
     def test_tomorrow_is_still_a_day(self):
         tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
         assert len(spam_site.read(data([day(tomorrow, echo=40)]))) == 1
+
+    def test_the_day_after_tomorrow_is_refused(self):
+        # Worked out here, not in the list above: that one is made when the file loads.
+        later = (datetime.now(UTC).date() + timedelta(days=2)).isoformat()
+        with pytest.raises(spam_site.SpamSiteError):
+            spam_site.read(data([day(later, echo=40)]))
 
     def test_a_file_over_one_megabyte_is_refused(self):
         content = data(padding="x" * (1024 * 1024))
@@ -422,6 +428,8 @@ class TestSwitch:
         assert (event.starts_at, event.ends_at) == (JUNE_5, JUNE_5 + 2 * DAY)
 
     async def test_the_daily_limit_holds(self, test_db, client, monkeypatch):
+        # NOW is from when this file loaded, and a test run can pass midnight UTC.
+        monkeypatch.setattr(event_marks_router, "time", SimpleNamespace(time=lambda: NOW))
         monkeypatch.setattr(event_collector_module, "DAY_CAP", 1)
         serve(monkeypatch, ok([day("2026-06-05", echo=40, adv=50)]))
         await _on()

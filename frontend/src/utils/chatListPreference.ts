@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { radioKey } from '../gateway/context';
+import type { Conversation } from '../types';
 
 // Where the chat list sits on desktop, plus the column's own view state. All
 // of it is per browser (localStorage), like the sidebar rail and the theme:
@@ -13,6 +14,7 @@ export type ChatListSort = 'recent' | 'name';
 
 export const CHAT_LIST_MODE_KEY = 'rtfm-chat-list-mode';
 export const CHAT_LIST_COLLAPSED_KEY = 'rtfm-chat-list-collapsed';
+export const CHAT_LIST_HIDDEN_KEY = 'rtfm-chat-list-hidden';
 export const CHAT_LIST_FILTER_KEY = 'rtfm-chat-list-filter';
 export const CHAT_LIST_SORT_KEY = 'rtfm-chat-list-sort';
 export const CHAT_LIST_LAST_CHAT_KEY = 'rtfm-chat-list-last-chat';
@@ -53,7 +55,9 @@ export function getSavedChatListMode(): ChatListMode {
     : DEFAULT_CHAT_LIST_MODE;
 }
 
+/** A choice in the setting also brings back a column hidden with "Chats". */
 export function setSavedChatListMode(mode: ChatListMode): void {
+  setSavedChatListHidden(false);
   write(CHAT_LIST_MODE_KEY, mode);
 }
 
@@ -74,6 +78,22 @@ export function useChatListCollapsed(): boolean {
   return useSyncExternalStore(subscribe, getSavedChatListCollapsed, () => false);
 }
 
+/**
+ * `column-chats` only: hidden altogether with the sidebar's "Chats" entry, apart
+ * from the fold to a strip. The other modes have no such entry and ignore it.
+ */
+export function getSavedChatListHidden(): boolean {
+  return read(CHAT_LIST_HIDDEN_KEY) === 'true';
+}
+
+export function setSavedChatListHidden(hidden: boolean): void {
+  write(CHAT_LIST_HIDDEN_KEY, hidden ? 'true' : 'false');
+}
+
+export function useChatListHidden(): boolean {
+  return useSyncExternalStore(subscribe, getSavedChatListHidden, () => false);
+}
+
 /** 'all', 'channels', 'contacts', 'favorites' or 'group:<id>'. */
 export function getSavedChatListFilter(): string {
   return read(CHAT_LIST_FILTER_KEY) || 'all';
@@ -89,6 +109,11 @@ export function getSavedChatListSort(): ChatListSort {
 
 export function setSavedChatListSort(sort: ChatListSort): void {
   write(CHAT_LIST_SORT_KEY, sort);
+}
+
+/** A chat is on screen, so "Chats" hides or shows its list instead of going there. */
+export function isOpenChat(conversation: Conversation | null | undefined): boolean {
+  return conversation?.type === 'channel' || conversation?.type === 'contact';
 }
 
 export interface LastChat {

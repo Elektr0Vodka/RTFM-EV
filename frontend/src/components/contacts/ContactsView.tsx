@@ -1,7 +1,7 @@
 // Contacts page (Library): every contact in one table, with search, filters,
 // sort, bulk actions, rename and export. Nothing here transmits over RF:
 // trace, path discovery, telemetry and login stay on the contact info page.
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   ArrowDown,
@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 
 import { api } from '../../api';
-import { useT, type TFn } from '../../i18n';
+import { useLocale, useT, type TFn } from '../../i18n';
 import type {
   AppSettings,
   AppSettingsUpdate,
@@ -29,7 +29,9 @@ import type {
   ContactGroup,
   RadioPolicy,
 } from '../../types';
+import { prefersReducedMotion } from '../../utils/a11y';
 import { copyText } from '../../utils/clipboard';
+import { contactMarks } from '../../utils/contactMarks';
 import { runBulkInChunks, type BulkFailure, type BulkProgress } from '../../utils/contactsBulk';
 import {
   buildContactRows,
@@ -49,20 +51,23 @@ import {
 } from '../../utils/contactsTable';
 import { BLOCKED_VIEW_EVENT, takeBlockedViewRequest } from '../../utils/blockedViewNavigation';
 import { downloadBlob } from '../../utils/download';
+import { useListRailEnabled } from '../../utils/listRailPreference';
 import { formatTime } from '../../utils/messageParser';
 import { fileStamp } from '../../utils/timeStamp';
 import { useThemeLayout } from '../../hooks/useThemeLayout';
-import { useIsMobile } from '../../map/controls/breakpoints';
+import { useIsListRailScreen, useIsMobile } from '../../map/controls/breakpoints';
 import { cn } from '@/lib/utils';
 import { DEFAULT_DELETE_OPTIONS, DeleteScopeOptions } from '../DeleteScopeOptions';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
 import { useConfirm } from '../ui/confirm-dialog';
 import { Input } from '../ui/input';
+import { ListRail } from '../ui/list-rail';
 import { PageBody, PageHeader, PageShell } from '../ui/page';
 import { Select } from '../ui/select';
 import { toast } from '../ui/sonner';
 import { ContactGroupsDialog } from './ContactGroupsDialog';
+import { contactMarkText, typeLabel } from './contactMarkText';
 import { ContactsMaintenanceDialog } from './ContactsMaintenance';
 import { ContactRenameDialog } from './ContactRename';
 import { withoutName } from '../../utils/meshNames';
@@ -100,21 +105,6 @@ export interface ContactsViewProps {
   onOpenContact: (publicKey: string) => void;
   onAddContact: () => void;
   onImportLink: () => void;
-}
-
-function typeLabel(t: TFn, type: number): string {
-  switch (type) {
-    case 1:
-      return t('common_client');
-    case 2:
-      return t('common_repeater');
-    case 3:
-      return t('common_room');
-    case 4:
-      return t('common_sensor');
-    default:
-      return t('common_unknown');
-  }
 }
 
 function policyLabel(t: TFn, policy: RadioPolicy): string {
@@ -169,7 +159,10 @@ export function ContactsView({
 }: ContactsViewProps) {
   const t = useT();
   const confirm = useConfirm();
+  const { locale } = useLocale();
   const isMobile = useIsMobile();
+  const railWanted = useListRailEnabled();
+  const railFits = useIsListRailScreen();
   const rowHeight = useThemeLayout() === 'atlas' ? ATLAS_ROW_HEIGHT : ROW_HEIGHT;
   const blockedKeys = appSettings?.blocked_keys ?? EMPTY_LIST;
   const blockedNames = appSettings?.blocked_names ?? EMPTY_LIST;
@@ -505,6 +498,38 @@ export function ContactsView({
   useEffect(() => {
     virtualizer.measure();
   }, [isMobile, showingBlocked, rowHeight, virtualizer]);
+
+  // The jump rail: its marks come from the rows as shown, so they follow the
+  // sort, every filter and the search.
+  const buildRailMarks = useCallback(
+    (max: number) =>
+      contactMarks(rows, sortField, { max, now: new Date(), groupNames }).map((mark) => ({
+        id: mark.id,
+        start: mark.start,
+        count: mark.count,
+        label: contactMarkText(mark.label, t, locale),
+        countLabel: t('contacts_rail_count', { count: mark.count }),
+      })),
+    [rows, sortField, groupNames, t, locale]
+  );
+  const jumpToRow = useCallback(
+    (row: number) => {
+      const list = scrollRef.current;
+      const smooth = !prefersReducedMotion();
+      if (list && smooth) {
+        // The browser takes about as long for any distance. Over a thousand rows
+        // that is faster than they can be drawn, so only the last two screens
+        // of a long jump are scrolled.
+        const near = 2 * list.clientHeight;
+        const top = Math.min(row * rowHeight, list.scrollHeight - list.clientHeight);
+        if (Math.abs(top - list.scrollTop) > near) {
+          list.scrollTop = top > list.scrollTop ? top - near : top + near;
+        }
+      }
+      virtualizer.scrollToIndex(row, { align: 'start', behavior: smooth ? 'smooth' : 'auto' });
+    },
+    [virtualizer, rowHeight]
+  );
 
   const sortHeader = (field: ContactSortField, label: string, className?: string) => {
     const active = sortField === field;
@@ -1070,11 +1095,11 @@ export function ContactsView({
         </div>
       )}
 
-      <PageBody padded={false} scroll={false} className="flex min-h-0 flex-col">
+      <PageBody padded={false} scroll={false} className="flex min-h-0">
         <div
           ref={scrollRef}
           data-slot="contact-list"
-          className="min-h-0 flex-1 overflow-auto"
+          className="min-h-0 min-w-0 flex-1 overflow-auto"
           role="table"
           aria-label={t('nav_contact_manager')}
           aria-rowcount={rows.length + 1}
@@ -1191,6 +1216,17 @@ export function ContactsView({
             )}
           </div>
         </div>
+        {railWanted && railFits && !isMobile && (
+          <ListRail
+            label={t('list_rail_nav')}
+            scrollRef={scrollRef}
+            totalRows={allRows.length}
+            rowCount={rows.length}
+            rowHeight={rowHeight}
+            buildMarks={buildRailMarks}
+            onJump={jumpToRow}
+          />
+        )}
       </PageBody>
 
       <ContactRenameDialog

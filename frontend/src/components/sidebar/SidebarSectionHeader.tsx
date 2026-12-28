@@ -21,12 +21,14 @@ import { sortOrderDescription, sortOrderLabel, type SectionSort } from './sideba
 const LEVELS = {
   1: {
     ariaLevel: 2,
-    row: 'sidebar-heading-1 mt-1 min-h-9 bg-accent/60 hover:bg-accent pointer-coarse:min-h-12',
+    row: 'sidebar-heading-1 mt-1 min-h-9',
+    foldable: 'bg-accent/60 hover:bg-accent pointer-coarse:min-h-12',
     label: 'dd-section-label text-base font-bold',
   },
   2: {
     ariaLevel: 3,
-    row: 'sidebar-heading-2 min-h-8 hover:bg-accent/60 pointer-coarse:min-h-11',
+    row: 'sidebar-heading-2 min-h-8',
+    foldable: 'hover:bg-accent/60 pointer-coarse:min-h-11',
     label: 'text-base font-medium',
   },
 } as const;
@@ -35,8 +37,9 @@ interface SidebarSectionHeaderProps {
   /** 1 = a section of the sidebar, 2 = a group inside a section. */
   level?: keyof typeof LEVELS;
   title: string;
-  collapsed: boolean;
-  onToggle: () => void;
+  collapsed?: boolean;
+  /** Absent: the section cannot be folded, and its heading is a plain title. */
+  onToggle?: () => void;
   /** While searching every section is open and cannot be folded. */
   isSearching: boolean;
   /** Sort control: a top-level section, a favorites sub-group or a contact group. */
@@ -50,11 +53,11 @@ interface SidebarSectionHeaderProps {
   onClear?: (() => void) | null;
 }
 
-/** Heading of a sidebar section or group: fold button, counts, sort and "mark read". */
+/** Heading of a sidebar section or group: title or fold button, counts, sort and "mark read". */
 export function SidebarSectionHeader({
   level = 1,
   title,
-  collapsed,
+  collapsed = false,
   onToggle,
   isSearching,
   sort = null,
@@ -68,12 +71,19 @@ export function SidebarSectionHeader({
   const t = useT();
   const effectiveCollapsed = isSearching ? false : collapsed;
   const look = LEVELS[level];
+  const labelClass = cn(
+    'sidebar-heading-label flex min-w-0 items-center gap-1 rounded text-left',
+    '[font-synthesis-small-caps:none] [font-variant-caps:small-caps]',
+    look.label
+  );
+  const name = <span className="min-w-0 truncate leading-tight">{title}</span>;
 
   return (
     <div
       className={cn(
         'relative flex flex-wrap items-center px-3 py-1 text-foreground transition-colors',
-        look.row
+        look.row,
+        onToggle && look.foldable
       )}
     >
       {/* As wide as the whole name at least: the controls go to a second line
@@ -81,30 +91,35 @@ export function SidebarSectionHeader({
           ellipsis; the button's title has all of it. */}
       <div className="flex min-w-0 grow basis-[min-content] items-center">
         <div role="heading" aria-level={look.ariaLevel} className="flex min-w-0">
-          {/* The button's ::before fills the row, so all of it folds the section. */}
-          <button
-            type="button"
-            className={cn(
-              'sidebar-heading-label flex min-w-0 items-center gap-1 rounded text-left before:absolute before:inset-0',
-              '[font-synthesis-small-caps:none] [font-variant-caps:small-caps]',
-              look.label,
-              isSearching && 'cursor-default'
-            )}
-            aria-expanded={!effectiveCollapsed}
-            onClick={() => {
-              if (!isSearching) onToggle();
-            }}
-            title={t(effectiveCollapsed ? 'nav_expand_section' : 'nav_collapse_section', {
-              section: title,
-            })}
-          >
-            {effectiveCollapsed ? (
-              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            )}
-            <span className="min-w-0 truncate leading-tight">{title}</span>
-          </button>
+          {onToggle ? (
+            // The button's ::before fills the row, so all of it folds the section.
+            <button
+              type="button"
+              className={cn(
+                labelClass,
+                'before:absolute before:inset-0',
+                isSearching && 'cursor-default'
+              )}
+              aria-expanded={!effectiveCollapsed}
+              onClick={() => {
+                if (!isSearching) onToggle();
+              }}
+              title={t(effectiveCollapsed ? 'nav_expand_section' : 'nav_collapse_section', {
+                section: title,
+              })}
+            >
+              {effectiveCollapsed ? (
+                <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              )}
+              {name}
+            </button>
+          ) : (
+            <span className={labelClass} title={title}>
+              {name}
+            </span>
+          )}
         </div>
         {totalCount > 0 && (
           <span

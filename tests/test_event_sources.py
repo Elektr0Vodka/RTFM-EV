@@ -17,6 +17,7 @@ from app.migrations import latest_version, run_migrations, set_version
 from app.repository.device_config_history import DeviceConfigHistoryRepository
 from app.repository.event_marks import EventMarkRepository
 from app.repository.event_sources import EventSourceRepository
+from app.routers import event_marks as event_marks_router
 from app.services import event_collector as event_collector_module
 from app.services.event_collector import event_collector
 
@@ -778,6 +779,8 @@ class TestCapNotice:
     async def test_a_refused_change_shows_on_the_source_that_day(
         self, test_db, client, radio, monkeypatch
     ):
+        # NOW is from when this file loaded, and a test run can pass midnight UTC.
+        monkeypatch.setattr(event_marks_router, "time", SimpleNamespace(time=lambda: NOW))
         monkeypatch.setattr(event_collector_module, "DAY_CAP", 0)
         await _enable("radio_settings", lang="en")
         assert (await _listed(client, "radio_settings"))["capped"] is False

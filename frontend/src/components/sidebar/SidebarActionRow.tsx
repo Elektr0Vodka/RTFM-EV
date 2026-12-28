@@ -18,6 +18,10 @@ interface SidebarActionRowProps {
   iconTitle?: string;
   /** Accessible name when the visible content does not say it all. */
   ariaLabel?: string;
+  /** The row also folds something open and shut: whether that is open. */
+  expanded?: boolean;
+  /** Tooltip saying what a click does, after the name in the rail. */
+  hint?: string;
   badge?: ReactNode;
   /** False for a second row of the same tool: the buddy points at the first. */
   anchored?: boolean;
@@ -35,6 +39,8 @@ export function SidebarActionRow({
   iconTitle,
   toggle = false,
   ariaLabel,
+  expanded,
+  hint,
   badge,
   anchored = true,
   className,
@@ -53,8 +59,9 @@ export function SidebarActionRow({
         aria-current={active && !toggle ? 'page' : undefined}
         aria-pressed={toggle ? active : undefined}
         aria-label={labelText}
+        aria-expanded={expanded}
         data-buddy-anchor={toolAnchor(rowKey)}
-        title={labelText}
+        title={hint ? `${labelText}: ${hint}` : labelText}
         onKeyDown={handleKeyboardActivate}
         onClick={onClick}
       >
@@ -75,6 +82,8 @@ export function SidebarActionRow({
       aria-current={active && !toggle ? 'page' : undefined}
       aria-pressed={toggle ? active : undefined}
       aria-label={ariaLabel}
+      aria-expanded={expanded}
+      title={hint}
       data-buddy-anchor={anchored ? toolAnchor(rowKey) : undefined}
       onKeyDown={handleKeyboardActivate}
       onClick={onClick}

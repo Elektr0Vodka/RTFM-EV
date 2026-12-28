@@ -900,6 +900,19 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
     ],
   },
   {
+    id: 'list-rail',
+    section: 'appearance',
+    host: 'local',
+    titleKey: 'settings_list_rail_label',
+    scopes: ['browser'],
+    showTitle: true,
+    searchKeys: [
+      'settings_list_rail_label',
+      'settings_list_rail_switch',
+      'settings_list_rail_hint',
+    ],
+  },
+  {
     id: 'collapsed-sidebar',
     section: 'appearance',
     host: 'local',
