@@ -1,6 +1,6 @@
 # Backup, restore, data retention and upgrades
 
-Everything RTFM-EV stores (contacts, channels, messages, packets, telemetry, settings) is in one SQLite database, `data/meshcore.db` by default (`MESHCORE_DATABASE_PATH`). Browser-only preferences such as the theme stay in each browser.
+Everything RTFM-EV stores (contacts, channels, messages, packets, telemetry, settings) is in one SQLite database, `data/meshcore.db` by default (`MESHCORE_DATABASE_PATH`). Browser-only preferences such as the theme stay in each browser. One thing is outside the database: files attached to events of the [Event log](features/event-log.md#attachments), in the folder `data/meshcore.db.attachments` (the name of the database file with `.attachments` behind it).
 
 All of this is under **Settings > Data and storage**.
 
@@ -11,6 +11,8 @@ All of this is under **Settings > Data and storage**.
 - **Save backups to a server path** writes the same snapshot to a folder on the server, named `meshcore-backup-YYYYMMDD-HHMMSS.db`. The folder must exist and be writable; a network share works when the operating system has mounted it. A backup that fails or is cancelled removes its unfinished file; only a server process that is killed mid-copy can leave one, which you delete by hand.
 - **Back up automatically** (shown once the server path is on) writes `meshcore-auto-YYYYMMDD-HHMMSS.db` every N hours (default 24) and keeps the newest N automatic snapshots (default 7). Only `meshcore-auto-*` files are ever deleted. The newest automatic file counts as the last run, so a restart does not trigger an extra snapshot.
 - **Download for original Remote Terminal** makes a database for going back to the upstream [Remote Terminal for MeshCore](https://github.com/jkingsman/Remote-Terminal-for-MeshCore), release 3.17.1 (`remoteterm-upstream-3.17.1-YYYYMMDD-HHMMSS.db`, schema version 63). Only the tables and columns that release has are copied; RTFM-EV-only data is left out. Every message row is kept, so messages hidden here (malformed, Spam Guard, duplicates) show there as normal messages. To use it, stop the original app, put the file at its database path (`data/meshcore.db` by default) and start it.
+
+**Files of the Event log are not in a backup.** Copy the folder `meshcore.db.attachments` next to the database yourself, and put it back next to the database after a restore on another machine. Without it the events are complete and their files show as missing.
 
 **Other programs on the database in use.** You can read `meshcore.db` with a SQLite program while the server runs. Use one that opens the file through SQLite on the same machine (inside the container for Docker), and do not write with it. For a copy, use a backup from above: `meshcore.db` alone misses the newest changes, which are still in `meshcore.db-wal`. Versions from before 24 December 2026 had a fault on Linux and macOS: from the first start on a new database until the next restart, another program that opened and closed the database could make the server lose what it stored afterwards. On such a version, restart the server once after its first start.
 

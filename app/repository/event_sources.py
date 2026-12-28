@@ -11,6 +11,8 @@ import aiosqlite
 
 from app.database import db
 from app.event_sources.model import Candidate
+from app.repository.event_attachments import drop_unowned
+from app.services import event_files
 
 DAY = 86_400
 
@@ -266,6 +268,8 @@ class EventSourceRepository:
                 (json.dumps(state), source.id),
             ):
                 pass
+            files = await drop_unowned(conn)
+        await event_files.remove(files)
         return removed
 
     @staticmethod

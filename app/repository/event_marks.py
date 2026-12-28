@@ -23,6 +23,12 @@ from app.models import (
     EventMarkInput,
     EventMarkPage,
 )
+from app.repository.event_attachments import (
+    EventAttachmentRepository,
+    add_locations,
+    drop_unowned,
+)
+from app.services import event_files
 
 MANUAL = "manual"
 IMPORT = "import"
@@ -206,6 +212,7 @@ class EventMarkRepository:
                 ) as cursor:
                     row = await cursor.fetchone()
                 total = int(row[0]) if row else 0
+        await EventAttachmentRepository.fill(items)
         return EventMarkPage(items=items, total=total)
 
     @staticmethod
@@ -260,8 +267,10 @@ class EventMarkRepository:
                 ):
                     continue
                 known.add(key)
-                async with conn.execute(_INSERT, _values(event, now, source)):
-                    added += 1
+                async with conn.execute(_INSERT, _values(event, now, source)) as cursor:
+                    event_id = int(cursor.lastrowid or 0)
+                await add_locations(conn, event_id, getattr(event, "locations", ()), now)
+                added += 1
         return added
 
     @staticmethod
@@ -285,12 +294,18 @@ class EventMarkRepository:
             async with conn.execute(
                 "DELETE FROM event_marks WHERE source = ?", (f"{IMPORT}:{import_id}",)
             ) as cursor:
-                return cursor.rowcount
+                removed = cursor.rowcount
+            files = await drop_unowned(conn)
+        await event_files.remove(files)
+        return removed
 
     @staticmethod
     async def get(event_id: int) -> EventMark | None:
         async with db.readonly() as conn:
-            return await _read_event(conn, event_id)
+            event = await _read_event(conn, event_id)
+        if event is not None:
+            await EventAttachmentRepository.fill([event])
+        return event
 
     @staticmethod
     async def create(event: EventMarkInput) -> EventMark:
@@ -337,7 +352,7 @@ class EventMarkRepository:
                 (*values.values(), event_id),
             ):
                 pass
-            return await _read_event(conn, event_id)
+        return await EventMarkRepository.get(event_id)
 
     @staticmethod
     async def delete(event_id: int) -> bool:
@@ -346,8 +361,7 @@ class EventMarkRepository:
             async with conn.execute(
                 "DELETE FROM event_marks WHERE id = ? AND source NOT LIKE 'auto:%'", (event_id,)
             ) as cursor:
-                if cursor.rowcount > 0:
-                    return True
+                deleted = cursor.rowcount > 0
             async with conn.execute(
                 """
                 UPDATE event_marks
@@ -357,7 +371,10 @@ class EventMarkRepository:
                 """,
                 (int(time.time()), event_id),
             ) as cursor:
-                return cursor.rowcount > 0
+                deleted = deleted or cursor.rowcount > 0
+            files = await drop_unowned(conn)
+        await event_files.remove(files)
+        return deleted
 
 
 class EventCategoryRepository:

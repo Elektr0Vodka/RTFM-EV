@@ -20,6 +20,8 @@ import { PageBody, PageHeader, PageShell } from '../ui/page';
 import { Select } from '../ui/select';
 import { toast } from '../ui/sonner';
 import { PageTabs } from '../ui/tabs';
+import { filesNote, uploadedFiles } from './attachments';
+import { AttachmentList } from './EventAttachments';
 import { EVENT_SUBJECT_TYPES, EventDialog } from './EventDialog';
 import { EventMarksSettings } from './EventMarksSettings';
 import { OriginBadge, OriginFilter, RemoveOrigin, useEventOrigins } from './EventOrigin';
@@ -154,7 +156,9 @@ function EventRow({
   const remove = async () => {
     const ok = await confirm({
       title: t('event_delete_title'),
-      description: t('event_delete_confirm', { title: event.title }),
+      description:
+        t('event_delete_confirm', { title: event.title }) +
+        (await filesNote(t, uploadedFiles(event.attachments))),
       confirmLabel: t('common_delete'),
       destructive: true,
     });
@@ -256,6 +260,7 @@ function EventRow({
         </Button>
       </div>
       {event.note && <EventNote note={event.note} />}
+      <AttachmentList eventId={event.id} attachments={event.attachments} />
     </li>
   );
 }

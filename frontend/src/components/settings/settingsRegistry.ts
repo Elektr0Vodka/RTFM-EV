@@ -834,6 +834,10 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'event_marks_all_graphs',
       'event_categories',
       'event_categories_intro',
+      'event_attachments',
+      'event_attachment_max_mb',
+      'event_attachment_max_count',
+      'event_attachment_delete_files',
     ],
   },
   {

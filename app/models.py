@@ -6,6 +6,7 @@ import re
 from typing import Annotated, Any, Literal
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -1526,6 +1527,50 @@ class EventSourcePreview(BaseModel):
     items: list[EventSourceFound] = Field(description="The latest of them")
 
 
+EVENT_LOCATION_MAX_LENGTH = 2000
+EVENT_ATTACHMENTS_MAX = 100
+
+
+def _event_location(value: str) -> str:
+    value = value.strip()
+    if not value or len(value) > EVENT_LOCATION_MAX_LENGTH:
+        raise ValueError(f"a location has 1 to {EVENT_LOCATION_MAX_LENGTH} characters")
+    if not value.isprintable():
+        raise ValueError("a location is one line of text")
+    return value
+
+
+EventLocation = Annotated[str, AfterValidator(_event_location)]
+
+
+class EventLocationInput(BaseModel):
+    location: EventLocation = Field(description="A web address or a path; it is never opened")
+
+
+class EventAttachmentSettings(BaseModel):
+    """For the whole install (migration _217)."""
+
+    max_file_mb: int = Field(default=25, ge=1, le=1000)
+    max_per_event: int = Field(default=20, ge=1, le=EVENT_ATTACHMENTS_MAX)
+    delete_files: bool = Field(default=True, description="A file goes with its event or attachment")
+
+
+class EventAttachmentStatus(EventAttachmentSettings):
+    files: int = Field(description="Uploaded files that belong to an event")
+    bytes: int = Field(description="Their size together")
+    folder: str = Field(description="Where the server keeps them")
+
+
+class EventAttachment(BaseModel):
+    """An uploaded file, or a location the user typed."""
+
+    id: int
+    kind: Literal["file", "location"]
+    name: str = Field(description="Name of the file, or the location itself")
+    size: int | None = Field(default=None, description="Bytes; null for a location")
+    missing: bool = Field(default=False, description="The file is not on the server's disk")
+
+
 class EventMark(BaseModel):
     """A stored event."""
 
@@ -1551,6 +1596,7 @@ class EventMark(BaseModel):
     hidden: bool
     created_at: int
     updated_at: int
+    attachments: list[EventAttachment] = []
 
 
 class EventMarkPage(BaseModel):

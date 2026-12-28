@@ -10,6 +10,7 @@ import { Button } from '../ui/button';
 import { useConfirm } from '../ui/confirm-dialog';
 import { Select } from '../ui/select';
 import { toast } from '../ui/sonner';
+import { filesNote } from './attachments';
 import { RemoveSourceEvents } from './RemoveSourceEvents';
 
 /** What added events, as far as it still has any in the log. */
@@ -135,10 +136,11 @@ export function RemoveOrigin({
   const remove = async () => {
     const ok = await confirm({
       title: t('event_import_remove_title'),
-      description: t('event_import_remove_confirm', {
-        when: momentText(imported.imported_at),
-        count: imported.events,
-      }),
+      description:
+        t('event_import_remove_confirm', {
+          when: momentText(imported.imported_at),
+          count: imported.events,
+        }) + (await filesNote(t)),
       confirmLabel: t('event_source_remove_yes'),
       destructive: true,
     });
