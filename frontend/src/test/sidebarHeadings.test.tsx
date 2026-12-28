@@ -115,6 +115,26 @@ describe('sidebar heading levels', () => {
     }
   });
 
+  it('is a plain title, not a button, where the tools cannot be folded', () => {
+    // The chats are in their own column. Folded in the browser that had them here.
+    localStorage.setItem('remoteterm-sidebar-collapse-state', JSON.stringify({ tools: true }));
+    renderSidebar({
+      sectionFilter: 'tools',
+      chatsInColumn: true,
+      sidebarFavoritesOrder: ['tool:map'],
+    });
+    const row = headingRow('Tools');
+    expect(within(row).queryByRole('button')).toBeNull();
+    expect(row.querySelector('svg')).toBeNull();
+    expect(row.className).not.toMatch(/hover:|\bbg-/);
+    expect(headings(2)).toEqual(['Favorites', 'Tools']);
+    expect(screen.getByRole('group', { name: 'Monitor' })).toBeInTheDocument();
+    // The ones that do fold are still buttons.
+    for (const name of ['Favorites', 'Monitor']) {
+      expect(within(headingRow(name)).getByRole('button', { name })).toBeInTheDocument();
+    }
+  });
+
   it('is never smaller than what it holds', () => {
     renderSidebar();
     // The type scale, small to large (index.css; Tailwind's xs and sm).

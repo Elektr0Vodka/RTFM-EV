@@ -8,6 +8,7 @@ import {
   chatsUnreadLabel,
   summarizeChatsUnread,
 } from '../../utils/chatsUnread';
+import { isOpenChat, useChatListHidden } from '../../utils/chatListPreference';
 import { cn } from '@/lib/utils';
 import { SidebarActionRow } from './SidebarActionRow';
 
@@ -24,7 +25,8 @@ interface ChatsEntryProps {
 
 /**
  * "Chats" (setting "Chat list": only with chats): the way back to the chats
- * from a tool page. Muted channels and blocked contacts do not count.
+ * from a tool page; on an open chat it hides and shows the chat list. Muted
+ * channels and blocked contacts do not count.
  */
 export function ChatsEntry({
   channels,
@@ -45,6 +47,8 @@ export function ChatsEntry({
     isContactBlocked,
   });
   const { count } = unread;
+  const listHidden = useChatListHidden();
+  const togglesList = isOpenChat(activeConversation);
   const name = t('nav_tab_chats');
   const badgeColor = chatsUnreadBadgeClass(unread);
   return (
@@ -81,6 +85,8 @@ export function ChatsEntry({
           </span>
         )
       }
+      expanded={togglesList ? !listHidden : undefined}
+      hint={togglesList ? t(listHidden ? 'nav_chats_show_list' : 'nav_chats_hide_list') : undefined}
       onClick={onOpen}
       iconOnly={iconOnly}
     />
