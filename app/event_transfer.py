@@ -13,7 +13,7 @@ import csv
 import io
 import json
 import re
-from datetime import UTC, datetime, tzinfo
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from typing import Any, Literal
 
 from pydantic import ValidationError
@@ -26,6 +26,7 @@ from app.models import (
     EventMark,
     EventMarkInput,
 )
+from app.services.new_nodes import resolve_zone
 
 FORMAT = "rtfm-ev-events"
 VERSION = 1
@@ -49,6 +50,8 @@ CSV_COLUMNS = [
 ]
 FileFormat = Literal["json", "csv"]
 ExportFormat = Literal["json", "csv", "md"]
+# A fixed offset, -14:00 to +14:00.
+_OFFSET = re.compile(r"([+-])(0\d|1[0-3]):([0-5]\d)|([+-])14:00")
 # What Markdown or the HTML in it would read as markup.
 _MD_SPECIAL = re.compile(r"([\\`*_\[\]<>#|])")
 
@@ -192,8 +195,23 @@ def export_markdown(
     return "\n".join(lines) + "\n"
 
 
-def _time(value: Any) -> int | None:
-    """Unix seconds from a number or an ISO 8601 text (UTC when it names no zone)."""
+def import_zone(name: str) -> tzinfo:
+    """The zone of times without an offset: an IANA name or ``+hh:mm``.
+
+    ImportRefused for another text: reading it as UTC would shift every event.
+    """
+    if match := _OFFSET.fullmatch(name):
+        hours, minutes = int(name[1:3]), int(name[4:])
+        offset = timedelta(hours=hours, minutes=minutes)
+        return timezone(-offset if match[0][0] == "-" else offset)
+    found, zone = resolve_zone(name)
+    if found != name:
+        raise ImportRefused(f"Unknown time zone: {name[:40]}")
+    return zone
+
+
+def _time(value: Any, zone: tzinfo) -> int | None:
+    """Unix seconds from a number or an ISO 8601 text (in ``zone`` when it names none)."""
     if value is None or value == "":
         return None
     if isinstance(value, int) and not isinstance(value, bool):
@@ -206,7 +224,7 @@ def _time(value: Any) -> int | None:
             when = datetime.fromisoformat(text)
         except ValueError:
             raise ValueError(f"not a time: {text[:40]}") from None
-        return int((when if when.tzinfo else when.replace(tzinfo=UTC)).timestamp())
+        return int((when if when.tzinfo else when.replace(tzinfo=zone)).timestamp())
     raise ValueError("not a time")
 
 
@@ -281,7 +299,7 @@ def new_category(name: str, definitions: list[dict]) -> EventCategoryInput:
     return EventCategoryInput(name=name, colour="slate", shape="flag")
 
 
-def event_of(row: dict, category_id: int) -> ImportedEvent:
+def event_of(row: dict, category_id: int, zone: tzinfo = UTC) -> ImportedEvent:
     """One row as an event. ValueError with a short reason when it is not one."""
     subject_type = row.get("subject_type") or "install"
     # Only the spam site importer writes a region; its events survive a round trip.
@@ -295,8 +313,8 @@ def event_of(row: dict, category_id: int) -> ImportedEvent:
                 "category_id": category_id,
                 "title": row.get("title"),
                 "note": row.get("note"),
-                "starts_at": _time(row.get("starts_at")),
-                "ends_at": _time(row.get("ends_at")),
+                "starts_at": _time(row.get("starts_at"), zone),
+                "ends_at": _time(row.get("ends_at"), zone),
                 "subject_type": subject_type,
                 "subject_key": row.get("subject_key") or None,
                 "hidden": hidden.strip().lower() == "true"
@@ -313,11 +331,12 @@ def event_of(row: dict, category_id: int) -> ImportedEvent:
 
 
 def read_events(
-    format: FileFormat, content: str
+    format: FileFormat, content: str, zone: tzinfo = UTC
 ) -> tuple[list[dict], list[tuple[str, EventMarkInput]], list[str], int]:
     """A file, parsed and checked: the category definitions, each good row with
     the name of its category, and what was wrong with the others (the first
-    ``MAX_ERRORS`` and how many in all). Slow for a large file: run off the loop.
+    ``MAX_ERRORS`` and how many in all). ``zone`` is that of times without an
+    offset. Slow for a large file: run off the loop.
 
     The events carry a placeholder category; the caller sets the real one.
     """
@@ -327,7 +346,7 @@ def read_events(
     failed = 0
     for number, row in enumerate(rows, start=1):
         try:
-            events.append((category_name(row), event_of(row, 1)))
+            events.append((category_name(row), event_of(row, 1, zone)))
         except ValueError as exc:
             failed += 1
             if len(errors) < MAX_ERRORS:

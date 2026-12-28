@@ -1627,6 +1627,10 @@ class EventImportRequest(BaseModel):
 
     format: Literal["json", "csv"]
     content: str = Field(description="The file as text; its size is checked by the route")
+    tz: str = Field(
+        default="UTC",
+        description="Zone of the times without an offset: an IANA name or +hh:mm",
+    )
 
 
 class EventImportResult(BaseModel):

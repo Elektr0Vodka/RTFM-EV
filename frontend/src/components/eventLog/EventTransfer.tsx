@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Download, Upload } from 'lucide-react';
 
 import { api, type EventQuery } from '../../api';
@@ -6,6 +6,7 @@ import { useLocale, useT } from '../../i18n';
 import type { EventImportResult } from '../../types';
 import { eventMarksChanged } from '../../utils/eventMarkEvents';
 import { Button } from '../ui/button';
+import { Label } from '../ui/label';
 import { Select } from '../ui/select';
 import { toast } from '../ui/sonner';
 
@@ -14,6 +15,31 @@ const MAX_CHARS = 64_000_000;
 type Separator = 'comma' | 'semicolon';
 /** Where a spreadsheet splits a CSV on semicolons. */
 const SEMICOLON_LOCALES = ['nl', 'de'];
+
+/** The zone of times without an offset in an imported file, per browser. */
+const ZONE_KEY = 'rtfm-ev-event-import-zone';
+/** The offsets in use somewhere; UTC itself is a choice of its own. */
+const OFFSETS = (
+  '-12:00 -11:00 -10:00 -09:30 -09:00 -08:00 -07:00 -06:00 -05:00 -04:00 -03:30 -03:00 -02:30 ' +
+  '-02:00 -01:00 +01:00 +02:00 +03:00 +03:30 +04:00 +04:30 +05:00 +05:30 +05:45 +06:00 +06:30 ' +
+  '+07:00 +08:00 +08:45 +09:00 +09:30 +10:00 +10:30 +11:00 +12:00 +12:45 +13:00 +13:45 +14:00'
+).split(' ');
+/** `local` follows the browser, so summer and winter time are both right. */
+function readZone(): string {
+  try {
+    const kept = localStorage.getItem(ZONE_KEY) ?? '';
+    return kept === 'local' || OFFSETS.includes(kept) ? kept : 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
+function saveZone(zone: string) {
+  try {
+    localStorage.setItem(ZONE_KEY, zone);
+  } catch {
+    // Storage off: the choice holds until the page is left.
+  }
+}
 
 /** Take the events to a file, or add the events of one. */
 export function EventTransfer({
@@ -31,6 +57,9 @@ export function EventTransfer({
   const { locale } = useLocale();
   const [chosen, setChosen] = useState<Separator | null>(null);
   const separator = chosen ?? (SEMICOLON_LOCALES.includes(locale) ? 'semicolon' : 'comma');
+  const zoneId = useId();
+  const [zone, setZone] = useState(readZone);
+  const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const [scope, setScope] = useState<'all' | 'filtered'>('all');
   const query: EventQuery = { order, ...(scope === 'filtered' ? filtered : null) };
 
@@ -44,7 +73,7 @@ export function EventTransfer({
         throw new Error(t('event_import_too_large', { max: MAX_CHARS / 1_000_000 }));
       }
       const format = file.name.toLowerCase().endsWith('.csv') ? 'csv' : 'json';
-      const answer = await api.importEvents(format, content);
+      const answer = await api.importEvents(format, content, zone === 'local' ? localZone : zone);
       setResult(answer);
       toast.success(t('event_import_done', { added: answer.added, skipped: answer.skipped }));
       eventMarksChanged();
@@ -113,7 +142,29 @@ export function EventTransfer({
           }}
         />
       </div>
-      <p className="text-xs text-muted-foreground">{t('event_import_utc')}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Label htmlFor={zoneId} className="text-xs font-normal text-muted-foreground">
+          {t('event_import_zone')}
+        </Label>
+        <Select
+          id={zoneId}
+          fieldSize="xs"
+          className="w-64"
+          value={zone}
+          onChange={(e) => {
+            setZone(e.target.value);
+            saveZone(e.target.value);
+          }}
+        >
+          <option value="UTC">UTC</option>
+          <option value="local">{t('event_import_zone_local', { zone: localZone })}</option>
+          {OFFSETS.map((offset) => (
+            <option key={offset} value={offset}>
+              {`UTC${offset}`}
+            </option>
+          ))}
+        </Select>
+      </div>
       {result && <ImportReport result={result} />}
     </div>
   );

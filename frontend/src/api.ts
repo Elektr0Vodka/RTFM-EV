@@ -1555,10 +1555,11 @@ export const api = {
     query.set('tz', Intl.DateTimeFormat().resolvedOptions().timeZone);
     return `${API_BASE}/event-marks/export?${query}`;
   },
-  importEvents: (format: 'json' | 'csv', content: string) =>
+  /** `tz` is the zone of times without an offset: an IANA name or `+hh:mm`. */
+  importEvents: (format: 'json' | 'csv', content: string, tz: string) =>
     fetchJson<EventImportResult>('/event-marks/import', {
       method: 'POST',
-      body: JSON.stringify({ format, content }),
+      body: JSON.stringify({ format, content, tz }),
     }),
   getEventImports: () => fetchJson<EventImport[]>('/event-marks/imports'),
   removeEventImport: (id: number) =>

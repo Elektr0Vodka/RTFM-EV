@@ -134,7 +134,9 @@ describe('export and import on the Event log page', () => {
     fireEvent.change(await screen.findByTestId('event-import-file'), {
       target: { files: [file('mine.CSV', 'category,title,starts_at\n')] },
     });
-    await waitFor(() => expect(send).toHaveBeenCalledWith('csv', 'category,title,starts_at\n'));
+    await waitFor(() =>
+      expect(send).toHaveBeenCalledWith('csv', 'category,title,starts_at\n', 'UTC')
+    );
     const report = await screen.findByTestId('event-import-errors');
     expect(within(report).getByRole('listitem')).toHaveTextContent('row 3: title: <b>empty</b>');
     expect(report.querySelector('b')).toBeNull();

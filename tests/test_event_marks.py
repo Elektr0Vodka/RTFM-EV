@@ -740,6 +740,76 @@ class TestExportImportFollowUps:
         assert threads[0] is not threading.current_thread()
 
 
+class TestImportZone:
+    """Times without an offset are in the zone the user says."""
+
+    async def _starts(self, client, tz, *times, format="csv") -> list[int]:
+        if format == "csv":
+            content = "category,title,starts_at\n" + "".join(
+                f"Note,{n},{when}\n" for n, when in enumerate(times)
+            )
+        else:
+            rows = [
+                {"category": "Note", "title": str(n), "starts_at": when}
+                for n, when in enumerate(times)
+            ]
+            content = json.dumps({"format": "rtfm-ev-events", "version": 1, "events": rows})
+        body = {"format": format, "content": content} | ({"tz": tz} if tz else {})
+        response = await client.post(f"{URL}/import", json=body)
+        assert response.status_code == 200, response.text
+        assert response.json()["added"] == len(times), response.text
+        items = (await client.get(URL)).json()["items"]
+        return [e["starts_at"] for e in sorted(items, key=lambda e: int(e["title"]))]
+
+    @pytest.mark.parametrize("format", ["csv", "json"])
+    @pytest.mark.parametrize(
+        ("tz", "winter", "summer"),
+        [
+            (None, 0, 0),
+            ("UTC", 0, 0),
+            ("Europe/Amsterdam", 1, 2),
+            ("+02:00", 2, 2),
+            ("-09:30", -9.5, -9.5),
+            ("+14:00", 14, 14),
+        ],
+    )
+    async def test_the_zone_of_times_without_an_offset(
+        self, client, ids, format, tz, winter, summer
+    ):
+        # 2026-01-02 10:00 and 2026-07-02 10:00 UTC.
+        starts = await self._starts(
+            client, tz, "2026-01-02T10:00:00", "2026-07-02 10:00", format=format
+        )
+        assert starts == [1767348000 - winter * HOUR, 1782986400 - summer * HOUR]
+
+    async def test_a_time_that_says_its_zone_keeps_it(self, client, ids):
+        starts = await self._starts(
+            client, "-05:00", "2026-01-02T10:00:00Z", "2026-01-02T10:00:00+01:00", "1767348000"
+        )
+        assert starts == [1767348000, 1767348000 - HOUR, 1767348000]
+
+    async def test_the_end_is_read_in_the_same_zone(self, client, ids):
+        content = "category,title,starts_at,ends_at\nNote,x,2026-01-02 10:00,2026-01-02 12:00\n"
+        response = await client.post(
+            f"{URL}/import", json={"format": "csv", "content": content, "tz": "+01:00"}
+        )
+        assert response.json()["added"] == 1
+        event = (await client.get(URL)).json()["items"][0]
+        assert (event["starts_at"], event["ends_at"]) == (1767344400, 1767351600)
+
+    @pytest.mark.parametrize(
+        "tz", ["Mars/Base", "", "+2", "+25:00", "+02:75", "+14:30", "../UTC", "Europe", "x" * 5000]
+    )
+    async def test_an_unknown_zone_is_refused_not_read_as_utc(self, client, ids, tz):
+        content = "category,title,starts_at\nNote,x,2026-01-02 10:00\n"
+        response = await client.post(
+            f"{URL}/import", json={"format": "csv", "content": content, "tz": tz}
+        )
+        assert response.status_code == 422, response.text
+        assert len(response.content) < 300
+        assert (await client.get(URL)).json()["items"] == []
+
+
 class TestOrigin:
     """Who or what added an event: the user, a file, or the app."""
 
