@@ -11065,6 +11065,7 @@
   "event_spam_site_error_day": "Eine Zeile der Daten hat keinen lesbaren Tag.",
   "event_spam_site_error_day_range": "Ein Tag in den Daten liegt vor 2024 oder in der Zukunft.",
   "event_spam_site_error_duplicate_day": "Ein Tag steht zweimal in den Daten.",
+  "event_spam_site_error_event_log_file": "Das ist eine Datei mit Ereignissen, nicht die data.json der Spam-Website. Geh zum Reiter Ereignisse und wähle Importieren unter der Liste.",
   "event_spam_site_error_host_not_found": "Der Hostname wurde nicht gefunden.",
   "event_spam_site_error_no_address": "Gib zuerst die Adresse der Daten der Spam-Website ein.",
   "event_spam_site_error_not_allowed": "Die Adresse zeigt an einen Ort, von dem nicht geladen werden darf: ein öffentlicher Name in dein eigenes Netz oder eine Link-local-Adresse.",

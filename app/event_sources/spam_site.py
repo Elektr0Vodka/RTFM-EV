@@ -35,6 +35,8 @@ MAX_PERIODS = 2000
 # The site's region: its mesh is the Dutch one.
 REGION = "nl"
 CATEGORY = "spam_site"
+# How an export of the event log names itself (app/event_transfer.py).
+EVENT_LOG_FORMAT = "rtfm-ev-events"
 
 
 class _Kind(NamedTuple):
@@ -65,6 +67,8 @@ _MESSAGES = {
     "day": "A row of the timeline has no readable day",
     "day_range": "A day in the data is before 2024 or in the future",
     "duplicate_day": "A day is in the data twice",
+    "event_log_file": "This is an event log file, not the spam site's data.json; "
+    "import it as events (Import on the Events tab)",
     "host_not_found": "The host name was not found",
     "no_address": "Enter the address of the spam site's data first",
     "not_allowed": "The address points somewhere a download may not go: a public name "
@@ -133,8 +137,14 @@ def read(content: str | bytes) -> list[Day]:
         raise too_large()
     try:
         parsed = json.loads(raw.decode("utf-8-sig"))
+    except (ValueError, RecursionError):
+        raise SpamSiteError("not_data") from None
+    # The site offers its runs as such a file too, for the import of the event log.
+    if isinstance(parsed, dict) and parsed.get("format") == EVENT_LOG_FORMAT:
+        raise SpamSiteError("event_log_file")
+    try:
         rows = parsed["core"]["timeline"]
-    except (ValueError, KeyError, TypeError, IndexError, RecursionError):
+    except (KeyError, TypeError, IndexError):
         raise SpamSiteError("not_data") from None
     if not isinstance(rows, list):
         raise SpamSiteError("not_data")

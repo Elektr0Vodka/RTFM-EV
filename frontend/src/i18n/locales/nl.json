@@ -11065,6 +11065,7 @@
   "event_spam_site_error_day": "Een regel in de gegevens heeft geen leesbare dag.",
   "event_spam_site_error_day_range": "Een dag in de gegevens ligt vóór 2024 of in de toekomst.",
   "event_spam_site_error_duplicate_day": "Een dag staat twee keer in de gegevens.",
+  "event_spam_site_error_event_log_file": "Dit is een bestand met gebeurtenissen, niet de data.json van de spamsite. Ga naar het tabblad Gebeurtenissen en kies Importeren onder de lijst.",
   "event_spam_site_error_host_not_found": "De hostnaam is niet gevonden.",
   "event_spam_site_error_no_address": "Vul eerst het adres van de gegevens van de spamsite in.",
   "event_spam_site_error_not_allowed": "Het adres wijst naar een plek waar niet gedownload mag worden: een openbare naam naar je eigen netwerk, of een link-local adres.",

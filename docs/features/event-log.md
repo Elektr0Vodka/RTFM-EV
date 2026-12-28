@@ -121,7 +121,7 @@ Optional. It adds the spam waves that a Dutch spam site has documented, so you c
 Two ways, you pick:
 
 - **Fetch from this address once a day.** Type the address and tick the switch. The app fetches it at once and then once a day, until you untick it.
-- **Import a downloaded file.** Choose a `data.json` from your computer. Nothing is fetched.
+- **Import a downloaded file.** Choose a `data.json` from your computer. Nothing is fetched. A spam site can also offer its runs as an Event log file (JSON or CSV): that one goes in with **Import** on the **Events** tab, see [Export and import](#export-and-import). Choose one of the two, or you see every wave twice.
 
 **Which waves** and **Only waves from this day** apply to both. **Save** stores a changed choice; a fetch that is on then runs again. **Fetch now** downloads again without waiting for the next day.
 
