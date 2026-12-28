@@ -10474,7 +10474,7 @@
   "nav_rail_finder_running": "{name}, Kanaalzoeker is actief",
   "settings_list_rail_label": "Springbalk",
   "settings_list_rail_switch": "Toon de springbalk naast lange lijsten",
-  "settings_list_rail_hint": "Streepjes naast de lijst van het Contactenoverzicht die je naar een datum, een naam of een andere groep van de huidige sortering brengen. Heeft een scherm van 1024 px of breder en een muis of touchpad nodig. Opgeslagen in deze browser.",
+  "settings_list_rail_hint": "Streepjes naast de lijst van het Contactenoverzicht en op de rand van de chatlijstkolom die je naar een datum, een naam of een andere groep van de huidige sortering brengen. Heeft een scherm van 1024 px of breder en een muis of touchpad nodig. Opgeslagen in deze browser.",
   "settings_collapsed_sidebar_label": "Ingeklapte zijbalk",
   "settings_collapsed_sidebar_groups": "Groepen",
   "settings_collapsed_sidebar_tools": "Elk hulpmiddel",
@@ -11623,5 +11623,9 @@
   "event_impact_from_snmp": "{name} (SNMP)",
   "event_impact_percentage_points": "{value} procentpunt",
   "chat_day_today": "Vandaag",
-  "chat_day_yesterday": "Gisteren"
+  "chat_day_yesterday": "Gisteren",
+  "chat_rail_nav": "Springen in de chatlijst",
+  "chat_rail_count": { "one": "{count} chat", "other": "{count} chats" },
+  "chat_rail_no_messages": "Geen berichten",
+  "chat_rail_quiet": "Geen berichten, gehoord: {when}"
 }

@@ -10469,7 +10469,7 @@
   "nav_rail_finder_running": "{name}, Channel Finder running",
   "settings_list_rail_label": "Jump rail",
   "settings_list_rail_switch": "Show the jump rail beside long lists",
-  "settings_list_rail_hint": "Ticks beside the Contact Manager list that take you to a date, a name or another group of the current sort. Needs a screen of 1024 px or wider and a mouse or touchpad. Saved in this browser.",
+  "settings_list_rail_hint": "Ticks beside the Contact Manager list and on the edge of the chat list column that take you to a date, a name or another group of the current sort. Needs a screen of 1024 px or wider and a mouse or touchpad. Saved in this browser.",
   "settings_collapsed_sidebar_label": "Collapsed sidebar",
   "settings_collapsed_sidebar_groups": "Groups",
   "settings_collapsed_sidebar_tools": "Every tool",
@@ -11618,5 +11618,9 @@
   "event_impact_from_snmp": "{name} (SNMP)",
   "event_impact_percentage_points": "{value} percentage points",
   "chat_day_today": "Today",
-  "chat_day_yesterday": "Yesterday"
+  "chat_day_yesterday": "Yesterday",
+  "chat_rail_nav": "Jump in the chat list",
+  "chat_rail_count": { "one": "{count} chat", "other": "{count} chats" },
+  "chat_rail_no_messages": "No messages",
+  "chat_rail_quiet": "No messages, heard: {when}"
 }

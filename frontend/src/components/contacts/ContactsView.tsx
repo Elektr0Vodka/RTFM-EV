@@ -29,7 +29,7 @@ import type {
   ContactGroup,
   RadioPolicy,
 } from '../../types';
-import { prefersReducedMotion } from '../../utils/a11y';
+import { jumpToListRow } from '../../utils/railJump';
 import { copyText } from '../../utils/clipboard';
 import { contactMarks } from '../../utils/contactMarks';
 import { runBulkInChunks, type BulkFailure, type BulkProgress } from '../../utils/contactsBulk';
@@ -513,21 +513,7 @@ export function ContactsView({
     [rows, sortField, groupNames, t, locale]
   );
   const jumpToRow = useCallback(
-    (row: number) => {
-      const list = scrollRef.current;
-      const smooth = !prefersReducedMotion();
-      if (list && smooth) {
-        // The browser takes about as long for any distance. Over a thousand rows
-        // that is faster than they can be drawn, so only the last two screens
-        // of a long jump are scrolled.
-        const near = 2 * list.clientHeight;
-        const top = Math.min(row * rowHeight, list.scrollHeight - list.clientHeight);
-        if (Math.abs(top - list.scrollTop) > near) {
-          list.scrollTop = top > list.scrollTop ? top - near : top + near;
-        }
-      }
-      virtualizer.scrollToIndex(row, { align: 'start', behavior: smooth ? 'smooth' : 'auto' });
-    },
+    (row: number) => jumpToListRow(virtualizer, scrollRef.current, row, row * rowHeight),
     [virtualizer, rowHeight]
   );
 

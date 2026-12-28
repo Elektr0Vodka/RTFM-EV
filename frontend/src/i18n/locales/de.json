@@ -10474,7 +10474,7 @@
   "nav_rail_finder_running": "{name}, Kanalfinder läuft",
   "settings_list_rail_label": "Sprungleiste",
   "settings_list_rail_switch": "Sprungleiste neben langen Listen anzeigen",
-  "settings_list_rail_hint": "Striche neben der Liste der Kontaktübersicht, die dich zu einem Datum, einem Namen oder einer anderen Gruppe der aktuellen Sortierung bringen. Braucht einen Bildschirm ab 1024 px und eine Maus oder ein Touchpad. Wird in diesem Browser gespeichert.",
+  "settings_list_rail_hint": "Striche neben der Liste der Kontaktübersicht und am Rand der Chatlistenspalte, die dich zu einem Datum, einem Namen oder einer anderen Gruppe der aktuellen Sortierung bringen. Braucht einen Bildschirm ab 1024 px und eine Maus oder ein Touchpad. Wird in diesem Browser gespeichert.",
   "settings_collapsed_sidebar_label": "Eingeklappte Seitenleiste",
   "settings_collapsed_sidebar_groups": "Gruppen",
   "settings_collapsed_sidebar_tools": "Jedes Werkzeug",
@@ -11623,5 +11623,9 @@
   "event_impact_from_snmp": "{name} (SNMP)",
   "event_impact_percentage_points": "{value} Prozentpunkte",
   "chat_day_today": "Heute",
-  "chat_day_yesterday": "Gestern"
+  "chat_day_yesterday": "Gestern",
+  "chat_rail_nav": "In der Chatliste springen",
+  "chat_rail_count": { "one": "{count} Chat", "other": "{count} Chats" },
+  "chat_rail_no_messages": "Keine Nachrichten",
+  "chat_rail_quiet": "Keine Nachrichten, gehört: {when}"
 }

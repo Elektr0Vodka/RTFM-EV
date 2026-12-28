@@ -198,7 +198,7 @@ export function matchesChatListQuery(entry: ChatListEntry, query: string): boole
 }
 
 /** When a contact without messages was last heard, for the tail of the recent sort. */
-function heardTime(entry: ChatListEntry): number {
+export function chatListHeardTime(entry: ChatListEntry): number {
   return entry.contact ? entry.contact.last_seen || entry.contact.last_advert || 0 : 0;
 }
 
@@ -216,7 +216,7 @@ export function sortChatListEntries(entries: ChatListEntry[], sort: ChatListSort
         return b.time - a.time;
       }
       if (!a.time) {
-        const heard = heardTime(b) - heardTime(a);
+        const heard = chatListHeardTime(b) - chatListHeardTime(a);
         if (heard !== 0) return heard;
       }
     }
