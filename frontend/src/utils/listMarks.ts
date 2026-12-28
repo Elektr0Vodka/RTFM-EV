@@ -6,6 +6,8 @@ export type MarkLabel =
   | { kind: 'text'; text: string }
   /** A translation key with its values. */
   | { kind: 'key'; key: string; params?: Record<string, string | number> }
+  /** A calendar day: milliseconds of its local midnight. */
+  | { kind: 'day'; day: number }
   /** A calendar month; `month` is 0 to 11. */
   | { kind: 'month'; year: number; month: number }
   | { kind: 'type'; type: number }
@@ -100,6 +102,15 @@ export function mergeMarks(marks: ListMark[], max: number): ListMark[] {
     });
   }
   return list;
+}
+
+/** How many of `max` marks two sections get. Each gives up its own, so no mark spans both. */
+export function shareMarks(first: number, second: number, max: number): [number, number] {
+  while (first + second > max && first + second > 2) {
+    if (first > second) first--;
+    else second--;
+  }
+  return [first, second];
 }
 
 /** A mark where the group changes, in the order of the rows. A group that comes back gets no second one. */

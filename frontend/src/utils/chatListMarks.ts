@@ -5,6 +5,7 @@ import {
   groupMarks,
   markKey,
   mergeMarks,
+  shareMarks,
   spreadMarks,
   timeGrouper,
   type ListMark,
@@ -21,12 +22,7 @@ function recentMarks(rows: ChatListEntry[], max: number, now: Date): ListMark[] 
   const group = timeGrouper(now);
   const dated = groupMarks(rows.slice(0, split), (row) => group(row.time));
   const quiet = groupMarks(rows.slice(split), (row) => group(chatListHeardTime(row)));
-  // Each part gives up marks of its own, so no mark spans both.
-  let [forDated, forQuiet] = [dated.length, quiet.length];
-  while (forDated + forQuiet > max && forDated + forQuiet > 2) {
-    if (forDated > forQuiet) forDated--;
-    else forQuiet--;
-  }
+  const [forDated, forQuiet] = shareMarks(dated.length, quiet.length, max);
   return [
     ...shift(mergeMarks(dated, forDated), 0, 'message'),
     ...shift(mergeMarks(quiet, forQuiet), split, 'heard').map((mark): ListMark => {

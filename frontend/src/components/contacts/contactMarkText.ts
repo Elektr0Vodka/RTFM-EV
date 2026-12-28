@@ -1,5 +1,6 @@
 import type { Locale, TFn } from '../../i18n';
 import type { MarkLabel } from '../../utils/listMarks';
+import { formatDayLabel, startOfLocalDay } from '../../utils/dayLabel';
 import { formatDateTime } from '../../utils/localeFormat';
 
 export function typeLabel(t: TFn, type: number): string {
@@ -24,6 +25,11 @@ export function contactMarkText(label: MarkLabel, t: TFn, locale: Locale): strin
       return label.text;
     case 'key':
       return t(label.key, label.params);
+    case 'day':
+      return formatDayLabel(label.day, startOfLocalDay(Date.now()), {
+        today: t('chat_day_today'),
+        yesterday: t('chat_day_yesterday'),
+      });
     case 'month':
       return formatDateTime(locale, new Date(label.year, label.month, 1), {
         month: 'long',

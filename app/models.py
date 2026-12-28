@@ -2167,6 +2167,19 @@ class MessagesAroundResponse(BaseModel):
     has_newer: bool
 
 
+class MessageDay(BaseModel):
+    """One local day of a conversation that has messages."""
+
+    first_id: int = Field(description="The first message of the day")
+    first_at: int = Field(description="When that message was received (unix seconds)")
+    count: int
+
+
+class MessageDaysResponse(BaseModel):
+    days: list[MessageDay] = Field(description="Oldest first; days without messages are left out")
+    last_id: int = Field(description="Highest message id counted; a later message has a higher one")
+
+
 class ReactRequest(BaseModel):
     """React to a stored message with one emoji."""
 

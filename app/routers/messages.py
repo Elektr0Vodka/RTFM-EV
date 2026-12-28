@@ -7,6 +7,8 @@ from fastapi import APIRouter, HTTPException, Query
 from app.event_handlers import track_pending_ack
 from app.models import (
     Message,
+    MessageDay,
+    MessageDaysResponse,
     MessagesAroundResponse,
     ReactionTargetResponse,
     ReactRequest,
@@ -31,6 +33,7 @@ from app.reaction_payloads import (
 )
 from app.repository import AmbiguousPublicKeyPrefixError, AppSettingsRepository, MessageRepository
 from app.services import dm_ack_tracker
+from app.services.bot_lists import bot_lists
 from app.services.message_send import (
     SCOPE_UNSET,
     resend_channel_message_record,
@@ -39,6 +42,7 @@ from app.services.message_send import (
     send_channel_message_to_channel,
     send_direct_message_to_contact,
 )
+from app.services.new_nodes import resolve_zone
 from app.services.radio_runtime import radio_runtime as radio_manager
 from app.services.shared_locations import collect_shared_locations
 from app.services.team_beacons import collect_team_beacons
@@ -73,6 +77,39 @@ async def get_messages_around(
         blocked_names=blocked_names,
     )
     return MessagesAroundResponse(messages=messages, has_older=has_older, has_newer=has_newer)
+
+
+@router.get("/days", response_model=MessageDaysResponse)
+async def get_message_days(
+    type: Literal["PRIV", "CHAN"] = Query(description="PRIV or CHAN"),
+    conversation_key: str = Query(
+        min_length=1, max_length=64, description="Channel key or contact public key"
+    ),
+    tz: str | None = Query(
+        default=None, max_length=64, description="IANA time zone of the days; UTC by default"
+    ),
+) -> MessageDaysResponse:
+    """Messages of one conversation per local day, for the chat's jump rail.
+
+    Counts what the chat shows: the same hide filters as the chat list previews,
+    plus Hide duplicates.
+    """
+    settings = await AppSettingsRepository.get()
+    blocked_keys, blocked_names = await bot_lists.hidden_senders(settings)
+    days, last_id = await MessageRepository.count_by_day(
+        type,
+        conversation_key,
+        resolve_zone(tz)[1],
+        blocked_keys=blocked_keys,
+        blocked_names=blocked_names,
+        hidden_hop_widths=settings.hidden_hop_widths or None,
+        hidden_radio_sfs=settings.hidden_radio_sfs or None,
+        hide_malformed=settings.hide_malformed,
+        hide_name_filtered=settings.hide_name_filtered,
+        hide_spam=settings.hide_spam,
+        hide_duplicates=settings.hide_duplicates,
+    )
+    return MessageDaysResponse(days=[MessageDay(**day) for day in days], last_id=last_id)
 
 
 @router.get("/locations", response_model=SharedLocationsResponse)

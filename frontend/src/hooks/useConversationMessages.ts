@@ -385,6 +385,11 @@ interface UseConversationMessagesResult {
   loadingNewer: boolean;
   fetchOlderMessages: () => Promise<void>;
   fetchNewerMessages: () => Promise<void>;
+  /**
+   * Shows the part of the conversation around a message; the old part stays until
+   * it is there. False when it was not loaded.
+   */
+  loadMessagesAround: (messageId: number) => Promise<boolean>;
   jumpToBottom: () => void;
   reloadCurrentConversation: () => void;
   observeMessage: (msg: Message) => { added: boolean; activeConversation: boolean };
@@ -508,6 +513,7 @@ export function useConversationMessages(
   const abortControllerRef = useRef<AbortController | null>(null);
   const olderAbortControllerRef = useRef<AbortController | null>(null);
   const newerAbortControllerRef = useRef<AbortController | null>(null);
+  const aroundAbortControllerRef = useRef<AbortController | null>(null);
   const fetchingConversationIdRef = useRef<string | null>(null);
   const activeConversationRef = useRef(activeConversation);
   activeConversationRef.current = activeConversation;
@@ -801,8 +807,61 @@ export function useConversationMessages(
     }
   }, [activeConversation, applyPendingAck, reconcileFromBackend]);
 
+  const loadMessagesAround = useCallback(
+    async (messageId: number): Promise<boolean> => {
+      const conversation = activeConversationRef.current;
+      if (!isMessageConversation(conversation)) return false;
+      // A page or a background refresh that is still under way belongs to the
+      // part that goes away, and would leave a gap in the new one.
+      olderAbortControllerRef.current?.abort();
+      newerAbortControllerRef.current?.abort();
+      aroundAbortControllerRef.current?.abort();
+      latestReconcileRequestIdRef.current += 1;
+      const controller = new AbortController();
+      aroundAbortControllerRef.current = controller;
+      const idsAtRequestStart = new Set(messagesRef.current.map((message) => message.id));
+      try {
+        const response = await api.getMessagesAround(
+          messageId,
+          conversation.type === 'channel' ? 'CHAN' : 'PRIV',
+          conversation.id,
+          controller.signal
+        );
+        if (controller.signal.aborted || fetchingConversationIdRef.current !== conversation.id) {
+          return false;
+        }
+        if (response.messages.length === 0) throw new Error('message not found');
+        const around = response.messages.map((msg) => applyPendingAck(msg));
+        // When this part runs up to now, keep what came in during the request.
+        const arrived = response.has_newer
+          ? []
+          : messagesRef.current.filter((message) => !idsAtRequestStart.has(message.id));
+        const next = appendUniqueMessages(around, arrived);
+        messagesRef.current = next;
+        hasOlderMessagesRef.current = response.has_older;
+        hasNewerMessagesRef.current = response.has_newer;
+        setMessages(next);
+        syncSeenContent(next);
+        setHasOlderMessages(response.has_older);
+        setHasNewerMessages(response.has_newer);
+        return true;
+      } catch (err) {
+        if (isAbortError(err)) return false;
+        console.error('Failed to fetch messages around a day:', err);
+        toast.error(tRef.current('toast_message_jump_failed'));
+        return false;
+      } finally {
+        if (aroundAbortControllerRef.current === controller) {
+          aroundAbortControllerRef.current = null;
+        }
+      }
+    },
+    [applyPendingAck, syncSeenContent]
+  );
+
   const jumpToBottom = useCallback(() => {
     if (!activeConversation) return;
+    aroundAbortControllerRef.current?.abort();
     setHasNewerMessages(false);
     conversationMessageCache.remove(activeConversation.id);
     void fetchLatestMessages(true);
@@ -846,6 +905,7 @@ export function useConversationMessages(
       newerAbortControllerRef.current.abort();
       newerAbortControllerRef.current = null;
     }
+    aroundAbortControllerRef.current?.abort();
 
     const prevId = prevConversationIdRef.current;
     const newId = activeConversation?.id ?? null;
@@ -1158,6 +1218,7 @@ export function useConversationMessages(
     loadingNewer,
     fetchOlderMessages,
     fetchNewerMessages,
+    loadMessagesAround,
     jumpToBottom,
     reloadCurrentConversation,
     observeMessage,

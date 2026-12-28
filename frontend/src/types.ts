@@ -1195,6 +1195,21 @@ export interface ChannelUnreadSummary {
   error_code?: string | null;
 }
 
+/** One local day of a conversation that has messages. */
+export interface MessageDay {
+  first_id: number;
+  /** When its first message was received (unix seconds). */
+  first_at: number;
+  count: number;
+}
+
+/** GET /messages/days: oldest day first, days without messages left out. */
+export interface MessageDaysResponse {
+  days: MessageDay[];
+  /** Highest message id counted; a later message has a higher one. */
+  last_id: number;
+}
+
 export interface MessagesAroundResponse {
   messages: Message[];
   has_older: boolean;

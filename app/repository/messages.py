@@ -4,6 +4,7 @@ import re
 import time
 from collections.abc import AsyncIterator, Collection, Sequence
 from dataclasses import dataclass
+from datetime import date, datetime, tzinfo
 from typing import Any, Literal
 
 from app.database import db
@@ -1275,6 +1276,65 @@ class MessageRepository:
         # Combine: before (reversed to ASC) + target + after
         all_messages = list(reversed(before_messages)) + [target] + after_messages
         return all_messages, has_older, has_newer
+
+    @staticmethod
+    async def count_by_day(
+        msg_type: str,
+        conversation_key: str,
+        zone: tzinfo,
+        blocked_keys: list[str] | None = None,
+        blocked_names: list[str] | None = None,
+        hidden_hop_widths: list[int] | None = None,
+        hidden_radio_sfs: list[int] | None = None,
+        hide_malformed: bool = False,
+        hide_name_filtered: bool = False,
+        hide_spam: bool = False,
+        hide_duplicates: bool = False,
+    ) -> tuple[list[dict[str, int]], int]:
+        """Shown messages of one conversation per local day, oldest first.
+
+        Returns ``(days, last_id)``; each day has ``first_id``, ``first_at`` and
+        ``count``. SQLite counts per quarter of an hour, because every time zone
+        is a whole number of quarters away from UTC, and the quarters are added
+        up to days here. That keeps the days right over a clock change.
+        """
+        shown_sql, shown_params = MessageRepository._build_shown_incoming_sql(
+            blocked_keys,
+            blocked_names,
+            hidden_hop_widths,
+            hidden_radio_sfs,
+            hide_malformed,
+            hide_name_filtered,
+            hide_spam,
+        )
+        if hide_duplicates:
+            # The rows with a DUPLICATE badge, as in the chat's own filter.
+            shown_sql += " AND NOT (m.outgoing = 0 AND m.duplicate = 1 AND m.spam = 0)"
+        clause, norm_key = MessageRepository._normalize_conversation_key(conversation_key)
+        # With a single MIN() SQLite takes the other columns from the row it found.
+        query = (
+            "SELECT m.received_at / 900 AS slot, COUNT(*) AS n, MIN(m.received_at) AS first_at,"
+            " m.id AS first_id, (SELECT MAX(id) FROM messages) AS last_id"
+            " FROM messages m WHERE m.type = ?"
+            f" {clause.replace('conversation_key', 'm.conversation_key')}{shown_sql}"
+            " GROUP BY slot ORDER BY slot"
+        )
+        async with db.readonly() as conn:
+            async with conn.execute(query, (msg_type, norm_key, *shown_params)) as cursor:
+                rows = list(await cursor.fetchall())
+
+        days: list[dict[str, int]] = []
+        current: date | None = None
+        for row in rows:
+            day = datetime.fromtimestamp(row["first_at"], zone).date()
+            if day == current:
+                days[-1]["count"] += row["n"]
+                continue
+            current = day
+            days.append(
+                {"first_id": row["first_id"], "first_at": row["first_at"], "count": row["n"]}
+            )
+        return days, rows[0]["last_id"] if rows else 0
 
     @staticmethod
     async def increment_ack_count(message_id: int) -> int:

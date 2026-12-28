@@ -235,6 +235,7 @@ interface ConversationPaneProps {
   onResendChannelMessage: (messageId: number, newTimestamp?: boolean) => Promise<void>;
   onTargetReached: () => void;
   onLoadNewer: () => Promise<void>;
+  onLoadAround: (messageId: number) => Promise<boolean>;
   onJumpToBottom: () => void;
   onDismissUnreadMarker: () => void;
   onSendMessage: (text: string, smaz?: boolean) => Promise<void>;
@@ -392,6 +393,7 @@ export function ConversationPane({
   onResendChannelMessage,
   onTargetReached,
   onLoadNewer,
+  onLoadAround,
   onJumpToBottom,
   onDismissUnreadMarker,
   onSendMessage,
@@ -1349,6 +1351,7 @@ export function ConversationPane({
           hasNewerMessages={hasNewerMessages}
           loadingNewer={loadingNewer}
           onLoadNewer={onLoadNewer}
+          onLoadAround={onLoadAround}
           onJumpToBottom={onJumpToBottom}
           translateEnabled={translateEnabled}
         />

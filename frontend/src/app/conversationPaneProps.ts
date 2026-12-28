@@ -156,6 +156,7 @@ export function buildConversationPaneProps({
     loadingNewer,
     fetchOlderMessages,
     fetchNewerMessages,
+    loadMessagesAround,
     jumpToBottom,
   } = conversation;
   const {
@@ -284,6 +285,7 @@ export function buildConversationPaneProps({
     onResendChannelMessage: handleResendChannelMessage,
     onTargetReached: handleTargetReached,
     onLoadNewer: fetchNewerMessages,
+    onLoadAround: loadMessagesAround,
     onJumpToBottom: jumpToBottom,
     onSendMessage: handleSendMessage,
     onDismissUnreadMarker: handleDismissUnreadMarker,
