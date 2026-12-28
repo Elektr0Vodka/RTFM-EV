@@ -415,6 +415,54 @@ describe('the export separator and the import result', () => {
     expect(report).toHaveTextContent('Extra');
     expect(report).toHaveTextContent('24 more');
   });
+
+  describe('the zone of times without an offset', () => {
+    const answer = {
+      added: 1,
+      skipped: 0,
+      categories_added: 0,
+      moved_to_note: 0,
+      moved_categories: [],
+      errors: [],
+      errors_total: 0,
+    };
+    const zone = () =>
+      screen.findByLabelText(
+        'Import: times without an offset are in'
+      ) as Promise<HTMLSelectElement>;
+    const sentZone = async (imported: ReturnType<typeof vi.fn>) => {
+      imported.mockClear();
+      fireEvent.change(screen.getByTestId('event-import-file'), {
+        target: { files: [new File(['x'], 'log.csv')] },
+      });
+      await waitFor(() => expect(imported).toHaveBeenCalledTimes(1));
+      return imported.mock.calls[0][2];
+    };
+
+    it('is UTC until the user picks another, and the choice is kept', async () => {
+      const imported = vi.fn().mockResolvedValue(answer);
+      vi.spyOn(api, 'importEvents').mockImplementation(imported);
+      const page = render(<Page />);
+      expect((await zone()).value).toBe('UTC');
+      expect(await sentZone(imported)).toBe('UTC');
+
+      fireEvent.change(await zone(), { target: { value: 'local' } });
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Import' })).toBeEnabled());
+      expect(await sentZone(imported)).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+
+      page.unmount();
+      render(<Page />);
+      expect((await zone()).value).toBe('local');
+      fireEvent.change(await zone(), { target: { value: '+05:30' } });
+      expect(await sentZone(imported)).toBe('+05:30');
+    });
+
+    it('is UTC again when what was kept is not a choice', async () => {
+      localStorage.setItem('rtfm-ev-event-import-zone', 'nonsense');
+      render(<Page />);
+      expect((await zone()).value).toBe('UTC');
+    });
+  });
 });
 
 describe('the event form', () => {

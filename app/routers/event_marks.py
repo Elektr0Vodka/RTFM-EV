@@ -225,8 +225,9 @@ async def import_events(body: EventImportRequest) -> EventImportResult:
             status_code=422, detail=f"The file is too large (at most {limit} million characters)"
         )
     try:
+        zone = transfer.import_zone(body.tz)
         definitions, rows, errors, errors_total = await asyncio.to_thread(
-            transfer.read_events, body.format, body.content
+            transfer.read_events, body.format, body.content, zone
         )
     except transfer.ImportRefused as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
