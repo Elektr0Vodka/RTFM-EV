@@ -93,6 +93,8 @@ class Claim:
     sweep: tuple[bytes, int, int] | None = None  # key, start of its window, destination
     dead: tuple[int, int, int] | None = None  # destination, source, first request
     dead_pass: tuple[int, int] | None = None  # while held: time of this pass, of the one before
+    advert: tuple[bytes, float] | None = None  # key, start of its window
+    stamp: tuple[bytes, int, int | None] | None = None  # key, time in the advert, the one before
 
 
 class KeyThrottle:
@@ -175,7 +177,6 @@ class FlowGuard:
     DEAD_QUIET_MS = 24 * 60 * MINUTE_MS
 
     def __init__(self) -> None:
-        self.revived = 0  # held conversations a reply brought back
         self.clear()
 
     def clear(self) -> None:
@@ -303,12 +304,15 @@ class FlowGuard:
             entry.held, entry.last_pass = True, now_ms
         return True
 
-    def dead_reply(self, dst: int, src: int) -> None:
-        """A reply ``src`` -> ``dst`` clears the requests ``dst`` -> ``src``."""
+    def dead_reply(self, dst: int, src: int) -> bool:
+        """A reply ``src`` -> ``dst`` clears the requests ``dst`` -> ``src``. True when that
+        brings back a conversation on hold."""
+        held = False
         for i, e in enumerate(self._dead):
             if e is not None and e.unanswered and e.dst == src and e.src == dst:
-                self.revived += e.held
+                held = held or e.held
                 self._dead[i] = None
+        return held
 
     def _dead_slot(self, now_ms: int) -> int:
         """A free or quiet slot, else the least recently used that is not held, else any."""

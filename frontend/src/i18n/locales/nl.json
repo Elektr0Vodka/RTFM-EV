@@ -6274,7 +6274,7 @@
   "settings_host_repeater_admin_label": "Beheerschakelaar",
   "settings_host_repeater_admin_desc": "De ene helft van de serverschakelaar voor live herhalen (de andere helft is de env-variabele MESHCORE_HOST_REPEATER_ENABLED). Uitschakelen terwijl gewapend ontwapent.",
   "settings_host_repeater_rearm_label": "Opnieuw wapenen na herverbinden van de radio",
-  "settings_host_repeater_rearm_desc": "Als de radio de verbinding verliest terwijl gewapend, automatisch opnieuw wapenen zodra hij weer verbindt en alle controles slagen. Uit: ontwapend blijven tot je opnieuw wapent.",
+  "settings_host_repeater_rearm_desc": "Als de radio de verbinding verliest terwijl gewapend, automatisch opnieuw wapenen zodra dezelfde radio weer verbindt met dezelfde radio-instellingen en alle controles slagen. Uit: ontwapend blijven tot je opnieuw wapent.",
   "settings_host_repeater_timing_heading": "Timing",
   "settings_host_repeater_tx_delay_factor": "Flood-vertragingsfactor (txdelay)",
   "settings_host_repeater_direct_tx_delay_factor": "Direct-vertragingsfactor (direct.txdelay)",

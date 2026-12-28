@@ -532,6 +532,12 @@ async def hear(rt, raw: bytes, *, late: float = 0.0) -> str:
     return decision.reason
 
 
+def stamped(stamp: int, key: bytes = ALICE) -> bytes:
+    """An advert nobody sent before, with this time in it."""
+    body = packet(ADVERT, key + stamp.to_bytes(4, "little"))[3:]
+    return frame(FLOOD, ADVERT, 0x41, b"\x77\x78", body)
+
+
 def runtime_with(rt, **rules):
     base = {"admin_enabled": True, "shadow_enabled": True, "filter_enabled": True}
     rt.settings = HostRepeaterSettings(**{**base, **rules})
@@ -557,6 +563,13 @@ async def test_a_packet_that_comes_too_late_counts_for_nothing(test_db):
     assert await hear(rt, login(MALLORY, 0x10), late=60) == "too_late"
     assert await hear(rt, login(MALLORY, 0x11)) == "flood"
     assert await hear(rt, login(MALLORY, 0x12)) == "filter_sweep"
+
+    rt = runtime_with(HostRepeaterRuntime(), filter_advert_hours=12, filter_advert_time=True)
+    stamp = int(time.time())
+    assert await hear(rt, stamped(stamp), late=60) == "too_late"
+    assert await hear(rt, stamped(stamp)) == "flood"
+    assert await hear(rt, stamped(stamp)) == "filter_advert_time"
+    assert await hear(rt, stamped(stamp + 1)) == "filter_advert"
 
 
 RULES = {
@@ -586,6 +599,12 @@ async def _radio_busy(s):
     assert s.tx.stats.dropped_lock_busy == 3
 
 
+async def _disarmed(s):
+    s.tx.disarm("user")
+    assert s.tx.stats.dropped_disarmed == 3
+    s.tx.arm(confirm=True)
+
+
 async def _refused(s):
     s.radio.results = [err(6)] * 3
     for job in s.tx._queue:
@@ -594,7 +613,7 @@ async def _refused(s):
     assert s.tx.stats.send_errors == 3
 
 
-@pytest.mark.parametrize("lose", [_queue_full, _deadline, _radio_busy, _refused])
+@pytest.mark.parametrize("lose", [_queue_full, _deadline, _radio_busy, _refused, _disarmed])
 @pytest.mark.asyncio
 async def test_a_forward_the_sender_drops_counts_for_nothing(setup, test_db, lose):
     rt = runtime_with(setup.runtime, duty_cycle_enforced=False, **RULES)
@@ -618,7 +637,7 @@ async def test_a_forward_that_was_sent_or_may_have_been_keeps_counting(setup, te
     setup.tx.arm(confirm=True)
     no_answer = SimpleNamespace(type=EventType.ERROR, payload={"reason": "no_event_received"})
     for result in (ok(), no_answer):
-        rt.engine.reset_state()
+        rt.engine.clear_flow_memory()
         assert await hear(rt, request(0x10, 0x20)) == "flood"
         setup.radio.results = [result]
         await setup.tx._send(setup.tx._queue.popleft())
@@ -648,7 +667,7 @@ async def test_an_error_counts_as_not_sent_only_before_the_hand_over(setup, test
         raise error("no radio")
         yield
 
-    rt.engine.reset_state()
+    rt.engine.clear_flow_memory()
     setup.tx.arm(confirm=True)
     working, setup.radio.radio_operation = setup.radio.radio_operation, fail_first
     assert await hear(rt, request(0x10, 0x20)) == "flood"
@@ -704,6 +723,51 @@ async def test_arming_forgets_what_shadow_mode_counted(setup, test_db):
     # Arming while armed changes nothing.
     setup.tx.arm(confirm=True)
     assert await hear(rt, request(0x10, 0x20)) == "filter_dead"
+
+
+@pytest.mark.parametrize("lose", [_queue_full, _deadline, _radio_busy, _refused, _disarmed])
+@pytest.mark.asyncio
+async def test_an_advert_the_sender_drops_does_not_hold_its_node(setup, test_db, lose):
+    rt = runtime_with(
+        setup.runtime, duty_cycle_enforced=False, filter_advert_hours=12, filter_advert_time=True
+    )
+    setup.tx.arm(confirm=True)
+    stamp = int(time.time())
+    for key in (ALICE, MALLORY, OUR_KEY):
+        assert await hear(rt, stamped(stamp, key)) == "flood"
+        assert await hear(rt, stamped(stamp, key)) == "filter_advert_time"
+        assert await hear(rt, stamped(stamp + 1, key)) == "filter_advert"
+    await lose(setup)
+    for key in (ALICE, MALLORY, OUR_KEY):
+        assert await hear(rt, stamped(stamp, key)) == "flood"
+
+
+@pytest.mark.asyncio
+async def test_an_advert_that_was_sent_holds_its_node(setup, test_db):
+    rt = runtime_with(setup.runtime, duty_cycle_enforced=False, filter_advert_hours=12)
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, stamped(int(time.time()))) == "flood"
+    await setup.tx._send(setup.tx._queue.popleft())
+    assert await hear(rt, stamped(int(time.time()))) == "filter_advert"
+
+
+def test_giving_back_an_advert_leaves_a_later_one():
+    eng = filtering(filter_advert_hours=1, filter_advert_time=True)
+    eng.armed = True
+    stamp = 1_798_000_000
+    first = eng.decide(stamped(stamp), RxFacts(), NOW, wall_now=stamp)
+    later = eng.decide(stamped(stamp + 3600), RxFacts(), NOW + 3600, wall_now=stamp + 3600)
+    assert first.forward and later.forward
+    eng.give_back(first.claim)
+    again = eng.decide(stamped(stamp + 3601), RxFacts(), NOW + 3601, wall_now=stamp + 3601)
+    assert again.reason == "filter_advert"
+    again = eng.decide(stamped(stamp + 3600), RxFacts(), NOW + 7200, wall_now=stamp + 7200)
+    assert again.reason == "filter_advert_time"
+    eng.give_back(later.claim)  # back to the stamp before it, which was relayed
+    again = eng.decide(stamped(stamp), RxFacts(), NOW + 7200, wall_now=stamp + 7200)
+    assert again.reason == "filter_advert_time"
+    again = eng.decide(stamped(stamp + 1), RxFacts(), NOW + 7200, wall_now=stamp + 7200)
+    assert again.forward
 
 
 def test_giving_back_leaves_what_others_did_since():

@@ -399,27 +399,32 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters, con
               <p className="text-xs text-muted-foreground">
                 {t('settings_host_repeater_arm_desc')}
               </p>
-              {state.rearm_pending && (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  disabled={arming}
-                  onClick={() => void disarm()}
-                >
-                  {t('settings_host_repeater_rearm_cancel')}
-                </Button>
+              {(state.rearm_pending || !armOpen) && (
+                <div className="flex flex-wrap gap-2">
+                  {state.rearm_pending && (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      disabled={arming}
+                      onClick={() => void disarm()}
+                    >
+                      {t('settings_host_repeater_rearm_cancel')}
+                    </Button>
+                  )}
+                  {!armOpen && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!canArm || arming || hr.dirty}
+                      title={hr.dirty ? t('settings_host_repeater_arm_save_first') : undefined}
+                      onClick={() => setArmOpen(true)}
+                    >
+                      {t('settings_host_repeater_arm')}
+                    </Button>
+                  )}
+                </div>
               )}
-              {!armOpen ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!canArm || arming || hr.dirty}
-                  title={hr.dirty ? t('settings_host_repeater_arm_save_first') : undefined}
-                  onClick={() => setArmOpen(true)}
-                >
-                  {t('settings_host_repeater_arm')}
-                </Button>
-              ) : (
+              {armOpen && (
                 <div className="space-y-2 rounded border border-destructive/40 p-3">
                   <p className="text-sm font-medium">
                     {t('settings_host_repeater_arm_confirm_title')}

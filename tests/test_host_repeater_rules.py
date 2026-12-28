@@ -225,7 +225,7 @@ def test_channel_name_field_comes_from_the_decrypt_result():
     raw = frame(FLOOD, GRP_TXT, 0x01, b"\x11", grp_payload())
     d = decide(eng, raw, channel_decryptable=True, channel_name="#memes")
     assert d.reason == "policy_drop" and d.policy_rule_id == "memes"
-    eng.reset_state()
+    eng = engine(policy=p)
     assert decide(eng, raw, channel_decryptable=True, channel_name="#other").forward
 
 
@@ -272,8 +272,7 @@ def test_engine_throttle_and_prob_are_stateful_and_reported():
     b = decide(eng, frame(FLOOD, TXT, 0x01, b"\x11", bytes([2]) * 20), now=NOW + 1)
     assert a.forward and a.policy_passes == ("slow",) and a.policy_rule_id is None
     assert b.reason == "policy_drop" and b.policy_rule_id == "slow" and b.policy_passes == ()
-    eng.reset_state()
-    assert decide(eng, frame(FLOOD, TXT, 0x01, b"\x11", bytes([3]) * 20), now=NOW + 2).forward
+    assert decide(eng, frame(FLOOD, TXT, 0x01, b"\x11", bytes([3]) * 20), now=NOW + 60).forward
 
 
 # ── engine: saved airtime ───────────────────────────────────────────────

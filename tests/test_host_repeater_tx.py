@@ -10,7 +10,7 @@ import asyncio
 import time
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from meshcore.events import EventType
@@ -292,6 +292,116 @@ async def test_error_rate_over_twenty_percent_disarms(setup):
     assert not tx.armed and tx.disarm_reason == "send_errors"
 
 
+OTHER = [
+    ({"public_key": bytes(32)}, "identity_changed"),
+    ({"radio": RadioParams(869.618, 62.5, 7, 8)}, "radio_settings_changed"),
+    ({"radio": RadioParams(869.525, 62.5, 8, 8)}, "radio_settings_changed"),
+    ({"radio": RadioParams(915.0, 62.5, 8, 8)}, "radio_settings_changed"),
+    ({"public_key": bytes(32), "client_repeat": True}, "identity_changed"),
+]
+
+
+async def waiting_for(setup):
+    tx = setup.tx
+    setup.runtime.settings = setup.runtime.settings.model_copy(
+        update={"auto_rearm_after_reconnect": True}
+    )
+    tx.arm(confirm=True)
+    await tx._tick(1.0, snap(connected=False))
+    assert not tx.armed and tx.rearm_pending
+    return tx
+
+
+@pytest.mark.parametrize(("other", "reason"), OTHER)
+@pytest.mark.asyncio
+async def test_another_radio_cancels_a_pending_rearm(setup, caplog, other, reason):
+    tx = await waiting_for(setup)
+    with patch.object(setup.runtime, "broadcast") as broadcast:
+        await tx._tick(2.0, snap(**other))
+        broadcast.assert_called_once()
+    assert not tx.armed and not tx.rearm_pending and tx.disarm_reason == reason
+    assert reason in caplog.text
+    await tx._tick(3.0, snap())  # the first radio is back: only with a confirmation
+    assert not tx.armed
+
+
+@pytest.mark.parametrize(
+    "unread",
+    [
+        {"public_key": None},
+        {"radio": None},
+        {"radio": RadioParams(None, 62.5, 8, 8)},
+        {"firmware_ver_code": None},
+        # Not connected: what is still in memory says nothing about the next radio.
+        {"connected": False, "public_key": bytes(32), "radio": RadioParams(915.0, 62.5, 8, 8)},
+    ],
+)
+@pytest.mark.asyncio
+async def test_a_radio_that_is_not_read_yet_neither_arms_nor_cancels(setup, unread):
+    tx = await waiting_for(setup)
+    await tx._tick(2.0, snap(**unread))
+    assert not tx.armed and tx.rearm_pending
+    await tx._tick(3.0, snap())
+    assert tx.armed and not tx.rearm_pending
+
+
+@pytest.mark.parametrize("same_radio", [True, False])
+@pytest.mark.asyncio
+async def test_a_pending_rearm_waits_for_facts_read_after_the_reconnect(setup, same_radio):
+    """Connected again, but the radio has not said yet who it is."""
+    before = {"name": "me"}
+    setup.current["snap"] = snap(self_info=before)
+    tx = await waiting_for(setup)
+    await tx._tick(2.0, snap(self_info=before))
+    assert not tx.armed and tx.rearm_pending
+    if same_radio:
+        await tx._tick(3.0, snap(self_info=dict(before)))
+        assert tx.armed
+    else:
+        await tx._tick(3.0, snap(self_info=dict(before), public_key=bytes(32)))
+        assert not tx.armed and tx.disarm_reason == "identity_changed"
+
+
+def test_every_answer_of_the_radio_is_a_new_object(monkeypatch):
+    from meshcore import MeshCore
+    from meshcore.events import Event
+
+    from app.services import host_repeater_link
+
+    async def run():
+        mc = MeshCore(MagicMock())
+        manager = SimpleNamespace(meshcore=mc, is_connected=True)
+        monkeypatch.setattr(host_repeater_link, "radio_manager", SimpleNamespace(manager=manager))
+        await mc.dispatcher.start()
+        answers = []
+        for _ in range(2):
+            info = {"public_key": KEY.hex()}
+            await mc.dispatcher.dispatch(Event(EventType.SELF_INFO, info))
+            await asyncio.sleep(0.05)
+            answers.append(host_repeater_link.radio_snapshot())
+        await mc.dispatcher.stop()
+        return answers
+
+    first, second = asyncio.run(run())
+    assert first.public_key == second.public_key == KEY
+    assert first.self_info is not None and first.self_info is not second.self_info
+
+
+@pytest.mark.asyncio
+async def test_a_manual_arm_replaces_a_pending_rearm(setup):
+    tx = await waiting_for(setup)
+    other = snap(public_key=bytes(32))
+    with pytest.raises(ArmRefused):
+        tx.arm(confirm=False, snap=other)
+    assert not tx.armed and tx.rearm_pending  # refused: still waits for its own radio
+    tx.arm(confirm=True, snap=other)
+    assert tx.armed and not tx.rearm_pending
+    await tx._tick(2.0, other)
+    assert tx.armed  # this radio is the one it was armed on now
+    await tx._tick(3.0, snap())
+    assert not tx.armed and tx.disarm_reason == "identity_changed"
+
+
 @pytest.mark.asyncio
 async def test_disconnect_disarms_and_rearms_only_when_opted_in(setup):
     tx = setup.tx
@@ -420,7 +530,7 @@ async def test_runtime_enqueues_forward_decisions_only_when_armed(setup, test_db
     assert decision is not None and decision.forward
     assert tx.queued == 0  # shadow only
     tx.arm(confirm=True)
-    runtime.engine.reset_state()
+    raw += b"\x08"  # another packet
     decision = await runtime.observe(
         raw, snr=1.0, rssi=-90, arrival=time.monotonic(), result={}, pre=None, radio=snap()
     )
@@ -464,7 +574,7 @@ async def test_region_gate_counts_would_be_forwards_in_shadow_mode(setup, test_d
     duplicate, credited = await hear()
     assert duplicate is not None and not duplicate.forward and credited == []
     tx.arm(confirm=True)
-    runtime.engine.reset_state()
+    raw += b"\x08"  # another packet
     decision, credited = await hear()
     assert decision is not None and decision.forward and credited == []  # the sender reports it
 

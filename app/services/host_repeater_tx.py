@@ -134,8 +134,11 @@ class HostRepeaterTx:
         self.armed_since: float | None = None
         self.disarm_reason: str | None = None
         self.stats = TxStats()
+        # The radio it is armed on, or waits for with a pending re-arm.
         self._armed_key: bytes | None = None
         self._armed_radio: RadioParams | None = None
+        # What the radio said about itself before the connection was lost.
+        self._info_before: Any = None
         self._pending_rearm = False
         self._queue: deque[ForwardJob] = deque()
         self._in_flight: deque[float] = deque()
@@ -220,6 +223,7 @@ class HostRepeaterTx:
         assert snap.radio is not None
         self._pending_rearm = False
         self.armed = True
+        self.runtime.on_mode_change()
         self.armed_since = time.time()
         self.disarm_reason = None
         self._armed_key = snap.public_key
@@ -238,26 +242,32 @@ class HostRepeaterTx:
     def disarm(self, reason: str, *, rearm_when_reconnected: bool = False) -> None:
         """Stop forwarding now. Pending jobs are dropped; a job already handed to the
         firmware cannot be recalled."""
-        was_armed = self.armed
+        was_armed, was_pending = self.armed, self._pending_rearm
         self.armed = False
+        self.runtime.on_mode_change()
         self.armed_since = None
-        self._armed_key = None
-        self._armed_radio = None
         self._pending_rearm = rearm_when_reconnected
+        self._info_before = radio_snapshot().self_info if rearm_when_reconnected else None
+        if not self._pending_rearm:
+            self._armed_key = None
+            self._armed_radio = None
         if self._queue:
             self.stats.dropped_disarmed += len(self._queue)
             for job in self._queue:
                 self.runtime.on_forward_dropped(job.claim)
             self._queue.clear()
-        if was_armed or reason == "user":
+        changed = was_armed or was_pending or reason == "user"
+        if changed:
             self.disarm_reason = reason
         if was_armed:
             logger.warning("Host repeater DISARMED: %s", reason)
+        elif was_pending:
+            logger.warning("Host repeater will not re-arm by itself: %s", reason)
         if self._pending_rearm:
             self._ensure_task()
         else:
             self._stop_task()
-        if was_armed or reason == "user":
+        if changed:
             self.runtime.broadcast()
 
     async def stop(self) -> None:
@@ -349,7 +359,15 @@ class HostRepeaterTx:
     async def _tick(self, now: float, snap: RadioSnapshot) -> None:
         """One scheduler pass: guards, optional re-arm, then every due job."""
         if self._pending_rearm and not self.armed:
-            if not self.blockers(snap):
+            if not snap.connected or snap.radio is None or snap.radio.freq_mhz is None:
+                return  # not read yet
+            if snap.self_info is not None and snap.self_info is self._info_before:
+                return  # connected again, but these are still the facts of before
+            other = self._other_radio(snap)
+            if other is not None:
+                # Armed on one radio is no permission to transmit on another.
+                self.disarm(other)
+            elif not self.blockers(snap):
                 logger.info("Host repeater re-arming after reconnect")
                 self.arm(confirm=True, snap=snap)
             return
@@ -379,15 +397,22 @@ class HostRepeaterTx:
             await self._send(job)
             now = time.monotonic()
 
+    def _other_radio(self, snap: RadioSnapshot) -> str | None:
+        """Is this not the radio, or not the settings, it was armed with?"""
+        if snap.public_key is not None and snap.public_key != self._armed_key:
+            return "identity_changed"
+        if snap.radio is not None and snap.radio != self._armed_radio:
+            return "radio_settings_changed"
+        return None
+
     def _guard(self, now: float, snap: RadioSnapshot) -> str | None:
         if not snap.connected:
             return "radio_disconnected"
         if snap.client_repeat:
             return "firmware_repeat_on"
-        if snap.public_key is not None and snap.public_key != self._armed_key:
-            return "identity_changed"
-        if snap.radio is not None and snap.radio != self._armed_radio:
-            return "radio_settings_changed"
+        other = self._other_radio(snap)
+        if other is not None:
+            return other
         if (
             self._queue_full_since is not None
             and now - self._queue_full_since > QUEUE_STUCK_SECONDS

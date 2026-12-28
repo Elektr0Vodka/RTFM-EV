@@ -548,6 +548,11 @@ class AdvertOriginWindow:
         while len(self._relayed) > DMC_ADVERT_CACHE_SIZE:
             self._relayed.popitem(last=False)
 
+    def give_back(self, key: bytes, start: float) -> None:
+        """The advert that started this window was not sent after all."""
+        if self._relayed.get(key) == start:
+            del self._relayed[key]
+
 
 @dataclass
 class FilterCounters:
@@ -595,6 +600,7 @@ class FilterCounters:
     flow_direct: int = 0  # the ones in ``flow`` that were direct packets
     sweep: int = 0
     dead: int = 0
+    revived: int = 0  # conversations on hold that an answer brought back. Not drops.
 
     def forget_removed(self, live: dict[str, set]) -> None:
         """Retire the counts of entries that left the settings, per counter name."""
@@ -843,6 +849,8 @@ class ForwardingEngine:
         self._pending_dryrun: str | None = None
         # Origin of an advert the filter let through; its window starts on a forward.
         self._pending_advert: bytes | None = None
+        # What the advert judged last started or changed, for ``undo_last``.
+        self._undo_advert = Claim()
         self._advert_times = AdvertTimes()
         self._air = AirMeter()
         self._forged: frozenset[bytes] = frozenset()
@@ -910,16 +918,10 @@ class ForwardingEngine:
                 mode.gate_next = None
             mode.gate_level = min(mode.gate_level, self._max_depth)
 
-    def reset_state(self) -> None:
-        self._for_armed = ModeState(self.settings)
-        self.start_shadow()
-
     def start_shadow(self) -> None:
-        """Shadow mode was switched on: nothing counts from before, except in armed mode."""
+        """Shadow mode was switched on: its own allowances start full. What both modes share
+        stays, or armed mode could forward a packet a second time."""
         self._for_shadow = ModeState(self.settings)
-        self._seen.clear()
-        self._advert_times.clear()
-        self._air.clear()
 
     def reset_whitelist_limit(self) -> None:
         """``filter whitelist limit reset``: every unlisted channel gets a fresh budget."""
@@ -1019,7 +1021,7 @@ class ForwardingEngine:
                 "requests": s.filter_dead_requests,  # 0 = off
                 "mins": s.filter_dead_minutes,
                 "drops": c.dead,
-                "revived": sum(mode.guard.revived for mode in self._modes),
+                "revived": c.revived,
                 "tracked": 0 if now_ms is None else self._mode.guard.dead_tracked(now_ms),
                 "held": 0 if now_ms is None else self._mode.guard.dead_held(now_ms),
             },
@@ -1035,7 +1037,7 @@ class ForwardingEngine:
         """``clear stats``: counters only; settings and the advert cache stay."""
         self.filter_counters = FilterCounters()
         for mode in self._modes:
-            mode.flows.evicted = mode.guard.revived = 0
+            mode.flows.evicted = 0
 
     def _build_filter_content(self) -> None:
         """Keys the content checks may read, blocked channels, allow exceptions and path
@@ -1352,6 +1354,7 @@ class ForwardingEngine:
         score = packet_score(facts.snr, self.radio.sf, rx_len) if self.radio else None
         self._pending_dryrun = None
         self._pending_advert = None
+        self._undo_advert = Claim()
         self._mode.keys.forget_undo()
         self._mode.guard.forget_undo()
 
@@ -1443,13 +1446,16 @@ class ForwardingEngine:
         (self._hour_armed if self.armed else self._hour_shadow).entries.append((now, airtime))
         if self._pending_advert is not None:
             self._mode.advert_window.record(self._pending_advert, now)
+            stamp = None
             if self.settings.filter_advert_time:
-                self._advert_times.record(
+                stamp = self._advert_times.record(
                     self._pending_advert,
                     _advert_stamp(env.payload),
                     wall_now,
                     self.settings.filter_advert_skew_minutes,
                 )
+            window = (self._pending_advert, now) if self.settings.filter_advert_hours else None
+            self._undo_advert = Claim(advert=window, stamp=stamp)
 
         return Decision(
             True,
@@ -1472,14 +1478,28 @@ class ForwardingEngine:
         )
 
     def _claim(self) -> Claim | None:
-        claim = replace(self._mode.guard.claimed(), key=self._mode.keys.claimed())
+        claim = replace(
+            self._mode.guard.claimed(),
+            key=self._mode.keys.claimed(),
+            advert=self._undo_advert.advert,
+            stamp=self._undo_advert.stamp,
+        )
         return None if claim == Claim() else claim
 
     def undo_last(self) -> None:
-        """The packet judged last is not relayed after all: its key rule period, login target
-        and request do not count. Conversation budgets stay used, as in the firmware."""
+        """The packet judged last is not relayed after all: its key rule period, login target,
+        request, advert window and advert time do not count. Conversation budgets and rate
+        limits stay used, as in the firmware."""
         self._mode.keys.undo()
         self._mode.guard.undo()
+        self._give_back_advert(self._mode, self._undo_advert)
+        self._undo_advert = Claim()
+
+    def _give_back_advert(self, mode: ModeState, claim: Claim) -> None:
+        if claim.advert is not None:
+            mode.advert_window.give_back(*claim.advert)
+        if claim.stamp is not None:
+            self._advert_times.give_back(*claim.stamp)
 
     def give_back(self, claim: Claim | None) -> None:
         """``undo_last`` for a forward that was dropped later, with others judged since.
@@ -1489,6 +1509,7 @@ class ForwardingEngine:
         if claim.key is not None:
             self._for_armed.keys.give_back(*claim.key)
         self._for_armed.guard.give_back(claim)
+        self._give_back_advert(self._for_armed, claim)
 
     def _relay_airtime_ms(self, env: ParsedPacketEnvelope, rx_len: int) -> float:
         """Airtime of re-sending a packet: a flood grows by our hash, a direct one loses it."""
@@ -1738,8 +1759,9 @@ class ForwardingEngine:
         # A reply shows its sender is still there, also over a direct route and whatever
         # becomes of the reply itself.
         if s.filter_dead_requests and (reply := reply_of(ptype, payload)) is not None:
-            for mode in self._modes:
-                mode.guard.dead_reply(*reply)
+            # Both modes hear it, but it is one answer.
+            lifted = [mode.guard.dead_reply(*reply) for mode in self._modes]
+            c.revived += any(lifted)
         if direct and not s.filter_flow_direct:
             return None
         if (s.filter_sweep_targets or s.filter_dead_requests) and (

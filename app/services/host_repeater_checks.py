@@ -280,13 +280,26 @@ class AdvertTimes:
             return None
         return "replay"
 
-    def record(self, key: bytes, stamp: int, wall: float, skew_minutes: int) -> None:
-        """Remember the stamp of an advert that is really relayed."""
+    def record(
+        self, key: bytes, stamp: int, wall: float, skew_minutes: int
+    ) -> tuple[bytes, int, int | None] | None:
+        """Remember the stamp of an advert that is relayed. Returns what ``give_back`` takes."""
         if not dmc_clock_set(stamp):
-            return
+            return None
         last = self._last.get(key)
-        if last is None or stamp > last or self._ahead(last, int(wall), skew_minutes):
+        changed = last is None or stamp > last or self._ahead(last, int(wall), skew_minutes)
+        if changed:
             self._last[key] = stamp
         self._last.move_to_end(key)
         while len(self._last) > DMC_ADVERT_CACHE_SIZE:
             self._last.popitem(last=False)
+        return (key, stamp, last) if changed else None
+
+    def give_back(self, key: bytes, stamp: int, before: int | None) -> None:
+        """That advert was not sent after all; a newer one since then stays."""
+        if self._last.get(key) != stamp:
+            return
+        if before is None:
+            del self._last[key]
+        else:
+            self._last[key] = before
