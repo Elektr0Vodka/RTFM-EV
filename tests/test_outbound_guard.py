@@ -353,6 +353,7 @@ def test_host_repeater_queue_is_refused():
         packet_hash="ab",
         payload_type_name="GRP_TXT",
         airtime_ms=1.0,
+        claim=None,
     )
     with pytest.raises(LanDataRefused), handling_lan_data():
         tx.enqueue(decision, 0.0)  # also while disarmed
