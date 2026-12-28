@@ -11620,5 +11620,7 @@
   "event_impact_from_repeater_telemetry": "{name} (Telemetrie)",
   "event_impact_from_contact_telemetry": "{name} (Sensoren)",
   "event_impact_from_snmp": "{name} (SNMP)",
-  "event_impact_percentage_points": "{value} Prozentpunkte"
+  "event_impact_percentage_points": "{value} Prozentpunkte",
+  "chat_day_today": "Heute",
+  "chat_day_yesterday": "Gestern"
 }

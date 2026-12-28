@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
+import { startOfLocalDay } from '../utils/dayLabel';
+
 // One shared clock that ticks once a minute while anything subscribes, for
 // relative times ("5m") that must move on without a timer per row.
 
@@ -33,4 +35,11 @@ function snapshot(): number {
 /** Date.now(), refreshed once a minute. */
 export function useMinuteNow(): number {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
+}
+
+const today = () => startOfLocalDay(Date.now());
+
+/** Local midnight of today in ms. Renders again when the day changes, not every minute. */
+export function useToday(): number {
+  return useSyncExternalStore(subscribe, today, today);
 }

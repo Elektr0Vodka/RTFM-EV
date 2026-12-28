@@ -692,6 +692,8 @@ The message list is windowed with `@tanstack/react-virtual`; only the visible ro
 - **The bottom-pin is deferred and re-asserted** across a bounded run of frames rather than performed once, because row heights start as estimates and a single `scrollToIndex` gets undone as they converge (completely so under StrictMode's double-invoked effects). It is cancelled by a pending `targetMessageId` and by any deliberate scroll gesture.
 - **`getItemKey` returns a string sentinel** for indices past the end of a shrunken list; a bare index would collide with the numeric message-id keyspace and poison the measurement cache.
 
+Day separators (`messageList/DaySeparator`) are part of the row of the first *shown* message of a day (`received_at`, local time), so they count in its measured height and no index shifts. The label is in `rowInputs`; `useToday` (`hooks/useMinuteNow.ts`) renders the list again at midnight. A new day also starts a new sender group. The words come from `utils/dayLabel.ts`.
+
 jsdom has no layout engine, so none of this is observable from the vitest suite - it needs a real browser.
 
 ### Settings page
