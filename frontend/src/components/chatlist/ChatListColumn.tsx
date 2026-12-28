@@ -13,7 +13,8 @@ import {
 import { cn } from '@/lib/utils';
 import { BUDDY_ANCHORS } from '../../buddy/buddyAnchors';
 import { useSeenItems } from '../../hooks/useSeenItems';
-import { useT } from '../../i18n';
+import { useLocale, useT } from '../../i18n';
+import { useIsListRailScreen } from '../../map/controls/breakpoints';
 import { retainConversationPreviews } from '../../stores/conversationPreviewStore';
 import type { Channel, Contact, ContactGroup, Conversation } from '../../types';
 import {
@@ -26,7 +27,11 @@ import {
   type ChatListSort,
 } from '../../utils/chatListPreference';
 import { useOnBlockedFilterLeft } from '../../utils/blockedFilter';
+import { chatListMarks } from '../../utils/chatListMarks';
 import { unmatchedBlocks } from '../../utils/contactsTable';
+import { useListRailEnabled } from '../../utils/listRailPreference';
+import { jumpToListRow } from '../../utils/railJump';
+import { contactMarkText } from '../contacts/contactMarkText';
 import { BlockedContactsEntry } from '../sidebar/BlockedContactsEntry';
 import { useColumnWidth } from '../../utils/sidebarWidth';
 import { SidebarResizeHandle } from '../sidebar/SidebarResizeHandle';
@@ -51,12 +56,14 @@ import {
 } from '../ui/dropdown-menu';
 import { EmptyState } from '../ui/empty-state';
 import { Input } from '../ui/input';
+import { ListRail } from '../ui/list-rail';
 import { SegmentedPills } from '../ui/segmented';
 import { ChatListRow, ChatListTile } from './ChatListRow';
 
 const NO_STRINGS: string[] = [];
 const NO_GROUPS: ContactGroup[] = [];
-const ROW_ESTIMATE = 58;
+/** A row without messages; one with messages is half a pixel higher. */
+const ROW_ESTIMATE = 54;
 const TILE_ESTIMATE = 44;
 const SORTS: ChatListSort[] = ['recent', 'name'];
 
@@ -116,6 +123,7 @@ export const ChatListColumn = memo(function ChatListColumn({
   onOpenBlocked,
 }: ChatListColumnProps) {
   const t = useT();
+  const { locale } = useLocale();
   const collapsed = useChatListCollapsed();
   const width = useColumnWidth('chatlist');
   const [query, setQuery] = useState('');
@@ -243,6 +251,30 @@ export const ChatListColumn = memo(function ChatListColumn({
   useEffect(() => {
     virtualizer.measure();
   }, [collapsed, virtualizer]);
+
+  // The jump rail: its marks come from the rows as shown, so they follow the
+  // sort, the filter and the search. The strip of tiles has no room for it.
+  const railWanted = useListRailEnabled();
+  const railFits = useIsListRailScreen();
+  const buildRailMarks = useCallback(
+    (max: number) =>
+      chatListMarks(rows, sort, { max, now: new Date() }).map((mark) => ({
+        id: mark.id,
+        start: mark.start,
+        count: mark.count,
+        label: contactMarkText(mark.label, t, locale),
+        countLabel: t('chat_rail_count', { count: mark.count }),
+      })),
+    [rows, sort, t, locale]
+  );
+  const rowTop = useCallback(
+    (row: number) => virtualizer.measurementsCache[row]?.start ?? row * ROW_ESTIMATE,
+    [virtualizer]
+  );
+  const jumpToRow = useCallback(
+    (row: number) => jumpToListRow(virtualizer, scrollRef.current, row, rowTop(row)),
+    [virtualizer, rowTop]
+  );
 
   const handleSelect = useCallback(
     (entry: ChatListEntry) => {
@@ -488,7 +520,22 @@ export const ChatListColumn = memo(function ChatListColumn({
           onChange={changeFilter}
           className="shrink-0 flex-nowrap overflow-x-auto px-3 pb-2 pt-1 [scrollbar-width:thin]"
         />
-        {list}
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          {list}
+          {railWanted && railFits && (
+            <ListRail
+              slim
+              label={t('chat_rail_nav')}
+              scrollRef={scrollRef}
+              totalRows={entries.length}
+              rowCount={rows.length}
+              rowHeight={ROW_ESTIMATE}
+              rowTop={rowTop}
+              buildMarks={buildRailMarks}
+              onJump={jumpToRow}
+            />
+          )}
+        </div>
         {filter === 'blocked' && (
           <Button
             type="button"

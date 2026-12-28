@@ -34,8 +34,15 @@ export interface ListRailProps {
   totalRows: number;
   /** Rows shown. */
   rowCount: number;
-  /** Every row has this height. */
+  /** The height of a row, or about that when `rowTop` knows better. */
   rowHeight: number;
+  /** Where a row starts, for a list whose rows differ in height. */
+  rowTop?: (row: number) => number;
+  /**
+   * Over the list's right padding, beside its scrollbar, for a narrow list: takes
+   * no width and leaves out the name of the group, which a tick shows when pointed at.
+   */
+  slim?: boolean;
   /** The marks for the rows shown, at most `max`. Stable while its input is. */
   buildMarks: (max: number) => RailMark[];
   onJump: (row: number) => void;
@@ -44,26 +51,32 @@ export interface ListRailProps {
 const TICK_SPACE = 24;
 /** What the group's name (7rem), the gap and the padding take of the height. */
 const NAME_SPACE = 144;
+/** The same without the name. */
+const SLIM_SPACE = 24;
 const MAX_MARKS = 24;
 const NO_MARKS: RailMark[] = [];
 
-/** The list's visible height; 0 until it is laid out. */
-function useHeight(ref: RefObject<HTMLElement | null>): number {
+/** The list's visible height (0 until it is laid out) and the width of its scrollbar. */
+function useListSize(ref: RefObject<HTMLElement | null>): { height: number; scrollbar: number } {
   const [height, setHeight] = useState(0);
+  const [scrollbar, setScrollbar] = useState(0);
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const read = () => setHeight(element.clientHeight);
+    const read = () => {
+      setHeight(element.clientHeight);
+      setScrollbar(element.offsetWidth - element.clientWidth);
+    };
     read();
     const observer = new ResizeObserver(read);
     observer.observe(element);
     return () => observer.disconnect();
   }, [ref]);
-  return height;
+  return { height, scrollbar };
 }
 
 /**
- * A rail beside a long list of equally high rows: a tick per group, a fill for
+ * A rail beside a long list: a tick per group, a fill for
  * how far the list is scrolled and the name of the group on top. It fades when
  * the list is left alone (`useRailIdle`). It knows nothing about the rows: the
  * marks come from the list's own order, not from the page, because a windowed
@@ -75,10 +88,12 @@ export const ListRail = memo(function ListRail({
   totalRows,
   rowCount,
   rowHeight,
+  rowTop,
+  slim = false,
   buildMarks,
   onJump,
 }: ListRailProps) {
-  const height = useHeight(scrollRef);
+  const { height, scrollbar } = useListSize(scrollRef);
   const stripRef = useRef<HTMLDivElement | null>(null);
   const fillRef = useRef<HTMLSpanElement | null>(null);
   const tickRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -86,7 +101,8 @@ export const ListRail = memo(function ListRail({
   // Kept free for the whole list, so a filter never moves the columns.
   const reserved = height > 0 && totalRows * rowHeight > 2 * height;
   const long = reserved && rowCount * rowHeight > 2 * height;
-  const max = Math.max(2, Math.min(MAX_MARKS, Math.floor((height - NAME_SPACE) / TICK_SPACE)));
+  const space = height - (slim ? SLIM_SPACE : NAME_SPACE);
+  const max = Math.max(2, Math.min(MAX_MARKS, Math.floor(space / TICK_SPACE)));
   const marks = useMemo(() => {
     if (!long) return NO_MARKS;
     const built = buildMarks(max);
@@ -97,6 +113,7 @@ export const ListRail = memo(function ListRail({
   // The tick clicked for a group at the end of the list, which cannot reach the top.
   const clickedRef = useRef<{ id: string; atEnd: boolean } | null>(null);
 
+  const topOf = useCallback((row: number) => rowTop?.(row) ?? row * rowHeight, [rowTop, rowHeight]);
   const paint = useCallback(() => {
     const list = scrollRef.current;
     if (!list || marks.length === 0) return;
@@ -105,15 +122,14 @@ export const ListRail = memo(function ListRail({
     const atEnd = list.scrollTop >= lastTop - 1;
     // The header sticks inside the list, so row 0 is on top at scrollTop 0. The
     // small addition covers a scroll position rounded down to a device pixel.
-    const row = (list.scrollTop + 1) / rowHeight;
+    const top = list.scrollTop + 1;
     let index = 0;
-    while (index + 1 < count && marks[index + 1].start <= row) index++;
+    while (index + 1 < count && topOf(marks[index + 1].start) <= top) index++;
 
     // Ticks are evenly spaced: the fill runs from one group's start to the next.
-    const lastRow = Math.max(1, lastTop / rowHeight);
-    const from = Math.min(lastRow, marks[index].start);
-    const to = Math.min(lastRow, marks[index + 1]?.start ?? lastRow);
-    const part = to > from ? Math.min(1, Math.max(0, (row - from) / (to - from))) : 1;
+    const from = Math.min(lastTop, topOf(marks[index].start));
+    const to = index + 1 < count ? Math.min(lastTop, topOf(marks[index + 1].start)) : lastTop;
+    const part = to > from ? Math.min(1, Math.max(0, (top - from) / (to - from))) : 1;
     const end = index + 1 < count ? (index + 1.5) / count : 1;
     const begin = (index + 0.5) / count;
     const fill = atEnd ? 1 : begin + (end - begin) * part;
@@ -128,7 +144,7 @@ export const ListRail = memo(function ListRail({
       clickedRef.current = null;
     }
     setCurrent(index);
-  }, [scrollRef, marks, rowHeight]);
+  }, [scrollRef, marks, topOf]);
 
   useLayoutEffect(paint, [paint, height]);
   useEffect(() => {
@@ -210,7 +226,10 @@ export const ListRail = memo(function ListRail({
       ref={stripRef}
       data-slot="list-rail-strip"
       data-idle={idle}
-      className="relative w-7 shrink-0"
+      className={cn(
+        slim ? 'pointer-events-none absolute inset-y-0 z-20 w-3' : 'relative w-7 shrink-0'
+      )}
+      style={slim ? { right: scrollbar } : undefined}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       onWheel={onWheel}
@@ -222,20 +241,28 @@ export const ListRail = memo(function ListRail({
           className={cn(
             'absolute inset-0 z-20 flex flex-col gap-2 py-3 transition-opacity duration-300',
             idle === 'faded' && 'opacity-30',
-            idle === 'gone' && 'pointer-events-none opacity-0'
+            idle === 'gone' ? 'pointer-events-none opacity-0' : 'pointer-events-auto'
           )}
         >
           {/* A fixed length: with the length of the name the ticks would move
               under the pointer whenever the group changes. */}
-          <p
-            aria-hidden="true"
-            data-slot="list-rail-current"
-            className="m-0 min-h-0 shrink basis-28 self-center truncate text-end text-xs font-semibold leading-7 text-muted-foreground [writing-mode:vertical-rl]"
-          >
-            {marks[Math.min(current, marks.length - 1)].label}
-          </p>
+          {!slim && (
+            <p
+              aria-hidden="true"
+              data-slot="list-rail-current"
+              className="m-0 min-h-0 shrink basis-28 self-center truncate text-end text-xs font-semibold leading-7 text-muted-foreground [writing-mode:vertical-rl]"
+            >
+              {marks[Math.min(current, marks.length - 1)].label}
+            </p>
+          )}
           <div className="relative min-h-0 flex-1">
-            <span aria-hidden="true" className="absolute inset-y-0 left-[13px] w-0.5 bg-border">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'absolute inset-y-0 w-0.5 bg-border',
+                slim ? 'left-[5px]' : 'left-[13px]'
+              )}
+            >
               {/* `paint` writes the transform. Tailwind's scale classes set another
                   property, which would multiply with it. */}
               <span
@@ -280,22 +307,30 @@ export const ListRail = memo(function ListRail({
                       const list = scrollRef.current;
                       if (!list) return;
                       const lastTop = list.scrollHeight - list.clientHeight;
-                      if (mark.start * rowHeight >= lastTop - 1) paint();
+                      if (topOf(mark.start) >= lastTop - 1) paint();
                     }}
                   >
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'rounded-full ring-2 ring-background',
+                        'rounded-full',
+                        slim ? 'ring-1 ring-card' : 'ring-2 ring-background',
                         active
-                          ? 'h-1.5 w-5 bg-primary'
-                          : 'h-1 w-3 bg-muted-foreground group-hover:bg-foreground'
+                          ? cn('h-1.5 bg-primary', slim ? 'w-2.5' : 'w-5')
+                          : cn(
+                              'h-1 bg-muted-foreground group-hover:bg-foreground',
+                              slim ? 'w-1.5' : 'w-3'
+                            )
                       )}
                     />
                     <span
                       aria-hidden="true"
                       data-slot="list-rail-label"
-                      className="pointer-events-none absolute right-full top-1/2 mr-1.5 hidden w-max max-w-80 -translate-y-1/2 truncate rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block"
+                      className={cn(
+                        'pointer-events-none absolute right-full top-1/2 mr-1.5 hidden w-max -translate-y-1/2 truncate rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block',
+                        // A narrow list has less room for it than the longest name takes.
+                        slim ? 'max-w-52' : 'max-w-80'
+                      )}
                     >
                       <span className="font-medium">{mark.label}</span>
                       <span className="text-muted-foreground"> · {mark.countLabel}</span>

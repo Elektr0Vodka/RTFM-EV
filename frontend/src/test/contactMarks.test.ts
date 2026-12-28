@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Contact, ContactGroup } from '../types';
-import { contactMarks, type ContactMark } from '../utils/contactMarks';
+import { contactMarks } from '../utils/contactMarks';
+import type { ListMark as ContactMark } from '../utils/listMarks';
 import {
   buildContactRows,
   sortContactRows,

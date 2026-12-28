@@ -1,5 +1,5 @@
 import type { Locale, TFn } from '../../i18n';
-import type { MarkLabel } from '../../utils/contactMarks';
+import type { MarkLabel } from '../../utils/listMarks';
 import { formatDateTime } from '../../utils/localeFormat';
 
 export function typeLabel(t: TFn, type: number): string {
@@ -31,6 +31,8 @@ export function contactMarkText(label: MarkLabel, t: TFn, locale: Locale): strin
       });
     case 'type':
       return typeLabel(t, label.type);
+    case 'quiet':
+      return t('chat_rail_quiet', { when: contactMarkText(label.when, t, locale) });
     case 'range':
       return t('list_rail_range', {
         from: contactMarkText(label.from, t, locale),

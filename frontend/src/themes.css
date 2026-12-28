@@ -172,6 +172,14 @@
   box-shadow: none;
 }
 
+/* The ticks of a jump rail are marks, not buttons to look at. */
+[data-theme='windows-95'] [data-slot='list-rail-tick'],
+[data-theme='windows-95'] [data-slot='list-rail-tick']:active {
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+
 [data-theme='windows-95'] button:active,
 [data-theme='windows-95'] button:active {
   box-shadow:
@@ -1003,6 +1011,13 @@
 
 [data-theme='paper-grove'] button:active {
   transform: translateY(0);
+}
+
+/* The ticks of a jump rail are marks, not buttons to look at. */
+[data-theme='paper-grove'] [data-slot='list-rail-tick'],
+[data-theme='paper-grove'] [data-slot='list-rail-tick']:hover {
+  transform: none;
+  box-shadow: none;
 }
 
 [data-theme='paper-grove'] ::-webkit-scrollbar-thumb {
