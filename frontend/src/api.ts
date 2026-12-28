@@ -211,6 +211,7 @@ import type {
   OpenHopNeighborScopes,
   OpenHopMqttStatus,
   OpenHopMqttConfigBody,
+  MessageDaysResponse,
   MessagesAroundResponse,
   ReactionTargetResponse,
   SharedLocationsResponse,
@@ -1806,6 +1807,12 @@ export const api = {
       `/messages/around/${messageId}${query ? `?${query}` : ''}`,
       { signal }
     );
+  },
+  /** Messages of one conversation per day in this browser's time zone. */
+  getMessageDays: (type: 'PRIV' | 'CHAN', conversationKey: string, signal?: AbortSignal) => {
+    const query = new URLSearchParams({ type, conversation_key: conversationKey });
+    query.set('tz', Intl.DateTimeFormat().resolvedOptions().timeZone);
+    return fetchJson<MessageDaysResponse>(`/messages/days?${query}`, { signal });
   },
   // `smaz`: send the text SMAZ-compressed when that takes fewer bytes.
   sendDirectMessage: (destination: string, text: string, smaz = false) =>

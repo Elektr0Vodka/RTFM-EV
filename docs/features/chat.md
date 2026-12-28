@@ -17,6 +17,7 @@ Step-by-step use of every screen is in the in-app User Guide, section Messaging 
 - **Mark unread from here** (stored on the server) and **Delete** from your local history (nothing is sent). Read state is shared live: read a conversation on one device and its unread badge clears in every other open browser.
 - **Message details** (click the hop count or tick on a message): the sender's own send time next to the time it was received, with a note when the sender's clock is a minute or more off, hop count, path hash size and region, above the routes it came in on.
 - **Date separators:** a line shows where a new day starts (Today, Yesterday or the date), by the time the message was received.
+- **Jump rail (desktop):** a long chat has a tick per day on its right edge, older days joined to months. Point at one for the day and its number of messages, click it to go to the first message of that day, also when it was not loaded yet. Needs a screen of 1024 px or wider and a mouse or touchpad; not in room server chats.
 - **Translate** a message with a language model (the provider set for unread summaries under Settings > Messages and chat). One message per click; the text of that message is sent to that provider, nothing goes over the radio.
 - **Unread channel summaries** (off by default) are written by the same model. When on, the unread text of the channel you open is sent to that provider. See [Model provider](#model-provider-for-summaries-and-translate).
 

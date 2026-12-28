@@ -166,6 +166,7 @@ function chatPaneProps(): any {
     onResendChannelMessage: vi.fn(async () => {}),
     onTargetReached: vi.fn(),
     onLoadNewer: vi.fn(async () => {}),
+    onLoadAround: vi.fn(async () => true),
     onJumpToBottom: vi.fn(),
     onDismissUnreadMarker: vi.fn(),
     onSendMessage: vi.fn(async () => {}),

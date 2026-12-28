@@ -95,6 +95,12 @@ import {
 import { ReplyQuote, replyAnchorOf } from './messageList/messageReply';
 import { DirectBadge, HopCountBadge, ScopeBadge } from './messageList/messageBadges';
 import { DaySeparator } from './messageList/DaySeparator';
+import { contactMarkText } from './contacts/contactMarkText';
+import { ListRail } from './ui/list-rail';
+import { useMessageDays } from '../hooks/useMessageDays';
+import { useIsListRailScreen } from '../map/controls/breakpoints';
+import { chatDayAt, chatDayMarks, chatDays } from '../utils/chatDayMarks';
+import { useListRailEnabled } from '../utils/listRailPreference';
 import { useToday } from '../hooks/useMinuteNow';
 import { formatDayLabel, startOfLocalDay } from '../utils/dayLabel';
 import { shownName } from '../utils/meshNames';
@@ -203,6 +209,8 @@ interface MessageListProps {
   hasNewerMessages?: boolean;
   loadingNewer?: boolean;
   onLoadNewer?: () => void;
+  /** Loads the part of the chat around a message, for a day that is not loaded; false when it failed. */
+  onLoadAround?: (messageId: number) => Promise<boolean>;
   onJumpToBottom?: () => void;
   preSorted?: boolean;
   /**
@@ -227,6 +235,8 @@ const UrlPreviewCard = lazy(() =>
 // Defaults with one reference: a fresh [] per render would rebuild every row.
 const NO_CHANNELS: Channel[] = [];
 const NO_ANALYZER_SITES: AnalyzerSite[] = [];
+/** Keeps the jump rail clear of the filter button above it and the scroll button below. */
+const RAIL_INSET = { top: 44, bottom: 56 };
 
 /**
  * Starting guess for an unmeasured row: a single-line message with its header.
@@ -350,6 +360,7 @@ export const MessageList = memo(function MessageList({
   hasNewerMessages = false,
   loadingNewer = false,
   onLoadNewer,
+  onLoadAround,
   onJumpToBottom,
   preSorted = false,
   translateEnabled = false,
@@ -1044,6 +1055,101 @@ export const MessageList = memo(function MessageList({
     targetScrolledRef.current = true;
     onTargetReached?.();
   }, [messages, rowMessages, rowIdFor, targetMessageId, onTargetReached, scrollToIndex]);
+
+  // The jump rail: a tick per day of the whole conversation. A room is not in
+  // the order its posts came in, so it has no days to jump between.
+  const railWanted = useListRailEnabled();
+  const railFits = useIsListRailScreen();
+  const railFor = railWanted && railFits && !preSorted && !loading ? messages[0] : undefined;
+  const shrunkRef = useRef({ length: 0, times: 0 });
+  // Fewer messages with the same loaded part: some were deleted.
+  if (messages.length < shrunkRef.current.length) shrunkRef.current.times++;
+  shrunkRef.current.length = messages.length;
+  const messageDays = useMessageDays(
+    railFor?.type === 'PRIV' || railFor?.type === 'CHAN' ? railFor.type : null,
+    railFor?.conversation_key ?? null,
+    [
+      today,
+      shrunkRef.current.times,
+      [...hiddenHopWidths].sort().join(),
+      [...hiddenRadioSfs].sort().join(),
+      hideMalformed,
+      hideNameFiltered,
+      hideSpam,
+      hideDuplicates,
+      hideBots,
+    ].join('|')
+  );
+  const railDays = useMemo(
+    () => (messageDays ? chatDays(messageDays.days, messageDays.last_id, sortedMessages) : []),
+    [messageDays, sortedMessages]
+  );
+  const railTotal = railDays.reduce((sum, day) => sum + day.count, 0);
+  const buildRailMarks = useCallback(
+    (max: number) =>
+      chatDayMarks(railDays, max).map((mark) => ({
+        id: mark.id,
+        start: mark.start,
+        count: mark.count,
+        label: contactMarkText(mark.label, t, locale),
+        countLabel: t('chat_day_rail_count', { count: mark.count }),
+      })),
+    [railDays, t, locale]
+  );
+  const railPosition = useCallback(() => {
+    const list = listRef.current;
+    const top = list ? virtualizer.getVirtualItemForOffset(list.scrollTop + 1)?.index : undefined;
+    const row = rowMessages[top ?? 0];
+    if (!list || !row || railDays.length === 0) return { row: 0, atEnd: false };
+    const index = chatDayAt(railDays, row.received_at);
+    const day = railDays[index];
+    const nextAt = railDays[index + 1]?.first_at ?? Infinity;
+    let first = top ?? 0;
+    while (first > 0 && rowMessages[first - 1].received_at >= day.first_at) first--;
+    let passed = (top ?? 0) - first;
+    if (first === 0 && hasOlderMessages) {
+      // The start of this day is not loaded: count from its end.
+      let end = top ?? 0;
+      while (end < rowMessages.length && rowMessages[end].received_at < nextAt) end++;
+      passed = Math.max(0, day.count - (end - (top ?? 0)));
+    }
+    return {
+      row: day.start + Math.min(day.count - 1, passed),
+      atEnd: !hasNewerMessages && list.scrollTop >= list.scrollHeight - list.clientHeight - 1,
+    };
+  }, [railDays, rowMessages, virtualizer, hasOlderMessages, hasNewerMessages]);
+
+  // Scrolls to the first shown message from `time` on, once it is loaded.
+  const pendingDayRef = useRef<{ time: number } | null>(null);
+  const scrollToPendingDay = useCallback(() => {
+    const time = pendingDayRef.current?.time;
+    if (time === undefined || messages.length === 0) return;
+    const oldest = messages.reduce((min, m) => Math.min(min, m.received_at), Infinity);
+    const newest = messages.reduce((max, m) => Math.max(max, m.received_at), 0);
+    // Older messages from the same second can be missing; the day is still right.
+    if ((hasOlderMessages && oldest > time) || (hasNewerMessages && newest < time)) return;
+    pendingDayRef.current = null;
+    pendingBottomScrollRef.current = false;
+    const index = rowMessages.findIndex((m) => m.received_at >= time);
+    scrollToIndex(index === -1 ? rowMessages.length - 1 : index, 'start');
+  }, [messages, rowMessages, hasOlderMessages, hasNewerMessages, scrollToIndex]);
+  useLayoutEffect(scrollToPendingDay, [scrollToPendingDay]);
+  const jumpToDay = useCallback(
+    (start: number) => {
+      const day = railDays.find((entry) => entry.start === start);
+      if (!day) return;
+      const wanted = { time: day.first_at };
+      pendingDayRef.current = wanted;
+      scrollToPendingDay();
+      if (pendingDayRef.current === null) return;
+      const load = onLoadAround?.(day.first_id) ?? Promise.resolve(false);
+      void load.then((loaded) => {
+        // Not loaded: a page that comes in later must not scroll there any more.
+        if (!loaded && pendingDayRef.current === wanted) pendingDayRef.current = null;
+      });
+    },
+    [railDays, scrollToPendingDay, onLoadAround]
+  );
 
   // Reset target scroll tracking when targetMessageId changes
   useEffect(() => {
@@ -2726,6 +2832,21 @@ export const MessageList = memo(function MessageList({
           </div>
         )}
       </div>
+
+      {railFor && !bookmarkedOnly && (
+        <ListRail
+          slim
+          label={t('chat_day_rail_nav')}
+          scrollRef={listRef}
+          totalRows={railTotal}
+          rowCount={railTotal}
+          rowHeight={estimatedRowHeight}
+          position={railPosition}
+          inset={RAIL_INSET}
+          buildMarks={buildRailMarks}
+          onJump={jumpToDay}
+        />
+      )}
 
       {/* Scroll to bottom button */}
       {showJumpToUnread && (
