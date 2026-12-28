@@ -161,7 +161,7 @@ describe('overview', () => {
     events = [mark([file(1)])];
     page();
     fireEvent.click(await screen.findByRole('button', { name: /Delete.*Antenna/ }));
-    expect(await screen.findByText(new RegExp(text.replace(/[./]/g, '\\$&')))).toBeInTheDocument();
+    expect(await screen.findByText(text, { exact: false })).toBeInTheDocument();
   });
 
   it('does not talk about files when there are none', async () => {
