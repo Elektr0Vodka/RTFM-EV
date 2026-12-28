@@ -94,6 +94,9 @@ import {
 } from './messageList/messageContent';
 import { ReplyQuote, replyAnchorOf } from './messageList/messageReply';
 import { DirectBadge, HopCountBadge, ScopeBadge } from './messageList/messageBadges';
+import { DaySeparator } from './messageList/DaySeparator';
+import { useToday } from '../hooks/useMinuteNow';
+import { formatDayLabel, startOfLocalDay } from '../utils/dayLabel';
 import { shownName } from '../utils/meshNames';
 export type { HashtagRenderCtx } from './messageList/messageContent';
 export type { MessageCardBodyProps } from './messageList/MessageCardBody';
@@ -394,6 +397,7 @@ export const MessageList = memo(function MessageList({
   // Non-zero because the container carries p-4 and can show a loading/older
   // banner above the rows; see the scrollMargin note on the virtualizer.
   const [scrollMargin, setScrollMargin] = useState(0);
+  const today = useToday();
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
   const [selectedPath, setSelectedPath] = useState<{
     paths: MessagePath[];
@@ -1767,6 +1771,15 @@ export const MessageList = memo(function MessageList({
             // (conversation switch, blocked-sender refilter). Rendering ahead of
             // that would dereference undefined and blank the whole chat pane.
             if (!msg) return null;
+            // Set on the first shown message of a day, so a filter never hides a day.
+            const day = startOfLocalDay(msg.received_at * 1000);
+            const dayLabel =
+              index > 0 && startOfLocalDay(rowMessages[index - 1].received_at * 1000) === day
+                ? null
+                : formatDayLabel(day, today, {
+                    today: t('chat_day_today'),
+                    yesterday: t('chat_day_yesterday'),
+                  });
             // A command another companion sent to our radio: a compact line, not a bubble.
             if (msg.txt_type === TXT_TYPE_CLI_COMMAND && !msg.outgoing) {
               return (
@@ -1777,6 +1790,7 @@ export const MessageList = memo(function MessageList({
                   className="absolute left-0 top-0 flex w-full flex-col pb-0.5"
                   style={{ transform: `translateY(${virtualRow.start - scrollMargin}px)` }}
                 >
+                  {dayLabel !== null && <DaySeparator label={dayLabel} />}
                   <RemoteCliCommandRow
                     message={msg}
                     senderName={getContact(msg.conversation_key)?.name ?? null}
@@ -1809,6 +1823,7 @@ export const MessageList = memo(function MessageList({
               highlightedMessageId === msg.id,
               unreadMarkerIndex === index ? setUnreadMarkerElement : null,
               rowQuote ? JSON.stringify(rowQuote) : null,
+              dayLabel,
             ];
             const cachedRow = reuseRows ? rowCache.rows.get(msg.id) : undefined;
             if (cachedRow && sameValues(cachedRow.inputs, rowInputs)) {
@@ -1912,9 +1927,9 @@ export const MessageList = memo(function MessageList({
                   isCorruptUnnamedChannelMessage(prevMsg, prevParsedSender)
                 )
               : null;
-            const isFirstInGroup = currentSenderKey !== prevSenderKey;
+            // A new day starts a new group: its first message shows who sent it.
+            const isFirstInGroup = dayLabel !== null || currentSenderKey !== prevSenderKey;
             const showAvatar = !msg.outgoing && isFirstInGroup;
-            const isFirstMessage = index === 0;
 
             // Get avatar info for incoming messages
             let avatarName: string | null = null;
@@ -2461,6 +2476,7 @@ export const MessageList = memo(function MessageList({
                 // down, so subtract it back out when positioning within it.
                 style={{ transform: `translateY(${virtualRow.start - scrollMargin}px)` }}
               >
+                {dayLabel !== null && <DaySeparator label={dayLabel} />}
                 {unreadMarkerIndex === index &&
                   (onDismissUnreadMarker ? (
                     <button
@@ -2559,7 +2575,7 @@ export const MessageList = memo(function MessageList({
                       'msg-card group relative w-full max-w-3xl rounded-xl px-3.5 py-2.5',
                       narrowTouch && 'msg-tap-row outline-hidden',
                       msg.outgoing ? 'bg-msg-outgoing' : 'bg-msg-incoming',
-                      !isFirstMessage && 'mt-1.5',
+                      dayLabel === null && 'mt-1.5',
                       highlightedMessageId === msg.id && 'message-highlight'
                     )}
                   >
@@ -2629,7 +2645,7 @@ export const MessageList = memo(function MessageList({
                       'group flex items-start',
                       narrowTouch ? 'msg-tap-row max-w-[95%] outline-hidden' : 'max-w-[85%]',
                       msg.outgoing && 'flex-row-reverse self-end',
-                      isFirstInGroup && !isFirstMessage && 'mt-3'
+                      isFirstInGroup && dayLabel === null && 'mt-3'
                     )}
                   >
                     {!msg.outgoing && (
