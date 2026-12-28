@@ -30,6 +30,7 @@ const ERROR_KEYS = Object.fromEntries(
     'day',
     'day_range',
     'duplicate_day',
+    'event_log_file',
     'host_not_found',
     'no_address',
     'not_allowed',

@@ -30,7 +30,7 @@ from app.models import (
 )
 from app.services.new_nodes import resolve_zone
 
-FORMAT = "rtfm-ev-events"
+FORMAT = spam_site.EVENT_LOG_FORMAT
 VERSION = 1
 MAX_EVENTS = 20_000
 # The one size limit of an import. 5,000 events with a note at its limit fit.

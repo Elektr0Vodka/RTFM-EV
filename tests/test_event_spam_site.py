@@ -593,6 +593,12 @@ class TestFileImport:
         assert response.json()["code"] == "not_data"
         assert await _events() == []
 
+    async def test_an_event_log_file_is_recognised(self, test_db, client):
+        """The site offers its runs as one too; it belongs in the other import."""
+        response = await _import(client, event_transfer.export_json([], []))
+        assert response.status_code == 422
+        assert response.json()["code"] == "event_log_file"
+
     async def test_a_file_that_is_too_large_is_refused_while_it_arrives(self, test_db, client):
         sent = []
 

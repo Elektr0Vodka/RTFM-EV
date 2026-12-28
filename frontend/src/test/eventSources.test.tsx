@@ -286,6 +286,26 @@ describe('the spam site importer', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it('says where an event log file belongs', async () => {
+    sources = [site()];
+    const refused = Object.assign(new Error('This is an event log file'), {
+      code: 'event_log_file',
+    });
+    vi.spyOn(api, 'importSpamSiteData').mockRejectedValue(refused);
+    const failed = vi.spyOn(toast, 'error');
+    page();
+    const file = new File(['{}'], 'runs.json', { type: 'application/json' });
+    fireEvent.change(within(await row('spam_site')).getByTestId('spam-site-file'), {
+      target: { files: [file] },
+    });
+    await waitFor(() =>
+      expect(failed).toHaveBeenCalledWith(expect.anything(), {
+        description:
+          "This is an Event log file, not the spam site's data.json. Go to the Events tab and choose Import below the list.",
+      })
+    );
+  });
+
   it('fetches now when asked', async () => {
     sources = [site({ enabled: true, last_run_at: 100 })];
     const fetchNow = vi.spyOn(api, 'fetchSpamSiteNow').mockResolvedValue(sources[0]);

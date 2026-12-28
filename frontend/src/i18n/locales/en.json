@@ -11060,6 +11060,7 @@
   "event_spam_site_error_day": "A row of the data has no readable day.",
   "event_spam_site_error_day_range": "A day in the data is before 2024 or in the future.",
   "event_spam_site_error_duplicate_day": "A day is in the data twice.",
+  "event_spam_site_error_event_log_file": "This is an Event log file, not the spam site's data.json. Go to the Events tab and choose Import below the list.",
   "event_spam_site_error_host_not_found": "The host name was not found.",
   "event_spam_site_error_no_address": "Enter the address of the spam site's data first.",
   "event_spam_site_error_not_allowed": "The address points somewhere a download may not go: a public name into your own network, or a link-local address.",
