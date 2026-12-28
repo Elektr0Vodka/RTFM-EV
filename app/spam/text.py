@@ -127,6 +127,11 @@ def longest_piece(text: str) -> str:
     return max((piece.strip() for piece in text.split("\n")), key=len, default="")
 
 
+def trailing_spaces(text: str) -> int:
+    """How many spaces a message ends in."""
+    return len(text) - len(text.rstrip(" "))
+
+
 def normalise(text: str) -> str:
     """The comparison form of a message body.
 

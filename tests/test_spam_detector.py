@@ -265,6 +265,47 @@ class TestDuplicateRestart:
         assert say(det, clock, "Sarah" if scope == "others" else "Dave", LONG).duplicate
 
 
+class TestPaddedCopies:
+    """A copy sent under the same name, told apart only by spaces added at the end."""
+
+    @pytest.mark.parametrize("added", [1, 2, 10])
+    def test_a_copy_with_spaces_added_is_caught_under_the_same_name(self, added):
+        det, clock = make()
+        say(det, clock, "Dave", LONG)
+        det.decide()
+        copy = say(det, clock, "Dave", LONG + " " * added)
+        assert copy.duplicate
+
+    def test_a_message_that_ends_in_a_space_may_be_resent(self):
+        det, clock = make()
+        say(det, clock, "Dave", LONG + " ")
+        det.decide()
+        assert say(det, clock, "Dave", LONG + " ").matched is None
+        assert say(det, clock, "Dave", LONG + "  ").duplicate
+
+    def test_a_resend_without_the_space_lowers_what_counts_as_added(self):
+        det, clock = make()
+        say(det, clock, "Dave", LONG + " ")
+        det.decide()
+        say(det, clock, "Dave", LONG)
+        assert det.decide().changed
+        assert say(det, clock, "Dave", LONG + " ").duplicate
+
+    def test_an_edited_message_with_the_same_words_still_goes_out(self):
+        det, clock = make()
+        say(det, clock, "Dave", LONG)
+        det.decide()
+        assert say(det, clock, "Dave", LONG + "!").matched is None
+
+    def test_a_copy_made_after_a_restart_is_still_caught(self):
+        det, clock = make()
+        say(det, clock, "Dave", LONG)
+        det.decide()
+        again = SpamDetector(det.config, clock=clock)
+        again.load(json.loads(json.dumps(det.dump())))
+        assert say(again, clock, "Dave", LONG + " ").duplicate
+
+
 class TestShortDuplicates:
     def test_a_five_character_message_can_be_deduplicated(self):
         det, clock = make(overrides={"dedupe_scope": "same", "dedupe_min_chars": 5})

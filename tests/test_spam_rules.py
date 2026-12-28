@@ -1,5 +1,7 @@
 """Spam Guard rule rendering, and that rendered rules agree with the detector."""
 
+import json
+
 import pytest
 
 from app.services.host_repeater import HostRepeaterRuntime
@@ -122,11 +124,10 @@ class TestHostDocuments:
         det, clock = make()
         say(det, clock, "Dave", LONG)
         det.decide()
+        dave = {"field": "channel_sender", "op": "not_equals", "value": "Dave"}
         (rule,) = render(det, "host").before
         assert rule["if"]["all"][-1] == {
-            "field": "channel_sender",
-            "op": "not_equals",
-            "value": "Dave",
+            "any": [dave, {"field": "channel_message_body", "op": "ends_with", "value": " "}]
         }
 
     def test_duplicate_block_for_the_same_name_only(self):
@@ -174,6 +175,21 @@ class TestHostDocuments:
         det.decide()
         event = say(det, clock, sender, LONG)
         assert (host_verdict(det, event) == "drop") == (event.matched is not None)
+
+    def test_a_copy_with_spaces_added_is_dropped_by_the_host(self):
+        det, clock = make()
+        say(det, clock, "Dave", LONG)
+        det.decide()
+        assert host_verdict(det, say(det, clock, "Dave", LONG)) == "allow"
+        assert host_verdict(det, say(det, clock, "Dave", LONG + " ")) == "drop"
+
+    def test_no_rule_for_added_spaces_on_openhop(self):
+        """A node cuts spaces off the end of a text, so such a rule never matches there."""
+        det, clock = make()
+        say(det, clock, "Dave", LONG)
+        det.decide()
+        (rule,) = render(det, "openhop").before
+        assert "ends_with" not in json.dumps(rule)
 
     def test_words_block_requires_every_word(self):
         det, clock = make(overrides={"dedupe_enabled": False, "enable_hop_rules": False})
