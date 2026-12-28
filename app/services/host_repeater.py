@@ -59,6 +59,7 @@ from app.services.host_repeater_engine import (
     TxDutyWindow,
     lora_airtime_ms,
 )
+from app.services.host_repeater_flows import Claim
 from app.services.host_repeater_neighbors import NeighbourTable, zero_hop_repeater_advert
 from app.services.host_repeater_settings import (
     STORED_DOCUMENT,
@@ -613,6 +614,7 @@ class HostRepeaterRuntime:
         decision = self.engine.decide(raw, facts, now, wall_now=time.time())
         latency_ms = max(0.0, (now - arrival) * 1000.0)
         if decision.forward and latency_ms > self.settings.max_forward_latency_ms:
+            self.engine.undo_last()
             decision = Decision(
                 False,
                 "too_late",
@@ -899,6 +901,13 @@ class HostRepeaterRuntime:
                     self.stats.echo_after_our_tx += 1
 
     # ── radio stats sampler hook ─────────────────────────────────────────
+
+    def on_armed(self) -> None:
+        self.engine.forget_shadow_holds()
+
+    def on_forward_dropped(self, claim: Claim | None) -> None:
+        """A forward the sender dropped: it does not count for the filter rules on one node."""
+        self.engine.give_back(claim)
 
     def on_forward_sent(self, airtime_ms: float) -> None:
         """A forward was handed to the radio (armed mode): airtime for the region gate."""

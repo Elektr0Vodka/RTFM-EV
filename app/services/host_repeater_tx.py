@@ -35,6 +35,7 @@ from meshcore.events import EventType
 from app.outbound_guard import OutboundPath, check_outbound
 from app.radio import RadioDisconnectedError, RadioOperationBusyError
 from app.services.host_repeater_engine import Decision, RadioParams
+from app.services.host_repeater_flows import Claim
 from app.services.host_repeater_link import RadioSnapshot, radio_snapshot
 from app.services.host_repeater_settings import sub_band_duty_limit
 from app.services.radio_runtime import radio_runtime as radio_manager
@@ -101,6 +102,7 @@ class ForwardJob:
     payload_type: str
     airtime_ms: float
     lock_retries: int = 0
+    claim: Claim | None = None
 
 
 class TxStats:
@@ -223,6 +225,7 @@ class HostRepeaterTx:
         self._errors.clear()
         self._table_full_streak = 0
         self._queue_full_since = None
+        self.runtime.on_armed()
         self._ensure_task()
         logger.warning(
             "Host repeater ARMED: forwarding on %.3f MHz (sub-band limit %s%%)",
@@ -242,6 +245,8 @@ class HostRepeaterTx:
         self._pending_rearm = rearm_when_reconnected
         if self._queue:
             self.stats.dropped_disarmed += len(self._queue)
+            for job in self._queue:
+                self.runtime.on_forward_dropped(job.claim)
             self._queue.clear()
         if was_armed or reason == "user":
             self.disarm_reason = reason
@@ -306,10 +311,11 @@ class HostRepeaterTx:
             packet_hash=decision.packet_hash,
             payload_type=decision.payload_type_name,
             airtime_ms=decision.airtime_ms or 0.0,
+            claim=decision.claim,
         )
         cap = settings.max_pending_forwards
         while len(self._queue) >= cap:
-            self._queue.popleft()
+            self.runtime.on_forward_dropped(self._queue.popleft().claim)
             self.stats.dropped_queue_full += 1
         self._queue.append(job)
         if len(self._queue) >= cap:
@@ -363,6 +369,7 @@ class HostRepeaterTx:
             self._queue_full_since = None
             if now > job.deadline:
                 self.stats.dropped_too_late += 1
+                self.runtime.on_forward_dropped(job.claim)
                 continue
             if self.in_flight(now) >= self.runtime.settings.max_in_flight:
                 # The firmware still holds our previous forwards: retry on the next pass.
@@ -388,7 +395,12 @@ class HostRepeaterTx:
         return None
 
     async def _send(self, job: ForwardJob) -> None:
-        """Hand one job to the firmware, retrying a busy radio lock until the deadline."""
+        if not await self._hand_over(job):
+            self.runtime.on_forward_dropped(job.claim)
+
+    async def _hand_over(self, job: ForwardJob) -> bool:
+        """Hand one job to the firmware, retrying a busy radio lock until the deadline.
+        False when it was certainly not sent."""
         while self.armed:
             try:
                 async with radio_manager.radio_operation(
@@ -400,7 +412,7 @@ class HostRepeaterTx:
                 self.stats.lock_retries += 1
                 if time.monotonic() + LOCK_RETRY_SECONDS > job.deadline:
                     self.stats.dropped_lock_busy += 1
-                    return
+                    return False
                 await asyncio.sleep(LOCK_RETRY_SECONDS)
                 continue
             except RadioDisconnectedError:
@@ -408,14 +420,15 @@ class HostRepeaterTx:
                     "radio_disconnected",
                     rearm_when_reconnected=self.runtime.settings.auto_rearm_after_reconnect,
                 )
-                return
+                return False
             except Exception as exc:
                 self._record_send_error(f"{type(exc).__name__}: {exc}", table_full=False)
-                return
-            self._record_send_result(result, job)
-            return
+                return False
+            return self._record_send_result(result, job)
+        return False
 
-    def _record_send_result(self, result: Any, job: ForwardJob) -> None:
+    def _record_send_result(self, result: Any, job: ForwardJob) -> bool:
+        """False when the firmware refused it. Without an answer it may have been sent."""
         rtype = getattr(result, "type", None)
         if result is None or rtype == EventType.ERROR:
             payload = getattr(result, "payload", None)
@@ -424,7 +437,7 @@ class HostRepeaterTx:
                 f"error_code={code}" if code is not None else "no response",
                 table_full=(code == ERR_CODE_TABLE_FULL),
             )
-            return
+            return code is None
         self.stats.sent += 1
         self.stats.sent_airtime_ms += job.airtime_ms
         self.runtime.on_forward_sent(job.airtime_ms)
@@ -433,6 +446,7 @@ class HostRepeaterTx:
         self._table_full_streak = 0
         done_at = time.monotonic() + (job.airtime_ms + IN_FLIGHT_MARGIN_MS) / 1000.0
         self._in_flight.append(done_at)
+        return True
 
     def _record_send_error(self, detail: str, *, table_full: bool) -> None:
         self.stats.send_errors += 1

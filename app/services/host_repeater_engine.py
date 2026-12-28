@@ -50,7 +50,7 @@ import math
 import random
 from collections import OrderedDict, deque
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
 
@@ -72,6 +72,7 @@ from app.services.host_repeater_checks import (
     dmc_path_repeats,
 )
 from app.services.host_repeater_flows import (
+    Claim,
     FlowGuard,
     FlowLimiter,
     KeyThrottle,
@@ -298,6 +299,8 @@ class Decision:
     score: float | None = None
     # Filter dry-run: the DMC filter reason this forwarded flood would have been dropped for.
     filter_dryrun: str | None = None
+    # What it used up of the filter rules on one node, see ``ForwardingEngine.give_back``.
+    claim: Claim | None = None
 
     @property
     def payload_type_name(self) -> str:
@@ -995,6 +998,11 @@ class ForwardingEngine:
         self._flows.clear()
         self._guard.clear()
 
+    def forget_shadow_holds(self) -> None:
+        """Shadow mode sends nothing, so what it counted per node says nothing once armed."""
+        self._key_throttle.clear()
+        self.clear_flow_memory()
+
     def reset_filter_counters(self) -> None:
         """``clear stats``: counters only; settings and the advert cache stay."""
         self.filter_counters = FilterCounters()
@@ -1333,8 +1341,7 @@ class ForwardingEngine:
             # Only a relayed packet uses up a key rule's period, a login target or counts as
             # a request. A repeated direct packet does, as in the firmware: it checks later.
             if reason != "duplicate":
-                self._key_throttle.undo()
-                self._guard.undo()
+                self.undo_last()
             saved = None
             if reason in SAVED_AIRTIME_REASONS and self.radio is not None:
                 saved = self._relay_airtime_ms(env, rx_len)
@@ -1443,7 +1450,26 @@ class ForwardingEngine:
             hop_count=hops,
             rx_len=rx_len,
             filter_dryrun=dryrun,
+            claim=self._claim(),
         )
+
+    def _claim(self) -> Claim | None:
+        claim = replace(self._guard.claimed(), key=self._key_throttle.claimed())
+        return None if claim == Claim() else claim
+
+    def undo_last(self) -> None:
+        """The packet judged last is not relayed after all: its key rule period, login target
+        and request do not count. Conversation budgets stay used, as in the firmware."""
+        self._key_throttle.undo()
+        self._guard.undo()
+
+    def give_back(self, claim: Claim | None) -> None:
+        """``undo_last`` for a forward that was dropped later, with others judged since."""
+        if claim is None:
+            return
+        if claim.key is not None:
+            self._key_throttle.give_back(*claim.key)
+        self._guard.give_back(claim)
 
     def _relay_airtime_ms(self, env: ParsedPacketEnvelope, rx_len: int) -> float:
         """Airtime of re-sending a packet: a flood grows by our hash, a direct one loses it."""

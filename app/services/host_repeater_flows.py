@@ -81,6 +81,20 @@ def flow_of(ptype: int, payload: bytes, first_hop: bytes) -> tuple[str, bytes] |
     return cls, key + first_hop if cls == "group" else key
 
 
+@dataclass(frozen=True)
+class Claim:
+    """What one relayed packet used up, to give back when it is not sent after all.
+
+    By then other packets have been judged, so each part names its entry instead of
+    holding a copy of it, and an entry that is gone or started over is left alone.
+    """
+
+    key: tuple[tuple[str, int], int, int | None] | None = None  # rule, time, time before
+    sweep: tuple[bytes, int, int] | None = None  # key, start of its window, destination
+    dead: tuple[int, int, int] | None = None  # destination, source, first request
+    dead_pass: tuple[int, int] | None = None  # while held: time of this pass, of the one before
+
+
 class KeyThrottle:
     """``KeyRuleState``: when each "one per N seconds" rule last let a packet through."""
 
@@ -110,6 +124,17 @@ class KeyThrottle:
                 self._last[rule] = before
         self._undo = None
 
+    def claimed(self) -> tuple[tuple[str, int], int, int | None] | None:
+        if self._undo is None:
+            return None
+        rule, before = self._undo
+        return rule, self._last[rule], before
+
+    def give_back(self, rule: tuple[str, int], at: int, before: int | None) -> None:
+        if self._last.get(rule) == at:
+            self._undo = (rule, before)
+            self.undo()
+
     def allow(self, rule: tuple[str, int], now_ms: int) -> bool:
         secs = rule[1]
         last = self._last.get(rule)
@@ -124,13 +149,14 @@ class KeyThrottle:
 class _Sweep:
     key: bytes
     start: int
-    dests: list[int]
+    dests: dict[int, int]  # logins per destination
 
 
 @dataclass
 class _Dead:
     dst: int
     src: int
+    start: int
     last_req: int
     last_pass: int = 0
     unanswered: int = 0
@@ -158,7 +184,7 @@ class FlowGuard:
 
     def clear_sweep(self) -> None:
         self._sweep: list[_Sweep | None] = [None] * self.SWEEP_SLOTS
-        self._undo_sweep: tuple[int, _Sweep | None] | None = None
+        self._undo_sweep: tuple[int, _Sweep | None, int] | None = None
 
     def clear_dead(self) -> None:
         self._dead: list[_Dead | None] = [None] * self.DEAD_SLOTS
@@ -169,12 +195,49 @@ class FlowGuard:
 
     def undo(self) -> None:
         if self._undo_sweep is not None:
-            slot, sweep = self._undo_sweep
+            slot, sweep, _ = self._undo_sweep
             self._sweep[slot] = sweep
         if self._undo_dead is not None:
             slot, dead = self._undo_dead
             self._dead[slot] = dead
         self.forget_undo()
+
+    def claimed(self) -> Claim:
+        """What the packet just judged changed."""
+        sweep = dead = dead_pass = None
+        if self._undo_sweep is not None:
+            slot, _, dest = self._undo_sweep
+            entry = self._sweep[slot]
+            assert entry is not None
+            sweep = (entry.key, entry.start, dest)
+        if self._undo_dead is not None:
+            slot, before = self._undo_dead
+            now = self._dead[slot]
+            assert now is not None
+            dead = (now.dst, now.src, now.start)
+            if before is not None and before.held and before.start == now.start:
+                dead_pass = (now.last_pass, before.last_pass)
+        return Claim(sweep=sweep, dead=dead, dead_pass=dead_pass)
+
+    def give_back(self, claim: Claim) -> None:
+        if claim.sweep is not None:
+            key, start, dest = claim.sweep
+            for i, e in enumerate(self._sweep):
+                if e is not None and (e.key, e.start) == (key, start) and dest in e.dests:
+                    e.dests[dest] -= 1
+                    if not e.dests[dest]:
+                        del e.dests[dest]
+                    if not e.dests:
+                        self._sweep[i] = None
+        if claim.dead is not None:
+            for d in self._dead:
+                if d is None or not d.unanswered or (d.dst, d.src, d.start) != claim.dead:
+                    continue
+                if claim.dead_pass is None:
+                    d.unanswered -= 1
+                    d.held = False
+                elif d.last_pass == claim.dead_pass[0]:
+                    d.last_pass = claim.dead_pass[1]
 
     # ── login sweep ──────────────────────────────────────────────────────
 
@@ -186,14 +249,13 @@ class FlowGuard:
         if slot is None:
             slot = self._sweep_slot(now_ms, window)
         if entry is None or now_ms - entry.start >= window:  # unknown, or its window is over
-            self._undo_sweep = (slot, self._sweep[slot])
-            self._sweep[slot] = _Sweep(key, now_ms, [dest])
+            self._undo_sweep = (slot, self._sweep[slot], dest)
+            self._sweep[slot] = _Sweep(key, now_ms, {dest: 1})
             return True
-        if dest in entry.dests:
-            return True  # a node it already logged in to
-        if len(entry.dests) < targets:
-            self._undo_sweep = (slot, replace(entry, dests=list(entry.dests)))
-            entry.dests.append(dest)
+        # A node it already logged in to is always fine.
+        if dest in entry.dests or len(entry.dests) < targets:
+            self._undo_sweep = (slot, replace(entry, dests=dict(entry.dests)), dest)
+            entry.dests[dest] = entry.dests.get(dest, 0) + 1
             return True
         return False
 
@@ -227,7 +289,7 @@ class FlowGuard:
             slot = self._dead_slot(now_ms)
         self._undo_dead = (slot, replace(before) if (before := self._dead[slot]) else None)
         if entry is None or now_ms - entry.last_req >= self.DEAD_QUIET_MS:
-            entry = self._dead[slot] = _Dead(dst, src, now_ms)
+            entry = self._dead[slot] = _Dead(dst, src, now_ms, now_ms)
         entry.last_req = now_ms
         if entry.held:
             if now_ms - entry.last_pass >= mins * MINUTE_MS:

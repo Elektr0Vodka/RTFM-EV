@@ -9,6 +9,7 @@ import time
 from types import SimpleNamespace
 
 import pytest
+from meshcore.events import EventType
 from pydantic import ValidationError
 
 from app.fanout import community_mqtt as cm
@@ -31,6 +32,9 @@ from tests.test_host_repeater_engine import (
     engine,
     frame,
 )
+from tests.test_host_repeater_tx import err, ok
+from tests.test_host_repeater_tx import setup as setup
+from tests.test_host_repeater_tx import snap as tx_snap
 
 RESPONSE, ADVERT, ANON_REQ, PATH = 0x01, 0x04, 0x07, 0x08
 ALICE = bytes([0xA1]) + bytes(range(1, 32))
@@ -437,7 +441,7 @@ def test_clearing_and_switching_off_forget_the_conversations():
     assert empty()
 
 
-def test_mqtt_gets_counts_but_no_keys():
+def test_mqtt_gets_no_more_of_a_key_than_its_first_byte():
     eng = filtering(filter_keys=[key_rule(MALLORY)], **flows(req=(1, 60)))
     reasons(eng, [login(MALLORY, 0x10), request(0x10, 0x20), request(0x10, 0x20)])
     payload = cm._format_filter_stats(
@@ -452,7 +456,8 @@ def test_mqtt_gets_counts_but_no_keys():
     assert payload["flow"]["classes"]["req"] == {"burst": 1, "secs": 60, "drops": 1}
     assert payload["flow"]["sweep"]["targets"] == 0 and payload["flow"]["dead"]["requests"] == 0
     assert "keys" not in payload
-    assert MALLORY[:4].hex() not in json.dumps(payload).lower()
+    assert {s["hash"] for s in payload["top_sources"]} == {MALLORY[:1].hex(), "20"}
+    assert MALLORY[:2].hex() not in json.dumps(payload).lower()
 
 
 @pytest.mark.asyncio
@@ -505,3 +510,180 @@ async def test_only_contacts_with_a_whole_key_are_known_by_key(test_db):
     assert known["contacts"] == ({ALICE, MALLORY}, {ALICE[0], MALLORY[0]})
     assert known["off"] == (frozenset(), frozenset())
     assert time.monotonic() >= runtime._contacts_at > 0
+
+
+# ── through the runtime: what a packet that is not sent after all counted ────
+
+
+async def hear(rt, raw: bytes, *, late: float = 0.0) -> str:
+    decision = await rt.observe(
+        raw,
+        snr=5.0,
+        rssi=-90,
+        arrival=time.monotonic() - late,
+        result={},
+        pre=None,
+        radio=tx_snap(),
+    )
+    assert decision is not None
+    return decision.reason
+
+
+def runtime_with(rt, **rules):
+    base = {"admin_enabled": True, "shadow_enabled": True, "filter_enabled": True}
+    rt.settings = HostRepeaterSettings(**base, **rules)
+    rt.engine.configure(settings=rt.settings)
+    return rt
+
+
+@pytest.mark.asyncio
+async def test_a_packet_that_comes_too_late_counts_for_nothing(test_db):
+    rt = runtime_with(HostRepeaterRuntime(), filter_dead_requests=2)
+    assert [await hear(rt, request(0x10, 0x20), late=60) for _ in range(2)] == ["too_late"] * 2
+    assert [await hear(rt, request(0x10, 0x20)) for _ in range(3)] == [
+        "flood",
+        "flood",
+        "filter_dead",
+    ]
+
+    rt = runtime_with(HostRepeaterRuntime(), filter_keys=[key_rule(MALLORY, secs=600)])
+    assert await hear(rt, login(MALLORY, 0x10), late=60) == "too_late"
+    assert [await hear(rt, login(MALLORY, 0x10)) for _ in range(2)] == ["flood", "filter_key"]
+
+    rt = runtime_with(HostRepeaterRuntime(), filter_sweep_targets=1)
+    assert await hear(rt, login(MALLORY, 0x10), late=60) == "too_late"
+    assert await hear(rt, login(MALLORY, 0x11)) == "flood"
+    assert await hear(rt, login(MALLORY, 0x12)) == "filter_sweep"
+
+
+RULES = {
+    "filter_dead_requests": 1,
+    "filter_sweep_targets": 1,
+    "filter_keys": [key_rule(ALICE, secs=600)],
+}
+
+
+async def _queue_full(s):
+    for i in range(s.runtime.settings.max_pending_forwards):
+        assert await hear(s.runtime, frame(FLOOD, GRP_TXT, 1, b"\x77", bytes([i]) * 20)) == "flood"
+    assert s.tx.stats.dropped_queue_full == 3
+
+
+async def _deadline(s):
+    await s.tx._tick(time.monotonic() + 3600, tx_snap())
+    assert s.tx.stats.dropped_too_late == 3
+
+
+async def _radio_busy(s):
+    s.radio.busy = True
+    for job in s.tx._queue:
+        job.send_at = job.deadline = 0.0
+        await s.tx._send(job)
+    s.tx._queue.clear()
+    assert s.tx.stats.dropped_lock_busy == 3
+
+
+async def _refused(s):
+    s.radio.results = [err(6)] * 3
+    for job in s.tx._queue:
+        await s.tx._send(job)
+    s.tx._queue.clear()
+    assert s.tx.stats.send_errors == 3
+
+
+@pytest.mark.parametrize("lose", [_queue_full, _deadline, _radio_busy, _refused])
+@pytest.mark.asyncio
+async def test_a_forward_the_sender_drops_counts_for_nothing(setup, test_db, lose):
+    rt = runtime_with(setup.runtime, duty_cycle_enforced=False, **RULES)
+    setup.tx.arm(confirm=True)
+    # A request, a login and a throttled login, each at the limit of its own rule.
+    assert await hear(rt, request(0x10, 0x20)) == "flood"
+    assert await hear(rt, login(MALLORY, 0x11)) == "flood"
+    assert await hear(rt, login(ALICE, 0x12)) == "flood"
+    assert await hear(rt, request(0x10, 0x20)) == "filter_dead"
+    assert await hear(rt, login(MALLORY, 0x13)) == "filter_sweep"
+    assert await hear(rt, login(ALICE, 0x12)) == "filter_key"
+    await lose(setup)
+    assert await hear(rt, request(0x10, 0x20)) == "flood"
+    assert await hear(rt, login(MALLORY, 0x13)) == "flood"
+    assert await hear(rt, login(ALICE, 0x12)) == "flood"
+
+
+@pytest.mark.asyncio
+async def test_a_forward_that_was_sent_or_may_have_been_keeps_counting(setup, test_db):
+    rt = runtime_with(setup.runtime, duty_cycle_enforced=False, **RULES)
+    setup.tx.arm(confirm=True)
+    no_answer = SimpleNamespace(type=EventType.ERROR, payload={"reason": "no_event_received"})
+    for result in (ok(), no_answer):
+        rt.engine.reset_state()
+        assert await hear(rt, request(0x10, 0x20)) == "flood"
+        setup.radio.results = [result]
+        await setup.tx._send(setup.tx._queue.popleft())
+        assert await hear(rt, request(0x10, 0x20)) == "filter_dead"
+
+
+@pytest.mark.asyncio
+async def test_arming_forgets_what_shadow_mode_counted(setup, test_db):
+    rt = runtime_with(setup.runtime, **RULES)
+    first = [request(0x10, 0x20), login(MALLORY, 0x11), login(ALICE, 0x12)]
+
+    def again():
+        return [request(0x10, 0x20), login(MALLORY, 0x13), login(ALICE, 0x12)]
+
+    assert [await hear(rt, raw) for raw in first] == ["flood"] * 3
+    held = ["filter_dead", "filter_sweep", "filter_key"]
+    assert [await hear(rt, raw) for raw in again()] == held
+    setup.tx.arm(confirm=True)
+    assert [await hear(rt, raw) for raw in again()] == ["flood"] * 3
+    assert [await hear(rt, raw) for raw in [request(0x10, 0x20), login(MALLORY, 0x14)]] == held[:2]
+    # Arming while armed changes nothing.
+    setup.tx.arm(confirm=True)
+    assert await hear(rt, request(0x10, 0x20)) == "filter_dead"
+
+
+def test_giving_back_leaves_what_others_did_since():
+    eng = filtering(filter_dead_requests=3, filter_dead_minutes=10)
+    forwards = [judge(eng, request(0x10, 0x20)) for _ in range(3)]
+    assert judge(eng, request(0x10, 0x20)).reason == "filter_dead"
+    eng.give_back(forwards[0].claim)  # two still count: one more may go
+    assert reasons(eng, [request(0x10, 0x20) for _ in range(2)]) == ["flood", "filter_dead"]
+    # An answer started the count over: the old requests no longer matter.
+    judge(eng, request(0x20, 0x10, RESPONSE))
+    fresh = [judge(eng, request(0x10, 0x20), NOW + 1) for _ in range(3)]
+    for old in forwards:
+        eng.give_back(old.claim)
+    assert judge(eng, request(0x10, 0x20), NOW + 1).reason == "filter_dead"
+    assert all(d.forward for d in fresh)
+    # The one request of a period, dropped by the sender, may be tried again.
+    late = judge(eng, request(0x10, 0x20), NOW + 602)
+    assert late.forward and judge(eng, request(0x10, 0x20), NOW + 603).reason == "filter_dead"
+    eng.give_back(late.claim)
+    assert judge(eng, request(0x10, 0x20), NOW + 604).forward
+
+    eng = filtering(filter_sweep_targets=1)
+    twice = [judge(eng, login(MALLORY, 0x10)) for _ in range(2)]
+    eng.give_back(twice[0].claim)  # the other login to that node was sent
+    assert judge(eng, login(MALLORY, 0x11)).reason == "filter_sweep"
+    eng.give_back(twice[1].claim)
+    assert judge(eng, login(MALLORY, 0x11)).forward
+
+
+def test_a_forward_without_these_rules_claims_nothing():
+    assert judge(filtering(), request(0x10, 0x20)).claim is None
+    assert judge(filtering(**flows(req=(5, 60))), request(0x10, 0x20)).claim is None
+
+
+@pytest.mark.asyncio
+async def test_a_contact_known_by_part_of_its_key_is_a_stranger_everywhere(test_db):
+    await ContactRepository.upsert(ContactUpsert(public_key=ALICE[:6].hex()))
+    await ContactRepository.upsert(ContactUpsert(public_key=MALLORY.hex()))
+    rt = runtime_with(HostRepeaterRuntime(), filter_acl_bypass="contacts")
+    await rt._refresh_contacts()
+    assert rt._acl_bytes() == {MALLORY[0]} and rt._acl_keys() == {MALLORY}
+
+
+def test_only_logins_from_a_contact_are_left_out_of_the_login_check():
+    eng = filtering(filter_sweep_targets=1)
+    own = [login(MALLORY, 0x10), login(MALLORY, ALICE[0])]
+    assert reasons(eng, own, contacts=(ALICE,)) == ["flood", "filter_sweep"]
+    assert reasons(eng, [login(ALICE, d) for d in (1, 2)], contacts=(ALICE,)) == ["flood"] * 2

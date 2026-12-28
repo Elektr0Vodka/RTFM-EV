@@ -112,9 +112,32 @@ describe('checks per conversation', () => {
     });
   });
 
-  it('says what happens when the whole key of a contact is not known', () => {
+  it('leaves no empty number behind in a field that is hidden again', () => {
+    const current = setup({ filter_flow: true, filter_sweep_targets: 3, filter_dead_requests: 5 });
+    type('Logins: In a row', '');
+    type('Logins: Refill (s)', '90');
+    type('Budget for your contacts (times)', '');
+    type('Within (minutes)', '');
+    type('Then one per (minutes)', '');
+    // Still visible: the user can see what Save objects to.
+    expect(current().filter_flow_classes.anon.burst).toBeNaN();
+    fireEvent.click(screen.getByLabelText('Limit per conversation'));
+    type('Nodes one key may log in to (0 = off)', '0');
+    type('Requests without an answer (0 = off)', '0');
+    expect(current()).toMatchObject({
+      filter_flow: false,
+      filter_flow_acl: 4,
+      filter_flow_classes: { ...FLOW_DEFAULTS, anon: { burst: 4, secs: 90 } },
+      filter_sweep_minutes: 60,
+      filter_dead_minutes: 10,
+    });
+  });
+
+  it('warns about ordinary traffic and says which contacts are left out', () => {
     setup();
-    expect(screen.getByText(/only recognised by its whole key/)).toBeInTheDocument();
+    expect(screen.getByText(/Try these checks in dry-run first/)).toBeInTheDocument();
+    expect(screen.getByText(/only those from a contact/)).toBeInTheDocument();
+    expect(screen.getByText(/while RTFM-EV knows only part of its key/)).toBeInTheDocument();
     expect(screen.getByText(/A rule works on adverts and logins/)).toBeInTheDocument();
   });
 });
