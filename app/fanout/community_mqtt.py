@@ -643,6 +643,10 @@ def _filter_rule_sections(snapshot: dict[str, Any]) -> dict[str, Any]:
         out["forged"] = {"listed": forged["listed"], "run": forged["run"]}
     if air := snapshot.get("air"):
         out["air_gate"] = {key: air[key] for key in ("enabled", "limit", "over")}
+    # Settings and counts only. The firmware also publishes the key rules with their key
+    # prefixes; those name nodes, so here only ``totals.key`` goes out.
+    if flow := snapshot.get("flow"):
+        out["flow"] = flow
     return out
 
 

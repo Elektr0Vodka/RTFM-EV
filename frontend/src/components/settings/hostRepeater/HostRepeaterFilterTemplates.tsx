@@ -3,6 +3,7 @@ import {
   applyTemplate,
   defaultFilter,
   filterBlock,
+  FLOW_DEFAULTS,
   loadTemplateUndo,
   ORDINARY_STOPPED,
   parseFilterTemplate,
@@ -15,13 +16,18 @@ import {
   type TemplateUndo,
 } from '../../../filterTemplates/filterTemplates';
 import { useLocale, useT, type TFn } from '../../../i18n';
-import type { HostRepeaterSettings as Settings, HostRepeaterTypeLimits } from '../../../types';
+import type {
+  HostRepeaterFlowClass,
+  HostRepeaterSettings as Settings,
+  HostRepeaterTypeLimits,
+} from '../../../types';
 import { Button } from '../../ui/button';
 import { Checkbox } from '../../ui/checkbox';
 import { Label } from '../../ui/label';
 import { Select } from '../../ui/select';
 
 const FILE = 'file';
+const FLOW_CLASSES = Object.keys(FLOW_DEFAULTS) as HostRepeaterFlowClass[];
 
 interface Props {
   draft: Settings;
@@ -105,6 +111,33 @@ function describeChanges(t: TFn, from: FilterBlock, to: FilterBlock): Change[] {
         ? `${b.filter_air_limit}`
         : t('settings_host_repeater_filter_air_limit_auto')
     ),
+    row('filter_key_heading', (b) =>
+      list(
+        b.filter_keys.map(
+          (r) =>
+            `${r.prefix} (${
+              r.secs > 0
+                ? t('settings_host_repeater_filter_key_every', { secs: r.secs })
+                : t('settings_host_repeater_filter_rule_block')
+            })`
+        )
+      )
+    ),
+    row('filter_flow', (b) => onOff(b.filter_flow)),
+    ...FLOW_CLASSES.map((name) =>
+      row(`filter_flow_${name}`, (b) => {
+        const { burst, secs } = b.filter_flow_classes[name];
+        return burst === 0
+          ? onOff(false)
+          : t('settings_host_repeater_filter_flow_budget', { burst, secs });
+      })
+    ),
+    row('filter_flow_acl', (b) => String(b.filter_flow_acl)),
+    row('filter_flow_direct', (b) => onOff(b.filter_flow_direct)),
+    row('filter_sweep_targets', (b) => zeroOff(b.filter_sweep_targets)),
+    row('filter_sweep_minutes', (b) => String(b.filter_sweep_minutes)),
+    row('filter_dead_requests', (b) => zeroOff(b.filter_dead_requests)),
+    row('filter_dead_minutes', (b) => String(b.filter_dead_minutes)),
     row('filter_loop_check', (b) => onOff(b.filter_loop_check)),
     row('filter_unscoped_heading', (b) =>
       list(

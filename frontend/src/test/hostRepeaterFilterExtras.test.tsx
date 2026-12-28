@@ -30,6 +30,20 @@ function makeDraft(overrides: Partial<HostRepeaterSettings> = {}): HostRepeaterS
     filter_forged_run: 3,
     filter_air_gate: false,
     filter_air_limit: 0,
+    filter_keys: [],
+    filter_flow: false,
+    filter_flow_direct: false,
+    filter_flow_acl: 4,
+    filter_flow_classes: {
+      req: { burst: 3, secs: 60 },
+      conv: { burst: 6, secs: 20 },
+      group: { burst: 10, secs: 12 },
+      anon: { burst: 4, secs: 150 },
+    },
+    filter_sweep_targets: 0,
+    filter_sweep_minutes: 60,
+    filter_dead_requests: 0,
+    filter_dead_minutes: 10,
     filter_unscoped_hops: {},
     filter_advert_time: false,
     filter_advert_skew_minutes: 60,
@@ -56,6 +70,7 @@ function setup(
         draft={draft}
         stats={stats}
         repeaters={repeaters}
+        contacts={repeaters}
         set={(patch) => {
           patches.push(patch);
           latest = { ...latest, ...patch };

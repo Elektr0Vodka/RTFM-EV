@@ -312,6 +312,8 @@ class HostRepeaterRuntime:
         self._contacts_by_byte: dict[int, list[bytes]] = {}
         self._favorite_bytes: frozenset[int] = frozenset()
         self._contact_bytes: frozenset[int] = frozenset()
+        self._favorite_keys: frozenset[bytes] = frozenset()
+        self._contact_keys: frozenset[bytes] = frozenset()
         self._secrets: OrderedDict[bytes, bytes] = OrderedDict()
         self._last_radio_counters: tuple[int, int, int] | None = None
         self._last_radio_sample_at = 0.0
@@ -587,6 +589,7 @@ class HostRepeaterRuntime:
             own_origin=False,
             region=result.get("region"),
             acl_hashes=self._acl_bytes(),
+            acl_keys=self._acl_keys(),
         )
         if env is not None:
             for_us, own = self._for_us_or_own(env, radio, result, pre)
@@ -599,6 +602,7 @@ class HostRepeaterRuntime:
                 own_origin=own,
                 region=result.get("region"),
                 acl_hashes=facts.acl_hashes,
+                acl_keys=facts.acl_keys,
                 channel_decryptable=decrypted,
                 channel_sender=policy_channel_sender(result) if decrypted else None,
                 channel_message_body=result.get("message") if decrypted else None,
@@ -641,6 +645,15 @@ class HostRepeaterRuntime:
             return self._contact_bytes
         return frozenset()
 
+    def _acl_keys(self) -> frozenset[bytes]:
+        """The full keys behind ``_acl_bytes``. A contact known by a partial key is not in it."""
+        mode = self.settings.filter_acl_bypass
+        if mode == "favorites":
+            return self._favorite_keys
+        if mode == "contacts":
+            return self._contact_keys
+        return frozenset()
+
     async def _refresh_contacts(self) -> None:
         now = time.monotonic()
         if now - self._contacts_at < CONTACT_CACHE_SECONDS and self._contacts_at:
@@ -652,7 +665,7 @@ class HostRepeaterRuntime:
             logger.debug("Host repeater contact refresh failed", exc_info=True)
             return
         by_byte: dict[int, list[bytes]] = {}
-        favorites: set[int] = set()
+        favorites: set[bytes] = set()
         for key_hex, favorite in rows:
             try:
                 key = bytes.fromhex(key_hex)
@@ -660,10 +673,12 @@ class HostRepeaterRuntime:
                 continue
             by_byte.setdefault(key[0], []).append(key)
             if favorite:
-                favorites.add(key[0])
+                favorites.add(key)
         self._contacts_by_byte = by_byte
         self._contact_bytes = frozenset(by_byte)
-        self._favorite_bytes = frozenset(favorites)
+        self._contact_keys = frozenset(key for keys in by_byte.values() for key in keys)
+        self._favorite_bytes = frozenset(key[0] for key in favorites)
+        self._favorite_keys = frozenset(favorites)
 
     def _shared_secret(self, private_key: bytes, their_key: bytes) -> bytes | None:
         cached = self._secrets.get(their_key)

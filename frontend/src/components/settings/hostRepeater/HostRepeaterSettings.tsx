@@ -80,6 +80,8 @@ interface Props {
   floodScopeRegions: string[];
   /** Repeater contacts the region tree can be imported from. */
   repeaters: Contact[];
+  /** Every contact, to show a public key by name. */
+  contacts: Contact[];
 }
 
 interface NumFieldProps {
@@ -161,7 +163,7 @@ function Toggle({ id, label, desc, checked, disabled, onChange }: ToggleProps) {
  * the kill switch. OpenHop radios repeat internally, so the section is shown
  * disabled for them.
  */
-export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: Props) {
+export function HostRepeaterSettings({ health, floodScopeRegions, repeaters, contacts }: Props) {
   const t = useT();
   const isOpenHop = health?.radio_device_info?.is_openhop ?? false;
   const hr = useHostRepeater(!isOpenHop);
@@ -900,6 +902,7 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
             draft={draft}
             set={set}
             repeaters={repeaters}
+            contacts={contacts}
             stats={hr.stats?.filter}
           />
         </div>
@@ -998,6 +1001,7 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
         <HostRepeaterStatsPane
           stats={hr.stats}
           repeaters={repeaters}
+          contacts={contacts}
           onReset={(lifetime) => void hr.resetStats(lifetime)}
           onResetWhitelistLimit={() => void hr.resetWhitelistLimit()}
           onClearFilterMemory={(what) => void hr.clearFilterMemory(what)}

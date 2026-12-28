@@ -79,6 +79,20 @@ function settings(overrides: Partial<Settings> = {}): Settings {
     filter_forged_run: 3,
     filter_air_gate: false,
     filter_air_limit: 0,
+    filter_keys: [],
+    filter_flow: false,
+    filter_flow_direct: false,
+    filter_flow_acl: 4,
+    filter_flow_classes: {
+      req: { burst: 3, secs: 60 },
+      conv: { burst: 6, secs: 20 },
+      group: { burst: 10, secs: 12 },
+      anon: { burst: 4, secs: 150 },
+    },
+    filter_sweep_targets: 0,
+    filter_sweep_minutes: 60,
+    filter_dead_requests: 0,
+    filter_dead_minutes: 10,
     filter_unscoped_hops: {},
     filter_advert_time: false,
     filter_advert_skew_minutes: 60,
@@ -208,7 +222,14 @@ beforeEach(() => {
 describe('HostRepeaterSettings', () => {
   it('shows a disabled option for OpenHop radios and never loads settings', () => {
     const get = vi.spyOn(api, 'getHostRepeater');
-    render(<HostRepeaterSettings health={health(true)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(true)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
 
     expect(screen.getByRole('checkbox', { name: 'Shadow mode' })).toBeDisabled();
     expect(screen.getByText(/OpenHop already repeats packets itself/)).toBeInTheDocument();
@@ -221,7 +242,12 @@ describe('HostRepeaterSettings', () => {
       .spyOn(api, 'saveHostRepeaterSettings')
       .mockResolvedValue(state(3, settings({ shadow_enabled: true })));
     render(
-      <HostRepeaterSettings health={health(false)} floodScopeRegions={['nl']} repeaters={[]} />
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={['nl']}
+        repeaters={[]}
+        contacts={[]}
+      />
     );
 
     const shadow = await screen.findByRole('checkbox', { name: 'Shadow mode' });
@@ -244,7 +270,14 @@ describe('HostRepeaterSettings', () => {
   it('saves the score-delay and advert-limiter fields (Phase 4)', async () => {
     vi.spyOn(api, 'getHostRepeater').mockResolvedValue(state(2));
     const save = vi.spyOn(api, 'saveHostRepeaterSettings').mockResolvedValue(state(3));
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
     await screen.findByRole('checkbox', { name: 'Shadow mode' });
 
     const rxDelay = screen.getByLabelText('Score-based receive delay (rxdelay base)');
@@ -274,7 +307,14 @@ describe('HostRepeaterSettings', () => {
       )
     );
     const save = vi.spyOn(api, 'saveHostRepeaterSettings').mockResolvedValue(state(3));
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
     const list = await screen.findByRole('group', { name: 'Blocked channels' });
     const input = within(list).getByLabelText('#channel or Public');
     const button = screen.getByRole('button', { name: 'Block channel' });
@@ -295,7 +335,14 @@ describe('HostRepeaterSettings', () => {
   it('saves the dmc-observer-dev filter options and the neighbour poll', async () => {
     vi.spyOn(api, 'getHostRepeater').mockResolvedValue(state(2));
     const save = vi.spyOn(api, 'saveHostRepeaterSettings').mockResolvedValue(state(3));
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
     await screen.findByRole('checkbox', { name: 'Shadow mode' });
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Dry-run' }));
@@ -361,7 +408,14 @@ describe('HostRepeaterSettings', () => {
     const save = vi
       .spyOn(api, 'saveHostRepeaterSettings')
       .mockImplementation(async (v, s) => state(v + 1, s));
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
 
     const threshold = await screen.findByLabelText('Threshold (% of the last minute transmitting)');
     const hysteresis = screen.getByLabelText('Hysteresis (percentage points)');
@@ -405,7 +459,14 @@ describe('HostRepeaterSettings', () => {
       ],
     });
     const save = vi.spyOn(api, 'saveHostRepeaterSettings');
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
     await userEvent.type(await screen.findByLabelText('Sender name'), 'Bot[[0-9');
     await userEvent.click(screen.getAllByRole('button', { name: 'Add' })[0]);
     await userEvent.click(screen.getByRole('button', { name: 'Save host repeater settings' }));
@@ -490,7 +551,14 @@ describe('HostRepeaterSettings', () => {
         ],
       },
     });
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
 
     expect(
       await screen.findByText('DMC filter (dry-run: counted, still forwarded)')
@@ -576,7 +644,14 @@ describe('HostRepeaterSettings', () => {
         snr: { min_db: null },
       },
     });
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
 
     for (const text of [
       'Filter: loop in the path',
@@ -627,7 +702,14 @@ describe('HostRepeaterSettings', () => {
       },
     });
     const reset = vi.spyOn(api, 'resetHostRepeaterStats').mockResolvedValue({ status: 'ok' });
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
 
     expect(await screen.findByText('Lifetime totals')).toBeInTheDocument();
     expect(screen.getByText(/3 server runs/)).toBeInTheDocument();
@@ -647,7 +729,14 @@ describe('HostRepeaterSettings', () => {
       .mockResolvedValueOnce(state(1))
       .mockResolvedValueOnce(state(4, settings({ flood_max: 10 })));
     vi.spyOn(api, 'saveHostRepeaterSettings').mockRejectedValue(new ApiError('stale', 409));
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
 
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Admin switch' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save host repeater settings' }));
@@ -663,7 +752,14 @@ describe('HostRepeaterSettings', () => {
       errors: [{ loc: 'flood_max', msg: 'Input should be less than or equal to 64' }],
     });
     const save = vi.spyOn(api, 'saveHostRepeaterSettings');
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
 
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Admin switch' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save host repeater settings' }));
@@ -677,7 +773,14 @@ describe('HostRepeaterSettings', () => {
       .spyOn(api, 'getHostRepeater')
       .mockResolvedValueOnce(state(1))
       .mockResolvedValueOnce(state(2, settings({ admin_enabled: true })));
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
     const admin = await screen.findByRole('checkbox', { name: 'Admin switch' });
     expect(admin).not.toBeChecked();
 
@@ -698,7 +801,14 @@ describe('HostRepeaterSettings', () => {
 
   it('keeps local edits and offers a reload when another browser saves', async () => {
     vi.spyOn(api, 'getHostRepeater').mockResolvedValue(state(1));
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Admin switch' }));
 
     act(() => {
@@ -719,6 +829,7 @@ describe('HostRepeaterSettings', () => {
         health={health(false)}
         floodScopeRegions={['nl', 'be']}
         repeaters={[]}
+        contacts={[]}
       />
     );
 
@@ -733,7 +844,12 @@ describe('HostRepeaterSettings', () => {
       state(1, settings({ regions: [{ name: 'de', parent: null, deny_flood: false }] }))
     );
     render(
-      <HostRepeaterSettings health={health(false)} floodScopeRegions={['nl']} repeaters={[]} />
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={['nl']}
+        repeaters={[]}
+        contacts={[]}
+      />
     );
 
     expect(await screen.findByRole('combobox', { name: 'Rule for region de' })).toBeInTheDocument();
@@ -759,7 +875,12 @@ describe('HostRepeaterSettings', () => {
       .mockResolvedValueOnce(false)
       .mockResolvedValueOnce(true);
     render(
-      <HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[repeater]} />
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[repeater]}
+        contacts={[repeater]}
+      />
     );
 
     await userEvent.selectOptions(
@@ -784,7 +905,14 @@ describe('HostRepeaterSettings', () => {
 
   it('hides the arm controls entirely while the server switch (env) is off', async () => {
     vi.spyOn(api, 'getHostRepeater').mockResolvedValue(state(1));
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
 
     await screen.findByRole('checkbox', { name: 'Shadow mode' });
     expect(
@@ -801,7 +929,14 @@ describe('HostRepeaterSettings', () => {
         capabilities: { ...armable(1).capabilities, arm_blockers: ['admin_switch_off'] },
       })
     );
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
 
     expect(await screen.findByRole('button', { name: 'Arm live repeating...' })).toBeDisabled();
     expect(screen.getByText(/admin switch is off/)).toBeInTheDocument();
@@ -820,7 +955,14 @@ describe('HostRepeaterSettings', () => {
     const disarm = vi
       .spyOn(api, 'disarmHostRepeater')
       .mockResolvedValue(armable(1, { disarm_reason: 'user' }));
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
 
     await userEvent.click(await screen.findByRole('button', { name: 'Arm live repeating...' }));
     const armNow = screen.getByRole('button', { name: 'Arm now' });
@@ -850,7 +992,14 @@ describe('HostRepeaterSettings', () => {
       new ApiError('cannot arm', 409, { message: 'cannot arm', blockers: ['firmware_repeat_on'] })
     );
     const errorToast = vi.spyOn(toast, 'error');
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
 
     await userEvent.click(await screen.findByRole('button', { name: 'Arm live repeating...' }));
     await userEvent.click(
@@ -868,7 +1017,14 @@ describe('HostRepeaterSettings', () => {
 
   it('follows an armed state pushed by another browser even with local edits', async () => {
     vi.spyOn(api, 'getHostRepeater').mockResolvedValue(armable(1));
-    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    render(
+      <HostRepeaterSettings
+        health={health(false)}
+        floodScopeRegions={[]}
+        repeaters={[]}
+        contacts={[]}
+      />
+    );
     await userEvent.click(
       await screen.findByRole('checkbox', { name: 'Re-arm after a radio reconnect' })
     );

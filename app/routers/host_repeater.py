@@ -283,3 +283,11 @@ async def clear_host_repeater_air_meter() -> dict[str, str]:
     await host_repeater.ensure_loaded()
     host_repeater.engine.clear_air_meter()
     return {"status": "ok"}
+
+
+@router.post("/filter/clear-flow")
+async def clear_host_repeater_flow_memory() -> dict:
+    """Forget every conversation's budget, the login targets and the unanswered requests."""
+    await host_repeater.ensure_loaded()
+    host_repeater.engine.clear_flow_memory()
+    return {"status": "ok"}

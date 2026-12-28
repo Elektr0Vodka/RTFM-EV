@@ -9,7 +9,12 @@
  * Nothing here talks to the server: a template becomes a change of the settings draft,
  * and the operator saves it.
  */
-import type { HostRepeaterSettings, HostRepeaterTypeLimits } from '../types';
+import type {
+  HostRepeaterFlowClass,
+  HostRepeaterFlowLimits,
+  HostRepeaterSettings,
+  HostRepeaterTypeLimits,
+} from '../types';
 
 import cityHub from './spam-city-hub.json';
 import dmFloods from './spam-dm-floods.json';
@@ -72,6 +77,18 @@ interface TemplateSettings {
   whitelistLimit?: number;
   /** null = not read from the node: the default. */
   whitelistLimitHour?: number | null;
+  /** `secs` 0 or left out = block. */
+  keyRules?: { prefix: string; secs?: number }[];
+  flow?: {
+    enabled?: boolean;
+    direct?: boolean;
+    acl?: number;
+    sweepTargets?: number;
+    sweepMins?: number;
+    deadRequests?: number;
+    deadMins?: number;
+    classes?: Partial<Record<HostRepeaterFlowClass, Partial<HostRepeaterFlowLimits>>>;
+  };
   /** Lists the radio could not send whole: an import leaves them as they are. */
   clipped?: string[];
 }
@@ -106,6 +123,14 @@ const TYPE_DEFAULTS: [string, HostRepeaterTypeLimits][] = [
   { hops_max: hops as number, rate_limit: rate as number, rate_secs: 60, soft: 0 },
 ]);
 
+/** Conversation budgets of a new installation (`default_flow_classes` on the server). */
+export const FLOW_DEFAULTS: Record<HostRepeaterFlowClass, HostRepeaterFlowLimits> = {
+  req: { burst: 3, secs: 60 },
+  conv: { burst: 6, secs: 20 },
+  group: { burst: 10, secs: 12 },
+  anon: { burst: 4, secs: 150 },
+};
+
 const FIELDS = [
   'type',
   'version',
@@ -122,6 +147,7 @@ const TAG = /^(?=.{1,24}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FIRMWARE = /^v\d+\.\d+(?:\.\d+){0,2}(?:-[a-z0-9.]+)?$/;
 const PATH = /^(?:[0-9A-Fa-f]{2}){1,4}$/;
 const HOP = /^(?:[0-9A-Fa-f]{2}){2,3}$/;
+const KEY_PREFIX = /^(?:[0-9A-Fa-f]{2}){4,8}$/;
 const HASHTAG = /^#\S+$/;
 const HASH_BYTE = /^(?:0x)?([0-9A-Fa-f]{2})$/;
 
@@ -161,6 +187,25 @@ const isTypeLimits = (v: unknown) =>
     optional(isInt(0, 65535))(v.soft) &&
     optional(isBool)(v.rateUnread));
 
+const isBucket = (v: unknown) =>
+  isObj(v) &&
+  optional(isInt(0, 255))(v.burst) &&
+  optional(isInt(1, 3600))(v.secs) &&
+  Object.keys(v).every((k) => k === 'burst' || k === 'secs');
+
+const isFlow = (v: unknown) =>
+  isObj(v) &&
+  optional(isBool)(v.enabled) &&
+  optional(isBool)(v.direct) &&
+  optional(isInt(1, 16))(v.acl) &&
+  optional(isInt(0, 8))(v.sweepTargets) &&
+  optional(isInt(1, 1440))(v.sweepMins) &&
+  optional(isInt(0, 50))(v.deadRequests) &&
+  optional(isInt(1, 1440))(v.deadMins) &&
+  optional(
+    (c) => isObj(c) && Object.entries(c).every(([k, b]) => k in FLOW_DEFAULTS && isBucket(b))
+  )(v.classes);
+
 const isHashByte = (v: unknown) => typeof v === 'string' && HASH_BYTE.test(v);
 const isChannel = (v: unknown) => isWord(31)(v) && (v === 'Public' || HASHTAG.test(v as string));
 
@@ -191,6 +236,15 @@ const SUPPORTED: Record<string, (v: unknown) => boolean> = {
   forgedRun: isInt(2, 8),
   airGate: isBool,
   airLimit: isInt(0, 100),
+  keyRules: isList(
+    16,
+    (v) =>
+      isObj(v) &&
+      typeof v.prefix === 'string' &&
+      KEY_PREFIX.test(v.prefix) &&
+      optional(isInt(0, 65535))(v.secs)
+  ),
+  flow: isFlow,
   unscopedHops: isList(12, (v) => v === null || isInt(0, 64)(v)),
   advertTime: isBool,
   advertSkewMins: isInt(1, 10080),
@@ -216,15 +270,10 @@ const SUPPORTED: Record<string, (v: unknown) => boolean> = {
 };
 
 /** Toolbox settings without a counterpart here, and when a file really uses them. */
-const isFilled = (v: unknown) => Array.isArray(v) && v.some((x) => x !== null);
 const isOn = (v: unknown) => v === true;
-const isPositive = (v: unknown) => typeof v === 'number' && v > 0;
 const UNSUPPORTED: Record<string, (v: unknown) => boolean> = {
   watchKeys: (v) => isObj(v) && Object.keys(v).length > 0,
   multipart: isOn,
-  flow: (v) =>
-    isObj(v) && (isOn(v.enabled) || isPositive(v.sweepTargets) || isPositive(v.deadRequests)),
-  keyRules: isFilled,
 };
 
 /**
@@ -351,6 +400,15 @@ export const TEMPLATE_KEYS = [
   'filter_forged_run',
   'filter_air_gate',
   'filter_air_limit',
+  'filter_keys',
+  'filter_flow',
+  'filter_flow_direct',
+  'filter_flow_acl',
+  'filter_flow_classes',
+  'filter_sweep_targets',
+  'filter_sweep_minutes',
+  'filter_dead_requests',
+  'filter_dead_minutes',
   'filter_unscoped_hops',
   'filter_advert_time',
   'filter_advert_skew_minutes',
@@ -370,6 +428,15 @@ const LATER_CHECKS_OFF = {
   filter_forged_run: 3,
   filter_air_gate: false,
   filter_air_limit: 0,
+  filter_keys: [],
+  filter_flow: false,
+  filter_flow_direct: false,
+  filter_flow_acl: 4,
+  filter_flow_classes: FLOW_DEFAULTS,
+  filter_sweep_targets: 0,
+  filter_sweep_minutes: 60,
+  filter_dead_requests: 0,
+  filter_dead_minutes: 10,
   filter_unscoped_hops: {},
   filter_advert_time: false,
   filter_advert_skew_minutes: 60,
@@ -449,6 +516,22 @@ export function applyTemplate(
     filter_forged_run: s.forgedRun ?? 3,
     filter_air_gate: s.airGate ?? false,
     filter_air_limit: s.airLimit ?? 0,
+    filter_keys: [
+      ...new Map((s.keyRules ?? []).map((r) => [r.prefix.toUpperCase(), r.secs ?? 0])),
+    ].map(([prefix, secs]) => ({ prefix, secs })),
+    filter_flow: s.flow?.enabled ?? false,
+    filter_flow_direct: s.flow?.direct ?? false,
+    filter_flow_acl: s.flow?.acl ?? 4,
+    filter_flow_classes: {
+      req: { ...FLOW_DEFAULTS.req, ...s.flow?.classes?.req },
+      conv: { ...FLOW_DEFAULTS.conv, ...s.flow?.classes?.conv },
+      group: { ...FLOW_DEFAULTS.group, ...s.flow?.classes?.group },
+      anon: { ...FLOW_DEFAULTS.anon, ...s.flow?.classes?.anon },
+    },
+    filter_sweep_targets: s.flow?.sweepTargets ?? 0,
+    filter_sweep_minutes: s.flow?.sweepMins ?? 60,
+    filter_dead_requests: s.flow?.deadRequests ?? 0,
+    filter_dead_minutes: s.flow?.deadMins ?? 10,
     filter_unscoped_hops: Object.fromEntries(
       TYPE_DEFAULTS.flatMap(([name], i) => {
         const hops = s.unscopedHops?.[i];
@@ -475,6 +558,7 @@ export function applyTemplate(
     senders: 'filter_sender_rules',
     texts: 'filter_text_rules',
     forged: 'filter_forged_hops',
+    keys: 'filter_keys',
   } as const;
   for (const [kind, key] of Object.entries(lists)) {
     if (s.clipped?.includes(kind)) Object.assign(next, { [key]: current[key] });

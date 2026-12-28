@@ -15,7 +15,8 @@ Where the defaults come from:
   acfe4539 (``examples/simple_repeater/Filter.{h,cpp}``, ``Limiter.h``,
   ``AdvertLimiter.h``, ``AdvertTime.h``, ``ChannelBudget.h``, ``FilterChecks.h``,
   ``PathBlock.h``, ``PathLoop.h``, ``SenderRules.h``, ``MessageAge.h``,
-  ``MessageContent.h``, ``ChannelKey.h``, ``ForgedHops.h``, ``AirMeter.h``).
+  ``MessageContent.h``, ``ChannelKey.h``, ``ForgedHops.h``, ``AirMeter.h``,
+  ``KeyRules.h``, ``FlowGuard.h``, ``FlowLimiter.h``).
 - ``neighbor_poll_*`` follows the DMC observer's periodic neighbours table
   (``MyMesh::sendNodeDiscoverReq`` / ``startNeighborDiscover``, 12-336 h, default 24 h).
 - ``policy`` uses the OpenHop policy-engine rule format (``repeater/policy_engine.py``).
@@ -129,6 +130,13 @@ MAX_FORGED_HOPS = 128  # DMC FILTER_FORGED_COUNT
 MIN_FORGED_RUN = 2  # DMC FILTER_FORGED_RUN_MIN
 MAX_FORGED_RUN = 8  # DMC FILTER_FORGED_RUN_MAX
 MAX_AIR_LIMIT = 100  # DMC AIR_LIMIT_MAX
+MAX_KEY_RULES = 16  # DMC FILTER_KEY_COUNT
+MAX_FLOW_BURST = 255  # DMC FLOW_BURST_MAX
+MAX_FLOW_SECS = 3600  # DMC FLOW_SECS_MAX
+MAX_FLOW_ACL = 16  # DMC FLOW_ACL_MAX
+MAX_SWEEP_TARGETS = 8  # DMC SWEEP_TARGETS_MAX
+MAX_DEAD_REQUESTS = 50  # DMC DEAD_REQUESTS_MAX
+MAX_GUARD_MINUTES = 1440  # DMC SWEEP_MINS_MAX / DEAD_MINS_MAX
 MAX_RATE_SECS = 0xFFFFFFFF  # DMC PayloadPrefs rate_secs (uint32)
 MAX_FILTER_RULES = 8  # DMC FILTER_RULE_COUNT (sender rules, and separately text rules)
 MAX_FILTER_WATCH = 4  # DMC FILTER_WATCH_COUNT
@@ -145,6 +153,7 @@ MAX_REGION_NAME = 30  # RegionEntry name[31]
 
 _HEX_BYTE = re.compile(r"^[0-9a-f]{2}$")
 _HEX_PREFIX = re.compile(r"^(?:[0-9A-F]{2}){1,4}$")
+_HEX_KEY_PREFIX = re.compile(r"^(?:[0-9A-F]{2}){4,8}$")
 _HEX_HOP = re.compile(r"^(?:[0-9A-F]{2}){2,3}$")
 _CHANNEL_KEY = re.compile(r"^(?:[0-9a-f]{32}|[0-9a-f]{64})$")
 _OBJECT_REF = re.compile(r"^@([a-z_]+)\.(.+)$")
@@ -195,6 +204,42 @@ def default_filter_types() -> dict[str, DmcTypeLimits]:
         hops, rate = custom.get(name, (8, 5))
         result[name] = DmcTypeLimits(hops_max=hops, rate_limit=rate, rate_secs=60, soft=0)
     return result
+
+
+class KeyRule(BaseModel):
+    """One DMC ``filter key`` rule: block or slow down one node by its public key."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    prefix: str = Field(description="Start of the public key, 8-16 upper-case hex digits")
+    secs: int = Field(default=0, ge=0, le=65535, description="0 = block, else one packet per N s")
+
+    @field_validator("prefix")
+    @classmethod
+    def _check_prefix(cls, value: str) -> str:
+        prefix = value.strip().upper()
+        if not _HEX_KEY_PREFIX.match(prefix):
+            raise ValueError(f"key prefix '{value}' must be 8-16 hex digits (4-8 bytes)")
+        return prefix
+
+
+class FlowLimits(BaseModel):
+    """One DMC ``filter flow`` class: a token bucket per conversation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    burst: int = Field(ge=0, le=MAX_FLOW_BURST, description="Packets in a row (0 = no limit)")
+    secs: int = Field(ge=1, le=MAX_FLOW_SECS, description="Seconds for an empty bucket to refill")
+
+
+def default_flow_classes() -> dict[str, FlowLimits]:
+    """DMC ``FlowPrefs`` defaults (FlowLimiter.h)."""
+    return {
+        "req": FlowLimits(burst=3, secs=60),
+        "conv": FlowLimits(burst=6, secs=20),
+        "group": FlowLimits(burst=10, secs=12),
+        "anon": FlowLimits(burst=4, secs=150),
+    }
 
 
 def _is_region_name(name: str) -> bool:
@@ -506,7 +551,8 @@ class HostRepeaterSettings(BaseModel):
     home_region: str | None = None
     seen_ttl_seconds: int = Field(default=3600, ge=300, le=86400)
 
-    # DMC RF packet filter (flood packets only).
+    # DMC RF packet filter (flood packets only, except the key rules and, with
+    # ``filter_flow_direct``, the conversation limits and the login sweep).
     filter_enabled: bool = False
     filter_acl_bypass: AclBypass = "favorites"
     filter_min_hash_bytes: int = Field(default=1, ge=1, le=3)
@@ -533,6 +579,21 @@ class HostRepeaterSettings(BaseModel):
     # share (percent) of the past hour; 0 = the legal limit of the tuned frequency.
     filter_air_gate: bool = False
     filter_air_limit: int = Field(default=0, ge=0, le=MAX_AIR_LIMIT)
+    # Block or slow down nodes by public key: adverts and logins only, the packets that
+    # carry their sender's full key. Also for direct packets, and for contacts too.
+    filter_keys: list[KeyRule] = Field(default_factory=list, max_length=MAX_KEY_RULES)
+    # A packet budget per conversation, ahead of the shared rate limits. Conversations with
+    # ``filter_acl_bypass`` contacts get ``filter_flow_acl`` times as much.
+    filter_flow: bool = False
+    filter_flow_direct: bool = False
+    filter_flow_acl: int = Field(default=4, ge=1, le=MAX_FLOW_ACL)
+    filter_flow_classes: dict[str, FlowLimits] = Field(default_factory=default_flow_classes)
+    # One key may log in to this many nodes per window (0 = off).
+    filter_sweep_targets: int = Field(default=0, ge=0, le=MAX_SWEEP_TARGETS)
+    filter_sweep_minutes: int = Field(default=60, ge=1, le=MAX_GUARD_MINUTES)
+    # After this many requests without an answer, one request per N minutes (0 = off).
+    filter_dead_requests: int = Field(default=0, ge=0, le=MAX_DEAD_REQUESTS)
+    filter_dead_minutes: int = Field(default=10, ge=1, le=MAX_GUARD_MINUTES)
     # Drop floods whose path holds the same 2- or 3-byte repeater hash twice.
     filter_loop_check: bool = False
     # Per payload type: hop limit for floods without a region (a missing type = off).
@@ -646,6 +707,25 @@ class HostRepeaterSettings(BaseModel):
             if not 0 <= hops <= MAX_FILTER_HOPS:
                 raise ValueError(f"unscoped hop limit of {name} must be 0-{MAX_FILTER_HOPS}")
         return value
+
+    @field_validator("filter_keys")
+    @classmethod
+    def _check_filter_keys(cls, value: list[KeyRule]) -> list[KeyRule]:
+        seen: set[str] = set()
+        for rule in value:
+            if rule.prefix in seen:
+                raise ValueError(f"duplicate key prefix '{rule.prefix}'")
+            seen.add(rule.prefix)
+        return value
+
+    @field_validator("filter_flow_classes")
+    @classmethod
+    def _check_flow_classes(cls, value: dict[str, FlowLimits]) -> dict[str, FlowLimits]:
+        merged = default_flow_classes()
+        unknown = sorted(set(value) - set(merged))
+        if unknown:
+            raise ValueError(f"unknown conversation class(es): {', '.join(unknown)}")
+        return {**merged, **value}
 
     @field_validator("filter_paths")
     @classmethod

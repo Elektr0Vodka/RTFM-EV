@@ -49,6 +49,20 @@ const current: FilterBlock = {
   filter_forged_run: 5,
   filter_air_gate: true,
   filter_air_limit: 7,
+  filter_keys: [{ prefix: 'BEEFBEEF', secs: 0 }],
+  filter_flow: true,
+  filter_flow_direct: true,
+  filter_flow_acl: 2,
+  filter_flow_classes: {
+    req: { burst: 1, secs: 1 },
+    conv: { burst: 1, secs: 1 },
+    group: { burst: 0, secs: 1 },
+    anon: { burst: 1, secs: 1 },
+  },
+  filter_sweep_targets: 2,
+  filter_sweep_minutes: 5,
+  filter_dead_requests: 9,
+  filter_dead_minutes: 99,
   filter_unscoped_hops: { ADVERT: 3 },
   filter_advert_time: true,
   filter_advert_skew_minutes: 5,
@@ -137,6 +151,20 @@ describe('filter templates', () => {
       filter_forged_run: 3,
       filter_air_gate: false,
       filter_air_limit: 0,
+      filter_keys: [],
+      filter_flow: false,
+      filter_flow_direct: false,
+      filter_flow_acl: 4,
+      filter_flow_classes: {
+        req: { burst: 3, secs: 60 },
+        conv: { burst: 6, secs: 20 },
+        group: { burst: 10, secs: 12 },
+        anon: { burst: 4, secs: 150 },
+      },
+      filter_sweep_targets: 0,
+      filter_sweep_minutes: 60,
+      filter_dead_requests: 0,
+      filter_dead_minutes: 10,
       filter_unscoped_hops: {},
       filter_advert_time: false,
       filter_advert_skew_minutes: 60,
@@ -177,6 +205,55 @@ describe('filter templates', () => {
     expect(next.filter_types.REQ.rate_secs).toBe(0);
   });
 
+  it('takes over the rules by public key and the checks per conversation', () => {
+    const { template, problems } = checkFilterTemplate(
+      file({
+        keyRules: [{ prefix: 'a1b2c3d4' }, { prefix: 'A1B2C3D4E5F6', secs: 60 }],
+        flow: {
+          enabled: true,
+          direct: true,
+          acl: 8,
+          sweepTargets: 3,
+          sweepMins: 30,
+          deadRequests: 5,
+          classes: { req: { burst: 2, secs: 90 }, group: { burst: 0 } },
+        },
+      })
+    );
+    expect(problems).toEqual([]);
+    expect(template?.unsupported).toEqual([]);
+    expect(applyTemplate(template!, current, true)).toMatchObject({
+      filter_keys: [
+        { prefix: 'A1B2C3D4', secs: 0 },
+        { prefix: 'A1B2C3D4E5F6', secs: 60 },
+      ],
+      filter_flow: true,
+      filter_flow_direct: true,
+      filter_flow_acl: 8,
+      filter_flow_classes: {
+        req: { burst: 2, secs: 90 },
+        conv: { burst: 6, secs: 20 },
+        group: { burst: 0, secs: 12 },
+        anon: { burst: 4, secs: 150 },
+      },
+      filter_sweep_targets: 3,
+      filter_sweep_minutes: 30,
+      filter_dead_requests: 5,
+      filter_dead_minutes: 10,
+    });
+  });
+
+  it.each([
+    [{ keyRules: [{ prefix: 'A1B2C3' }] }, 'keyRules'],
+    [{ keyRules: [{ prefix: 'A1B2C3D4', secs: 65536 }] }, 'keyRules'],
+    [{ flow: { acl: 17 } }, 'flow'],
+    [{ flow: { sweepTargets: 9 } }, 'flow'],
+    [{ flow: { classes: { other: { burst: 1, secs: 1 } } } }, 'flow'],
+    [{ flow: { classes: { req: { burst: 256, secs: 1 } } } }, 'flow'],
+  ])('refuses %j', (settings, field) => {
+    expect(checkFilterTemplate(file(settings)).problems).toEqual([`settings.${field}`]);
+  });
+
   it('leaves alone what the radio could not send whole', () => {
     const { template } = checkFilterTemplate(
       file({
@@ -189,6 +266,7 @@ describe('filter templates', () => {
     const next = applyTemplate(template!, current, true);
     expect(next.filter_paths).toEqual(['A1']);
     expect(next.filter_forged_hops).toEqual(['BEEF']);
+    expect(next.filter_keys).toEqual([{ prefix: 'BEEFBEEF', secs: 0 }]);
     expect(next.filter_types.GRP_TXT).toEqual({
       hops_max: 9,
       rate_limit: 1,
@@ -208,6 +286,20 @@ describe('filter templates', () => {
       filter_forged_run: 3,
       filter_air_gate: false,
       filter_air_limit: 0,
+      filter_keys: [],
+      filter_flow: false,
+      filter_flow_direct: false,
+      filter_flow_acl: 4,
+      filter_flow_classes: {
+        req: { burst: 3, secs: 60 },
+        conv: { burst: 6, secs: 20 },
+        group: { burst: 10, secs: 12 },
+        anon: { burst: 4, secs: 150 },
+      },
+      filter_sweep_targets: 0,
+      filter_sweep_minutes: 60,
+      filter_dead_requests: 0,
+      filter_dead_minutes: 10,
     });
   });
 
@@ -284,10 +376,8 @@ describe('filter templates', () => {
   });
 
   it('names what the host repeater does not have, only when the file uses it', () => {
-    const used = checkFilterTemplate(
-      file({ multipart: true, keyRules: [{ prefix: 'A1B2C3D4' }], watch: ['secret'] })
-    );
-    expect(used.template?.unsupported).toEqual(['multipart', 'keyRules', 'watchKeys']);
+    const used = checkFilterTemplate(file({ multipart: true, watch: ['secret'] }));
+    expect(used.template?.unsupported).toEqual(['multipart', 'watchKeys']);
     expect(
       applyTemplate(used.template!, { ...current, filter_watch: [] }, true).filter_watch
     ).toEqual([]);
@@ -307,7 +397,9 @@ describe('filter templates', () => {
     const older = Object.fromEntries(
       Object.entries(current).filter(
         ([key]) =>
-          !/loop_check|path_first|forged|air_|unscoped|advert_(time|skew)|whitelist/.test(key)
+          !/loop_check|path_first|forged|air_|keys$|flow|sweep|dead|unscoped|advert_(time|skew)|whitelist/.test(
+            key
+          )
       )
     );
     localStorage.setItem(
@@ -322,6 +414,20 @@ describe('filter templates', () => {
       filter_forged_run: 3,
       filter_air_gate: false,
       filter_air_limit: 0,
+      filter_keys: [],
+      filter_flow: false,
+      filter_flow_direct: false,
+      filter_flow_acl: 4,
+      filter_flow_classes: {
+        req: { burst: 3, secs: 60 },
+        conv: { burst: 6, secs: 20 },
+        group: { burst: 10, secs: 12 },
+        anon: { burst: 4, secs: 150 },
+      },
+      filter_sweep_targets: 0,
+      filter_sweep_minutes: 60,
+      filter_dead_requests: 0,
+      filter_dead_minutes: 10,
       filter_unscoped_hops: {},
       filter_advert_time: false,
       filter_advert_skew_minutes: 60,
