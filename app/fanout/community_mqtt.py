@@ -638,6 +638,11 @@ def _filter_rule_sections(snapshot: dict[str, Any]) -> dict[str, Any]:
         }
     if path_first := snapshot.get("path_first"):
         out["path_first"] = {"hops": path_first["hops"], "later": path_first["later"]}
+    # The firmware's names; the hashes on the list and the neighbours stay here.
+    if forged := snapshot.get("forged"):
+        out["forged"] = {"listed": forged["listed"], "run": forged["run"]}
+    if air := snapshot.get("air"):
+        out["air_gate"] = {key: air[key] for key in ("enabled", "limit", "over")}
     return out
 
 
@@ -1174,7 +1179,7 @@ class CommunityMqttPublisher(BaseMqttPublisher):
             public_key_hex=pubkey_hex,
             host_repeater_state=state,
             since=host_repeater.stats.since,
-            filter_snapshot=host_repeater.engine.filter_snapshot(wall),
+            filter_snapshot=host_repeater.engine.filter_snapshot(wall, time.monotonic()),
             region_gate=host_repeater.engine.gate_snapshot(time.monotonic()),
             now=wall,
         )

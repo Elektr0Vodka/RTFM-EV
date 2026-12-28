@@ -1,7 +1,8 @@
 """State and small checks of the DMC packet filter that need no engine.
 
-Ports from ``dmc-dev`` (bd30f19b) ``examples/simple_repeater``: ``PathLoop.h``,
-``PathBlock.h`` (matching), ``ChannelBudget.h`` and ``AdvertTime.h``. Clock-free like
+Ports from ``dmc-dev`` (acfe4539) ``examples/simple_repeater``: ``PathLoop.h``,
+``PathBlock.h`` (matching), ``ForgedHops.h`` (matching), ``AirMeter.h``,
+``ChannelBudget.h`` and ``AdvertTime.h``. Clock-free like
 the firmware headers: the caller passes a monotonic ``now`` in seconds and the wall
 clock. Everything is in memory and starts empty, also like the firmware.
 """
@@ -9,6 +10,7 @@ clock. Everything is in memory and starts empty, also like the firmware.
 from __future__ import annotations
 
 from collections import OrderedDict
+from collections.abc import Collection
 from typing import Literal
 
 # MessageAge.h: 1 Jan 2026 UTC; a clock below this has not been set.
@@ -58,6 +60,85 @@ def dmc_path_match(path: bytes, hash_size: int, prefixes: list[bytes], first: in
         if any(entry.startswith(prefix[:hash_size]) for entry in entries):
             return slot
     return -1
+
+
+def dmc_forged_start(path: bytes, hash_size: int, forged: Collection[bytes], run: int) -> bool:
+    """``FilterForged::matches``: the first ``run`` hops are all on the list.
+
+    A listed hash is only compared with hops of its own width.
+    """
+    if hash_size not in (2, 3):
+        return False
+    entries = _path_entries(path, hash_size)
+    return len(entries) >= run and all(hop in forged for hop in entries[:run])
+
+
+def dmc_last_hop(path: bytes, hash_size: int) -> bytes | None:
+    """``AirMeter::lastHop``: the neighbour a flood was heard from, by the first 2 bytes of
+    its hash. None without hops, or with 1-byte hops, which too many nodes share."""
+    if hash_size < 2 or len(path) < hash_size:
+        return None
+    return path[-hash_size:][:2]
+
+
+class AirMeter:
+    """``AirMeter.h``: airtime received per neighbour over the past hour.
+
+    A ring of 12 bins of 5 minutes, so the window spans 55 to 60 minutes. A new neighbour
+    in a full table takes the place of the quietest one.
+    """
+
+    NEIGHBOURS = 32
+    BINS = 12
+    BIN_MS = 300_000
+    HOUR_MS = BINS * BIN_MS
+    UNIT_MS = 5
+    BIN_MAX = 0xFFFF
+
+    def __init__(self) -> None:
+        self.clear()
+
+    def clear(self) -> None:
+        # Neighbour and its bins; all zero = a free slot.
+        self._slots = [(b"", [0] * self.BINS) for _ in range(self.NEIGHBOURS)]
+        self._current = 0
+        self._bin_start: int | None = None
+
+    def record(self, neighbour: bytes, airtime_ms: int, now: float) -> None:
+        units = (airtime_ms + self.UNIT_MS // 2) // self.UNIT_MS
+        if units <= 0:
+            return
+        self._advance(now)
+        bins = next((b for key, b in self._slots if key == neighbour and any(b)), None)
+        if bins is None:
+            bins = [0] * self.BINS
+            quietest = min(range(self.NEIGHBOURS), key=lambda i: sum(self._slots[i][1]))
+            self._slots[quietest] = (neighbour, bins)
+        bins[self._current] = min(self.BIN_MAX, bins[self._current] + units)
+
+    def used_ms(self, neighbour: bytes, now: float) -> int:
+        self._advance(now)
+        return next((sum(b) * self.UNIT_MS for key, b in self._slots if key == neighbour), 0)
+
+    def rows(self, now: float) -> list[tuple[bytes, int]]:
+        """Every neighbour heard in the past hour with its airtime, busiest first."""
+        self._advance(now)
+        rows = [(key, sum(b) * self.UNIT_MS) for key, b in self._slots if any(b)]
+        return sorted(rows, key=lambda row: -row[1])
+
+    def _advance(self, now: float) -> None:
+        now_ms = int(now * 1000)
+        if self._bin_start is None:
+            self._bin_start = now_ms
+            return
+        steps = (now_ms - self._bin_start) // self.BIN_MS
+        if steps <= 0:
+            return
+        self._bin_start += steps * self.BIN_MS
+        for _ in range(min(steps, self.BINS)):
+            self._current = (self._current + 1) % self.BINS
+            for _key, bins in self._slots:
+                bins[self._current] = 0
 
 
 class ChannelBudget:

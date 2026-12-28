@@ -179,6 +179,17 @@ async def test_filter_topic_needs_the_toggle_and_an_active_host_repeater(monkeyp
 
 
 @pytest.mark.asyncio
+async def test_published_filter_counts_the_neighbours_over_the_air_limit(monkeypatch):
+    """Through ``_publish_filter``: the airtime rows need the clock it passes along."""
+    rt = _runtime(filter_enabled=True, filter_air_gate=True, filter_air_limit=1)
+    rt.engine._air.record(bytes.fromhex("beef"), 50_000, time.monotonic())  # over 1% of an hour
+    rt.engine._air.record(bytes.fromhex("a1b2"), 1_000, time.monotonic())
+    pub, published = _publisher(monkeypatch, rt)
+    assert await pub._publish_filter(_settings())
+    assert published[0][1]["air_gate"] == {"enabled": True, "limit": 1.0, "over": 1}
+
+
+@pytest.mark.asyncio
 async def test_own_neighbors_published_once_per_completed_poll(monkeypatch):
     rt = _runtime(
         regions=[RegionConfig(name="nl"), RegionConfig(name="be", deny_flood=True)],
@@ -322,5 +333,26 @@ def test_our_lan_reader_accepts_our_own_filter_message():
     assert report.data.totals.loop == 20
     assert report.data.totals.whitelist == 44
     assert report.data.totals.unscoped == 9
+    assert report.data.totals.forged == 0 and report.data.totals.air_gate == 0
     # Rules the host repeater does not have are unknown, not 0.
-    assert report.data.totals.forged is None and report.data.totals.air_gate is None
+    assert report.data.totals.flow is None and report.data.totals.key is None
+
+
+def test_made_up_hops_and_air_gate_publish_no_hashes():
+    rt = _runtime(
+        "armed",
+        filter_enabled=True,
+        filter_forged_hops=["011E", "BEEF"],
+        filter_air_gate=True,
+        filter_air_limit=5,
+    )
+    rt.engine.filter_counters.forged = 7
+    rt.engine.filter_counters.air_gate = 3
+    now = time.monotonic()
+    rt.engine._air.record(bytes.fromhex("beef"), 200_000, now)
+    payload = _filter_payload(rt, rt.engine.filter_snapshot(time.time(), now))
+    assert payload["forged"] == {"listed": 2, "run": 3}
+    assert payload["air_gate"] == {"enabled": True, "limit": 5.0, "over": 1}
+    assert payload["totals"]["forged"] == 7 and payload["totals"]["air_gate"] == 3
+    text = json.dumps(payload).lower()
+    assert "beef" not in text and "011e" not in text

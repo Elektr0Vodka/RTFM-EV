@@ -267,3 +267,19 @@ async def reset_host_repeater_whitelist_limit() -> dict[str, str]:
     await host_repeater.ensure_loaded()
     host_repeater.engine.reset_whitelist_limit()
     return {"status": "ok"}
+
+
+@router.post("/filter/clear-adverts")
+async def clear_host_repeater_advert_memory() -> dict[str, str]:
+    """Forget which nodes advertised when: the advert window and the timestamp check."""
+    await host_repeater.ensure_loaded()
+    host_repeater.engine.clear_advert_memory()
+    return {"status": "ok"}
+
+
+@router.post("/filter/clear-air")
+async def clear_host_repeater_air_meter() -> dict[str, str]:
+    """Set the airtime measured per neighbour back to zero."""
+    await host_repeater.ensure_loaded()
+    host_repeater.engine.clear_air_meter()
+    return {"status": "ok"}

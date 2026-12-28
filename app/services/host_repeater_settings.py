@@ -12,10 +12,10 @@ Where the defaults come from:
 - ``flood_max*`` and ``loop_detect`` follow the stock repeater firmware
   (MeshCore ``examples/simple_repeater/MyMesh.cpp``, ``src/helpers/RoutingPolicy.h``).
 - The ``filter_*`` block ports the DMC ``dmc-dev`` repeater RF packet filter at
-  bd30f19b (``examples/simple_repeater/Filter.{h,cpp}``, ``Limiter.h``,
+  acfe4539 (``examples/simple_repeater/Filter.{h,cpp}``, ``Limiter.h``,
   ``AdvertLimiter.h``, ``AdvertTime.h``, ``ChannelBudget.h``, ``FilterChecks.h``,
   ``PathBlock.h``, ``PathLoop.h``, ``SenderRules.h``, ``MessageAge.h``,
-  ``MessageContent.h``, ``ChannelKey.h``).
+  ``MessageContent.h``, ``ChannelKey.h``, ``ForgedHops.h``, ``AirMeter.h``).
 - ``neighbor_poll_*`` follows the DMC observer's periodic neighbours table
   (``MyMesh::sendNodeDiscoverReq`` / ``startNeighborDiscover``, 12-336 h, default 24 h).
 - ``policy`` uses the OpenHop policy-engine rule format (``repeater/policy_engine.py``).
@@ -125,6 +125,11 @@ MAX_WHITELIST_LIMIT = 9999  # DMC BUDGET_LIMIT_MAX
 MAX_FILTER_PATHS = 16  # DMC FILTER_PATH_SLOTS
 MAX_PATH_FIRST = 3  # DMC FILTER_PATH_FIRST_MAX
 MAX_FILTER_HOPS = 64  # DMC FILTER_HOPS_MAX
+MAX_FORGED_HOPS = 128  # DMC FILTER_FORGED_COUNT
+MIN_FORGED_RUN = 2  # DMC FILTER_FORGED_RUN_MIN
+MAX_FORGED_RUN = 8  # DMC FILTER_FORGED_RUN_MAX
+MAX_AIR_LIMIT = 100  # DMC AIR_LIMIT_MAX
+MAX_RATE_SECS = 0xFFFFFFFF  # DMC PayloadPrefs rate_secs (uint32)
 MAX_FILTER_RULES = 8  # DMC FILTER_RULE_COUNT (sender rules, and separately text rules)
 MAX_FILTER_WATCH = 4  # DMC FILTER_WATCH_COUNT
 MAX_FILTER_ALLOW = 8  # DMC FILTER_ALLOW_COUNT
@@ -140,6 +145,7 @@ MAX_REGION_NAME = 30  # RegionEntry name[31]
 
 _HEX_BYTE = re.compile(r"^[0-9a-f]{2}$")
 _HEX_PREFIX = re.compile(r"^(?:[0-9A-F]{2}){1,4}$")
+_HEX_HOP = re.compile(r"^(?:[0-9A-F]{2}){2,3}$")
 _CHANNEL_KEY = re.compile(r"^(?:[0-9a-f]{32}|[0-9a-f]{64})$")
 _OBJECT_REF = re.compile(r"^@([a-z_]+)\.(.+)$")
 
@@ -168,7 +174,7 @@ class DmcTypeLimits(BaseModel):
 
     hops_max: int = Field(ge=0, le=64, description="Drop floods with hop count >= this")
     rate_limit: int = Field(ge=0, le=65535, description="Max forwards per window (0 = no limit)")
-    rate_secs: int = Field(ge=1, le=86400, description="Rate window in seconds")
+    rate_secs: int = Field(ge=0, le=MAX_RATE_SECS, description="Rate window in seconds")
     soft: int = Field(
         default=0,
         ge=0,
@@ -231,8 +237,8 @@ class BlockedChannel(BaseModel):
     """One entry of the DMC channel block list or whitelist: a name or a hash byte.
 
     A name (``#name`` or ``Public``) covers that channel only: the packet must also
-    verify with the channel's key. A hash byte covers every channel that shares it,
-    about 1 in 256.
+    verify with the channel's key, unless ``hash_only`` is set. A hash byte covers every
+    channel that shares it, about 1 in 256.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -240,6 +246,9 @@ class BlockedChannel(BaseModel):
     hash: str = Field(default="", description="Channel hash byte, 2 lowercase hex chars")
     label: str = Field(default="", max_length=64)
     name: str = Field(default="", description="#name or Public; empty for a hash entry")
+    hash_only: bool = Field(
+        default=False, description="Match a name on its hash byte alone, without the key"
+    )
 
     @field_validator("hash")
     @classmethod
@@ -265,6 +274,8 @@ class BlockedChannel(BaseModel):
     def _check_one_of(self) -> BlockedChannel:
         if bool(self.hash) == bool(self.name):
             raise ValueError("a channel entry needs either a name or a hash byte")
+        if self.hash:
+            self.hash_only = False  # says nothing extra about a hash byte
         return self
 
 
@@ -514,6 +525,14 @@ class HostRepeaterSettings(BaseModel):
     # Match those prefixes on the first N hops only, where the packet entered the mesh
     # (0 = on any hop).
     filter_path_first: int = Field(default=0, ge=0, le=MAX_PATH_FIRST)
+    # Channel floods whose first ``run`` hops are all on this list of made-up hops (2 or 3
+    # bytes as upper-case hex) are dropped. The hashes belong to real repeaters.
+    filter_forged_hops: list[str] = Field(default_factory=list, max_length=MAX_FORGED_HOPS)
+    filter_forged_run: int = Field(default=3, ge=MIN_FORGED_RUN, le=MAX_FORGED_RUN)
+    # Stop relaying channel traffic and adverts heard from a neighbour that used up this
+    # share (percent) of the past hour; 0 = the legal limit of the tuned frequency.
+    filter_air_gate: bool = False
+    filter_air_limit: int = Field(default=0, ge=0, le=MAX_AIR_LIMIT)
     # Drop floods whose path holds the same 2- or 3-byte repeater hash twice.
     filter_loop_check: bool = False
     # Per payload type: hop limit for floods without a region (a missing type = off).
@@ -639,6 +658,19 @@ class HostRepeaterSettings(BaseModel):
             if prefix in out:
                 raise ValueError(f"duplicate path prefix '{prefix}'")
             out.append(prefix)
+        return out
+
+    @field_validator("filter_forged_hops")
+    @classmethod
+    def _check_forged_hops(cls, value: list[str]) -> list[str]:
+        out: list[str] = []
+        for raw in value:
+            hop = raw.strip().upper()
+            if not _HEX_HOP.match(hop):
+                raise ValueError(f"made-up hop '{raw}' must be 4 or 6 hex digits (2 or 3 bytes)")
+            if hop in out:
+                raise ValueError(f"duplicate made-up hop '{hop}'")
+            out.append(hop)
         return out
 
     @field_validator("filter_sender_rules")

@@ -4728,6 +4728,8 @@ export interface HostRepeaterBlockedChannel {
   hash: string;
   label: string;
   name: string;
+  /** Match a name on its hash byte alone, without the key. */
+  hash_only: boolean;
 }
 
 /** DMC filter sender / text rule: secs 0 = block, else throttle; prob = share decided. */
@@ -4788,6 +4790,14 @@ export interface HostRepeaterSettings {
   filter_paths: string[];
   /** Match the path prefixes on the first N hops only (0 = any hop). */
   filter_path_first: number;
+  /** Made-up hops: 2- or 3-byte hashes, upper-case hex. */
+  filter_forged_hops: string[];
+  /** How many hops from the start of the path must all be on that list. */
+  filter_forged_run: number;
+  /** Stop forwarding channel traffic and adverts from a neighbour over the airtime limit. */
+  filter_air_gate: boolean;
+  /** Percent of an hour, 0 = the legal limit of the frequency. */
+  filter_air_limit: number;
   /** Drop floods with the same 2- or 3-byte repeater hash twice in the path. */
   filter_loop_check: boolean;
   /** Hop limit per packet type for floods without a region; a missing type is off. */
@@ -4991,6 +5001,16 @@ export interface HostRepeaterFilterStats {
   loop?: { enabled: boolean; types: Record<string, number> };
   /** `later`: floods with a blocked prefix past the first hops, so relayed. */
   path_first?: { hops: number; later: number };
+  forged?: { listed: number; run: number; drops: number };
+  /** Airtime received per neighbour in the past hour, busiest first; `limit` in percent of
+   * an hour, null when the frequency has none. */
+  air?: {
+    enabled: boolean;
+    limit: number | null;
+    over: number;
+    drops: number;
+    neighbours: { hash: string; used_ms: number; over: boolean }[];
+  };
   unscoped?: { hops_max: Record<string, number>; drops: Record<string, number> };
   whitelist?: {
     enabled: boolean;

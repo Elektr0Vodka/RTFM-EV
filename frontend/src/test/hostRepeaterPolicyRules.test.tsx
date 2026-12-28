@@ -193,7 +193,13 @@ describe('host repeater policy rule gates', () => {
 
   it('shows the saved airtime in the session and lifetime blocks', () => {
     render(
-      <HostRepeaterStatsPane stats={stats} onReset={vi.fn()} onResetWhitelistLimit={vi.fn()} />
+      <HostRepeaterStatsPane
+        stats={stats}
+        repeaters={[]}
+        onReset={vi.fn()}
+        onResetWhitelistLimit={vi.fn()}
+        onClearFilterMemory={vi.fn()}
+      />
     );
     expect(screen.getByText(/saved airtime.*2140 ms/i)).toBeInTheDocument();
     expect(screen.getByText(/saved airtime.*5000 ms/i)).toBeInTheDocument();

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useT } from '../../../i18n';
-import type { HostRepeaterSettings as Settings } from '../../../types';
+import type { Contact, HostRepeaterSettings as Settings } from '../../../types';
 import { Button } from '../../ui/button';
 import { Checkbox } from '../../ui/checkbox';
 import { Input } from '../../ui/input';
 import { Label } from '../../ui/label';
 import { Select } from '../../ui/select';
 import { HostRepeaterChannelList } from './HostRepeaterChannelList';
+import { HostRepeaterMadeUpHops } from './HostRepeaterMadeUpHops';
 
 /** FILTER_HOPS_MAX. */
 const MAX_HOPS = 64;
@@ -14,11 +15,14 @@ const MAX_HOPS = 64;
 interface Props {
   draft: Settings;
   set: (patch: Partial<Settings>) => void;
+  repeaters: Contact[];
 }
 
 /** How many of the checks in this group are on, shown while it is closed. */
 function checksOn(s: Settings): number {
   return [
+    s.filter_forged_hops.length > 0,
+    s.filter_air_gate,
     s.filter_loop_check,
     s.filter_advert_time,
     Object.keys(s.filter_unscoped_hops).length > 0,
@@ -27,16 +31,21 @@ function checksOn(s: Settings): number {
 }
 
 /**
- * The filter checks few operators need, closed by default: loop check, advert time, the
- * hop limit for floods without a region, and the channel whitelist with its daily limit.
+ * The filter checks few operators need, closed by default: made-up hops, the airtime
+ * gate, loop check, advert time, the hop limit for floods without a region, and the
+ * channel whitelist with its daily limit.
  */
-export function HostRepeaterFilterMore({ draft, set }: Props) {
+export function HostRepeaterFilterMore({ draft, set, repeaters }: Props) {
   const t = useT();
   const on = checksOn(draft);
   const whitelistHeading = t('settings_host_repeater_filter_whitelist_heading');
 
   const number = (
-    key: 'filter_advert_skew_minutes' | 'filter_whitelist_limit' | 'filter_whitelist_limit_hour',
+    key:
+      | 'filter_air_limit'
+      | 'filter_advert_skew_minutes'
+      | 'filter_whitelist_limit'
+      | 'filter_whitelist_limit_hour',
     id: string,
     min: number,
     max: number
@@ -57,7 +66,8 @@ export function HostRepeaterFilterMore({ draft, set }: Props) {
   );
 
   const toggle = (
-    key: 'filter_loop_check' | 'filter_advert_time' | 'filter_whitelist_enabled',
+    key:
+      'filter_air_gate' | 'filter_loop_check' | 'filter_advert_time' | 'filter_whitelist_enabled',
     id: string
   ) => (
     <div className="flex items-start gap-2">
@@ -85,6 +95,17 @@ export function HostRepeaterFilterMore({ draft, set }: Props) {
         )}
       </summary>
       <div className="mt-3 space-y-4">
+        <HostRepeaterMadeUpHops draft={draft} set={set} repeaters={repeaters} />
+
+        <div className="space-y-2">
+          <p className="text-sm font-medium">{t('settings_host_repeater_filter_air_heading')}</p>
+          {toggle('filter_air_gate', 'hr-filter-air-gate')}
+          {number('filter_air_limit', 'hr-filter-air-limit', 0, 100)}
+          <p className="text-xs text-muted-foreground">
+            {t('settings_host_repeater_filter_air_vs_budget')}
+          </p>
+        </div>
+
         {toggle('filter_loop_check', 'hr-filter-loop')}
         {toggle('filter_advert_time', 'hr-filter-advert-time')}
         {draft.filter_advert_time &&

@@ -61,8 +61,11 @@ from app.region_resolver import compute_transport_code
 from app.services.host_repeater_checks import (
     DMC_ADVERT_CACHE_SIZE,
     AdvertTimes,
+    AirMeter,
     ChannelBudget,
     dmc_clock_set,
+    dmc_forged_start,
+    dmc_last_hop,
     dmc_path_match,
     dmc_path_repeats,
 )
@@ -157,6 +160,8 @@ ADVERT_LIMITER_RETENTION_SECONDS = 7 * 24 * 3600.0
 DMC_PUBLIC_CHANNEL_HASH = 0x11
 DMC_INVALID_TIMESTAMP_WINDOW = 7 * 24 * 60 * 60
 DMC_ACL_TYPES = frozenset({PT_REQ, PT_RESPONSE, PT_TXT_MSG, PT_ANON_REQ, PT_PATH})
+GROUP_TYPES = frozenset({PT_GRP_TXT, PT_GRP_DATA})
+AIR_TENTH_MS = AirMeter.HOUR_MS // 1000  # a tenth of a percent of an hour
 # FilterStats.h malformed reasons, in check order.
 MALFORMED_REASONS = ("short", "time", "empty", "utf8")
 TOP_SOURCES = 8
@@ -167,6 +172,8 @@ FILTER_REASONS = (
     "filter_hash",
     "filter_loop",
     "filter_path",
+    "filter_forged",
+    "filter_air",
     "filter_hops",
     "filter_unscoped",
     "filter_advert_time",
@@ -448,7 +455,7 @@ def _channel_entry(entry: BlockedChannel) -> tuple[int, bytes | None, str]:
     """Hash byte, the key to verify with (None = hash byte alone), and a name for it."""
     if entry.name:
         secret = dmc_channel_secret(entry.name)
-        return dmc_channel_hash(secret), secret, entry.name
+        return dmc_channel_hash(secret), None if entry.hash_only else secret, entry.name
     return int(entry.hash, 16), None, entry.hash
 
 
@@ -560,6 +567,8 @@ class FilterCounters:
     limit_passed: int = 0
     limit_over: int = 0
     limit_checks: int = 0
+    forged: int = 0  # channel floods that start with listed made-up hops
+    air_gate: int = 0  # floods from a neighbour at its airtime limit
 
     def forget_removed(self, live: dict[str, set]) -> None:
         """Retire the counts of entries that left the settings, per counter name."""
@@ -589,6 +598,8 @@ class FilterCounters:
             "whitelist": self.whitelist,
             "unscoped": sum(self.unscoped.values()),
             "advert_time": self.advert_replay + self.advert_future,
+            "forged": self.forged,
+            "air_gate": self.air_gate,
         }
 
 
@@ -768,6 +779,8 @@ class ForwardingEngine:
         self._pending_advert: bytes | None = None
         self._advert_times = AdvertTimes()
         self._budget = ChannelBudget()
+        self._air = AirMeter()
+        self._forged: frozenset[bytes] = frozenset()
         self._build_filter_content()
 
     # ── configuration ────────────────────────────────────────────────────
@@ -830,11 +843,73 @@ class ForwardingEngine:
         self._advert_window.clear()
         self._advert_times.clear()
         self._budget.start()
+        self._air.clear()
         self._rule_last.clear()
 
     def reset_whitelist_limit(self) -> None:
         """``filter whitelist limit reset``: every unlisted channel gets a fresh budget."""
         self._budget.clear_counts()
+
+    def clear_advert_memory(self) -> None:
+        """``filter advert clear``: every node may advertise again, whatever it sent before."""
+        self._advert_window.clear()
+        self._advert_times.clear()
+
+    def clear_air_meter(self) -> None:
+        """``filter air clear``: every neighbour starts at zero airtime."""
+        self._air.clear()
+
+    def record_heard(self, raw: bytes, now: float) -> None:
+        """``Filter::recordHeard``: credit a received flood's airtime to its last hop.
+
+        For every flood on the air, duplicates and dropped ones included, and also while
+        the filter is off. Call it once per reception, before any decision.
+        """
+        env = parse_packet_envelope(raw)
+        if (
+            env is None
+            or self.radio is None
+            or env.route_type not in (ROUTE_FLOOD, ROUTE_TRANSPORT_FLOOD)
+        ):
+            return
+        neighbour = dmc_last_hop(env.path, env.hash_size)
+        if neighbour is None:
+            return
+        # Channel spam heard from the spammer itself: every hop is made up, so the last
+        # one names a repeater that sent nothing.
+        if (
+            env.payload_type in GROUP_TYPES
+            and env.hop_count >= self.settings.filter_forged_run
+            and dmc_forged_start(env.path, env.hash_size, self._forged, env.hop_count)
+        ):
+            return
+        airtime = lora_airtime_ms(len(raw), self.radio, self.settings.preamble_symbols)
+        self._air.record(neighbour, int(airtime), now)
+
+    def _air_limit(self) -> int:
+        """``Filter::airLimit`` in tenths of a percent of an hour; 0 = no limit known."""
+        if self.settings.filter_air_limit:
+            return self.settings.filter_air_limit * 10
+        legal = sub_band_duty_limit(self.radio.freq_mhz) if self.radio is not None else None
+        return 0 if legal is None else int(legal * 10 + 0.5)
+
+    def _air_snapshot(self, now: float | None) -> dict:
+        limit = self._air_limit()
+        rows = [
+            {
+                "hash": key.hex(),
+                "used_ms": used,
+                "over": limit > 0 and used >= limit * AIR_TENTH_MS,
+            }
+            for key, used in (self._air.rows(now) if now is not None else [])
+        ]
+        return {
+            "enabled": self.settings.filter_air_gate,
+            "limit": limit / 10 if limit else None,  # percent of an hour
+            "over": sum(row["over"] for row in rows),
+            "drops": self.filter_counters.air_gate,
+            "neighbours": rows,
+        }
 
     def reset_filter_counters(self) -> None:
         """``clear stats``: counters only; settings and the advert cache stay."""
@@ -865,6 +940,7 @@ class ForwardingEngine:
                     scope = dmc_channel_hash(dmc_channel_secret(rule.channel))
             self._allow.append((scope, rule.pattern, rule.channel))
         self._path_prefixes = [bytes.fromhex(p) for p in s.filter_paths]
+        self._forged = frozenset(bytes.fromhex(h) for h in s.filter_forged_hops)
         senders = {r.pattern for r in s.filter_sender_rules}
         texts = {r.pattern for r in s.filter_text_rules}
         live = {("sender", p) for p in senders} | {("text", p) for p in texts}
@@ -940,6 +1016,12 @@ class ForwardingEngine:
             },
             "loop": {"enabled": s.filter_loop_check, "types": dict(c.loop)},
             "path_first": {"hops": s.filter_path_first, "later": c.path_later},
+            "forged": {
+                "listed": len(s.filter_forged_hops),  # 0 = inactive
+                "run": s.filter_forged_run,
+                "drops": c.forged,
+            },
+            "air": self._air_snapshot(now),
             "unscoped": {"hops_max": dict(s.filter_unscoped_hops), "drops": dict(c.unscoped)},
             "whitelist": {
                 "enabled": s.filter_whitelist_enabled,
@@ -1474,8 +1556,9 @@ class ForwardingEngine:
     ) -> str | None:
         """DMC ``Filter::allowPacketForward`` for a flood packet, or None to pass.
 
-        Order follows dmc-dev: minimum SNR, hash size, loop check, path prefixes, hops,
-        unscoped hops, advert time, per-origin advert window, group checks, rate limiter.
+        Order follows dmc-dev: minimum SNR, hash size, loop check, path prefixes,
+        made-up hops, airtime gate, hops, unscoped hops, advert time, per-origin advert
+        window, group checks, rate limiter.
         Group data only meets the channel lists, group text also the content checks. A
         packet one of those drops does not consume the rate budget its type shares: the
         limiter runs last. The firmware's multipart check is left out: MULTIPART floods are
@@ -1521,6 +1604,15 @@ class ForwardingEngine:
             rest = env.path[first * env.hash_size :]
             if dmc_path_match(rest, env.hash_size, self._path_prefixes) >= 0:
                 c.path_later += 1  # relayed: the blocked repeater only passed it on
+        # Channel traffic only: other types over a real route of listed repeaters are left alone.
+        if ptype in GROUP_TYPES and dmc_forged_start(
+            env.path, env.hash_size, self._forged, s.filter_forged_run
+        ):
+            c.forged += 1
+            return "filter_forged"  # no source: who sent it is not in the packet
+        if s.filter_air_gate and self._air_gate_drops(env, now):
+            c.air_gate += 1
+            return sourced("filter_air")
         limits = s.filter_types.get(name)
         if limits is not None and env.hop_count >= limits.hops_max:
             _bump(c.hops, name)
@@ -1568,6 +1660,26 @@ class ForwardingEngine:
         # Only an advert that is really relayed starts its origin's window (``decide``).
         self._pending_advert = origin
         return None
+
+    def _air_gate_drops(self, env: ParsedPacketEnvelope, now: float) -> bool:
+        """``Filter::airGateDrops``: the neighbour this was heard from is at its limit.
+
+        Channel traffic and adverts only, so nobody is locked out of a repeater behind a
+        busy neighbour. Channels on an active whitelist still pass.
+        """
+        limit = self._air_limit()
+        group = env.payload_type in GROUP_TYPES
+        if limit == 0 or not (group or env.payload_type == PT_ADVERT):
+            return False
+        neighbour = dmc_last_hop(env.path, env.hash_size)
+        if neighbour is None or self._air.used_ms(neighbour, now) < limit * AIR_TENTH_MS:
+            return False
+        return not (
+            group
+            and len(env.payload) > 1 + CIPHER_MAC_SIZE
+            and self.settings.filter_whitelist_enabled
+            and _match_channel(self._whitelist, env.payload) is not None
+        )
 
     def _dmc_channel_lists(self, payload: bytes) -> str | None:
         """``Filter::channelListsDrop``: the channel block list, then the whitelist, for a

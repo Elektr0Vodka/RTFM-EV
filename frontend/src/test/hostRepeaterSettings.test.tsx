@@ -75,6 +75,10 @@ function settings(overrides: Partial<Settings> = {}): Settings {
     filter_age_minutes: 0,
     filter_loop_check: false,
     filter_path_first: 0,
+    filter_forged_hops: [],
+    filter_forged_run: 3,
+    filter_air_gate: false,
+    filter_air_limit: 0,
     filter_unscoped_hops: {},
     filter_advert_time: false,
     filter_advert_skew_minutes: 60,
@@ -264,7 +268,10 @@ describe('HostRepeaterSettings', () => {
 
   it('blocks a channel by name, next to hash entries', async () => {
     vi.spyOn(api, 'getHostRepeater').mockResolvedValue(
-      state(2, settings({ filter_channels: [{ hash: '42', label: 'old', name: '' }] }))
+      state(
+        2,
+        settings({ filter_channels: [{ hash: '42', label: 'old', name: '', hash_only: false }] })
+      )
     );
     const save = vi.spyOn(api, 'saveHostRepeaterSettings').mockResolvedValue(state(3));
     render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
@@ -280,8 +287,8 @@ describe('HostRepeaterSettings', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save host repeater settings' }));
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
     expect(save.mock.calls[0][1].filter_channels).toEqual([
-      { hash: '42', label: 'old', name: '' },
-      { hash: '', label: '', name: '#bot' },
+      { hash: '42', label: 'old', name: '', hash_only: false },
+      { hash: '', label: '', name: '#bot', hash_only: false },
     ]);
   });
 

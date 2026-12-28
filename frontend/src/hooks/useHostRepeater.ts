@@ -178,6 +178,11 @@ export function useHostRepeater(enabled: boolean) {
     setStats(await api.getHostRepeaterStats());
   }, []);
 
+  const clearFilterMemory = useCallback(async (what: 'adverts' | 'air') => {
+    await api.clearHostRepeaterFilterMemory(what);
+    setStats(await api.getHostRepeaterStats());
+  }, []);
+
   return {
     state,
     draft,
@@ -191,6 +196,7 @@ export function useHostRepeater(enabled: boolean) {
     reload,
     resetStats,
     resetWhitelistLimit,
+    clearFilterMemory,
     setMode,
     disarm,
   };

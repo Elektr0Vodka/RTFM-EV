@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useT } from '../../../i18n';
 import type { HostRepeaterBlockedChannel } from '../../../types';
 import { Button } from '../../ui/button';
+import { Checkbox } from '../../ui/checkbox';
 import { Input } from '../../ui/input';
+import { Label } from '../../ui/label';
 
 /** FILTER_CHANNEL_COUNT and FILTER_WHITELIST_COUNT. */
 const MAX_CHANNELS = 16;
@@ -16,7 +18,8 @@ interface Props {
   onChange: (entries: HostRepeaterBlockedChannel[]) => void;
 }
 
-/** A list of channels, each a name (matched on its key) or a hash byte. */
+/** A list of channels, each a name (matched on its key, or on its hash byte alone) or a
+ * hash byte. */
 export function HostRepeaterChannelList({
   entries,
   heading,
@@ -28,6 +31,8 @@ export function HostRepeaterChannelList({
   const [name, setName] = useState('');
   const [hash, setHash] = useState('');
   const [label, setLabel] = useState('');
+  const [hashOnly, setHashOnly] = useState(false);
+  const hashOnlyId = useId();
 
   const channelName = name.trim();
   const hashByte = hash.trim().toLowerCase();
@@ -45,10 +50,12 @@ export function HostRepeaterChannelList({
               <>
                 <span className="font-mono">{entry.hash}</span>
                 <span>{entry.label}</span>
-                <span className="text-xs text-muted-foreground">
-                  {t('settings_host_repeater_channel_hash_only')}
-                </span>
               </>
+            )}
+            {(!entry.name || entry.hash_only) && (
+              <span className="text-xs text-muted-foreground">
+                {t('settings_host_repeater_channel_hash_only')}
+              </span>
             )}
             <Button
               variant="link"
@@ -79,12 +86,21 @@ export function HostRepeaterChannelList({
             entries.some((e) => e.name === channelName)
           }
           onClick={() => {
-            add({ hash: '', label: '', name: channelName });
+            add({ hash: '', label: '', name: channelName, hash_only: hashOnly });
+            setHashOnly(false);
             setName('');
           }}
         >
           {addNameLabel}
         </Button>
+        <Checkbox
+          id={hashOnlyId}
+          checked={hashOnly}
+          onCheckedChange={(c) => setHashOnly(c === true)}
+        />
+        <Label htmlFor={hashOnlyId} className="text-xs font-normal">
+          {t('settings_host_repeater_channel_name_hash_only')}
+        </Label>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Input
@@ -108,7 +124,7 @@ export function HostRepeaterChannelList({
             full || !/^[0-9a-f]{2}$/.test(hashByte) || entries.some((e) => e.hash === hashByte)
           }
           onClick={() => {
-            add({ hash: hashByte, label: label.trim(), name: '' });
+            add({ hash: hashByte, label: label.trim(), name: '', hash_only: false });
             setHash('');
             setLabel('');
           }}

@@ -790,3 +790,15 @@ async def test_whitelist_limit_reset_endpoint(test_db, runtime, client):
         response = await client.post("/api/radio/host-repeater/whitelist-limit/reset")
     assert response.status_code == 200 and response.json() == {"status": "ok"}
     reset.assert_called_once_with()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "path, method",
+    [("clear-adverts", "clear_advert_memory"), ("clear-air", "clear_air_meter")],
+)
+async def test_filter_memory_clear_endpoints(test_db, runtime, client, path, method):
+    with patch.object(runtime.engine, method) as clear:
+        response = await client.post(f"/api/radio/host-repeater/filter/{path}")
+    assert response.status_code == 200 and response.json() == {"status": "ok"}
+    clear.assert_called_once_with()
