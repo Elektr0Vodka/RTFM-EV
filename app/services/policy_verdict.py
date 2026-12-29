@@ -29,13 +29,16 @@ import asyncio
 import hashlib
 import hmac
 import logging
+import re
 import time
 from collections.abc import Callable, Iterator
+from functools import lru_cache
 from typing import Any
 
 from Crypto.Cipher import AES
 
 from app.decoder import PacketInfo, PayloadType
+from app.pattern_guard import slow_pattern_reason
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +50,22 @@ _GROUP_TYPES = (PayloadType.GROUP_TEXT, PayloadType.GROUP_DATA)
 _HEX = frozenset("0123456789abcdefABCDEF")
 _SECRET_KEYS = ("secret", "key", "psk", "channel_secret")
 _NO_CHANNEL: dict[str, Any] = {"decryptable": False, "sender": None, "message_body": None}
+
+
+_REGEX_OPS = frozenset({"matches_regex", "not_matches_regex"})
+_TOO_SLOW = re.compile(r"(?!)")
+
+
+@lru_cache(maxsize=256)
+def _node_regex(value: str) -> re.Pattern[str] | None:
+    """A node's pattern compiled, None when it is not one, or ``_TOO_SLOW``."""
+    if not value:
+        return None
+    try:
+        compiled = re.compile(value)
+    except (re.error, OverflowError, RecursionError):
+        return None
+    return _TOO_SLOW if slow_pattern_reason(value) else compiled
 
 
 class _Unknowable(Exception):
@@ -353,6 +372,8 @@ class NodePolicy:
         if not isinstance(cond, dict):
             return False
         field = cond.get("field")
+        if str(cond.get("op") or "equals").lower() in _REGEX_OPS:
+            return self._regex_matches(cond, packet, context, cache)
         try:
             expected = self._resolve(cond.get("value"))
             actual = self._field(field, packet, context, cache)
@@ -365,6 +386,23 @@ class NodePolicy:
             return _compare(actual, cond.get("op", "equals"), expected)
         except ValueError:
             return False
+
+    def _regex_matches(
+        self, cond: dict[str, Any], packet: PacketInfo, context: dict[str, Any], cache: dict
+    ) -> bool:
+        """``PolicyEngine._regex_condition_matches``. The node stops after 5 ms;
+        nothing would stop it here, so a pattern that could take long gives no
+        verdict."""
+        value = cond.get("value")
+        pattern = _node_regex(value) if isinstance(value, str) else None
+        actual = self._field(cond.get("field"), packet, context, cache)
+        texts = [str(item) for item in _as_list(actual) if item is not None]
+        if pattern is None or not texts:
+            return False
+        if pattern is _TOO_SLOW:
+            raise _Unknowable
+        found = any(pattern.search(text) is not None for text in texts)
+        return found == (str(cond["op"]).lower() == "matches_regex")
 
     def _resolve(self, value: Any) -> Any:
         if isinstance(value, str) and value.startswith("@"):

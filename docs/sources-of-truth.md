@@ -106,6 +106,9 @@ this repo.
   (`app/services/openhop_api.py`) and the My Node TX/RX airtime chart via
   `/api/airtime_chart_data`, because OpenHop's companion stats frame reports RX
   airtime as 0.
+- Policy patterns: `matches_regex` is only in `repeater/policy_engine.py` on `dev`
+  (read at `56b130a`, 2026-12-29), not in `main` or releases 1.1.2 to 1.1.5, where
+  an unknown operator never matches and `policy_validate` accepts any rule.
 - Host repeater (plan 29): `repeater/engine.py` (gate order, delay formula and 5 s cap,
   seen table), `repeater/airtime.py` (60 s duty-cycle window, `max_airtime_per_minute`
   3600 ms) and `repeater/policy_engine.py` (rule format and operators) are the model

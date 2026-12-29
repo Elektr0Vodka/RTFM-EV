@@ -4097,6 +4097,13 @@ class AppSettings(BaseModel):
             "received is flagged malformed (a sender clock running fast). 0 = off."
         ),
     )
+    malformed_strict_text: bool = Field(
+        default=False,
+        description=(
+            "Also flag short incoming channel messages of random characters as malformed, "
+            "which the normal text rule often lets through."
+        ),
+    )
     ollama_enabled: bool = Field(
         default=False,
         description=(

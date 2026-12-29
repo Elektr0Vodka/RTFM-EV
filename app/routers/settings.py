@@ -43,7 +43,7 @@ from app.services.llm_client import (
     llm_settings_update,
     normalize_ollama_base_url,
 )
-from app.services.malformed_clock import rescan_clock_ahead
+from app.services.malformed_clock import rescan_clock_ahead, rescan_short_text
 from app.services.name_filter import rescan_messages
 from app.telemetry_interval import (
     DEFAULT_TELEMETRY_INTERVAL_HOURS,
@@ -648,6 +648,12 @@ class AppSettingsUpdate(BaseModel):
             "were received as malformed (0 = off). Re-checks stored messages."
         ),
     )
+    malformed_strict_text: bool | None = Field(
+        default=None,
+        description=(
+            "Also flag short messages of random characters as malformed. Re-checks stored messages."
+        ),
+    )
     hide_name_filtered: bool | None = Field(
         default=None,
         description=(
@@ -1139,6 +1145,8 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
 
     if update.malformed_clock_ahead_minutes is not None:
         kwargs["malformed_clock_ahead_minutes"] = update.malformed_clock_ahead_minutes
+    if update.malformed_strict_text is not None:
+        kwargs["malformed_strict_text"] = update.malformed_strict_text
 
     if update.ollama_enabled is not None:
         logger.info("Updating ollama_enabled to %s", update.ollama_enabled)
@@ -1542,6 +1550,8 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
             await rescan_messages()
         if "malformed_clock_ahead_minutes" in kwargs:
             await rescan_clock_ahead()
+        if "malformed_strict_text" in kwargs:
+            await rescan_short_text()
 
         if SHARED_BROWSER_SETTINGS & kwargs.keys():
             broadcast_shared_settings(result)

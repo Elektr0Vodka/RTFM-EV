@@ -186,6 +186,7 @@ import type {
   SpamGuardMetrics,
   SpamGuardRules,
   SpamKnownList,
+  SpamPatternResult,
   SpamContactList,
   SpamGuardSettings,
   SpamGuardState,
@@ -717,6 +718,12 @@ export const api = {
     fetchJson<SpamContactList>(
       `/spam-guard/contacts?${new URLSearchParams({ q: query, limit: String(limit), offset: String(offset) })}`
     ),
+  /** What a text pattern would have matched in the last week. Saves nothing. */
+  trySpamGuardPattern: (pattern: string, channel?: string) =>
+    fetchJson<SpamPatternResult>('/spam-guard/try-pattern', {
+      method: 'POST',
+      body: JSON.stringify({ pattern, channel: channel ?? null }),
+    }),
   getSpamGuardRules: (preview = false) =>
     fetchJson<SpamGuardRules>(`/spam-guard/rules${preview ? '?preview=true' : ''}`),
   /** Where the browser downloads the evidence log from (JSON Lines). */

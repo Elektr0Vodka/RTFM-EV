@@ -622,6 +622,9 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'settings_malformed_clock_desc',
       'settings_malformed_clock_label',
       'settings_malformed_clock_hint',
+      'settings_malformed_strict_heading',
+      'settings_malformed_strict_label',
+      'settings_malformed_strict_desc',
     ],
   },
   // ── Map and location ──

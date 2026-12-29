@@ -3,6 +3,7 @@
 Channel messages go in through ``ingest``; ``decide`` turns what was seen into
 expiring *blocks*. A block describes spam behaviour, never a person:
 
+- ``pattern``: a regular expression on the text, made by the user (``app/spam/patterns.py``)
 - ``text`` / ``words``: a text (or a set of words) sent under several names
 - ``hop``: a repeater that spam enters the mesh through
 - ``suffix``: an onward route that keeps receiving spam from never-seen first
@@ -34,6 +35,7 @@ from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, fields
 from typing import Any, Literal, cast, get_args
 
+from app.spam.patterns import clean_text_pattern, pattern_matches
 from app.spam.settings import (
     MIN_DUPLICATE_CHARS,
     PERMANENT_SECONDS,
@@ -62,7 +64,7 @@ from app.spam.text import (
 )
 from app.spam.text import name_score as _name_score  # ``ingest`` has a parameter of that name
 
-BlockKind = Literal["text", "words", "hop", "suffix", "links", "lockdown"]
+BlockKind = Literal["text", "words", "pattern", "hop", "suffix", "links", "lockdown"]
 BlockSource = Literal[
     "manual",
     "hop",
@@ -113,9 +115,13 @@ ESTABLISHED_MESSAGES = 5
 # Spam, not opinions: a block that also stops people Spam Guard knows (any text
 # block, a repeater block that does not let known people through) lasts at most
 # a week and cannot be kept for ever. A text you block yourself must be long
-# enough to be a spam message rather than a word or a name.
+# enough to be a spam message rather than a word or a name. The one exception is
+# a pattern the user chose to keep (``Block.kept``); it still lets known people
+# through.
 MAX_PEOPLE_BLOCK_SECONDS = 7 * 86400
 MANUAL_TEXT_MIN_CHARS = 12
+# Blocks on what a message says.
+_TEXT_KINDS = frozenset({"text", "words", "pattern"})
 # Text blocks the user made: they only stop names Spam Guard does not know.
 _USER_TEXT_REASONS = frozenset({"manual", "marked_spam"})
 # A flood of made-up names through many repeaters at once, faster than blocks on
@@ -209,7 +215,7 @@ class Event:
 class Block:
     key: str
     kind: BlockKind
-    # text: str; words / links / suffix: list[str]; hop: str; lockdown: None
+    # text / pattern / hop: str; words / links / suffix: list[str]; lockdown: None
     value: Any
     channel: str | None
     # Stable code for why the block exists, with its numbers in ``detail``.
@@ -237,6 +243,8 @@ class Block:
     ignored_paths: list[str] = field(default_factory=list)
     # Suffix blocks: first hops the user (or a trusted sender) let through.
     user_allowed: list[str] = field(default_factory=list)
+    # Pattern blocks: the user chose to keep it until they remove it.
+    kept: bool = False
 
 
 Outcome = Literal["clean", "stopped", "let_through", "held"]
@@ -304,6 +312,11 @@ def _digest(text: str) -> str:
 
 def text_key(snippet: str) -> str:
     return f"text:{_digest(snippet)}"
+
+
+def pattern_block_key(pattern: str, channel: str | None) -> str:
+    scope = channel or "*"
+    return f"pattern:{_digest(f'{scope}|{pattern}')}"
 
 
 def words_key(words: Sequence[str]) -> str:
@@ -700,7 +713,7 @@ class SpamDetector:
         other blocks that hold people, and it keeps this matching identical to
         the rendered rules (see ``app/spam/rules.py``).
         """
-        if block.kind in ("text", "words"):
+        if block.kind in _TEXT_KINDS:
             # Spam, not opinions: a text you block stops names it does not know,
             # never what people it knows say.
             if block.reason in _USER_TEXT_REASONS:
@@ -715,8 +728,11 @@ class SpamDetector:
 
     def week_at_most(self, block: Block) -> bool:
         """Blocks that may last at most ``MAX_PEOPLE_BLOCK_SECONDS``: every text
-        block, and a repeater block that also stops known people."""
-        return block.kind in ("text", "words") or (block.kind == "hop" and not self.gated(block))
+        block but a pattern the user chose to keep, and a repeater block that
+        also stops known people."""
+        if block.kind in _TEXT_KINDS:
+            return not (block.kind == "pattern" and block.kept)
+        return block.kind == "hop" and not self.gated(block)
 
     def _cap(self, block: Block) -> None:
         if self.week_at_most(block):
@@ -770,6 +786,8 @@ class SpamDetector:
             and not self._padded_copy(block, event)
         ):
             return False
+        if block.kind == "pattern":
+            return pattern_matches(block.value, event.text)
         if block.kind == "words":
             return all(word in event.text for word in block.value)
         return block.value in event.text
@@ -807,7 +825,7 @@ class SpamDetector:
             block.hits += 1
             block.last_hit = event.ts
             event.duplicate = block.source in _REPEAT_SOURCES
-            if block.kind in ("text", "words"):
+            if block.kind in _TEXT_KINDS:
                 event.spam = block.source in ("campaign", "manual")
             elif block.kind in ("hop", "suffix"):
                 event.spam = event.random or (
@@ -948,6 +966,7 @@ class SpamDetector:
         sender_only: bool = False,
         padding: int | None = None,
         match: HopMatch | None = None,
+        kept: bool = False,
     ) -> bool:
         """Create the block, or renew it. True when it is new."""
         now = self._clock()
@@ -972,6 +991,7 @@ class SpamDetector:
                 sender_only=sender_only,
                 padding=padding,
                 match=match,
+                kept=kept,
             )
             self._cap(self.blocks[key])
             if source != "dedupe":  # routine, and there are many of them
@@ -1978,6 +1998,12 @@ class SpamDetector:
                 block = Block(**{k: v for k, v in raw.items() if k in names})
             except TypeError:
                 continue
+            if block.kind == "pattern":
+                # Checked when it was saved, so this is a hand-edited database.
+                try:
+                    clean_text_pattern(block.value)
+                except ValueError:
+                    continue
             if isinstance(block.expires, (int, float)) and block.expires > now:
                 self.blocks[str(key)] = block
         for block in self.blocks.values():
@@ -2146,6 +2172,46 @@ class SpamDetector:
     ) -> dict[str, Any]:
         return self._manual_text(text.strip(), channel, "manual", ttl_seconds)
 
+    def pattern_channel(self, channel: str | None) -> str | None:
+        """The channel a pattern is for, None for all of them; ValueError when
+        Spam Guard does not read it."""
+        key = channel.strip().upper() if channel else None
+        if key is not None and key not in self.config.detected_channels():
+            raise ValueError("That channel is not protected, or Spam Guard does not read it")
+        return key
+
+    def _do_block_pattern(
+        self,
+        pattern: str,
+        channel: str | None = None,
+        ttl_seconds: int | None = None,
+        keep: bool = False,
+    ) -> dict[str, Any]:
+        """Block messages a regular expression is found in: on one channel, or on
+        every channel Spam Guard reads without ``channel``. ``keep`` leaves it in
+        place until it is removed; otherwise it ends within a week like any text
+        block. The runtime first checks it against stored messages
+        (``SpamGuardRuntime.try_pattern``)."""
+        pattern = clean_text_pattern(pattern)
+        scope = self.pattern_channel(channel)
+        for allowed in self.allow_texts:
+            if pattern_matches(pattern, allowed):
+                raise ValueError(f"This pattern matches an allowed text: {allowed}")
+        key = pattern_block_key(pattern, scope)
+        self.suppressed.pop(key, None)
+        self.blocks.pop(key, None)
+        self._add_block(
+            key,
+            "pattern",
+            pattern,
+            "manual",
+            "manual",
+            channel=scope,
+            ttl=PERMANENT_SECONDS if keep else ttl_seconds,
+            kept=bool(keep),
+        )
+        return {"key": key, "pattern": pattern}
+
     def _do_mark_spam(
         self, text: str, channel: str, ttl_seconds: int | None = None, sender: str = ""
     ) -> dict[str, Any]:
@@ -2296,7 +2362,10 @@ class SpamDetector:
         self.allow_texts.add(text)
         low = text.casefold()
         for key in [
-            k for k, b in self.blocks.items() if b.kind == "text" and low in b.value.casefold()
+            k
+            for k, b in self.blocks.items()
+            if (b.kind == "text" and low in b.value.casefold())
+            or (b.kind == "pattern" and pattern_matches(b.value, text))
         ]:
             del self.blocks[key]
 

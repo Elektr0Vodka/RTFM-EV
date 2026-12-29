@@ -25,6 +25,20 @@ SLOW = [
     (r".*.*.*.*x", TOO_MANY),
     (r"a*a*a*a*b", TOO_MANY),
     (r"a?" * 30 + "a" * 30, TOO_MANY),
+    (r".*.*(a+)\1$x", TOO_MANY),
+    # A lookaround runs again for every way the part before it splits the text.
+    (r"a*a*a*(?=.*x)b", TOO_MANY),
+    (r"a*a*(?=.*.*x)b", TOO_MANY),
+    (r"a*a*(?=a*a*(?=a*a*x))b", TOO_MANY),
+    (r"a*(?:a*(?=.*.*x))b", TOO_MANY),
+    (r"a*(?:b?a*(?=.*.*x)){2}b", TOO_MANY),
+    (r"(a)?(?(1)a*(?=.*.*.*x)|b)c", TOO_MANY),
+    # Options that can match the same text, outside a repeat.
+    (r"(a|a)" * 24 + "x", TOO_MANY),
+    (r"(?:a|a){3}" * 8 + "x", TOO_MANY),
+    # A fixed count runs again for every split too, and may consume nothing.
+    (r".*.*.*(?:aa|b){60}x", TOO_MANY),
+    (r"(?:(?:(?:(?:\b){99}){99}){99}){99}x", TOO_MANY),
 ]
 
 FINE = [
@@ -38,6 +52,19 @@ FINE = [
     r"node[-_ ]?\d*",
     r"(bot|node|relay)\s*\d+$",
     r".*free.*(money|crypto).*",
+    r".*.*(\w)\1\1",
+    r"(.)\1{5,}",
+    r"^(?!.*foo).*bar",
+    r"^(?!.*foo)(?!.*bar).*x",
+    r"(?=.*a)(?=.*b).*c.*",
+    r"\bfree\b(?!.*meetup)",
+    r".*free(?=.*money)",
+    r"(?:\d(?=x)){3}.*",
+    r".*(bot|node|robot).*(on|off).*",
+    r"(?:[0-9a-f]{2}:){5}[0-9a-f]{2}",
+    r".*key.*(?:[0-9a-f]{2}:){5}[0-9a-f]{2}",
+    r".*(?:ab)*x",
+    r"[0-9a-f]{64}",
 ]
 
 
