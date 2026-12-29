@@ -10474,7 +10474,7 @@
   "nav_rail_finder_running": "{name}, Kanaalzoeker is actief",
   "settings_list_rail_label": "Springbalk",
   "settings_list_rail_switch": "Toon de springbalk naast lange lijsten",
-  "settings_list_rail_hint": "Streepjes naast de lijst van het Contactenoverzicht, op de rand van de chatlijstkolom en in een chat die je naar een datum, een naam of een andere groep van de huidige sortering brengen. Heeft een scherm van 1024 px of breder en een muis of touchpad nodig. Opgeslagen in deze browser.",
+  "settings_list_rail_hint": "Streepjes naast de lijst van het Contactenoverzicht, op de rand van de chatlijstkolom, in een chat en bij Gebeurtenissen die je naar een datum, een naam of een andere groep van de huidige sortering brengen. Heeft een scherm van 1024 px of breder en een muis of touchpad nodig. Opgeslagen in deze browser.",
   "settings_collapsed_sidebar_label": "Ingeklapte zijbalk",
   "settings_collapsed_sidebar_groups": "Groepen",
   "settings_collapsed_sidebar_tools": "Elk hulpmiddel",
@@ -11141,6 +11141,7 @@
   "event_log_empty": "Nog geen gebeurtenissen",
   "event_log_empty_hint": "Schrijf een firmware-update, een nieuwe antenne of een storing op en zie op de grafieken wat er rondom veranderde. Er wordt niets vastgelegd tot je zelf iets toevoegt of een automatische bron aanzet.",
   "event_log_no_match": "Geen gebeurtenissen passen bij dit filter.",
+  "event_log_earlier": "Vorige tonen",
   "event_log_more": "Meer tonen",
   "event_count": {
     "one": "{count} gebeurtenis",

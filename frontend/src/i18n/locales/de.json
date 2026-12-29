@@ -10474,7 +10474,7 @@
   "nav_rail_finder_running": "{name}, Kanalfinder läuft",
   "settings_list_rail_label": "Sprungleiste",
   "settings_list_rail_switch": "Sprungleiste neben langen Listen anzeigen",
-  "settings_list_rail_hint": "Striche neben der Liste der Kontaktübersicht, am Rand der Chatlistenspalte und in einem Chat, die dich zu einem Datum, einem Namen oder einer anderen Gruppe der aktuellen Sortierung bringen. Braucht einen Bildschirm ab 1024 px und eine Maus oder ein Touchpad. Wird in diesem Browser gespeichert.",
+  "settings_list_rail_hint": "Striche neben der Liste der Kontaktübersicht, am Rand der Chatlistenspalte, in einem Chat und bei den Ereignissen, die dich zu einem Datum, einem Namen oder einer anderen Gruppe der aktuellen Sortierung bringen. Braucht einen Bildschirm ab 1024 px und eine Maus oder ein Touchpad. Wird in diesem Browser gespeichert.",
   "settings_collapsed_sidebar_label": "Eingeklappte Seitenleiste",
   "settings_collapsed_sidebar_groups": "Gruppen",
   "settings_collapsed_sidebar_tools": "Jedes Werkzeug",
@@ -11141,6 +11141,7 @@
   "event_log_empty": "Noch keine Ereignisse",
   "event_log_empty_hint": "Schreib ein Firmware-Update, eine neue Antenne oder einen Ausfall auf und sieh in den Diagrammen, was sich dabei geändert hat. Nichts wird festgehalten, bis du etwas hinzufügst oder eine automatische Quelle einschaltest.",
   "event_log_no_match": "Keine Ereignisse passen zu diesem Filter.",
+  "event_log_earlier": "Vorherige anzeigen",
   "event_log_more": "Mehr anzeigen",
   "event_count": {
     "one": "{count} Ereignis",

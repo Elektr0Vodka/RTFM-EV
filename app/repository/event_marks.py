@@ -9,6 +9,7 @@ tombstones out. ``source`` is ``manual`` for an event the user typed and
 
 import time
 from collections.abc import Callable, Sequence
+from datetime import date, datetime, tzinfo
 from typing import Any
 
 import aiosqlite
@@ -104,6 +105,43 @@ def time_range_filter(start_ts: int | None, end_ts: int | None) -> tuple[str, li
     )
 
 
+def _list_filter(
+    *,
+    start_ts: int | None = None,
+    end_ts: int | None = None,
+    category_ids: Sequence[int] = (),
+    subject_type: str | None = None,
+    subject_key: str | None = None,
+    source: str | None = None,
+    include_hidden: bool = True,
+) -> tuple[str, list[Any]]:
+    """SQL condition on ``event_marks e`` for the list and its day counts, and its values.
+
+    ``source`` is one stored source, or ``import`` or ``auto`` for all of that kind.
+    """
+    condition, params = time_range_filter(start_ts, end_ts)
+    where = ["e.deleted = 0", condition]
+    values: list[Any] = list(params)
+    if category_ids:
+        where.append(f"e.category_id IN ({','.join('?' * len(category_ids))})")
+        values.extend(category_ids)
+    if subject_type is not None:
+        where.append("e.subject_type = ?")
+        values.append(subject_type)
+    if subject_key is not None:
+        where.append("e.subject_key = ?")
+        values.append(subject_key)
+    if source in (IMPORT, AUTO):
+        where.append("e.source LIKE ?")
+        values.append(f"{source}:%")
+    elif source is not None:
+        where.append("e.source = ?")
+        values.append(source)
+    if not include_hidden:
+        where.append("e.hidden = 0")
+    return " AND ".join(where), values
+
+
 async def _read_event(conn: aiosqlite.Connection, event_id: int) -> EventMark | None:
     async with conn.execute(f"{_SELECT} WHERE e.id = ? AND e.deleted = 0", (event_id,)) as cursor:
         row = await cursor.fetchone()
@@ -177,27 +215,15 @@ class EventMarkRepository:
         ``source`` is one stored source, or ``import`` or ``auto`` for all of that kind.
         """
         direction = "ASC" if oldest_first else "DESC"
-        condition, params = time_range_filter(start_ts, end_ts)
-        where = ["e.deleted = 0", condition]
-        values: list[Any] = list(params)
-        if category_ids:
-            where.append(f"e.category_id IN ({','.join('?' * len(category_ids))})")
-            values.extend(category_ids)
-        if subject_type is not None:
-            where.append("e.subject_type = ?")
-            values.append(subject_type)
-        if subject_key is not None:
-            where.append("e.subject_key = ?")
-            values.append(subject_key)
-        if source in (IMPORT, AUTO):
-            where.append("e.source LIKE ?")
-            values.append(f"{source}:%")
-        elif source is not None:
-            where.append("e.source = ?")
-            values.append(source)
-        if not include_hidden:
-            where.append("e.hidden = 0")
-        filter_sql = " AND ".join(where)
+        filter_sql, values = _list_filter(
+            start_ts=start_ts,
+            end_ts=end_ts,
+            category_ids=category_ids,
+            subject_type=subject_type,
+            subject_key=subject_key,
+            source=source,
+            include_hidden=include_hidden,
+        )
         async with db.readonly() as conn:
             async with conn.execute(
                 f"{_SELECT} WHERE {filter_sql} "
@@ -214,6 +240,33 @@ class EventMarkRepository:
                 total = int(row[0]) if row else 0
         await EventAttachmentRepository.fill(items)
         return EventMarkPage(items=items, total=total)
+
+    @staticmethod
+    async def count_by_day(zone: tzinfo, **filters: Any) -> Sequence[tuple[int, int]]:
+        """The events ``list`` would give per local day of their start, oldest first.
+
+        ``(first_at, count)`` per day; ``filters`` are those of ``list``. SQLite
+        counts per quarter of an hour, because every time zone is a whole number
+        of quarters away from UTC, so the days stay right over a clock change.
+        """
+        filter_sql, values = _list_filter(**filters)
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT COUNT(*) AS n, MIN(e.starts_at) AS first_at FROM event_marks e "
+                f"WHERE {filter_sql} GROUP BY e.starts_at / 900 ORDER BY first_at",
+                values,
+            ) as cursor:
+                rows = await cursor.fetchall()
+        days: list[tuple[int, int]] = []
+        current: date | None = None
+        for row in rows:
+            day = datetime.fromtimestamp(row["first_at"], zone).date()
+            if day == current:
+                days[-1] = (days[-1][0], days[-1][1] + row["n"])
+                continue
+            current = day
+            days.append((row["first_at"], row["n"]))
+        return days
 
     @staticmethod
     async def create_new(events: Sequence[EventMarkInput]) -> int:

@@ -5,7 +5,9 @@ import csv
 import io
 import json
 import threading
+from datetime import datetime
 from random import Random
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -887,3 +889,107 @@ class TestOrigin:
         await _import(client, content)
         await _import(client, content)
         assert len(await self._imports(client)) == 1
+
+
+class TestDays:
+    """``GET /event-marks/days``: the list's events per local day, for its jump rail."""
+
+    # 2026-03-29 and 2026-10-25 are the clock changes in Amsterdam.
+    ZONE = "Europe/Amsterdam"
+
+    @staticmethod
+    def _at(text: str) -> int:
+        return int(datetime.fromisoformat(text).timestamp())
+
+    async def _days(self, client, **params) -> list[tuple[str, int]]:
+        response = await client.get(f"{URL}/days", params={"tz": self.ZONE, **params})
+        assert response.status_code == 200, response.text
+        zone = ZoneInfo(params.get("tz", self.ZONE))
+        return [
+            (datetime.fromtimestamp(d["first_at"], zone).date().isoformat(), d["count"])
+            for d in response.json()["days"]
+        ]
+
+    async def test_empty_log(self, client, ids):
+        assert await self._days(client) == []
+
+    async def test_local_midnight_and_clock_changes(self, client, ids):
+        for text in (
+            "2026-03-28T23:59:59+01:00",
+            "2026-03-29T00:00:00+01:00",
+            "2026-03-29T23:59:59+02:00",
+            "2026-03-30T00:00:00+02:00",
+            "2026-10-25T00:00:00+02:00",
+            "2026-10-25T23:59:59+01:00",
+            "2026-10-26T00:00:00+01:00",
+        ):
+            await _create(client, ids, starts_at=self._at(text))
+        assert await self._days(client) == [
+            ("2026-03-28", 1),
+            ("2026-03-29", 2),
+            ("2026-03-30", 1),
+            ("2026-10-25", 2),
+            ("2026-10-26", 1),
+        ]
+
+    async def test_unknown_zone_counts_in_utc(self, client, ids):
+        await _create(client, ids, starts_at=self._at("2026-05-02T00:30:00+02:00"))
+        response = await client.get(f"{URL}/days", params={"tz": "Nowhere/Town"})
+        assert response.json()["days"] == [
+            {"first_at": self._at("2026-05-01T22:30:00+00:00"), "count": 1}
+        ]
+
+    @pytest.mark.parametrize(
+        "params",
+        [
+            {},
+            {"category_id": "hardware"},
+            {"subject_type": "contact"},
+            {"subject_type": "contact", "subject_key": NODE.upper()},
+            {"subject_type": "channel", "subject_key": CHANNEL.lower()},
+            {"source": "manual"},
+            {"source": "auto"},
+            {"source": "auto:test"},
+            {"include_hidden": "false"},
+            {"start_ts": T0 + 2 * 86_400},
+            {"end_ts": T0 + 2 * 86_400},
+            {"start_ts": T0 + 86_400, "end_ts": T0 + 3 * 86_400},
+        ],
+    )
+    async def test_counts_add_up_to_the_list_in_both_orders(self, test_db, client, ids, params):
+        day = 86_400
+        for i in range(8):
+            await _create(
+                client,
+                ids,
+                category_id=ids["hardware" if i % 2 else "note"],
+                starts_at=T0 + i * day // 2,
+                hidden=i == 5,
+                subject_type=("contact", "channel", "install")[i % 3],
+                subject_key=(NODE, CHANNEL, None)[i % 3],
+            )
+        # A period that began long before, one still going on, and a found one.
+        await _create(client, ids, starts_at=T0 - 9 * day, ends_at=T0 + 9 * day)
+        running = await _create(client, ids, starts_at=T0 - 5 * day)
+        async with test_db.tx() as conn:
+            await conn.execute("UPDATE event_marks SET ongoing = 1 WHERE id = ?", (running["id"],))
+        await _automatic(test_db, ids["spam"], "a")
+        if params.get("category_id"):
+            params = {**params, "category_id": ids[params["category_id"]]}
+
+        days = await self._days(client, **params)
+        zone = ZoneInfo(self.ZONE)
+        for order in ("asc", "desc"):
+            page = (await client.get(URL, params={**params, "order": order, "limit": 1000})).json()
+            assert sum(count for _, count in days) == page["total"] > 0
+            listed = [
+                datetime.fromtimestamp(e["starts_at"], zone).date().isoformat()
+                for e in page["items"]
+            ]
+            shown = days if order == "asc" else days[::-1]
+            assert listed == [d for d, count in shown for _ in range(count)]
+
+    async def test_a_deleted_event_is_not_counted(self, client, ids):
+        event = await _create(client, ids)
+        await client.delete(f"{URL}/{event['id']}")
+        assert await self._days(client) == []

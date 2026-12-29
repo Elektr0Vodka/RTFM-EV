@@ -152,6 +152,7 @@ import type {
   DistressEvent,
   DistressSettings,
   EventCategory,
+  EventDaysResponse,
   EventImport,
   EventImportResult,
   EventCategoryInput,
@@ -1488,6 +1489,13 @@ export const api = {
     if (params.offset) query.set('offset', String(params.offset));
     if (params.noteMax != null) query.set('note_max', String(params.noteMax));
     return fetchJson<EventMarkPage>(`/event-marks?${query}`, { signal });
+  },
+  /** Events of the list's filter per day in this browser's time zone. */
+  getEventDays: (params: EventQuery, signal?: AbortSignal) => {
+    const query = eventQuery(params);
+    query.delete('order');
+    query.set('tz', Intl.DateTimeFormat().resolvedOptions().timeZone);
+    return fetchJson<EventDaysResponse>(`/event-marks/days?${query}`, { signal });
   },
   getEventMark: (id: number) => fetchJson<EventMark>(`/event-marks/${id}`),
   /** Stored values before and after an event; reads only. */
