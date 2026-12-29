@@ -363,6 +363,31 @@ function EventList({
   pageRef.current = page;
   /** The day a jump is loading. */
   const jumpRef = useRef<number | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const bodyRef = useRef(body);
+  bodyRef.current = body;
+  /** The row to keep where it is while rows are added above it, and where it is. */
+  const keepRef = useRef<{ id: number; top: number } | null>(null);
+
+  /**
+   * Holds the row at the top in place for the next page. The browser's own scroll
+   * anchoring does not at scroll position 0, so it is off meanwhile: it would
+   * correct a second time.
+   */
+  const keepTopRow = () => {
+    const scroller = bodyRef.current;
+    const rows = [...(listRef.current?.children ?? [])];
+    if (!scroller || rows.length === 0) return;
+    const viewTop = scroller.getBoundingClientRect().top;
+    const row =
+      rows.find((entry) => entry.getBoundingClientRect().bottom > viewTop + 1) ??
+      rows[rows.length - 1];
+    keepRef.current = {
+      id: Number(row.getAttribute('data-event-id')),
+      top: row.getBoundingClientRect().top,
+    };
+    scroller.style.overflowAnchor = 'none';
+  };
 
   const start = () => {
     request.current?.abort();
@@ -415,6 +440,7 @@ function EventList({
             : kind === 'earlier'
               ? [...fresh, ...shown!.items]
               : fresh;
+        if (kind === 'earlier') keepTopRow();
         setPage({ key, offset: kind === 'more' ? shown!.offset : from, items });
         setTotal(next.total);
         setError(null);
@@ -434,7 +460,16 @@ function EventList({
   const daysRef = useRef(days);
   daysRef.current = days;
 
-  const listRef = useRef<HTMLUListElement | null>(null);
+  useLayoutEffect(() => {
+    const keep = keepRef.current;
+    const scroller = bodyRef.current;
+    if (!keep || !scroller) return;
+    keepRef.current = null;
+    const row = listRef.current?.querySelector(`[data-event-id="${keep.id}"]`);
+    if (row) scroller.scrollTop += row.getBoundingClientRect().top - keep.top;
+    scroller.style.overflowAnchor = '';
+  }, [page]);
+
   const scrollRef = useMemo(() => ({ current: body }), [body]);
   const scrollToEvent = useCallback(
     (id: number, smooth: boolean) => {
@@ -466,11 +501,8 @@ function EventList({
       const loaded = shown.items.findIndex((event) => dayOf(event) === day);
       // Below another day, or at the top of the list: this is where it begins.
       if (loaded > 0 || (loaded === 0 && shown.offset === startOf(daysRef.current))) {
-        if (jumpRef.current !== null) {
-          jumpRef.current = null;
-          request.current?.abort();
-          setLoading(false);
-        }
+        // The jump being dropped may have replaced the reading of a change.
+        if (jumpRef.current !== null) void load('reload');
         scrollToEvent(shown.items[loaded].id, true);
         return;
       }

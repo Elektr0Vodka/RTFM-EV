@@ -302,6 +302,64 @@ describe('Event log jump rail', () => {
     expect(titles()[0]).toBe(1);
   });
 
+  it.each(['desc', 'asc'] as const)(
+    'loads on from a day it jumped to, up to both ends, %s',
+    async (dir) => {
+      await show();
+      await order(dir);
+      const all = matching({}).map((e) => e.id);
+      if (dir === 'desc') all.reverse();
+      await click(tick(dir === 'desc' ? 3 : 8));
+      expect(titles()).toEqual(all.slice(130, 180));
+      getMarks.mockClear();
+      const more = () => screen.queryByRole('button', { name: 'Show more' });
+      const previous = () => screen.queryByRole('button', { name: 'Show previous' });
+      await click(more()!);
+      expect(titles()).toEqual(all.slice(130));
+      expect(more()).toBeNull();
+      await click(previous()!);
+      await click(previous()!);
+      await click(previous()!);
+      expect(previous()).toBeNull();
+      expect(titles()).toEqual(all);
+      expect(getMarks.mock.calls.map(([p]) => [p.offset, p.limit])).toEqual([
+        [180, 50],
+        [80, 50],
+        [30, 50],
+        [0, 30],
+      ]);
+    }
+  );
+
+  it('keeps the top row in place when the rows above it are added', async () => {
+    await show();
+    await click(tick(3));
+    const body = document.querySelector<HTMLElement>('[data-slot="page-body"]')!;
+    let top = 40;
+    Object.defineProperty(body, 'scrollTop', { get: () => top, set: (v) => (top = v) });
+    const previous = () => screen.getByRole('button', { name: 'Show previous' });
+    // The rows are 100 px: 50 more above, then 50, then the last 30.
+    await click(previous());
+    expect(top).toBe(5040);
+    await click(previous());
+    expect(top).toBe(10040);
+    await click(previous());
+    expect(top).toBe(13040);
+  });
+
+  it('shows a change when a jump that replaced its reload is dropped', async () => {
+    await show();
+    events = events.filter((e) => e.id !== 199);
+    const reload = holdNext();
+    act(() => eventMarksChanged());
+    const jump = holdNext();
+    fireEvent.click(tick(3));
+    await click(tick(10));
+    await reload();
+    await jump();
+    expect(titles().slice(0, 2)).toEqual([200, 198]);
+  });
+
   it('keeps its place free while a filter leaves a short list', async () => {
     events[0] = mark(1, at(1), 2);
     vi.mocked(api.getEventCategories).mockResolvedValue([
