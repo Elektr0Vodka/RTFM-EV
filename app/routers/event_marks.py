@@ -26,6 +26,8 @@ from app.models import (
     EventCategory,
     EventCategoryInput,
     EventCategoryUpdate,
+    EventDay,
+    EventDaysResponse,
     EventImpact,
     EventImport,
     EventImportRemoved,
@@ -114,6 +116,13 @@ def _short_note(event: EventMark, length: int) -> EventMark:
     return event.model_copy(update={"note": event.note[:length] + "\u2026", "note_truncated": True})
 
 
+def _stored_key(subject_type: str | None, subject_key: str | None) -> str | None:
+    """A subject key as it is stored: a channel's in capitals."""
+    if subject_key is None:
+        return None
+    return subject_key.upper() if subject_type == "channel" else subject_key.lower()
+
+
 @router.get("", response_model=EventMarkPage)
 async def list_events(
     start_ts: Annotated[
@@ -137,8 +146,7 @@ async def list_events(
     ] = None,
 ) -> EventMarkPage:
     """Events by their start, the latest first. A period counts when any part of it is in the range."""
-    if subject_key is not None:
-        subject_key = subject_key.upper() if subject_type == "channel" else subject_key.lower()
+    subject_key = _stored_key(subject_type, subject_key)
     page = await EventMarkRepository.list(
         start_ts=start_ts,
         end_ts=end_ts,
@@ -168,7 +176,34 @@ async def create_event(body: EventMarkInput) -> EventMark:
     return event
 
 
-# Export, import and categories come before ``/{event_id}``.
+# Days, export, import and categories come before ``/{event_id}``.
+@router.get("/days", response_model=EventDaysResponse)
+async def list_event_days(
+    start_ts: SqliteInt | None = None,
+    end_ts: SqliteInt | None = None,
+    category_id: Annotated[list[SqliteInt] | None, Query(max_length=EVENT_CATEGORY_MAX)] = None,
+    subject_type: EventSubjectType | None = None,
+    subject_key: str | None = Query(default=None, max_length=64),
+    source: EventOrigin = None,
+    include_hidden: bool = True,
+    tz: str | None = Query(
+        default=None, max_length=64, description="IANA time zone of the days; UTC by default"
+    ),
+) -> EventDaysResponse:
+    """Events per local day of their start, for the list's jump rail. Takes its filters."""
+    days = await EventMarkRepository.count_by_day(
+        resolve_zone(tz)[1],
+        start_ts=start_ts,
+        end_ts=end_ts,
+        category_ids=category_id or (),
+        subject_type=subject_type,
+        subject_key=_stored_key(subject_type, subject_key),
+        source=source,
+        include_hidden=include_hidden,
+    )
+    return EventDaysResponse(days=[EventDay(first_at=at, count=n) for at, n in days])
+
+
 @router.get("/export")
 async def export_events(
     format: Annotated[transfer.ExportFormat, Query()] = "json",

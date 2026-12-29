@@ -1604,6 +1604,17 @@ class EventMarkPage(BaseModel):
     total: int = Field(description="Events that match, also the ones not on this page")
 
 
+class EventDay(BaseModel):
+    """One local day with events."""
+
+    first_at: int = Field(description="Start of the day's earliest event (unix seconds)")
+    count: int
+
+
+class EventDaysResponse(BaseModel):
+    days: list[EventDay] = Field(description="Oldest first; days without events are left out")
+
+
 ImpactSource = Literal["own", "channel", "link", "repeater_telemetry", "contact_telemetry", "snmp"]
 
 

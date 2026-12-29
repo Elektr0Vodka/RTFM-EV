@@ -1203,6 +1203,17 @@ export interface MessageDay {
   count: number;
 }
 
+/** One local day with events; `first_at` is the start of its earliest one. */
+export interface EventDay {
+  first_at: number;
+  count: number;
+}
+
+/** GET /event-marks/days: oldest day first, days without events left out. */
+export interface EventDaysResponse {
+  days: EventDay[];
+}
+
 /** GET /messages/days: oldest day first, days without messages left out. */
 export interface MessageDaysResponse {
   days: MessageDay[];

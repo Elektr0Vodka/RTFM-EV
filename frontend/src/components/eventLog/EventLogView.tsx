@@ -1,20 +1,39 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeftRight, Eye, EyeOff, Flag, Pencil, Plus, Trash2 } from 'lucide-react';
 
 import { api, isAbortError, type EventQuery } from '../../api';
 import { categoryName, eventSubject, eventWhen } from '../../eventMarks/labels';
 import { MarkShape, useMarkColour } from '../../eventMarks/MarkShape';
-import { useT } from '../../i18n';
+import { useEventDays } from '../../hooks/useEventDays';
+import { useToday } from '../../hooks/useMinuteNow';
+import { useLocale, useT } from '../../i18n';
 import { fromLocalInput } from '../../lib/dashboards/timeRange';
+import { useIsListRailScreen } from '../../map/controls/breakpoints';
 import type { EventCategory, EventMark, EventSubjectType } from '../../types';
+import { prefersReducedMotion } from '../../utils/a11y';
+import { startOfLocalDay } from '../../utils/dayLabel';
+import { eventDayMarks, eventListDays } from '../../utils/eventDayMarks';
 import { eventMarksChanged, subscribeEventMarksChanged } from '../../utils/eventMarkEvents';
+import { useListRailEnabled } from '../../utils/listRailPreference';
 import { useEventCategories } from '../charts/useEventMarks';
+import { contactMarkText } from '../contacts/contactMarkText';
 import { DateTimeField } from '../DateTimeField';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { useConfirm } from '../ui/confirm-dialog';
 import { EmptyState } from '../ui/empty-state';
 import { FilterChip } from '../ui/filter-chip';
+import { ListRail } from '../ui/list-rail';
 import { Loading } from '../ui/loading';
 import { PageBody, PageHeader, PageShell } from '../ui/page';
 import { Select } from '../ui/select';
@@ -34,6 +53,10 @@ const ImpactDialog = lazy(() =>
 );
 
 const PAGE_SIZE = 50;
+/** Rows loaded above the day a jump goes to, so it is certain where the day begins. */
+const JUMP_LEAD = 10;
+/** About the height of an event, to tell a long list from a short one. */
+const ROW_HEIGHT = 80;
 type Order = 'desc' | 'asc';
 /** The chosen order of the list, per browser. */
 const ORDER_KEY = 'rtfm-ev-event-log-order';
@@ -126,6 +149,22 @@ const isFiltered = (f: Filter) =>
   f.from !== '' ||
   f.to !== '';
 
+const dayOf = (event: EventMark) => startOfLocalDay(event.starts_at * 1000);
+
+/** How far below the top of the page its scrolled part starts, for the rail. */
+function useTopInset(body: HTMLElement | null) {
+  const [top, setTop] = useState(0);
+  useLayoutEffect(() => {
+    if (!body) return;
+    const read = () => setTop(body.offsetTop);
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, [body]);
+  return useMemo(() => ({ top, bottom: 0 }), [top]);
+}
+
 function EventRow({
   event,
   category,
@@ -175,6 +214,7 @@ function EventRow({
     <li
       className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-2.5"
       data-testid="event-row"
+      data-event-id={event.id}
     >
       <div className="min-w-0" data-testid="event-lines">
         <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
@@ -286,15 +326,19 @@ interface ListView {
 }
 
 function EventList({
+  body,
   onAdd,
   onEdit,
   onView,
 }: {
+  /** The page's scrolled part, which holds this list. */
+  body: HTMLDivElement | null;
   onAdd: () => void;
   onEdit: (event: EventMark) => void;
   onView: (view: ListView) => void;
 }) {
   const t = useT();
+  const { locale } = useLocale();
   const categories = useEventCategories();
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [comparing, setComparing] = useState<EventMark | null>(null);
@@ -302,56 +346,222 @@ function EventList({
   useEffect(() => {
     onView({ order, filtered: isFiltered(filter) ? filterQuery(filter) : null });
   }, [filter, order, onView]);
-  const [events, setEvents] = useState<EventMark[] | null>(null);
+  /** The filter as text: what the days of the rail are for. */
+  const query = useMemo(() => JSON.stringify(filterQuery(filter)), [filter]);
+  const key = `${order} ${query}`;
+  /** The loaded part of the list, and the filter and order it is of. */
+  const [page, setPage] = useState<{ key: string; offset: number; items: EventMark[] } | null>(
+    null
+  );
+  const events = page?.items ?? null;
+  const offset = page?.offset ?? 0;
   const [total, setTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const request = useRef<AbortController | null>(null);
-  const shownRef = useRef(0);
-  shownRef.current = events?.length ?? 0;
+  const pageRef = useRef(page);
+  pageRef.current = page;
+  /** The day a jump is loading. */
+  const jumpRef = useRef<number | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const bodyRef = useRef(body);
+  bodyRef.current = body;
+  /** The row to keep where it is while rows are added above it, and where it is. */
+  const keepRef = useRef<{ id: number; top: number } | null>(null);
 
-  /** `more`: the next page; otherwise as many as are shown now, from the top. */
+  /**
+   * Holds the row at the top in place for the next page. The browser's own scroll
+   * anchoring does not at scroll position 0, so it is off meanwhile: it would
+   * correct a second time.
+   */
+  const keepTopRow = () => {
+    const scroller = bodyRef.current;
+    const rows = [...(listRef.current?.children ?? [])];
+    if (!scroller || rows.length === 0) return;
+    const viewTop = scroller.getBoundingClientRect().top;
+    const row =
+      rows.find((entry) => entry.getBoundingClientRect().bottom > viewTop + 1) ??
+      rows[rows.length - 1];
+    keepRef.current = {
+      id: Number(row.getAttribute('data-event-id')),
+      top: row.getBoundingClientRect().top,
+    };
+    scroller.style.overflowAnchor = 'none';
+  };
+
+  const start = () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setLoading(true);
+    return controller;
+  };
+  const failed = (err: unknown) => {
+    if (!isAbortError(err)) setError(err instanceof Error ? err.message : String(err));
+  };
+  const done = (controller: AbortController) => {
+    if (request.current === controller) setLoading(false);
+  };
+
+  /**
+   * `more` adds the next page and `earlier` the one above; `reload` reads again
+   * what is shown, from the top when the filter or the order is another.
+   */
   const load = useCallback(
-    async (more: boolean, limit = PAGE_SIZE) => {
-      request.current?.abort();
-      const controller = new AbortController();
-      request.current = controller;
-      setLoading(true);
+    async (part: 'reload' | 'more' | 'earlier') => {
+      jumpRef.current = null;
+      const controller = start();
+      const shown = pageRef.current?.key === key ? pageRef.current : null;
+      const kind = shown ? part : 'reload';
+      let from = shown?.offset ?? 0;
+      let limit = Math.min(1000, Math.max(PAGE_SIZE, shown?.items.length ?? 0));
+      if (kind === 'more') {
+        from += shown!.items.length;
+        limit = PAGE_SIZE;
+      } else if (kind === 'earlier') {
+        from = Math.max(0, shown!.offset - PAGE_SIZE);
+        limit = shown!.offset - from;
+      }
+      const read = (at: number) =>
+        api.getEventMarks({ ...filterQuery(filter), order, limit, offset: at }, controller.signal);
       try {
-        const page = await api.getEventMarks(
-          {
-            ...filterQuery(filter),
-            order,
-            limit,
-            offset: more ? shownRef.current : 0,
-          },
-          controller.signal
-        );
-        setEvents((prev) => {
-          if (!more || !prev) return page.items;
-          const seen = new Set(prev.map((e) => e.id));
-          return [...prev, ...page.items.filter((e) => !seen.has(e.id))];
-        });
-        setTotal(page.total);
+        let next = await read(from);
+        // So much is gone that nothing is left this far down.
+        if (kind === 'reload' && next.items.length === 0 && next.total > 0 && from > 0) {
+          from = Math.max(0, next.total - PAGE_SIZE);
+          next = await read(from);
+        }
+        if (controller.signal.aborted) return;
+        const seen = new Set(kind === 'reload' ? [] : shown!.items.map((e) => e.id));
+        const fresh = next.items.filter((e) => !seen.has(e.id));
+        const items =
+          kind === 'more'
+            ? [...shown!.items, ...fresh]
+            : kind === 'earlier'
+              ? [...fresh, ...shown!.items]
+              : fresh;
+        if (kind === 'earlier') keepTopRow();
+        setPage({ key, offset: kind === 'more' ? shown!.offset : from, items });
+        setTotal(next.total);
         setError(null);
       } catch (err) {
-        if (!isAbortError(err)) setError(err instanceof Error ? err.message : String(err));
+        failed(err);
       } finally {
-        if (request.current === controller) setLoading(false);
+        done(controller);
       }
     },
-    [filter, order]
+    [filter, order, key]
   );
+
+  const railWanted = useListRailEnabled();
+  const railFits = useIsListRailScreen();
+  const rail = railWanted && railFits;
+  const days = useEventDays(rail ? query : null);
+  const daysRef = useRef(days);
+  daysRef.current = days;
+
+  useLayoutEffect(() => {
+    const keep = keepRef.current;
+    const scroller = bodyRef.current;
+    if (!keep || !scroller) return;
+    keepRef.current = null;
+    const row = listRef.current?.querySelector(`[data-event-id="${keep.id}"]`);
+    if (row) scroller.scrollTop += row.getBoundingClientRect().top - keep.top;
+    scroller.style.overflowAnchor = '';
+  }, [page]);
+
+  const scrollRef = useMemo(() => ({ current: body }), [body]);
+  const scrollToEvent = useCallback(
+    (id: number, smooth: boolean) => {
+      const row = listRef.current?.querySelector(`[data-event-id="${id}"]`);
+      if (!body || !row) return;
+      body.scrollTo({
+        top: body.scrollTop + row.getBoundingClientRect().top - body.getBoundingClientRect().top,
+        behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto',
+      });
+    },
+    [body]
+  );
+  /** The row to scroll to once a jump's page is on screen. */
+  const [target, setTarget] = useState<{ id: number } | null>(null);
+  useLayoutEffect(() => {
+    if (target) scrollToEvent(target.id, false);
+  }, [target, scrollToEvent]);
+
+  /**
+   * To the first event of a day. A day that is not loaded takes the place of the
+   * loaded part with one page that starts just above it, however far it is.
+   */
+  const jumpToDay = useCallback(
+    async (day: number) => {
+      const shown = pageRef.current;
+      if (!shown || shown.key !== key || !daysRef.current) return;
+      const startOf = (all: NonNullable<typeof days>) =>
+        eventListDays(all, order).find((entry) => entry.day === day)?.start;
+      const loaded = shown.items.findIndex((event) => dayOf(event) === day);
+      // Below another day, or at the top of the list: this is where it begins.
+      if (loaded > 0 || (loaded === 0 && shown.offset === startOf(daysRef.current))) {
+        // The jump being dropped may have replaced the reading of a change.
+        if (jumpRef.current !== null) void load('reload');
+        scrollToEvent(shown.items[loaded].id, true);
+        return;
+      }
+      const controller = start();
+      jumpRef.current = day;
+      try {
+        let known = daysRef.current;
+        // A second time with a new count, when events came or went since the first.
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const at = startOf(known);
+          if (at === undefined) break;
+          const from = Math.max(0, at - JUMP_LEAD);
+          const next = await api.getEventMarks(
+            { ...filterQuery(filter), order, limit: PAGE_SIZE, offset: from },
+            controller.signal
+          );
+          if (controller.signal.aborted) return;
+          const found = next.items.findIndex((event) => dayOf(event) === day);
+          if (found < 0 || (found === 0 && from > 0)) {
+            if (attempt === 0) {
+              known = (await api.getEventDays(filterQuery(filter), controller.signal)).days;
+              continue;
+            }
+            if (found < 0) break;
+          }
+          setPage({ key, offset: from, items: next.items });
+          setTotal(next.total);
+          setError(null);
+          setTarget({ id: next.items[found].id });
+          return;
+        }
+        // The day is gone: what took it away is still to be shown.
+        void load('reload');
+      } catch (err) {
+        failed(err);
+      } finally {
+        if (request.current === controller) jumpRef.current = null;
+        done(controller);
+      }
+    },
+    [filter, order, key, load, scrollToEvent]
+  );
+
   useEffect(() => {
-    void load(false);
-    const stop = subscribeEventMarksChanged(
-      () => void load(false, Math.min(1000, Math.max(PAGE_SIZE, shownRef.current)))
-    );
+    void load('reload');
     return () => {
-      stop();
+      jumpRef.current = null;
       request.current?.abort();
     };
   }, [load]);
+  useEffect(
+    () =>
+      // A jump that is loading is done again, so the change does not end it.
+      subscribeEventMarksChanged(() => {
+        if (jumpRef.current === null) void load('reload');
+        else void jumpToDay(jumpRef.current);
+      }),
+    [load, jumpToDay]
+  );
 
   const origins = useEventOrigins();
   const clearSource = useCallback(() => setFilter((f) => ({ ...f, source: null })), []);
@@ -359,6 +569,53 @@ function EventList({
   const byId = new Map(categories?.map((c) => [c.id, c]));
   const filtered = isFiltered(filter);
   const change = (patch: Partial<Filter>) => setFilter((f) => ({ ...f, ...patch }));
+
+  // No marks for days or rows of another filter or order.
+  const marked = page?.key === key ? days : null;
+  const inDays = marked?.reduce((sum, day) => sum + day.count, 0) ?? 0;
+  // The log without a filter, so the rail keeps its place while one leaves little.
+  const wholeRef = useRef(0);
+  if (marked && !filtered) wholeRef.current = inDays;
+  const today = useToday();
+  const buildMarks = useCallback(
+    (max: number) =>
+      // `today` names the newest ticks, so a new day builds them again.
+      marked && today
+        ? eventDayMarks(marked, order, max).map((mark) => ({
+            id: mark.id,
+            start: mark.start,
+            count: mark.count,
+            label: contactMarkText(mark.label, t, locale),
+            countLabel: t('event_count', { count: mark.count }),
+          }))
+        : [],
+    [marked, order, t, locale, today]
+  );
+  const position = useCallback(() => {
+    const rows = listRef.current?.children;
+    if (!body || !rows || rows.length === 0) return { row: 0, atEnd: false };
+    const view = body.getBoundingClientRect();
+    let low = 0;
+    let high = rows.length - 1;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (rows[middle].getBoundingClientRect().bottom > view.top + 1) high = middle;
+      else low = middle + 1;
+    }
+    const last = rows[rows.length - 1].getBoundingClientRect();
+    return {
+      row: offset + low,
+      atEnd: offset + (page?.items.length ?? 0) >= total && last.bottom <= view.bottom + 1,
+    };
+  }, [body, offset, page, total]);
+  const jump = useCallback(
+    (row: number) => {
+      const day = marked && eventListDays(marked, order).find((entry) => entry.start === row);
+      if (day) void jumpToDay(day.day);
+    },
+    [marked, order, jumpToDay]
+  );
+  const inset = useTopInset(body);
 
   if (events === null) {
     return error ? (
@@ -486,7 +743,18 @@ function EventList({
           <p className="text-xs text-muted-foreground" aria-live="polite">
             {t('event_count', { count: total })}
           </p>
-          <ul className="divide-y divide-border">
+          {offset > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={loading}
+              onClick={() => void load('earlier')}
+            >
+              {t('event_log_earlier')}
+            </Button>
+          )}
+          <ul ref={listRef} className="divide-y divide-border">
             {events.map((event) => (
               <EventRow
                 key={event.id}
@@ -504,19 +772,37 @@ function EventList({
               />
             ))}
           </ul>
-          {events.length < total && (
+          {offset + events.length < total && (
             <Button
               type="button"
               variant="outline"
               size="sm"
               disabled={loading}
-              onClick={() => void load(true)}
+              onClick={() => void load('more')}
             >
               {t('event_log_more')}
             </Button>
           )}
         </>
       )}
+      {/* Over the page's own padding, beside its scrollbar: it takes no width. */}
+      {rail &&
+        body?.parentElement &&
+        createPortal(
+          <ListRail
+            slim
+            label={t('chat_day_rail_nav')}
+            scrollRef={scrollRef}
+            totalRows={Math.max(wholeRef.current, inDays)}
+            rowCount={inDays}
+            rowHeight={ROW_HEIGHT}
+            position={position}
+            inset={inset}
+            buildMarks={buildMarks}
+            onJump={jump}
+          />,
+          body.parentElement
+        )}
       {comparing && (
         <Suspense fallback={null}>
           <ImpactDialog event={comparing} onClose={() => setComparing(null)} />
@@ -541,8 +827,10 @@ export function EventLogView({
   const t = useT();
   const [dialog, setDialog] = useState<{ event: EventMark | null } | null>(null);
   const [view, setView] = useState<ListView>(() => ({ order: readOrder(), filtered: null }));
+  const [body, setBody] = useState<HTMLDivElement | null>(null);
   return (
-    <PageShell>
+    // The jump rail of the list lies over the right edge of the body.
+    <PageShell className="relative">
       <PageHeader
         icon={Flag}
         title={t('nav_event_log')}
@@ -567,7 +855,7 @@ export function EventLogView({
           />
         }
       />
-      <PageBody>
+      <PageBody ref={setBody}>
         {tab === 'sources' ? (
           <EventSources />
         ) : tab === 'categories' ? (
@@ -577,6 +865,7 @@ export function EventLogView({
         ) : (
           <>
             <EventList
+              body={body}
               onAdd={() => setDialog({ event: null })}
               onEdit={(event) => setDialog({ event })}
               onView={setView}

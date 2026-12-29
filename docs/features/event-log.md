@@ -18,6 +18,8 @@ Nothing is recorded by itself. A new or upgraded install has no events, shows no
 
 Filter the list by category, subject and time. Press the name of a node, channel or radio in the list to see only the events about it. An event can be hidden: it stays in the list and is not drawn on graphs.
 
+On a screen of 1024 px or wider with a mouse or touchpad, a long list has a **jump rail** on its right edge: a tick per day in the order of the list, older days joined to months when there are many. Point at one for the day and its number of events (counted for the whole filtered list, not only the loaded part), click it to go to the first event of that day. A day that was not loaded yet replaces the loaded part with one page from just before it; **Show previous** and **Show more** load on from there. **Settings > Appearance and accessibility > Jump rail** switches it off.
+
 ## Attachments
 
 An event can have attachments, of two kinds. None is needed.
