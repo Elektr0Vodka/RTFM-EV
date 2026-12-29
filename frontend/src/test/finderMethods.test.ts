@@ -92,6 +92,24 @@ describe('finderMethods', () => {
     expect(normalizeMethods('junk')).toEqual(DEFAULT_METHODS);
   });
 
+  it('tries other spellings by default, also for choices saved before the setting existed', () => {
+    expect(DEFAULT_METHODS.live.spellings).toBe(true);
+    expect(DEFAULT_METHODS.stored.spellings).toBe(true);
+    const older = {
+      wordlist: true,
+      wordPairs: false,
+      nameGuess: false,
+      minLength: 1,
+      maxLength: 5,
+    };
+    localStorage.setItem(
+      'meshcore-finder-methods',
+      JSON.stringify({ live: older, stored: { ...older, spellings: false }, ageWindowDays: 7 })
+    );
+    expect(loadMethods().live).toEqual({ ...older, spellings: true });
+    expect(loadMethods().stored.spellings).toBe(false);
+  });
+
   it('saves and loads', () => {
     const custom = normalizeMethods({ live: { nameGuess: false }, ageWindowDays: 90 });
     saveMethods(custom);

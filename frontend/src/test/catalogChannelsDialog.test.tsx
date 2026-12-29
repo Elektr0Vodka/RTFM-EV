@@ -204,6 +204,37 @@ describe('CatalogChannelsDialog', () => {
     );
   });
 
+  it('marks only the channel with exactly that name as present', async () => {
+    mocks.api.getCatalogMccl.mockResolvedValue({
+      channels: [
+        { name: '#test', description: '', key: KEY_AMS, hashtag: true },
+        { name: '#Test', description: '', key: 'AB'.repeat(16), hashtag: true },
+        { name: 'public', description: '', key: KEY_PUBLIC, hashtag: false },
+      ],
+      skipped: 0,
+      source_url: 'https://example.test/channel-rainbow.json',
+    });
+    render(
+      <CatalogChannelsDialog
+        onClose={vi.fn()}
+        registryNames={new Set(['#Test', 'Public'])}
+        channelKeys={new Set()}
+        onAddToRegistry={vi.fn()}
+      />
+    );
+    await screen.findByRole('combobox', { name: /country/i });
+    fireEvent.change(screen.getByRole('combobox', { name: /source/i }), {
+      target: { value: 'mccl' },
+    });
+    await screen.findByText('#test');
+    const box = (name: string) =>
+      screen.getByText(name).closest('label')?.querySelector('input') as HTMLInputElement;
+    expect(box('#test')).toBeEnabled();
+    expect(box('#Test')).toBeDisabled();
+    // MCCL writes the built-in channel in lowercase.
+    expect(box('public')).toBeDisabled();
+  });
+
   it('shows the backend error', async () => {
     mocks.api.getCatalogCountries.mockRejectedValue(new Error('Could not reach catalog: boom'));
     render(

@@ -14,6 +14,7 @@ import {
   saveRegistryWordlist,
   registryWordlistCandidates,
   mergeWordlists,
+  searchedWordlist,
 } from '../lib/wordlistSync';
 import { loadRegistry, addableRegistryChannelNames } from '../lib/channelManager';
 import { loadSelection, saveSelection, type WordlistSelection } from '../lib/wordlistSelection';
@@ -59,6 +60,9 @@ import {
   type FinderPerformance,
 } from '../lib/finderPerformance';
 import { FinderCpuEngine } from '../lib/finderCpuEngine';
+import { ExactNames, crackWithNames, type NameSource } from '../lib/finderNames';
+import { findNameClash } from '../utils/channelShare';
+import { isPublicChannelKey, PUBLIC_CHANNEL_NAME } from '../utils/publicChannel';
 import { FinderPerformancePanel } from './finder/FinderPerformancePanel';
 import { Select } from './ui/select';
 import { Checkbox } from './ui/checkbox';
@@ -73,6 +77,11 @@ const HISTORICAL_RANGES: { value: string; hours: number | null; key: string }[] 
   { value: '720', hours: 720, key: 'cracker_historical_range_30d' },
   { value: 'all', hours: null, key: 'cracker_historical_range_all' },
 ];
+
+/** Short lists of channel names: their likely spellings are tried too. */
+const SPELLED_SOURCES: readonly SourceKey[] = ['known', 'mentioned', 'registry'];
+/** Large word lists in lowercase: no names to try as written. */
+const PLAIN_SOURCES: readonly SourceKey[] = ['english', 'dutch'];
 
 interface CrackedChannel {
   channelName: string;
@@ -187,6 +196,8 @@ export function CrackerPanel({
   const [listCounts, setListCounts] = useState<Partial<Record<SourceKey, number>>>({});
   const [mergedCount, setMergedCount] = useState<number | null>(null);
   const mergedWordsRef = useRef<string[]>([]);
+  // Names with capitals, spaces and symbols, which the engines do not try.
+  const exactNamesRef = useRef<ExactNames>(new ExactNames());
   const rebuildGenerationRef = useRef(0);
   // Main tab: whether a finder window is open (and searching). Finder window: its announcer.
   const [finderWindow, setFinderWindow] = useState<FinderWindowState>({
@@ -278,7 +289,8 @@ export function CrackerPanel({
 
   // Build the merged wordlist from the lists that are on, in the chosen order,
   // and push it into the cracker. setWordlist() replaces, so everything goes
-  // into a single merged call. The dictionary pass tries words in this order.
+  // into a single merged call. The dictionary pass tries words in this order,
+  // in lowercase; the other names go into the ExactNames, tried before it.
   const rebuildWordlist = useCallback(async () => {
     if (!crackerRef.current) return;
     // A newer rebuild may start while this one loads; only the newest may set the list.
@@ -289,12 +301,16 @@ export function CrackerPanel({
       isSourceOn(key, sel, lay)
     );
     const lists: string[][] = [];
+    const nameSources: NameSource[] = [];
     const counts: Partial<Record<SourceKey, number>> = {};
     try {
       for (const key of keys) {
         try {
           const words = await loadSource(key);
           lists.push(words);
+          if (!PLAIN_SOURCES.includes(key)) {
+            nameSources.push({ names: words, spell: SPELLED_SOURCES.includes(key) });
+          }
           counts[key] = words.length;
         } catch (err) {
           if (customIdOf(key) !== null) {
@@ -309,12 +325,18 @@ export function CrackerPanel({
       }
       if (generation !== rebuildGenerationRef.current || !crackerRef.current) return;
       const merged = mergeWordlists(...lists);
-      crackerRef.current.setWordlist(merged);
-      cpuEngineRef.current?.setWordlist(merged);
+      const searched = searchedWordlist(merged);
+      const searchedSet = new Set(searched);
+      const superseded = () => generation !== rebuildGenerationRef.current || !crackerRef.current;
+      const exactNames = await ExactNames.build(nameSources, searchedSet, superseded);
+      if (superseded()) return;
+      crackerRef.current.setWordlist(searched);
+      cpuEngineRef.current?.setWordlist(searched);
+      exactNamesRef.current = exactNames;
       mergedWordsRef.current = merged;
       setMergedCount(merged.length);
       setListCounts((prev) => ({ ...prev, ...counts }));
-      setLoadedWords(new Set(merged.map((word) => word.toLowerCase())));
+      setLoadedWords(searchedSet);
       setWordlistLoaded(true);
     } catch (err) {
       console.error('Failed to build wordlist:', err);
@@ -655,13 +677,17 @@ export function CrackerPanel({
     const engine = onWorkers ? cpuEngineRef.current! : crackerRef.current;
 
     try {
-      const result = await engine.crack(
+      const result = await crackWithNames(
+        engine,
+        exactNamesRef.current,
+        crackerRef.current,
         nextItem.packet.data,
         crackOptionsFor(scopeMethods, nextItem.packet.timestamp, methodsRef.current.ageWindowDays, {
           retryLength: isRetry ? targetLength : undefined,
           // Read per packet: an intensity change applies from the next packet.
           gpuDispatchMs: onWorkers ? undefined : gpuDispatchMsFor(performanceRef.current.intensity),
         }),
+        scopeMethods.spellings,
         (prog) => {
           setProgress(prog);
         }
@@ -690,8 +716,12 @@ export function CrackerPanel({
           return updated;
         });
 
+        // The library names the built-in channel after itself; the rest are hashtag channels.
+        const channelName = isPublicChannelKey(result.key)
+          ? PUBLIC_CHANNEL_NAME
+          : '#' + result.roomName;
         const newCracked: CrackedChannel = {
-          channelName: result.roomName,
+          channelName,
           key: result.key,
           packetId: nextId!,
           message: result.decryptedMessage || '',
@@ -700,13 +730,12 @@ export function CrackerPanel({
         setCrackedChannels((prev) => [...prev, newCracked]);
 
         // Record discovery in the Channel Registry (updates localStorage metadata)
-        notifyChannelFound('#' + result.roomName);
+        notifyChannelFound(channelName);
 
         // Auto-add channel if not already exists
         const keyUpper = result.key.toUpperCase();
         if (!existingChannelKeysRef.current.has(keyUpper)) {
           try {
-            const channelName = '#' + result.roomName;
             await onChannelCreate(channelName, result.key);
             // Optionally decrypt any other historical packets with this newly discovered key
             // This prevents wasting cracking cycles on packets from the same channel
@@ -1095,7 +1124,7 @@ export function CrackerPanel({
       if (cpuEngineRef.current?.workerCount !== count) {
         cpuEngineRef.current?.destroy();
         cpuEngineRef.current = new FinderCpuEngine(count);
-        cpuEngineRef.current.setWordlist(mergedWordsRef.current);
+        cpuEngineRef.current.setWordlist(searchedWordlist(mergedWordsRef.current));
       }
       setRunEngine({ kind: 'workers', workers: count });
     } else {
@@ -1108,6 +1137,13 @@ export function CrackerPanel({
     noSleepRef.current?.enable();
     processNext();
   };
+
+  /** The channel the user has under a lookalike name (`findNameClash`), if any. */
+  const twinOf = (found: CrackedChannel): string =>
+    findNameClash(
+      { name: found.channelName, key: found.key.toUpperCase(), regionScope: null },
+      channels
+    )?.name ?? '';
 
   const cores = logicalCores();
   const nextEngine = finderEngine(performanceSettings, gpuAvailable === true);
@@ -1531,11 +1567,16 @@ export function CrackerPanel({
                 key={i}
                 className="text-sm bg-success/10 border border-success/20 rounded px-2 py-1"
               >
-                <span className="text-success font-medium">#{channel.channelName}</span>
+                <span className="text-success font-medium">{channel.channelName}</span>
                 <span className="text-muted-foreground ml-2 text-xs">
                   "{channel.message.slice(0, 50)}
                   {channel.message.length > 50 ? '...' : ''}"
                 </span>
+                {twinOf(channel) && (
+                  <span className="block text-xs text-muted-foreground">
+                    {t('cracker_found_twin', { name: twinOf(channel) })}
+                  </span>
+                )}
               </div>
             ))}
           </div>

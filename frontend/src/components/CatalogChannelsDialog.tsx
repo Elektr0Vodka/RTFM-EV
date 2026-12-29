@@ -147,8 +147,7 @@ export function CatalogChannelsDialog({
 
   const visible = filtered.slice(0, limit);
 
-  const inRegistry = (e: CatalogChannel) =>
-    registryNames.has(registryNameForCatalogChannel(e).toLowerCase());
+  const inRegistry = (e: CatalogChannel) => registryNames.has(registryNameForCatalogChannel(e));
   const inChannels = (e: CatalogChannel) => channelKeys.has(e.key);
   // Nothing left to do for an entry: the checkbox is disabled.
   const isDone = (e: CatalogChannel) => inRegistry(e) && (!onAddToChannels || inChannels(e));

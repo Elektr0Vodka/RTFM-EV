@@ -67,8 +67,26 @@ class TestExtraction:
         assert message_body("Alice: im3:abcdef", "Alice") == ""
 
     def test_channel_mentions(self):
-        body = "join #Ops and #zürich-noord, not #public, mail a#b, #ops again #x-"
-        assert extract_channel_mentions(body) == ["ops", "zurich-noord"]
+        body = "join #Ops and #zürich-noord, also #Public, mail a#b, #ops again #x-"
+        assert extract_channel_mentions(body) == ["Ops", "zürich-noord", "Public", "ops"]
+
+    def test_channel_mentions_stop_at_a_space_and_at_closing_punctuation(self):
+        body = "try #Den Haag! or (#NL-Public). and #TEST?"
+        assert extract_channel_mentions(body) == ["Den", "NL-Public", "TEST"]
+
+    def test_channel_mentions_with_symbols_give_the_whole_name_and_the_plain_start(self):
+        assert extract_channel_mentions("see #R&D, #foo_bar and #a/#b") == [
+            "R&D",
+            "R",
+            "foo_bar",
+            "a",
+            "b",
+        ]
+
+    def test_channel_mentions_respect_the_radio_name_field(self):
+        # 32 UTF-8 bytes with the "#": 31 fit, 32 do not, and "é" takes two.
+        fits, too_long, accents = "A" * 31, "B" * 32, "é" * 16
+        assert extract_channel_mentions(f"#{fits} #{too_long} #{accents}") == [fits]
 
     def test_exclude_channels_normalized(self):
         assert normalize_exclude_channels([" #CoreDrive", "coredrive", "", "#wardrive"]) == [
@@ -208,6 +226,21 @@ class TestMentions:
         await _msg(test_db, "#hidden")
         await chat_word_learner.learn_once()
         assert await ChatWordsRepository.mentions() == []
+
+    @pytest.mark.asyncio
+    async def test_a_name_with_capitals_is_its_own_channel(self, test_db, client):
+        await _channels(test_db)  # "#ops" is stored, "#Ops" is not
+        await _msg(test_db, "go to #Ops, not #ops, and #Zürich")
+        await chat_word_learner.learn_once()
+
+        by_name = {r["name"]: r for r in await ChatWordsRepository.mentions()}
+        assert set(by_name) == {"Ops", "ops", "Zürich"}
+        assert by_name["ops"]["known"] is True
+        assert by_name["Ops"]["known"] is False
+
+        # The finder gets each name as typed and in plain lowercase.
+        words = (await client.get("/api/chat-words/mentions/words")).json()["words"]
+        assert sorted(words) == sorted(["Ops", "ops", "Zürich", "zurich"])
 
 
 class TestRouter:

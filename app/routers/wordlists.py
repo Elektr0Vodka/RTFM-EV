@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.chat_words import fold_diacritics
 from app.repository import WordlistRepository
-from app.wordlist_normalize import normalize_word, normalize_wordlist_text
+from app.wordlist_normalize import name_as_written, normalize_word
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/wordlists", tags=["wordlists"])
@@ -38,13 +38,23 @@ class WordlistWordsChangeResponse(BaseModel):
 
 
 def _clean_words(words: list[str]) -> list[str]:
-    """Normalize to the hashtag-room charset (accents converted), deduplicated, in order."""
-    out: list[str] = []
-    seen: set[str] = set()
+    """Each name as written and in the plain hashtag-room charset (accents
+    converted), deduplicated, in order. ``Den Haag`` gives ``Den Haag`` and
+    ``denhaag``: different channels, and the finder tries both."""
+    out: dict[str, None] = {}
     for raw in words:
-        word = normalize_word(fold_diacritics(raw))
-        if word and word not in seen:
-            seen.add(word)
+        for word in (name_as_written(raw), normalize_word(fold_diacritics(raw))):
+            if word:
+                out.setdefault(word)
+    return list(out)
+
+
+def _words_to_remove(words: list[str], held: set[str]) -> list[str]:
+    """The entries meant: the one held exactly as given, else its plain form."""
+    out: list[str] = []
+    for raw in words:
+        word = raw if raw in held else normalize_word(fold_diacritics(raw))
+        if word:
             out.append(word)
     return out
 
@@ -61,10 +71,10 @@ async def upload_wordlist(
     name: Annotated[str, Form()],
     file: Annotated[UploadFile, File()],
 ) -> WordlistMeta:
-    """Upload a plain-text wordlist. Server normalizes and stores it.
+    """Upload a plain-text wordlist, one name per line.
 
-    Normalization conforms each line to the hashtag-room charset (see
-    ``app.wordlist_normalize``). Rejects a blank name or a file that yields no
+    Each line is stored as written and, when that differs, in the plain
+    hashtag-room charset (see ``app.wordlist_normalize``). Rejects a blank name or a file that yields no
     valid entries. No entry cap is enforced.
     """
     clean_name = name.strip()
@@ -77,7 +87,7 @@ async def upload_wordlist(
     except UnicodeDecodeError:
         text = raw.decode("latin-1", errors="replace")
 
-    words = normalize_wordlist_text(text)
+    words = _clean_words(text.splitlines())
     if not words:
         raise HTTPException(
             status_code=400,
@@ -102,7 +112,10 @@ async def get_wordlist_words(wordlist_id: int) -> WordlistWordsResponse:
 async def add_wordlist_words(
     wordlist_id: int, change: WordlistWordsChange
 ) -> WordlistWordsChangeResponse:
-    """Add words to a stored wordlist (normalized; words it already holds are skipped)."""
+    """Add names to a stored wordlist, as written and in the plain charset.
+
+    Names it already holds are skipped.
+    """
     added = await WordlistRepository.append_words(wordlist_id, _clean_words(change.words))
     if added is None:
         raise HTTPException(status_code=404, detail="Wordlist not found.")
@@ -116,8 +129,15 @@ async def add_wordlist_words(
 async def remove_wordlist_words(
     wordlist_id: int, change: WordlistWordsChange
 ) -> WordlistWordsChangeResponse:
-    """Take words out of a stored wordlist."""
-    removed = await WordlistRepository.remove_words(wordlist_id, _clean_words(change.words))
+    """Take words out of a stored wordlist.
+
+    A word the list holds exactly as given is the only one removed; otherwise
+    its plain form is.
+    """
+    held = set(await WordlistRepository.read_words(wordlist_id) or [])
+    removed = await WordlistRepository.remove_words(
+        wordlist_id, _words_to_remove(change.words, held)
+    )
     if removed is None:
         raise HTTPException(status_code=404, detail="Wordlist not found.")
     meta = await WordlistRepository.get(wordlist_id)

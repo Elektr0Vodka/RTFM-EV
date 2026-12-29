@@ -1,6 +1,6 @@
 """Tests for the canonical channel-finder wordlist normalizer."""
 
-from app.wordlist_normalize import normalize_word, normalize_wordlist_text
+from app.wordlist_normalize import name_as_written, normalize_word, normalize_wordlist_text
 
 
 class TestNormalizeWord:
@@ -26,6 +26,25 @@ class TestNormalizeWord:
     def test_drops_over_30_chars(self):
         assert normalize_word("a" * 31) is None
         assert normalize_word("a" * 30) == "a" * 30
+
+
+class TestNameAsWritten:
+    def test_keeps_capitals_spaces_and_symbols(self):
+        for name in ("Test", "Den Haag", "zuid-Holland", "R&D", "Zürich", "a--b"):
+            assert name_as_written(name) == name
+
+    def test_drops_one_leading_hash_and_outer_space(self):
+        assert name_as_written("  #Den Haag ") == "Den Haag"
+
+    def test_the_name_field_holds_32_bytes_with_the_hash(self):
+        assert name_as_written("A" * 31) == "A" * 31
+        assert name_as_written("A" * 32) is None
+        assert name_as_written("é" * 15) == "é" * 15
+        assert name_as_written("é" * 16) is None
+
+    def test_drops_what_is_no_name(self):
+        for raw in ("", "   ", "###", "--", "a\tb", "a\x00b"):
+            assert name_as_written(raw) is None
 
 
 class TestNormalizeWordlistText:

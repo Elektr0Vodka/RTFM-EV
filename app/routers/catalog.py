@@ -281,7 +281,8 @@ def _parse_catalog(payload: object, source_url: str) -> _ParsedCatalog:
 
 def _parse_mccl(payload: object, source_url: str) -> _ParsedList:
     """MCCL: ``{"#name": "<hex key>"}``. A ``#`` name must carry its derived key
-    (the app derives hashtag keys from the name); other names are keyed channels."""
+    (the app derives hashtag keys from the name); other names are keyed channels.
+    Names that differ only in capitals are different channels and are both kept."""
     if not isinstance(payload, dict):
         raise HTTPException(
             status_code=502,
@@ -293,7 +294,6 @@ def _parse_mccl(payload: object, source_url: str) -> _ParsedList:
             detail=f"MCCL has too many channels ({len(payload)} > {MAX_MCCL_CHANNELS})",
         )
     channels: list[CatalogChannel] = []
-    seen: set[str] = set()
     skipped = 0
     for name, key in payload.items():
         if (
@@ -305,7 +305,6 @@ def _parse_mccl(payload: object, source_url: str) -> _ParsedList:
             or not name.isprintable()
             or len(name.encode("utf-8")) > _MAX_NAME_BYTES
             or name == "#"
-            or name.lower() in seen
         ):
             skipped += 1
             continue
@@ -314,7 +313,6 @@ def _parse_mccl(payload: object, source_url: str) -> _ParsedList:
         if hashtag and key_hex != _derived_key(name):
             skipped += 1
             continue
-        seen.add(name.lower())
         channels.append(CatalogChannel(name=name, description="", key=key_hex, hashtag=hashtag))
     return _ParsedList(channels=channels, skipped=skipped, source_url=source_url)
 

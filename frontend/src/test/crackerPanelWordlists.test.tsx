@@ -4,18 +4,25 @@ import { CrackerPanel } from '../components/CrackerPanel';
 
 const { setWordlist } = vi.hoisted(() => ({ setWordlist: vi.fn() }));
 
-vi.mock('meshcore-hashtag-cracker', () => ({
-  GroupTextCracker: class {
-    isGpuAvailable() {
-      return false;
-    }
-    destroy() {}
-    setWordlist(words: string[]) {
-      setWordlist(words);
-    }
-    abort() {}
-  },
-}));
+vi.mock('meshcore-hashtag-cracker', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('meshcore-hashtag-cracker')>();
+  return {
+    ...actual,
+    GroupTextCracker: class {
+      decodePacket(hex: string) {
+        return actual.GroupTextCracker.prototype.decodePacket(hex);
+      }
+      isGpuAvailable() {
+        return false;
+      }
+      destroy() {}
+      setWordlist(words: string[]) {
+        setWordlist(words);
+      }
+      abort() {}
+    },
+  };
+});
 
 vi.mock('meshcore-hashtag-cracker/wordlist', () => ({
   ENGLISH_WORDLIST: ['apple', 'banana'],

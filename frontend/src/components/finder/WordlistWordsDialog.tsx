@@ -72,7 +72,7 @@ export function WordlistWordsDialog({
   const matches = useMemo(() => {
     if (!words) return [];
     const needle = search.trim().toLowerCase();
-    return needle ? words.filter((w) => w.includes(needle)) : words;
+    return needle ? words.filter((w) => w.toLowerCase().includes(needle)) : words;
   }, [words, search]);
   const shown = matches.slice(0, SHOWN_LIMIT);
   const editableId = view?.editableId;
@@ -85,7 +85,11 @@ export function WordlistWordsDialog({
 
   const addWords = async () => {
     if (editableId === undefined) return;
-    const list = addText.split(/[\s,;]+/).filter(Boolean);
+    // Not on spaces: a channel name can hold them.
+    const list = addText
+      .split(/[\r\n,;]+/)
+      .map((name) => name.trim())
+      .filter(Boolean);
     if (list.length === 0) return;
     setBusy(true);
     try {

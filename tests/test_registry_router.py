@@ -151,17 +151,17 @@ B_URL = "https://b.example/words.json"
 
 class TestWordlistSyncMultiUrl:
     @pytest.mark.asyncio
-    async def test_merges_sources_in_order_with_case_insensitive_dedupe(self, test_db, client):
+    async def test_merges_sources_in_order_and_keeps_every_spelling(self, test_db, client):
         await AppSettingsRepository.update(wordlist_sync_urls=[A_URL, B_URL])
         outcomes = {
             A_URL: _FakeResponse(payload=["Amsterdam", "rotterdam", " ", "utrecht"]),
-            B_URL: _FakeResponse(payload=["amsterdam", "ROTTERDAM", "saarland", 7]),
+            B_URL: _FakeResponse(payload=["amsterdam", "rotterdam ", "saarland", 7]),
         }
         with _patch_client_by_url(outcomes):
             resp = await client.get("/api/registry/wordlist-sync")
         assert resp.status_code == 200
         body = resp.json()
-        assert body["words"] == ["Amsterdam", "rotterdam", "utrecht", "saarland"]
+        assert body["words"] == ["Amsterdam", "rotterdam", "utrecht", "amsterdam", "saarland"]
         assert body["sources"] == [
             {"url": A_URL, "ok": True, "count": 4, "error": None},
             {"url": B_URL, "ok": True, "count": 3, "error": None},
