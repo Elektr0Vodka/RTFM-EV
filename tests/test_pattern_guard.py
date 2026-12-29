@@ -25,6 +25,7 @@ SLOW = [
     (r".*.*.*.*x", TOO_MANY),
     (r"a*a*a*a*b", TOO_MANY),
     (r"a?" * 30 + "a" * 30, TOO_MANY),
+    (r".*.*(a+)\1$x", TOO_MANY),
 ]
 
 FINE = [
@@ -38,6 +39,8 @@ FINE = [
     r"node[-_ ]?\d*",
     r"(bot|node|relay)\s*\d+$",
     r".*free.*(money|crypto).*",
+    r".*.*(\w)\1\1",
+    r"(.)\1{5,}",
 ]
 
 

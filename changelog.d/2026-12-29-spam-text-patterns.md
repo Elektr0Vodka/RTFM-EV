@@ -10,6 +10,10 @@ Branch: `feat/spam-text-patterns`. Migration `_218` (`app_settings.malformed_str
 - It covers one channel or all protected channels, and lasts as long as automatic blocks, 7 days, or until you remove it. That last choice is the only text block that does not end by itself.
 - OpenHop: patterns need a node version with the `matches_regex` operator. The node is asked first. Without it the other blocks still work there and the page says that patterns only mark messages in chat.
 
+### Slow patterns
+
+- The check for slow patterns now also counts a repeated group of any length, such as `(a+)\1`. This applies to name patterns and the host repeater's `matches` rules too, when they are saved.
+
 ### Malformed messages
 
 - New option **Malformed: short random text** (Settings > Protection, off by default): also flags messages of 3 to 12 random characters. Changing it checks stored messages again.

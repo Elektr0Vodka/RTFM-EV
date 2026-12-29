@@ -465,6 +465,13 @@ class TestTryAndSave:
         assert result["limited"] is True and result["checked"] == 0
 
 
+def test_repeating_a_group_of_any_length_counts_as_a_repeat():
+    # Comparing \\1 takes as long as what the group caught: 0.26 s on 160 characters.
+    with pytest.raises(ValueError, match="too many repeats"):
+        clean_text_pattern(r".*(a+)\1$x")
+    assert clean_text_pattern(r"(a+)\1x") and clean_text_pattern(r"(.)\1{5,}")
+
+
 def test_a_refusal_speaks_about_the_pattern_as_typed():
     with pytest.raises(ValueError, match="at position 0"):
         clean_text_pattern("(")

@@ -81,6 +81,10 @@ def _choices(tree: Any, in_loop: bool, most: int) -> int:
         elif op in (_constants.ASSERT, _constants.ASSERT_NOT):
             # A lookaround is not gone back into, so it does not multiply.
             _choices(value[1], in_loop, most)
+        elif op == _constants.GROUPREF:
+            # Comparing with a group of any length costs up to that length.
+            low, high = tree.state.groupwidths[value]
+            total *= min(high - low, _TEXT_LENGTH) + 1
         elif op == _constants.GROUPREF_EXISTS:
             total *= max(
                 _choices(branch, in_loop, most) for branch in value[1:] if branch is not None
