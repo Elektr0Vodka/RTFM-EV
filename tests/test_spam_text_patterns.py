@@ -472,6 +472,39 @@ def test_repeating_a_group_of_any_length_counts_as_a_repeat():
     assert clean_text_pattern(r"(a+)\1x") and clean_text_pattern(r"(.)\1{5,}")
 
 
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        r"a*a*(?=.*x)b",
+        r"a*a*(?=.*.*x)b",
+        r"a*a*(?=a*a*(?=a*a*x))b",
+        r"a*(?:a*(?=.*x))b",
+        r"(a|a)" * 20 + "x",
+        r"a*a*(?:aa|b){60}x",
+        r"(?:(?:(?=a){99}){99}){99}x",
+        r"(?:[^a]|(?:aa|b){1,20}(?=a){60}){3}x",
+    ],
+)
+def test_a_lookaround_or_overlapping_options_count_with_what_stands_before(pattern):
+    with pytest.raises(ValueError, match="too many repeats"):
+        clean_text_pattern(pattern)
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        r"^(?!.*foo).*bar",
+        r"^(?!.*foo)(?!.*bar).*x",
+        r"(?=.*a)(?=.*b).*c.*",
+        r"\bfree\b(?!.*meetup)",
+        r".*free(?=.*money)",
+        r".*key.*(?:[0-9a-f]{2}:){5}[0-9a-f]{2}",
+    ],
+)
+def test_ordinary_lookarounds_are_fine(pattern):
+    assert clean_text_pattern(pattern) == pattern
+
+
 def test_a_refusal_speaks_about_the_pattern_as_typed():
     with pytest.raises(ValueError, match="at position 0"):
         clean_text_pattern("(")

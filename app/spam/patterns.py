@@ -18,7 +18,7 @@ from app.pattern_guard import slow_pattern_reason
 IGNORE_CASE = "(?i)"
 MAX_PATTERN_LENGTH = 120
 # Three open-ended repeats cost about 0.3 s on a 160 character text on a fast
-# PC, two about 7 ms. The slowest odd pattern found that still passes: 0.13 s.
+# PC, two about 7 ms. The slowest odd pattern found that still passes: 0.26 s.
 MAX_OPEN_REPEATS = 2
 
 

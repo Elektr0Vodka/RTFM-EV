@@ -12,7 +12,12 @@ Branch: `feat/spam-text-patterns`. Migration `_218` (`app_settings.malformed_str
 
 ### Slow patterns
 
-- The check for slow patterns now also counts a repeated group of any length, such as `(a+)\1`. This applies to name patterns and the host repeater's `matches` rules too, when they are saved.
+- The check for slow patterns now also counts:
+  - a repeated group of any length, such as `(a+)\1`;
+  - a lookaround together with the repeats before it, such as `a*a*(?=.*.*x)`;
+  - options that can match the same text, also outside a repeat, such as `(a|a)(a|a)`;
+  - long counts on a group, such as `(?:ab){60}` after several repeats.
+- This applies to name patterns and the host repeater's `matches` rules too, when they are saved. A stored Spam Guard name pattern that no longer passes is left out when the settings load.
 
 ### Malformed messages
 
