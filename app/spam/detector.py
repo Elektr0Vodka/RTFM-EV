@@ -58,6 +58,7 @@ from app.spam.text import (
     strip_emoji,
     strip_mentions,
     tagged_name_score,
+    trailing_spaces,
 )
 from app.spam.text import name_score as _name_score  # ``ingest`` has a parameter of that name
 
@@ -227,6 +228,9 @@ class Block:
     # may re-send it, or with ``sender_only`` is the only one held back.
     sender: str | None = None
     sender_only: bool = False
+    # With a sender who may re-send it: how many spaces their message ends in. A
+    # text under their name that ends in more is a copy made by someone else.
+    padding: int | None = None
     # Hop blocks in ``exact_paths`` mode: learnt full routes, and routes the
     # user said not to block.
     paths: list[str] = field(default_factory=list)
@@ -760,11 +764,24 @@ class SpamDetector:
                 and all(hop in event.path for hop in suffix)
                 and event.first_hop not in self.allowed_origins(block)
             )
-        if block.sender and (event.sender == block.sender) != block.sender_only:
+        if (
+            block.sender
+            and (event.sender == block.sender) != block.sender_only
+            and not self._padded_copy(block, event)
+        ):
             return False
         if block.kind == "words":
             return all(word in event.text for word in block.value)
         return block.value in event.text
+
+    @staticmethod
+    def _padded_copy(block: Block, event: Event) -> bool:
+        """The sender's message with spaces added at the end, under their own name."""
+        return (
+            block.padding is not None
+            and event.sender == block.sender
+            and trailing_spaces(event.text) > block.padding
+        )
 
     def ordered_blocks(self) -> list[Block]:
         """Blocks in the order they are evaluated (and rendered as rules)."""
@@ -929,6 +946,7 @@ class SpamDetector:
         from_ts: float | None = None,
         sender: str | None = None,
         sender_only: bool = False,
+        padding: int | None = None,
         match: HopMatch | None = None,
     ) -> bool:
         """Create the block, or renew it. True when it is new."""
@@ -952,6 +970,7 @@ class SpamDetector:
                 detail=detail or {},
                 sender=sender,
                 sender_only=sender_only,
+                padding=padding,
                 match=match,
             )
             self._cap(self.blocks[key])
@@ -965,12 +984,16 @@ class SpamDetector:
             if block.source != "manual":
                 block.reason = reason
                 block.detail = detail or {}
+            if padding is not None and block.padding is not None and padding < block.padding:
+                block.padding = padding
+                self._mark(important=False)
             if source == "campaign" and block.source == "dedupe":
                 # A duplicate that turns out to be a campaign: longer life, and
                 # no "original sender" who may keep re-sending it.
                 block.source = "campaign"
                 block.sender = None
                 block.sender_only = False
+                block.padding = None
                 self._mark()
         return False
 
@@ -1211,7 +1234,8 @@ class SpamDetector:
         """The first copy of a message gets through; its repeats do not.
 
         Whose repeats is the ``dedupe_scope`` setting: copies under other names
-        (the first sender may re-send), the same name repeating itself,
+        (the first sender may re-send, but not with spaces added at the end: that
+        is how a copy under their own name shows), the same name repeating itself,
         everyone, or everyone except known people (``except_known``: their
         copies do not count, and the block lets them through, see ``gated``).
         ``judged`` is the message a backend is about to judge with the
@@ -1258,6 +1282,9 @@ class SpamDetector:
                 from_ts=max(e.ts for e in copies),
                 sender=sender,
                 sender_only=only,
+                padding=min(trailing_spaces(e.text) for e in copies if e.sender == sender)
+                if sender and not only
+                else None,
             )
 
         # One message re-sent with small changes (same normalised form).

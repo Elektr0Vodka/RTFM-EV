@@ -272,7 +272,13 @@ class _Renderer:
             # Duplicate suppression: the original sender may re-send their own
             # message, or (``sender_only``) is the only one held back.
             op = "equals" if block.sender_only else "not_equals"
-            conditions.append(_cond("channel_sender", op, block.sender))
+            sender = _cond("channel_sender", op, block.sender)
+            if block.padding is not None and self.dialect == "host":
+                # Their own message with spaces added at the end is a copy too. Not on
+                # OpenHop: a node cuts those spaces off before its rules see the text.
+                ending = " " * (block.padding + 1)
+                sender = {"any": [sender, _cond("channel_message_body", "ends_with", ending)]}
+            conditions.append(sender)
         return [self.rule(block.key, conditions, block=block)]
 
     def _hop(self, block: Block) -> list[dict[str, Any]]:
