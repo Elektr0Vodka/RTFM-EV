@@ -1220,8 +1220,8 @@
   "chat_archival_packet_purged": "Het gearchiveerde ruwe pakket voor dit bericht is niet meer beschikbaar. Het is mogelijk verwijderd via Instellingen > Database, waardoor alleen het opgeslagen bericht en de samengevoegde routegeschiedenis overblijven.",
   "chat_bulk_add_channel": "Kanalen in bulk toevoegen",
   "chat_bulk_hashtag_description": "Plak meerdere hashtagkanalen om ze in één keer toe te voegen",
-  "chat_bulk_help_extended": "Eén kanaalnaam per regel (of gescheiden door komma's); spaties blijven onderdeel van de naam. Voorloop-#-tekens worden automatisch verwijderd.",
-  "chat_bulk_help_normal": "Plak kanaalnamen gescheiden door regels, spaties of komma's. Voorloop-#-tekens worden automatisch verwijderd.",
+  "chat_bulk_help_extended": "Eén kanaalnaam per regel, of gescheiden door komma's of puntkomma's; spaties blijven onderdeel van de naam. Voorloop-#-tekens worden automatisch verwijderd.",
+  "chat_bulk_help_normal": "Plak kanaalnamen gescheiden door regels, spaties, komma's of puntkomma's. Voorloop-#-tekens worden automatisch verwijderd.",
   "chat_channel_key_label": "Kanaalsleutel",
   "chat_channel_name_and_key_required": "Kanaalnaam en -sleutel zijn verplicht",
   "chat_channel_name_invalid_chars": "Gebruik letters, cijfers en enkele streepjes (geen streepjes aan begin of eind)",
@@ -5261,9 +5261,9 @@
     "one": "{count} woord verwijderen",
     "other": "{count} woorden verwijderen"
   },
-  "cracker_list_add_label": "Woorden om toe te voegen",
-  "cracker_list_add_placeholder": "Namen om toe te voegen, gescheiden door komma's of nieuwe regels",
-  "cracker_list_add_button": "Woorden toevoegen",
+  "cracker_list_add_label": "Namen om toe te voegen",
+  "cracker_list_add_placeholder": "Eén per regel, of gescheiden door komma's of puntkomma's. Spaties horen bij de naam.",
+  "cracker_list_add_button": "Namen toevoegen",
   "cracker_list_words_added": {
     "one": "{count} woord toegevoegd",
     "other": "{count} woorden toegevoegd"
@@ -5308,7 +5308,7 @@
   "chat_words_live_target": "Woordenlijst voor geleerde woorden",
   "chat_words_live_target_new": "Nieuwe lijst \"From chat\" (wordt gemaakt wanneer nodig)",
   "chat_words_exclude_label": "Nooit leren van deze kanalen",
-  "chat_words_exclude_help": "Kanaalnamen gescheiden door komma's, bijvoorbeeld #coredrive, #wardrive. Hoofdletters en een # vooraan maken niet uit.",
+  "chat_words_exclude_help": "Kanaalnamen gescheiden door komma's of puntkomma's, bijvoorbeeld #coredrive, #wardrive. Hoofdletters en een # vooraan maken niet uit.",
   "chat_words_mentions_enabled": "#kanaal-vermeldingen in chat tellen",
   "chat_words_live_status": "{pending} wachten op beoordeling, {added} direct aan een lijst toegevoegd.",
   "chat_words_last_run": "Laatst gecontroleerd {time}.",

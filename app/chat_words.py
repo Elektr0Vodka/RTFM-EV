@@ -91,7 +91,8 @@ def extract_words(body: str | None) -> list[str]:
     return words
 
 
-_MENTION_RE = re.compile(r"(?<![\w-])#([^\W_][^\s#]*)")
+# Not the prefix of a MeshCore TEAM message (app/team_payloads.py), such as "#TEL:".
+_MENTION_RE = re.compile(r"(?<![\w-])#(?!(?:TEL|T|WAY|WRC|CAP):)([^\W_][^\s#]*)")
 _PLAIN_START_RE = re.compile(r"[\w-]+")
 # What closes a sentence, a bracket or a quote is not part of the name before it.
 _CLOSING = ".,;:!?/\\|*~_`'\"()[]{}<>«»‘’“”…"

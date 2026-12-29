@@ -83,6 +83,11 @@ class TestExtraction:
             "b",
         ]
 
+    def test_a_team_message_mentions_no_channel(self):
+        for body in ("#TEL:AAAA", "#T:AAAA", "#WAY:Camp|1|2", "#WRC:a|1/2|x", "#CAP:R:x"):
+            assert extract_channel_mentions(body) == []
+        assert extract_channel_mentions("#TEL and #team") == ["TEL", "team"]
+
     def test_channel_mentions_respect_the_radio_name_field(self):
         # 32 UTF-8 bytes with the "#": 31 fit, 32 do not, and "é" takes two.
         fits, too_long, accents = "A" * 31, "B" * 32, "é" * 16

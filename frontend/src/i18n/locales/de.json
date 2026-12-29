@@ -1220,8 +1220,8 @@
   "chat_archival_packet_purged": "Das archivierte Rohpaket für diese Nachricht ist nicht mehr verfügbar. Es wurde möglicherweise über Einstellungen > Datenbank gelöscht, sodass nur die gespeicherte Nachricht und der zusammengeführte Routenverlauf erhalten bleiben.",
   "chat_bulk_add_channel": "Kanäle in Masse hinzufügen",
   "chat_bulk_hashtag_description": "Füge mehrere Hashtag-Kanäle ein, um sie auf einmal hinzuzufügen",
-  "chat_bulk_help_extended": "Ein Kanalname pro Zeile (oder durch Kommas getrennt); Leerzeichen bleiben Teil des Namens. Führende #-Zeichen werden automatisch entfernt.",
-  "chat_bulk_help_normal": "Füge Kanalnamen ein, getrennt durch Zeilen, Leerzeichen oder Kommas. Führende #-Zeichen werden automatisch entfernt.",
+  "chat_bulk_help_extended": "Ein Kanalname pro Zeile, oder durch Kommas oder Semikolons getrennt; Leerzeichen bleiben Teil des Namens. Führende #-Zeichen werden automatisch entfernt.",
+  "chat_bulk_help_normal": "Füge Kanalnamen ein, getrennt durch Zeilen, Leerzeichen, Kommas oder Semikolons. Führende #-Zeichen werden automatisch entfernt.",
   "chat_channel_key_label": "Kanalschlüssel",
   "chat_channel_name_and_key_required": "Kanalname und -schlüssel sind erforderlich",
   "chat_channel_name_invalid_chars": "Verwende Buchstaben, Zahlen und einzelne Bindestriche (keine Bindestriche am Anfang oder Ende)",
@@ -5261,9 +5261,9 @@
     "one": "{count} Wort entfernen",
     "other": "{count} Wörter entfernen"
   },
-  "cracker_list_add_label": "Hinzuzufügende Wörter",
-  "cracker_list_add_placeholder": "Hinzuzufügende Namen, getrennt durch Kommas oder Zeilenumbrüche",
-  "cracker_list_add_button": "Wörter hinzufügen",
+  "cracker_list_add_label": "Hinzuzufügende Namen",
+  "cracker_list_add_placeholder": "Einer pro Zeile, oder durch Kommas oder Semikolons getrennt. Leerzeichen gehören zum Namen.",
+  "cracker_list_add_button": "Namen hinzufügen",
   "cracker_list_words_added": {
     "one": "{count} Wort hinzugefügt",
     "other": "{count} Wörter hinzugefügt"
@@ -5308,7 +5308,7 @@
   "chat_words_live_target": "Wortliste für gelernte Wörter",
   "chat_words_live_target_new": "Neue Liste \"From chat\" (wird bei Bedarf erstellt)",
   "chat_words_exclude_label": "Nie aus diesen Kanälen lernen",
-  "chat_words_exclude_help": "Kanalnamen durch Kommas getrennt, zum Beispiel #coredrive, #wardrive. Groß- und Kleinschreibung und ein # am Anfang spielen keine Rolle.",
+  "chat_words_exclude_help": "Kanalnamen durch Kommas oder Semikolons getrennt, zum Beispiel #coredrive, #wardrive. Groß- und Kleinschreibung und ein # am Anfang spielen keine Rolle.",
   "chat_words_mentions_enabled": "#Kanal-Erwähnungen im Chat zählen",
   "chat_words_live_status": "{pending} warten auf Prüfung, {added} direkt zu einer Liste hinzugefügt.",
   "chat_words_last_run": "Zuletzt geprüft {time}.",

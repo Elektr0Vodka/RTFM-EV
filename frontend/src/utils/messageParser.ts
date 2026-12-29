@@ -6,7 +6,13 @@ import { isReactionPayload } from './meshcoreOpenPayloads';
  * Channel messages have format "sender: message".
  */
 export const HASHTAG_CHANNEL_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const HASHTAG_CHANNEL_REFERENCE_PATTERN = /(^|\s)(#[a-z0-9]+(?:-[a-z0-9]+)*)(?=$|[\s.,;:])/g;
+// A name as typed: "#Test" and "#test" are different channels. A name with a space
+// cannot be told from the text after it, so it ends there. The prefixes of MeshCore
+// TEAM messages (utils/teamPayloads.ts) are no channels.
+const HASHTAG_CHANNEL_REFERENCE_PATTERN =
+  /(^|\s)(#(?!(?:TEL|T|WAY|WRC|CAP):)[\p{L}\p{N}]+(?:[-_][\p{L}\p{N}]+)*)(?=$|[\s.,;:])/gu;
+/** The radio's channel name field, "#" included. */
+const MAX_CHANNEL_NAME_BYTES = 32;
 
 export function parseSenderFromText(text: string): { sender: string | null; content: string } {
   const colonIndex = text.indexOf(': ');
@@ -37,6 +43,7 @@ export function findLinkedChannelReferences(text: string): HashtagChannelReferen
   while ((match = HASHTAG_CHANNEL_REFERENCE_PATTERN.exec(text)) !== null) {
     const prefix = match[1];
     const label = match[2];
+    if (new TextEncoder().encode(label).length > MAX_CHANNEL_NAME_BYTES) continue;
     const start = match.index + prefix.length;
     references.push({
       label,

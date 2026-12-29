@@ -200,12 +200,17 @@ describe('CrackerPanel: names with capitals and spaces', () => {
       target: { value: 'zwol' },
     });
     expect(screen.getByText('Zwolle')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Words to add'), {
-      target: { value: 'Den Haag\n  NL-Public ,test' },
+    fireEvent.change(screen.getByLabelText('Names to add'), {
+      target: { value: 'Den Haag\n  NL-Public ,test; ops' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Add words' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add names' }));
     await waitFor(() =>
-      expect(mockedApi.addWordlistWords).toHaveBeenCalledWith(5, ['Den Haag', 'NL-Public', 'test'])
+      expect(mockedApi.addWordlistWords).toHaveBeenCalledWith(5, [
+        'Den Haag',
+        'NL-Public',
+        'test',
+        'ops',
+      ])
     );
   });
 });

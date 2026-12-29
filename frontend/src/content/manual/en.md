@@ -239,7 +239,7 @@ Click **Add channel/contact**. The dialog has these tabs:
 - **Contact link:** paste a `meshcore://` link from another MeshCore client. The advert signature is checked before the contact is imported. Nothing is transmitted.
 - **Private Channel:** enter a name and a 32-character hex key, or generate a random key. To add a channel somebody shared, paste it into **Channel link** (see **Sharing a channel** below).
 - **Hashtag Channel:** join a public hashtag channel. Its key is derived from the channel name, so everyone who types the same name gets the same channel.
-- **Bulk Add Channel:** paste several hashtag channel names (one per line, or separated by spaces or commas). This tab only appears when you hold Alt (Option on macOS) while clicking Add Channel/Contact.
+- **Bulk Add Channel:** paste several hashtag channel names (one per line, or separated by spaces, commas or semicolons; with **Permit capitals, whitespace, and extended characters** on, spaces are part of the name). This tab only appears when you hold Alt (Option on macOS) while clicking Add Channel/Contact.
 
 Channel names are limited to 32 bytes including the `#`. By default names are normalized to lowercase letters, numbers and dashes. Turn on **Permit capitals, whitespace, and extended characters** to hash the name exactly as typed, which matches other MeshCore clients. When stored packets could not be decrypted yet, the dialog offers to try the new key on them.
 
@@ -292,7 +292,7 @@ Hover a message for **React**, **Reply** (not on your own messages), **Mark unre
 
 ### Mentions
 
-When someone mentions your name in a channel you are not viewing, it appears in the mention ticker (turn it on with **Show mention ticker** in Settings > Radio). Click an entry to jump to the message. Hashtag channels named in messages can be added to the Channel Registry automatically with **Auto-add mentioned channels to registry**.
+When someone mentions your name in a channel you are not viewing, it appears in the mention ticker (turn it on with **Show mention ticker** in Settings > Radio). Click an entry to jump to the message. Hashtag channels named in messages can be added to the Channel Registry automatically with **Auto-add mentioned channels to registry**. A name is linked as it was typed, so `#Test` and `#test` lead to different channels; it ends at a space.
 
 ### MeshDeck
 
@@ -956,7 +956,7 @@ A local catalog of known channels. It is a reference list, not the channels the 
 - **Scan stored chat** reads the last 24 hours, 7 days, 30 days or all stored chat once and lists new words to pick from. Nothing is saved until you add words.
 - **#channel mentions** counts every `#name` mentioned in channel chat, as people typed it (on by default, also stored chat from before), shows which are channels you already have and which are not found yet, and the last message on hover. **Mentioned #channels** under **Wordlists** feeds these names to the finder, as typed and in lowercase. In chat a name ends at a space, so `#Den Haag` counts as `#Den`; put such a name in your own list.
 
-**Wordlists** lists every list the finder can use, with how many words it has: switch each on or off (or **All on** / **All off**), move it up or down (lists are tried top to bottom, and the first match wins), view its words, search and download them, or download all words in use. Your own lists (uploaded or from Learn from chat) can be edited: add names, remove the ones you tick, or delete the list. Names in your own and the synced lists are tried exactly as written, with capitals, spaces and symbols, and in lowercase. An uploaded name that is not plain lowercase is stored in both forms. A name is at most 32 bytes including the `#`.
+**Wordlists** lists every list the finder can use, with how many words it has: switch each on or off (or **All on** / **All off**), move it up or down (lists are tried top to bottom, and the first match wins), view its words, search and download them, or download all words in use. Your own lists (uploaded or from Learn from chat) can be edited: add names (one per line, or separated by commas or semicolons), remove the ones you tick, or delete the list. Names in your own and the synced lists are tried exactly as written, with capitals, spaces and symbols, and in lowercase. An uploaded name that is not plain lowercase is stored in both forms. A name is at most 32 bytes including the `#`.
 
 **Search methods** sets how each packet is searched, separately for **live** packets (arriving while the finder is open) and **stored** packets (from a historical scan): **Wordlists** on or off, **Other spellings**, word pairs, and **Name guess** (every name of the chosen minimum to maximum length; each extra character takes about 37 times longer). **Found message may be this many days older than the packet** (default 30) stops wrong keys that happen to decrypt to old-looking text. With name guess off, **Retry failed at n+1** skips those packets.
 
