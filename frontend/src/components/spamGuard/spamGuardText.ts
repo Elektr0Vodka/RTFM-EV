@@ -47,6 +47,8 @@ export function blockLabel(block: SpamBlock, t: TFn): string {
       return t('spam_block_words', {
         words: Array.isArray(block.value) ? block.value.join(', ') : '',
       });
+    case 'pattern':
+      return t('spam_block_pattern', { pattern: String(block.value ?? '') });
     default:
       return t('spam_block_text', { text: String(block.value ?? '') });
   }

@@ -108,7 +108,7 @@ Open Settings with the button in the top bar. A search field at the top finds an
 | Messages and chat | Chat display, Chat parsing, Replace as you type, Unread channel summaries and Translate (model provider) |
 | Notifications and sound | [Sounds per event](chat.md#sounds-per-event), Distress alerts, Node watch, New node notifications, Web Push notifications |
 | Contacts and channels | Tracked repeater telemetry, Tracked contact telemetry, Contact management (blocking new node types; the blocked list, bulk delete and name lookup are on the Contact Manager page), Loadouts, Keep channels on the radio, Put channels back when disconnecting |
-| Protection | Spam Guard switch, Bot lists link, Hide by name pattern, Malformed: sender clock ahead |
+| Protection | Spam Guard switch, Bot lists link, Hide by name pattern, Malformed: sender clock ahead, Malformed: short random text |
 | Map and location | Map home view, Line of sight elevation, Map tile cache, Antenna register (Netherlands), External analyzer node overlay, Units and coordinates |
 | Appearance and accessibility | Language, The same on all your devices, themes and the theme editor, Branding, Local label, Date & time format, Status bar, Chat list (separate column, column only with chats, or in the sidebar), Jump rail (ticks beside the Contact Manager list, on the chat list column and inside a chat), Collapsed sidebar (groups or every tool), Relative font size, Accessibility, Desktop buddy, Winter |
 | Integrations | MQTT and automation, MeshCore TEAM beacon, TAK Stream, Companion bridge, SNMP agent |

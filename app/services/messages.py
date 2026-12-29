@@ -8,8 +8,7 @@ from app import mcoimg_v3, mcoimg_v4
 from app.atak_payloads import envelope_body
 from app.decoder import TXT_TYPE_GROUP_DATA
 from app.malformed import (
-    DEFAULT_CLOCK_AHEAD_MINUTES,
-    is_malformed_channel_message,
+    MalformedRule,
     malformed_reason,
 )
 from app.mcotxt import McoTextMessage
@@ -330,13 +329,13 @@ async def handle_duplicate_message(
     )
 
 
-async def clock_ahead_minutes() -> int:
-    """The malformed clock-ahead limit; a lookup problem falls back to the default."""
+async def malformed_rule() -> MalformedRule:
+    """The operator's malformed settings; a lookup problem falls back to the defaults."""
     try:
-        return await AppSettingsRepository.get_malformed_clock_ahead_minutes()
+        return await AppSettingsRepository.get_malformed_rule()
     except Exception:
-        logger.warning("Clock-ahead limit lookup failed", exc_info=True)
-        return DEFAULT_CLOCK_AHEAD_MINUTES
+        logger.warning("Malformed settings lookup failed", exc_info=True)
+        return MalformedRule()
 
 
 async def is_name_filtered(sender_name: str | None, text: str) -> bool:
@@ -469,9 +468,15 @@ async def create_message_from_decrypted(
     verification = await verify_channel_signature(
         decoded.mcmp_v3 or mcmp_v3, sender, channel_key_normalized
     )
-    ahead = await clock_ahead_minutes()
-    malformed = is_malformed_channel_message(message_text, timestamp, received, ahead)
-    reason = malformed_reason(message_text, timestamp, received, ahead) if malformed else None
+    rule = await malformed_rule()
+    reason = malformed_reason(
+        message_text,
+        timestamp,
+        received,
+        rule.clock_ahead_minutes,
+        strict_text=rule.strict_text,
+    )
+    malformed = reason is not None
     name_filtered = await is_name_filtered(sender, text)
 
     resolved_sender_key: str | None = None
@@ -1012,11 +1017,15 @@ async def create_fallback_channel_message(
     verification = await verify_channel_signature(
         decoded.mcmp_v3 or mcmp_v3, sender_name, conversation_key_normalized
     )
-    ahead = await clock_ahead_minutes()
-    malformed = is_malformed_channel_message(message_text, sender_timestamp, received_at, ahead)
-    reason = (
-        malformed_reason(message_text, sender_timestamp, received_at, ahead) if malformed else None
+    rule = await malformed_rule()
+    reason = malformed_reason(
+        message_text,
+        sender_timestamp,
+        received_at,
+        rule.clock_ahead_minutes,
+        strict_text=rule.strict_text,
     )
+    malformed = reason is not None
     name_filtered = await is_name_filtered(sender_name, text)
 
     resolved_sender_key: str | None = None

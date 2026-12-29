@@ -89,6 +89,7 @@ from app.services.messages import (
 )
 from app.services.messages import (
     create_group_data_message,
+    malformed_rule,
 )
 from app.services.messages import (
     create_message_from_decrypted as _create_message_from_decrypted,
@@ -1047,7 +1048,10 @@ async def _process_group_text(
             "message": decrypted.message,
             # Same rule and same decoded text as the chat flag (services/messages.py).
             "malformed": is_malformed_channel_message(
-                await decode_message_text(decrypted.message), decrypted.timestamp, timestamp
+                await decode_message_text(decrypted.message),
+                decrypted.timestamp,
+                timestamp,
+                strict_text=(await malformed_rule()).strict_text,
             ),
         }
 

@@ -2090,6 +2090,8 @@ export interface AppSettings {
    * was received is flagged malformed (sender clock running fast). 0 = off.
    */
   malformed_clock_ahead_minutes?: number;
+  /** Also flag short random text as malformed. */
+  malformed_strict_text?: boolean;
   /** Unread summaries and Translate, any provider: off until enabled and a model is named. */
   ollama_enabled: boolean;
   ollama_base_url: string;
@@ -2660,6 +2662,8 @@ export interface AppSettingsUpdate {
   name_filter_patterns?: string[];
   hide_name_filtered?: boolean;
   malformed_clock_ahead_minutes?: number;
+  /** Also flag short random text as malformed. */
+  malformed_strict_text?: boolean;
   ollama_enabled?: boolean;
   ollama_base_url?: string;
   ollama_model?: string;
@@ -5355,7 +5359,7 @@ export interface SpamGuardSettings {
   trust_allow_senders: boolean;
 }
 
-export type SpamBlockKind = 'text' | 'words' | 'hop' | 'suffix' | 'links' | 'lockdown';
+export type SpamBlockKind = 'text' | 'words' | 'pattern' | 'hop' | 'suffix' | 'links' | 'lockdown';
 
 export interface SpamAutoProtectStatus {
   since: number;
@@ -5390,7 +5394,7 @@ export interface SpamContactList {
 export interface SpamBlock {
   key: string;
   kind: SpamBlockKind;
-  /** text: string; words / links / suffix: string[]; hop: string; lockdown: null */
+  /** text / pattern / hop: string; words / links / suffix: string[]; lockdown: null */
   value: string | string[] | null;
   channel: string | null;
   /** Stable code for why the block exists; its numbers are in `detail`. */
@@ -5413,12 +5417,30 @@ export interface SpamBlock {
   user_allowed: string[];
   /** Lets known people through. */
   gated: boolean;
+  /** Pattern blocks: the user chose to keep it until they remove it. */
+  kept?: boolean;
   /** Lasts at most a week and cannot be kept (spam, not opinions). */
   week_at_most?: boolean;
   /** Hop blocks: the match mode in force. */
   mode: SpamGuardHopMatch | null;
   /** Suffix blocks: first hops let through. */
   allowed_origins?: string[];
+}
+
+/** What a text pattern matched in the stored messages of the last days. Nothing is saved. */
+export interface SpamPatternResult {
+  pattern: string;
+  days: number;
+  checked: number;
+  /** There were more messages than could be checked in time. */
+  limited: boolean;
+  matched: number;
+  /** Matches from names Spam Guard knows: a block lets those through. */
+  known: number;
+  known_people: number;
+  /** Set when the pattern cannot be saved because it matches ordinary chat. */
+  refusal: 'known_people' | null;
+  samples: { ts: number; sender: string; text: string; channel: string; known: boolean }[];
 }
 
 export interface SpamHeldMessage {

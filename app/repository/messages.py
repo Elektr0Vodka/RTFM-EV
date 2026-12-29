@@ -309,6 +309,49 @@ class MessageRepository:
         return [dict(row) for row in rows]
 
     @staticmethod
+    async def get_short_channel_rows(extra: int, after_id: int, limit: int) -> list[dict]:
+        """Incoming channel text rows of at most ``extra`` characters besides the
+        sender name, by id: those the short random text check can change."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT id, text, sender_name, sender_timestamp, received_at, "
+                "malformed, malformed_reason FROM messages "
+                "WHERE id > ? AND type = 'CHAN' AND outgoing = 0 AND COALESCE(txt_type, 0) = 0 "
+                "AND LENGTH(text) - LENGTH(COALESCE(sender_name, '')) <= ? ORDER BY id LIMIT ?",
+                (after_id, extra, limit),
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return [dict(row) for row in rows]
+
+    @staticmethod
+    async def channel_texts_since(
+        channel_keys: Sequence[str], since: int, limit: int
+    ) -> list[tuple[int, str, str, str]]:
+        """Incoming channel messages on these channels since ``since``, newest
+        first: ``(received_at, sender name, text without the name, channel key)``."""
+        keys = [key.upper() for key in channel_keys]
+        if not keys:
+            return []
+        marks = ",".join("?" * len(keys))
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT received_at, sender_name, text, conversation_key FROM messages "
+                "WHERE type = 'CHAN' AND received_at >= ? AND outgoing = 0 "
+                "AND COALESCE(txt_type, 0) = 0 "
+                f"AND UPPER(conversation_key) IN ({marks}) "
+                "ORDER BY received_at DESC, id DESC LIMIT ?",
+                (since, *keys, limit),
+            ) as cursor:
+                rows = await cursor.fetchall()
+        out = []
+        for row in rows:
+            sender, text = row["sender_name"] or "", row["text"] or ""
+            if sender:
+                text = text.removeprefix(f"{sender}: ")
+            out.append((row["received_at"], sender, text, row["conversation_key"].upper()))
+        return out
+
+    @staticmethod
     async def set_malformed(updates: list[tuple[int, bool, str | None]]) -> int:
         """Write ``(id, malformed, malformed_reason)`` per row; returns rows written."""
         if not updates:

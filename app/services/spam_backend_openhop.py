@@ -31,8 +31,13 @@ Facts about the API, read from openhop_repeater (``repeater/policy_engine.py``,
 - ``POST /api/policy`` replaces ``rules``, keeps the stored ``objects`` only
   when the body carries none, and keeps the groups when the body carries none;
 - a handler error is HTTP 200 with ``{"success": false, "error": ...}``;
-- ``/api/policy_validate`` only normalises the four top-level keys, so it
-  cannot reject a rule and is not used as a gate here.
+- ``/api/policy_validate`` saves nothing. In the releases up to 1.1.5 it only
+  normalises the four top-level keys and cannot reject a rule. The development
+  version has the ``matches_regex`` operator (28 December 2026) and there it,
+  like a write, refuses a policy with a pattern it cannot use. So before a rule
+  set with patterns goes out, the node is asked about a broken pattern, which it
+  has to refuse, and about ours, which it has to accept. Otherwise the pattern
+  rules are left out and the rest is written.
 
 Nothing here transmits, and this module does not import the radio.
 """
@@ -52,6 +57,7 @@ from app.spam.rules import (
     OPENHOP_KNOWN_SENDERS,
     OPENHOP_OBJECT_GROUP,
     OPENHOP_PREFIX,
+    OPENHOP_REGEX,
     RuleSet,
 )
 
@@ -74,6 +80,8 @@ class PolicyClient(Protocol):
     async def get_policy(self) -> dict[str, Any]: ...
 
     async def update_policy(self, policy: dict[str, Any]) -> dict[str, Any]: ...
+
+    async def validate_policy(self, policy: dict[str, Any]) -> dict[str, Any]: ...
 
     async def aclose(self) -> None: ...
 
@@ -112,6 +120,38 @@ def _refers_to(rules: list[dict[str, Any]], ref: str) -> bool:
         for rule in rules
         for condition in rule.get("if", {}).get("all", [])
     )
+
+
+def _pattern_rules(rules: RuleSet) -> list[dict[str, Any]]:
+    return [
+        rule
+        for rule in rules.rules
+        if any(c.get("op") == OPENHOP_REGEX for c in rule.get("if", {}).get("all", []))
+    ]
+
+
+# A pattern no engine can compile: a node with the operator has to refuse it.
+_BROKEN_PATTERN_RULE = {
+    "id": 1,
+    "name": "rtfm-spam:pattern-check",
+    "enabled": True,
+    "if": {"all": [{"field": "channel_message_body", "op": OPENHOP_REGEX, "value": "("}]},
+    "then": {"action": "log_only"},
+}
+
+
+async def _accepts_patterns(client: PolicyClient, rules: list[dict[str, Any]]) -> bool:
+    """Whether the node has the operator and takes these patterns. Saves nothing."""
+
+    async def valid(candidates: list[dict[str, Any]]) -> bool:
+        body = {"policy_engine": {"enabled": False, "rules": candidates, "objects": {}}}
+        return _data(await client.validate_policy(body)).get("valid") is True
+
+    try:
+        return not await valid([_BROKEN_PATTERN_RULE]) and await valid(rules)
+    except Exception as exc:
+        logger.info("Could not ask the OpenHop node about patterns: %s", exc)
+        return False
 
 
 def _fingerprint(rules: RuleSet) -> str:
@@ -163,6 +203,8 @@ class OpenHopBackend:
         self._written_fp: str | None = None
         self._state = "idle"
         self._present = 0
+        # Whether the node takes the pattern rules; None without any.
+        self._patterns: str | None = None
         self._repairs = 0
         self._failures = 0
         self._last_error: str | None = None
@@ -313,6 +355,15 @@ class OpenHopBackend:
         present = len(current) - len(theirs)
         refused = any(_named(rule, SPAMGUARD_PREFIX) for rule in theirs)
         want = RuleSet() if refused else desired
+        self._patterns = None
+        if patterns := _pattern_rules(want):
+            if await _accepts_patterns(client, patterns):
+                self._patterns = "supported"
+            else:
+                self._patterns = "unsupported"
+                want = want.without_patterns or RuleSet()
+        # What is written differs per answer, so "we wrote this before" does too.
+        fingerprint = f"{fingerprint}{self._patterns or ''}"
 
         rules = [*want.before, *theirs, *want.after]
         target_objects = {k: v for k, v in objects.items() if k != OPENHOP_OBJECT_GROUP}
@@ -371,6 +422,7 @@ class OpenHopBackend:
             "state": self._state,
             "rules_expected": expected,
             "rules_present": self._present,
+            "patterns": self._patterns,
             "repairs": self._repairs,
             "failures": self._failures,
             "last_sync_at": self._last_sync_at,

@@ -10,7 +10,7 @@ stopped. Nothing here transmits.
 import asyncio
 import time
 from collections.abc import AsyncIterator
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -39,7 +39,7 @@ class SpamGuardSaveRequest(BaseModel):
 class SpamGuardActionRequest(BaseModel):
     op: str = Field(
         description=(
-            "unblock, lockdown, block_hop, block_text, mark_spam, not_spam, extend, "
+            "unblock, lockdown, block_hop, block_text, block_pattern, mark_spam, not_spam, extend, "
             "block_action, hop_mode, forget_path, allow_origin, unallow_origin, allow_hop, "
             "unallow_hop, allow_sender, unallow_sender, deny_sender, undeny_sender, "
             "allow_text, unallow_text, "
@@ -61,6 +61,34 @@ class SpamGuardActionRequest(BaseModel):
 class SpamGuardActionResponse(BaseModel):
     result: dict[str, Any]
     state: dict[str, Any]
+
+
+class SpamGuardPatternRequest(BaseModel):
+    pattern: str = Field(
+        max_length=1000,
+        description="Regular expression, searched anywhere in the message text, ignoring case",
+    )
+    channel: str | None = Field(
+        default=None,
+        max_length=64,
+        description="Channel key; every channel Spam Guard reads when left out",
+    )
+
+
+class SpamGuardPatternResult(BaseModel):
+    pattern: str
+    days: int = Field(description="How far back stored messages were checked")
+    checked: int = Field(description="Stored messages checked, newest first")
+    limited: bool = Field(description="There were more messages than could be checked in time")
+    matched: int
+    known: int = Field(
+        description="Matches from names Spam Guard knows, which a block lets through"
+    )
+    known_people: int = Field(description="How many known names those matches are from")
+    refusal: Literal["known_people"] | None = Field(
+        description="Why the pattern cannot be saved: it matches what several known people say"
+    )
+    samples: list[dict[str, Any]] = Field(description="The newest matches")
 
 
 class SpamGuardReplayRequest(BaseModel):
@@ -160,6 +188,17 @@ async def run_spam_guard_action(request: SpamGuardActionRequest) -> SpamGuardAct
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return SpamGuardActionResponse(result=result, state=spam_guard.snapshot())
+
+
+@router.post("/try-pattern", response_model=SpamGuardPatternResult)
+async def try_spam_guard_pattern(request: SpamGuardPatternRequest) -> dict[str, Any]:
+    """What a text pattern would have matched in the last week. Saves and blocks
+    nothing. 400 when the pattern is invalid, too slow or matches an empty text."""
+    await spam_guard.ensure_loaded()
+    try:
+        return await spam_guard.try_pattern(request.pattern, request.channel)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/rules")

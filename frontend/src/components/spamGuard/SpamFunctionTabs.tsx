@@ -3,6 +3,7 @@ import type { SpamGuardState } from '../../types';
 import { TAB_TUNABLES } from './spamGuardTunables';
 import { SpamHeldSection } from './SpamHeldSection';
 import { SpamManualHopBlock, SpamManualTextBlock } from './SpamManualBlocks';
+import { SpamPatternBlock } from './SpamPatternBlock';
 import { SpamTunableList } from './SpamTunableList';
 import type { SpamSettingsForm } from './useSpamSettingsForm';
 
@@ -28,12 +29,13 @@ export function SpamRepeaterTab({ state, guard, form }: TabProps) {
   );
 }
 
-/** Blocking by message text: its settings and timings, then a hand-made block. */
+/** Blocking by message text: its settings and timings, then the hand-made blocks. */
 export function SpamTextTab({ state, guard, form }: TabProps) {
   return (
     <div className="space-y-5">
       <SpamTunableList specs={TAB_TUNABLES.text} tab="text" form={form} backend={state.backend} />
       <SpamManualTextBlock state={state} guard={guard} />
+      <SpamPatternBlock state={state} guard={guard} />
     </div>
   );
 }

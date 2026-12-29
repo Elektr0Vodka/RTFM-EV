@@ -13,6 +13,7 @@ import type {
   SpamGuardReplayResult,
   SpamGuardState,
   SpamGuardTunables,
+  SpamPatternResult,
   SpamTotals,
 } from '../types';
 import { setBotListsState } from '../utils/botLists';
@@ -26,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   getSpamGuard: vi.fn(),
   saveSpamGuardSettings: vi.fn(),
   spamGuardAction: vi.fn(),
+  trySpamGuardPattern: vi.fn(),
   getSpamGuardRules: vi.fn(),
   spamGuardEvidenceUrl: vi.fn(),
   replaySpamGuard: vi.fn(),
@@ -795,6 +797,124 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
     );
   });
 
+  describe('block a pattern', () => {
+    const tried = (extra: Partial<SpamPatternResult> = {}): SpamPatternResult => ({
+      pattern: 'x',
+      days: 7,
+      checked: 120,
+      limited: false,
+      matched: 2,
+      known: 1,
+      known_people: 1,
+      refusal: null,
+      samples: [
+        { ts: NOW, sender: 'Qx7', text: 'zz9 zz9', channel: PUBLIC, known: false },
+        { ts: NOW, sender: 'Anouk', text: 'zz9 indeed', channel: PUBLIC, known: true },
+      ],
+      ...extra,
+    });
+    const open = async () => {
+      await renderView();
+      openTab('Blocking by message text');
+    };
+    const field = () => screen.getByLabelText('Pattern (regular expression)');
+    const type = (value: string) => fireEvent.change(field(), { target: { value } });
+    const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+    it('shows what a pattern matches before it is saved, and drops an answer that is outdated', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(tried());
+      await open();
+      expect(screen.getByRole('button', { name: 'Block pattern' })).toBeDisabled();
+      type('zz9');
+      press('Try it');
+      expect(
+        await screen.findByText(/2 of 120 stored messages from the last 7 days match/)
+      ).toBeInTheDocument();
+      expect(mocks.trySpamGuardPattern).toHaveBeenCalledWith('zz9', PUBLIC);
+      expect(mocks.spamGuardAction).not.toHaveBeenCalled();
+      expect(screen.getByText('zz9 zz9')).toBeInTheDocument();
+      expect(screen.getAllByText(/known, would pass/)).toHaveLength(1);
+      type('zz8');
+      expect(screen.queryByText('zz9 zz9')).toBeNull();
+    });
+
+    it('does not offer to block a pattern that matches ordinary chat', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(
+        tried({ known: 9, known_people: 4, refusal: 'known_people' })
+      );
+      await open();
+      type('e');
+      press('Try it');
+      expect(await screen.findByText(/messages of 4 known people/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Block pattern' })).toBeDisabled();
+    });
+
+    it('shows why the server refuses a pattern', async () => {
+      mocks.trySpamGuardPattern.mockRejectedValue(new Error('Too many open-ended repeats'));
+      await open();
+      type('.*.*.*x');
+      press('Try it');
+      expect(await screen.findByRole('alert')).toHaveTextContent('Too many open-ended repeats');
+    });
+
+    it('blocks on the first channel for the usual time by default', async () => {
+      await open();
+      type(' zz9 ');
+      press('Block pattern');
+      await waitFor(() =>
+        expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+          'block_pattern',
+          { pattern: 'zz9', channel: PUBLIC },
+          undefined
+        )
+      );
+    });
+
+    it('can cover every channel and stay until removed, and says what that means', async () => {
+      await open();
+      type('zz9');
+      expect(screen.queryByText(/Other text blocks end within 7 days/)).toBeNull();
+      fireEvent.change(screen.getByLabelText('Channel for the pattern'), { target: { value: '' } });
+      fireEvent.change(screen.getByLabelText('How long the pattern lasts'), {
+        target: { value: 'keep' },
+      });
+      expect(screen.getByText(/Other text blocks end within 7 days/)).toBeInTheDocument();
+      press('Block pattern');
+      await waitFor(() =>
+        expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+          'block_pattern',
+          { pattern: 'zz9', keep: true },
+          undefined
+        )
+      );
+    });
+
+    it('lists a kept pattern among the active blocks', async () => {
+      await renderView(
+        makeState({
+          block_list: [
+            block({
+              key: 'pattern:a',
+              kind: 'pattern',
+              value: '^\\S{3,8}$',
+              reason: 'manual',
+              source: 'manual',
+              expires: NOW + 100 * 365 * 86400,
+              kept: true,
+              gated: true,
+              mode: null,
+            }),
+          ],
+        })
+      );
+      openTab(/^Active blocks/);
+      expect(screen.getByRole('button', { name: /^Patterns/ })).toHaveAccessibleName(
+        'Patterns (1)'
+      );
+      expect(screen.getByText(/stays until removed/)).toBeInTheDocument();
+    });
+  });
+
   it('lists known people, searches and trusts, never trusts or forgets one', async () => {
     const now = Date.now() / 1000;
     mocks.getSpamGuardKnown.mockResolvedValue({
@@ -1451,6 +1571,7 @@ describe('SpamGuardView on an OpenHop radio', () => {
     ['openhop_not_configured', /API address and token are not set/],
     ['openhop_sync_failed', /could not be synced to the OpenHop node/],
     ['openhop_key_not_shared', /private channel is not enforced on the OpenHop node/],
+    ['openhop_no_patterns', /does not accept pattern blocks/],
   ])('words the health issue %s', async (code, text) => {
     await renderView(openHopState({}, { state: 'warn', warnings: [code] }));
     expect(screen.getByText(text)).toBeInTheDocument();

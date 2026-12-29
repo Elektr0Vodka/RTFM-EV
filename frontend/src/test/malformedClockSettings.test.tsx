@@ -38,6 +38,24 @@ describe('MalformedClockSettings', () => {
     expect(onSave).toHaveBeenCalledWith({ malformed_clock_ahead_minutes: 15 });
   });
 
+  it('saves the short random text check at once, off by default', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = render(
+      <MalformedClockSettings appSettings={{}} onSaveAppSettings={onSave} />
+    );
+    const box = screen.getByLabelText('Also flag short messages of random characters');
+    expect(box).not.toBeChecked();
+    await userEvent.click(box);
+    expect(onSave).toHaveBeenCalledWith({ malformed_strict_text: true });
+    rerender(
+      <MalformedClockSettings
+        appSettings={{ malformed_strict_text: true }}
+        onSaveAppSettings={onSave}
+      />
+    );
+    expect(box).toBeChecked();
+  });
+
   it('keeps save disabled for an out-of-range value', async () => {
     const onSave = vi.fn();
     render(

@@ -43,8 +43,9 @@ from app.services.host_repeater_link import radio_snapshot
 from app.services.policy_verdict import policy_verdicts
 from app.services.spam_backend_host import HostBackend
 from app.services.spam_backend_openhop import FAILURES_BAD, OpenHopBackend
-from app.spam.detector import DecideResult, Event, SpamDetector
+from app.spam.detector import CAMPAIGN_REGULARS, DecideResult, Event, SpamDetector
 from app.spam.evidence import label_record, message_record
+from app.spam.patterns import clean_text_pattern, pattern_matches
 from app.spam.rules import RuleSet, render
 from app.spam.settings import (
     PRESETS,
@@ -73,6 +74,15 @@ SEED_KNOWN_SECONDS = 86400
 # (``ContactRepository.related_client_names``). The host repeater carries the
 # names inside its rules, so the list has to stay bounded.
 MAX_CONTACT_SENDERS = 2000
+# Trying a pattern on stored messages: how far back, how many at most, how long it
+# may take, and how many examples come back. Newest first.
+TRY_DAYS = 7
+TRY_MESSAGES = 20_000
+TRY_SECONDS = 2.0
+TRY_SAMPLES = 20
+# A pattern found in messages of this many people Spam Guard knows is ordinary
+# chat (the number that also ends a campaign block, ``CAMPAIGN_REGULARS``).
+TRY_KNOWN_PEOPLE = CAMPAIGN_REGULARS
 # Why a settings document cannot be saved for the connected radio: code and
 # sentence. The settings route answers the sentence, the filter library the code.
 REFUSALS = {
@@ -548,6 +558,68 @@ class SpamGuardRuntime:
         self.broadcast()
         return version
 
+    async def try_pattern(self, pattern: str, channel: str | None = None) -> dict[str, Any]:
+        """What a pattern would have caught in the stored messages of the last week.
+
+        Changes nothing. Raises ValueError for a pattern that is refused as it
+        stands; ``refusal`` says when it is refused for what it matches. The
+        text searched is the stored one, so a compressed message counts here
+        while a repeater, which sees it as sent, cannot read it.
+        """
+        pattern = clean_text_pattern(pattern)
+        scope = self.detector.pattern_channel(channel)
+        channels = [scope] if scope else sorted(self.config.detected_channels())
+        since = int(self._clock()) - TRY_DAYS * 86400
+        rows = await MessageRepository.channel_texts_since(channels, since, TRY_MESSAGES + 1)
+        deadline = time.monotonic() + TRY_SECONDS
+
+        def scan() -> tuple[int, list[tuple[int, str, str, str]]]:
+            found = []
+            for index, row in enumerate(rows[:TRY_MESSAGES]):
+                if time.monotonic() > deadline:
+                    return index, found
+                if pattern_matches(pattern, row[2]):
+                    found.append(row)
+            return min(len(rows), TRY_MESSAGES), found
+
+        # Off the event loop: a week of messages may take a while on a small machine.
+        checked, found = await asyncio.to_thread(scan)
+        known = [self.detector.is_known(sender) for _, sender, _, _ in found]
+        people = {row[1] for row, familiar in zip(found, known, strict=True) if familiar}
+        return {
+            "pattern": pattern,
+            "days": TRY_DAYS,
+            "checked": checked,
+            "limited": checked < len(rows),
+            "matched": len(found),
+            # Matches a block would let through, and from how many people.
+            "known": sum(known),
+            "known_people": len(people),
+            "refusal": "known_people" if len(people) >= TRY_KNOWN_PEOPLE else None,
+            "samples": [
+                {
+                    "ts": ts,
+                    "sender": sender,
+                    "text": text[:160],
+                    "channel": key,
+                    "known": familiar,
+                }
+                for (ts, sender, text, key), familiar in list(zip(found, known, strict=True))[
+                    :TRY_SAMPLES
+                ]
+            ],
+        }
+
+    async def _check_pattern(self, body: dict[str, Any]) -> None:
+        """Refuse a pattern that is found in what several known people say."""
+        tried = await self.try_pattern(body.get("pattern", ""), body.get("channel"))
+        if tried["refusal"]:
+            raise ValueError(
+                f"This pattern matches messages of {tried['known_people']} people Spam Guard "
+                f"knows in the last {TRY_DAYS} days, so it would also hold back "
+                "ordinary chat from new names"
+            )
+
     async def action(
         self, op: str, body: dict[str, Any], *, message_id: int | None = None
     ) -> dict[str, Any]:
@@ -556,6 +628,10 @@ class SpamGuardRuntime:
         ``message_id`` is the stored message a 'This is spam' / 'Not spam' was
         pressed on; its chat flag follows the answer.
         """
+        if op == "block_pattern":
+            await self.ensure_loaded()
+            # Before the lock: arriving messages do not wait for this scan.
+            await self._check_pattern(body)
         async with self._lock:
             await self.ensure_loaded()
             if op == "reset_settings":
@@ -757,6 +833,8 @@ class SpamGuardRuntime:
             if protecting and on_openhop and sync["state"] == "unconfigured":
                 # No API url and token: there is no way to put a rule on the node.
                 warnings.append("openhop_not_configured")
+            if protecting and on_openhop and sync["patterns"] == "unsupported":
+                warnings.append("openhop_no_patterns")
             if protecting and on_openhop and self.config.private_unshared_channels():
                 warnings.append("openhop_key_not_shared")
             if not self.config.channels:

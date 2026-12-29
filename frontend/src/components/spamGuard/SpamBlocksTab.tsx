@@ -24,6 +24,7 @@ const KIND_TITLES: Record<SpamBlockKind, string> = {
   suffix: 'spam_group_suffix',
   text: 'spam_group_text',
   words: 'spam_group_words',
+  pattern: 'spam_group_pattern',
   links: 'spam_group_links',
   lockdown: 'spam_lockdown_title',
 };

@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, Literal, get_args
 import aiosqlite
 
 from app.database import db
-from app.malformed import DEFAULT_CLOCK_AHEAD_MINUTES
+from app.malformed import DEFAULT_CLOCK_AHEAD_MINUTES, MalformedRule
 from app.mesh_names import name_key
 from app.models import (
     BATTERY_CHEMISTRIES,
@@ -139,7 +139,7 @@ class AppSettingsRepository:
                    last_message_times,
                    advert_interval, last_advert_time, flood_scope, known_regions,
                    blocked_keys, blocked_names, hidden_hop_widths, hidden_radio_sfs, hide_malformed,
-                   name_filter_patterns, hide_name_filtered, malformed_clock_ahead_minutes,
+                   name_filter_patterns, hide_name_filtered, malformed_clock_ahead_minutes, malformed_strict_text,
                    ollama_enabled, ollama_base_url, ollama_model,
                    llm_provider, llm_base_url, llm_model, llm_api_key,
                    spam_guard_enabled, hide_spam, hide_duplicates, hide_bots,
@@ -444,6 +444,12 @@ class AppSettingsRepository:
             malformed_clock_ahead_minutes = int(row["malformed_clock_ahead_minutes"])
         except (KeyError, TypeError, IndexError, ValueError):
             malformed_clock_ahead_minutes = DEFAULT_CLOCK_AHEAD_MINUTES
+
+        # Stricter text check of the malformed flag (migration _218)
+        try:
+            malformed_strict_text = bool(row["malformed_strict_text"])
+        except (KeyError, TypeError, IndexError):
+            malformed_strict_text = False
 
         # Ollama unread-summary settings (migration _136)
         try:
@@ -809,6 +815,7 @@ class AppSettingsRepository:
             name_filter_patterns=name_filter_patterns,
             hide_name_filtered=hide_name_filtered,
             malformed_clock_ahead_minutes=malformed_clock_ahead_minutes,
+            malformed_strict_text=malformed_strict_text,
             ollama_enabled=ollama_enabled,
             ollama_base_url=ollama_base_url,
             ollama_model=ollama_model,
@@ -927,6 +934,7 @@ class AppSettingsRepository:
         name_filter_patterns: list[str] | None = None,
         hide_name_filtered: bool | None = None,
         malformed_clock_ahead_minutes: int | None = None,
+        malformed_strict_text: bool | None = None,
         ollama_enabled: bool | None = None,
         ollama_base_url: str | None = None,
         ollama_model: str | None = None,
@@ -1204,6 +1212,10 @@ class AppSettingsRepository:
             updates.append("malformed_clock_ahead_minutes = ?")
             params.append(malformed_clock_ahead_minutes)
 
+        if malformed_strict_text is not None:
+            updates.append("malformed_strict_text = ?")
+            params.append(1 if malformed_strict_text else 0)
+
         if ollama_enabled is not None:
             updates.append("ollama_enabled = ?")
             params.append(1 if ollama_enabled else 0)
@@ -1476,6 +1488,7 @@ class AppSettingsRepository:
         name_filter_patterns: list[str] | None = None,
         hide_name_filtered: bool | None = None,
         malformed_clock_ahead_minutes: int | None = None,
+        malformed_strict_text: bool | None = None,
         ollama_enabled: bool | None = None,
         ollama_base_url: str | None = None,
         ollama_model: str | None = None,
@@ -1592,6 +1605,7 @@ class AppSettingsRepository:
                 name_filter_patterns=name_filter_patterns,
                 hide_name_filtered=hide_name_filtered,
                 malformed_clock_ahead_minutes=malformed_clock_ahead_minutes,
+                malformed_strict_text=malformed_strict_text,
                 ollama_enabled=ollama_enabled,
                 ollama_base_url=ollama_base_url,
                 ollama_model=ollama_model,
@@ -1736,14 +1750,20 @@ class AppSettingsRepository:
             )
 
     @staticmethod
-    async def get_malformed_clock_ahead_minutes() -> int:
-        """The clock-ahead limit alone: read for every arriving channel message."""
+    async def get_malformed_rule() -> MalformedRule:
+        """The malformed settings alone: read for every arriving channel message."""
         async with db.readonly() as conn:
             async with conn.execute(
-                "SELECT malformed_clock_ahead_minutes FROM app_settings WHERE id = 1"
+                "SELECT malformed_clock_ahead_minutes, malformed_strict_text "
+                "FROM app_settings WHERE id = 1"
             ) as cursor:
                 row = await cursor.fetchone()
-        return int(row["malformed_clock_ahead_minutes"]) if row else DEFAULT_CLOCK_AHEAD_MINUTES
+        if row is None:
+            return MalformedRule()
+        return MalformedRule(
+            clock_ahead_minutes=int(row["malformed_clock_ahead_minutes"]),
+            strict_text=bool(row["malformed_strict_text"]),
+        )
 
     @staticmethod
     async def get_name_filter_patterns() -> list[str]:

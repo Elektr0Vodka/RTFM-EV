@@ -42,6 +42,11 @@ Two dialects:
   says ``local_transmission`` is not true, so a message the node's own
   companions send is never dropped by Spam Guard.
 
+A pattern block asks for a regular expression in the text: ``matches`` on the
+host, ``matches_regex`` on OpenHop. Not every OpenHop node has that operator, so
+an OpenHop rule set with patterns also carries itself without them
+(``RuleSet.without_patterns``) for a node that does not.
+
 During a lockdown a known name gets through from the first hops it is usually
 heard from (``SpamDetector.lockdown_passes``): one allow rule per such repeater
 next to the one for names without a usual repeater. OpenHop has no first-hop
@@ -56,6 +61,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from app.spam.detector import DIRECT, Block, SpamDetector
+from app.spam.patterns import rule_pattern
 
 Dialect = Literal["host", "openhop"]
 
@@ -67,6 +73,9 @@ OPENHOP_OBJECT_GROUP = "rtfmspam"
 OPENHOP_KNOWN_SENDERS = "known_senders"
 # Second object in the same group: names a bot list asked to keep off the air.
 OPENHOP_BOT_SENDERS = "bot_senders"
+# OpenHop's regular expression operator (its development version since December
+# 2026; read from ``policy_engine.py``, which gives a condition 5 ms).
+OPENHOP_REGEX = "matches_regex"
 # What an OpenHop node calls the sender of channel text without a "Name: " prefix.
 OPENHOP_NO_SENDER = "Unknown"
 # Ending of the rule names made for a bot list (not a detector block).
@@ -97,6 +106,8 @@ class RuleSet:
     bot_senders: list[str] = field(default_factory=list)
     # ``max_total_rules`` was reached and the lowest priority rules were left out.
     truncated: bool = False
+    # OpenHop, only when there are pattern rules: the same set without them.
+    without_patterns: RuleSet | None = None
 
     @property
     def rules(self) -> list[dict[str, Any]]:
@@ -341,6 +352,13 @@ class _Renderer:
         )
         return rules
 
+    def applies(self, block: Block, key: str) -> bool:
+        """Whether a gated block holds messages back on this channel. A pattern
+        for every channel leaves out those Spam Guard does not read."""
+        if block.kind == "pattern" and key not in self.detector.config.detected_channels():
+            return False
+        return block.channel in (None, key)
+
     def gated(self, blocks: list[Block], channel_keys: list[str]) -> list[dict[str, Any]]:
         """The rules of the blocks that let known people through."""
         rules = []
@@ -355,10 +373,15 @@ class _Renderer:
             elif block.kind in ("text", "words"):
                 pieces = block.value if block.kind == "words" else [block.value]
                 variants = [("", [_cond("channel_message_body", "contains", p) for p in pieces])]
+            elif block.kind == "pattern":
+                op = "matches" if self.dialect == "host" else OPENHOP_REGEX
+                variants = [
+                    ("", [_cond("channel_message_body", op, rule_pattern(block.value))]),
+                ]
             else:  # lockdown
                 variants = [("", [])]
             for key in channel_keys:
-                if block.channel is not None and block.channel != key:
+                if not self.applies(block, key):
                     continue
                 for suffix, extra in variants:
                     rules.append(
@@ -413,7 +436,7 @@ def _fit_gated(
             cost = len(counter.suffix(block))
         else:
             cost = len(counter.gated([block], channel_keys))
-        needs = {key for key in channel_keys if block.channel in (None, key)} - known
+        needs = {key for key in channel_keys if counter.applies(block, key)} - known
         if cost + len(needs) > budget:
             break
         budget -= cost + len(needs)
@@ -430,6 +453,7 @@ def render(
     preview: bool = False,
     channels: Collection[str] | None = None,
     bot_senders: Collection[str] = (),
+    patterns: bool = True,
 ) -> RuleSet:
     """The rule set that enforces the detector's current blocks on one backend.
 
@@ -444,6 +468,8 @@ def render(
     ``bot_senders`` are the names a bot list wants kept off the air: one drop
     rule per channel that may appear and has ``drop_bots`` on, ahead of
     everything else.
+
+    ``patterns`` off leaves the pattern blocks out.
     """
     out = RuleSet()
     config = detector.config
@@ -454,7 +480,9 @@ def render(
     active = [
         b
         for b in detector.ordered_blocks()
-        if not b.observe and (channels is None or b.channel is None or b.channel in channels)
+        if not b.observe
+        and (patterns or b.kind != "pattern")
+        and (channels is None or b.channel is None or b.channel in channels)
     ]
     limit = detector.tunables.max_total_rules
     channel_keys = sorted(
@@ -493,7 +521,7 @@ def render(
             out.after += renderer.homes(key, passes, homes)
     else:
         # A block for one channel needs the known-people rule of that channel only.
-        known_channels = [k for k in channel_keys if any(b.channel in (None, k) for b in gated)]
+        known_channels = [k for k in channel_keys if any(renderer.applies(b, k) for b in gated)]
         if known_channels:
             out.known_senders = detector.known_names()
             out.after += [renderer.known_people(k, out.known_senders) for k in known_channels]
@@ -501,4 +529,13 @@ def render(
     for block in gated:
         if block.kind == "suffix":
             out.after += renderer.suffix(block)
+    if dialect == "openhop" and any(b.kind == "pattern" for b in gated):
+        out.without_patterns = render(
+            detector,
+            dialect,
+            preview=preview,
+            channels=channels,
+            bot_senders=bot_senders,
+            patterns=False,
+        )
     return out
