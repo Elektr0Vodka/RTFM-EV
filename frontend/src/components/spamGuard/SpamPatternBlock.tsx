@@ -14,7 +14,15 @@ const MAX_PATTERN = 120;
 
 type Lasts = 'default' | 'week' | 'keep';
 
-function TryResult({ result }: { result: SpamPatternResult }) {
+function TryResult({
+  result,
+  disabled,
+  onBlockAnyway,
+}: {
+  result: SpamPatternResult;
+  disabled: boolean;
+  onBlockAnyway: () => void;
+}) {
   const t = useT();
   return (
     <div className="space-y-2 text-compact" role="status">
@@ -28,9 +36,20 @@ function TryResult({ result }: { result: SpamPatternResult }) {
       </p>
       {result.limited && <p className="text-muted-foreground">{t('spam_pattern_limited')}</p>}
       {result.refusal && (
-        <p className="text-warning">
-          {t('spam_pattern_too_broad', { people: result.known_people, days: result.days })}
-        </p>
+        <div className="space-y-2">
+          <p className="text-warning">
+            {t('spam_pattern_too_broad', { people: result.known_people, days: result.days })}
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={disabled}
+            onClick={onBlockAnyway}
+          >
+            {t('spam_pattern_block_anyway')}
+          </Button>
+        </div>
       )}
       {result.samples.length > 0 && (
         <ul className="max-h-60 space-y-1 overflow-y-auto rounded-md border border-border/60 p-2">
@@ -72,33 +91,43 @@ export function SpamPatternBlock({
   const channel =
     picked === '' || channels.some((c) => c.key === picked) ? picked! : (channels[0]?.key ?? '');
   // An answer belongs to the pattern and channel it was asked for.
-  const asked = JSON.stringify([pattern.trim(), channel]);
+  const asked = JSON.stringify([pattern, channel]);
   const found = result?.asked === asked ? result.found : null;
   const problem = error?.asked === asked ? error.message : null;
   const empty = !pattern.trim() || channels.length === 0;
+  const cannotBlock = guard.busy || trying || !state.enabled || empty;
 
-  const tryIt = async () => {
+  const tryIt = async (): Promise<SpamPatternResult | null> => {
     setTrying(true);
     setError(null);
     try {
-      const answer = await api.trySpamGuardPattern(pattern.trim(), channel || undefined);
+      const answer = await api.trySpamGuardPattern(pattern, channel || undefined);
       setResult({ asked, found: answer });
+      return answer;
     } catch (err) {
       setError({ asked, message: err instanceof Error ? err.message : t('error_unknown') });
+      return null;
     } finally {
       setTrying(false);
     }
   };
 
-  const block = async () => {
+  const block = async (anyway = false) => {
+    if (!anyway) {
+      // Not tried yet: do it now, so a pattern that is too broad asks first.
+      const answer = found ?? (await tryIt());
+      if (!answer || answer.refusal) return;
+    }
     const ok = await guard.action('block_pattern', {
-      pattern: pattern.trim(),
+      pattern,
       ...(channel ? { channel } : {}),
       ...(lasts === 'week' ? { ttl_seconds: WEEK_SECONDS } : {}),
       ...(lasts === 'keep' ? { keep: true } : {}),
+      ...(anyway ? { anyway: true } : {}),
     });
     if (ok) {
-      setPattern('');
+      // Keep what was typed in the meantime.
+      setPattern((now) => (now === pattern ? '' : now));
       setLasts('default');
     }
   };
@@ -133,6 +162,9 @@ export function SpamPatternBlock({
           <p id="spam-block-pattern-hint" className="text-xs text-muted-foreground">
             {t('spam_pattern_hint')}
           </p>
+          {!empty && pattern !== pattern.trim() && (
+            <p className="text-xs text-warning">{t('spam_pattern_spaces_note')}</p>
+          )}
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <Select
@@ -173,7 +205,7 @@ export function SpamPatternBlock({
             type="submit"
             size="sm"
             variant="outline"
-            disabled={guard.busy || !state.enabled || empty || found?.refusal != null}
+            disabled={cannotBlock || found?.refusal != null}
           >
             {t('spam_pattern_block')}
           </Button>
@@ -187,7 +219,9 @@ export function SpamPatternBlock({
           {problem}
         </p>
       )}
-      {found && <TryResult result={found} />}
+      {found && (
+        <TryResult result={found} disabled={cannotBlock} onBlockAnyway={() => void block(true)} />
+      )}
     </section>
   );
 }

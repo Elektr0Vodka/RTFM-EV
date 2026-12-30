@@ -611,7 +611,13 @@ class SpamGuardRuntime:
         }
 
     async def _check_pattern(self, body: dict[str, Any]) -> None:
-        """Refuse a pattern that is found in what several known people say."""
+        """Refuse a pattern that is found in what several known people say.
+
+        ``anyway: true`` in the body skips this check: the user saw the number
+        and wants the block. Known people still pass it.
+        """
+        if body.get("anyway") is True:
+            return
         tried = await self.try_pattern(body.get("pattern", ""), body.get("channel"))
         if tried["refusal"]:
             raise ValueError(
@@ -632,6 +638,7 @@ class SpamGuardRuntime:
             await self.ensure_loaded()
             # Before the lock: arriving messages do not wait for this scan.
             await self._check_pattern(body)
+            body = {name: value for name, value in body.items() if name != "anyway"}
         async with self._lock:
             await self.ensure_loaded()
             if op == "reset_settings":

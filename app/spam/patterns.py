@@ -28,9 +28,9 @@ def rule_pattern(pattern: str) -> str:
 
 
 def clean_text_pattern(raw: object) -> str:
-    """The pattern without surrounding spaces; ValueError says why it is refused."""
-    pattern = raw.strip() if isinstance(raw, str) else ""
-    if not pattern:
+    """The pattern as typed, spaces included; ValueError says why it is refused."""
+    pattern = raw if isinstance(raw, str) else ""
+    if not pattern.strip():
         raise ValueError("Enter a pattern")
     if len(pattern) > MAX_PATTERN_LENGTH:
         raise ValueError(f"A pattern is at most {MAX_PATTERN_LENGTH} characters long")

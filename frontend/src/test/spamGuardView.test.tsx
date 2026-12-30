@@ -838,15 +838,53 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
       expect(screen.queryByText('zz9 zz9')).toBeNull();
     });
 
-    it('does not offer to block a pattern that matches ordinary chat', async () => {
+    it('asks before it blocks a pattern that matches ordinary chat', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(
+        tried({ known: 9, known_people: 4, refusal: 'known_people' })
+      );
+      await open();
+      type('e');
+      expect(screen.queryByRole('button', { name: 'Block anyway' })).toBeNull();
+      // Straight to blocking, without trying it first.
+      press('Block pattern');
+      expect(await screen.findByText(/messages of 4 known people/)).toBeInTheDocument();
+      expect(mocks.spamGuardAction).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Block pattern' })).toBeDisabled();
+      press('Block anyway');
+      await waitFor(() =>
+        expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+          'block_pattern',
+          { pattern: 'e', channel: PUBLIC, anyway: true },
+          undefined
+        )
+      );
+      await waitFor(() => expect(field()).toHaveValue(''));
+      expect(screen.queryByRole('button', { name: 'Block anyway' })).toBeNull();
+    });
+
+    it('takes the question back when the pattern changes', async () => {
       mocks.trySpamGuardPattern.mockResolvedValue(
         tried({ known: 9, known_people: 4, refusal: 'known_people' })
       );
       await open();
       type('e');
       press('Try it');
-      expect(await screen.findByText(/messages of 4 known people/)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Block pattern' })).toBeDisabled();
+      expect(await screen.findByRole('button', { name: 'Block anyway' })).toBeInTheDocument();
+      type('ee');
+      expect(screen.queryByRole('button', { name: 'Block anyway' })).toBeNull();
+    });
+
+    it('keeps spaces at the ends of a pattern and says that they count', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(tried());
+      await open();
+      type('zz9');
+      expect(screen.queryByText(/Spaces at the start or end/)).toBeNull();
+      type(' {2,}$');
+      expect(screen.getByText(/Spaces at the start or end/)).toBeInTheDocument();
+      press('Try it');
+      await waitFor(() => expect(mocks.trySpamGuardPattern).toHaveBeenCalledWith(' {2,}$', PUBLIC));
+      type('   ');
+      expect(screen.getByRole('button', { name: 'Try it' })).toBeDisabled();
     });
 
     it('shows why the server refuses a pattern', async () => {
@@ -858,8 +896,9 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
     });
 
     it('blocks on the first channel for the usual time by default', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(tried());
       await open();
-      type(' zz9 ');
+      type('zz9');
       press('Block pattern');
       await waitFor(() =>
         expect(mocks.spamGuardAction).toHaveBeenCalledWith(
@@ -871,6 +910,7 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
     });
 
     it('can cover every channel and stay until removed, and says what that means', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(tried());
       await open();
       type('zz9');
       expect(screen.queryByText(/Other text blocks end within 7 days/)).toBeNull();
@@ -887,6 +927,14 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
           undefined
         )
       );
+    });
+
+    it('shows spaces at the ends of a blocked pattern', async () => {
+      await renderView(
+        makeState({ block_list: [block({ key: 'pattern:s', kind: 'pattern', value: ' {2,}$' })] })
+      );
+      openTab(/^Active blocks/);
+      expect(screen.getByText('Pattern " {2,}$"')).toBeInTheDocument();
     });
 
     it('lists a kept pattern among the active blocks', async () => {

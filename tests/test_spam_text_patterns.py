@@ -94,7 +94,11 @@ class TestCheckedOnSave:
 
     @pytest.mark.parametrize("pattern", [PATTERN, r"^\S{3,8}$", r"buy.*now.*x", r"(?s)a.b"])
     def test_accepted(self, pattern):
-        assert clean_text_pattern(f" {pattern} ") == pattern
+        assert clean_text_pattern(pattern) == pattern
+
+    @pytest.mark.parametrize("pattern", [r" {2,}$", "cheap ", " radio"])
+    def test_spaces_at_the_ends_are_part_of_the_pattern(self, pattern):
+        assert clean_text_pattern(pattern) == pattern
 
     def test_the_other_patterns_keep_their_own_limit(self):
         assert slow_pattern_reason(r".*.*.*x") is None
@@ -220,6 +224,15 @@ class TestRules:
         det.action("block_pattern", pattern="a" * MAX_PATTERN_LENGTH)
         for rule in render(det, "host").rules:
             PolicyRule.model_validate(rule)
+
+    @pytest.mark.parametrize("text", ["hello  ", "hello ", "hello", "cheap radio", "cheapradio"])
+    @pytest.mark.parametrize("pattern", [r" {2,}$", r"\s{2,}$", "cheap "])
+    def test_detector_and_host_agree_on_spaces(self, pattern, text):
+        det, clock = make()
+        det.action("block_pattern", pattern=pattern)
+        event = say(det, clock, "Newcomer", text)
+        assert bool(event.matched) == (re.search(pattern, text) is not None)
+        assert host_verdict(det, event) == ("drop" if event.matched else "allow")
 
     @pytest.mark.parametrize("known", [False, True])
     @pytest.mark.parametrize(
@@ -440,6 +453,41 @@ class TestTryAndSave:
         assert result["refusal"] == "known_people" and result["known_people"] == 3
         with pytest.raises(ValueError, match="3 people"):
             await runtime.action("block_pattern", {"pattern": "morning"})
+        assert not runtime.detector.blocks
+
+    async def test_too_broad_can_be_blocked_anyway(self, runtime):
+        for name in ("Dave", "Sarah", "Kim"):
+            runtime.detector.action("allow_sender", sender=name)
+            await store(name, "good morning all")
+        body = {"pattern": "morning", "channel": PUBLIC}
+        # Only a real yes counts, not any value that happens to be set.
+        for no in (False, None, "false", 1):
+            with pytest.raises(ValueError, match="3 people"):
+                await runtime.action("block_pattern", {**body, "anyway": no})
+        assert not runtime.detector.blocks
+        await runtime.action("block_pattern", {**body, "anyway": True})
+        (entry,) = runtime.detector.blocks.values()
+        assert entry.kind == "pattern" and entry.kept is False
+
+        async def spam(message_id, sender):
+            verdict = await runtime.on_channel_message(
+                message_id=message_id,
+                channel_key=PUBLIC,
+                sender=sender,
+                text="morning folks",
+                path="27b1",
+                path_len=2,
+                received_at=int(runtime._clock()),
+            )
+            return verdict.spam
+
+        assert await spam(1, "Newcomer") is True
+        assert await spam(2, "Dave") is False
+
+    async def test_anyway_does_not_skip_the_other_checks(self, runtime):
+        for pattern in ("(broken", r"(a+)+x", "x*"):
+            with pytest.raises(ValueError):
+                await runtime.action("block_pattern", {"pattern": pattern, "anyway": True})
         assert not runtime.detector.blocks
 
     async def test_saving_blocks_and_marks_what_arrives_next(self, runtime):
