@@ -767,6 +767,7 @@ export function ConversationPane({
           health={health}
           hideBots={hideBots}
           onSaveAppSettings={onSaveAppSettings}
+          onToggleFavorite={onToggleFavorite}
         />
       </Suspense>
     );

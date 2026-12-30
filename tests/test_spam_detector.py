@@ -2241,6 +2241,12 @@ class TestTrustLists:
         nothing = {"total": 0, "names": [], "on_trusted": 0, "on_never": 0}
         assert det.contact_list(q="nobody") == nothing
 
+    @pytest.mark.parametrize("typed", ["NL_AER Richard", "nl aer", "aer-richard", " NL-AER "])
+    def test_contact_search_takes_dash_underscore_and_space_for_the_same(self, typed):
+        det, _ = make()
+        det.set_contact_senders(["NL-AER Richard", "NLAER"])
+        assert det.contact_list(q=typed)["names"] == ["NL-AER Richard"]
+
     def test_contact_list_counts_nothing_left_out_that_is_listed(self):
         det, _ = make(
             allow_senders=["Sue"],

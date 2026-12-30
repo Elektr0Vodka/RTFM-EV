@@ -1576,6 +1576,9 @@ async def toggle_favorite(request: FavoriteRequest) -> FavoriteToggleResponse:
             from app.radio_sync import ensure_contact_on_radio
 
             run_in_background(ensure_contact_on_radio(request.id, force=True))
+        from app.services.spam_guard import spam_guard
+
+        await spam_guard.contact_marked()
     else:
         channel = await ChannelRepository.get_by_key(request.id)
         if not channel:

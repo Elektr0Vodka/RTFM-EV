@@ -169,7 +169,8 @@ async def get_spam_guard_contacts(
 ) -> dict[str, Any]:
     """Names trusted as a contact the user has a relationship with, without the
     names on the trusted and never-trusted lists (``on_trusted`` and
-    ``on_never`` count those). Empty while ``trust_contacts`` is off."""
+    ``on_never`` count those). A search takes a space, ``-`` and ``_`` for the
+    same. Empty while ``trust_contacts`` is off."""
     await spam_guard.ensure_loaded()
     await spam_guard.refresh_contacts_while_off()
     return spam_guard.detector.contact_list(q=q, limit=limit, offset=offset)

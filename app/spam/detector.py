@@ -308,6 +308,11 @@ class _HopSignals:
     random_long: set[str] = field(default_factory=set)
 
 
+def _searchable(name: str) -> str:
+    """A name to search in: any case, and ``NL_AER Richard`` finds ``NL-AER Richard``."""
+    return re.sub(r"[\s_-]+", " ", name.casefold())
+
+
 def _digest(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:10]
 
@@ -612,9 +617,10 @@ class SpamDetector:
         Without the names on the user's own two lists (the trusted one only
         while it is in use: off, a contact on it is trusted as a contact).
         ``on_trusted`` and ``on_never`` say how many that leaves out, so an empty
-        list can say why. A search counts only the names it would have shown."""
-        needle = q.strip().casefold()
-        found = {n for n in self.contact_senders if needle in n.casefold()}
+        list can say why. A search counts only the names it would have shown, and
+        takes a space, ``-`` and ``_`` for the same."""
+        needle = _searchable(q).strip()
+        found = {n for n in self.contact_senders if needle in _searchable(n)}
         mine = self.allow_senders if self.trust_allow_senders else set()
         names = sorted(found - mine - self.deny_senders, key=str.casefold)
         return {

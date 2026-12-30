@@ -7909,6 +7909,17 @@
   "spam_contacts_no_match": "Geen resultaat voor \"{query}\".",
   "spam_contacts_left_trusted": "{count} weggelaten: staan al bij Vertrouwde namen.",
   "spam_contacts_left_never": "{count} weggelaten: staan bij Nooit-vertrouwde namen.",
+  "spam_contacts_other_title": "Wel in je contacten, maar niet op deze lijst:",
+  "spam_contacts_other_heard": "Geen favoriet, niet vastgezet op de radio en geen directe berichten in beide richtingen waarvan een vanuit deze app verstuurd.",
+  "spam_contacts_other_kind": "Een repeater, roomserver of sensor telt niet mee.",
+  "spam_contacts_other_trusted": "Staat al bij Vertrouwde namen.",
+  "spam_contacts_other_never": "Staat bij Nooit-vertrouwde namen.",
+  "spam_contacts_other_favorite": "Favoriet maken",
+  "spam_contacts_other_favorite_label": "{name} favoriet maken",
+  "spam_contacts_other_more": {
+    "one": "en nog {count}; typ meer van de naam.",
+    "other": "en nog {count}; typ meer van de naam."
+  },
   "spam_exceptions_denied": "Nooit-vertrouwde namen",
   "spam_exceptions_denied_help": "Worden nooit geleerd als bekende naam en nooit vertrouwd, ook niet als contact. De naam komt dus niet op de lijst Bekende mensen en telt altijd als nieuw. Hij wordt niet geblokkeerd.",
   "spam_exceptions_hops": "Repeaters die nooit worden geblokkeerd",

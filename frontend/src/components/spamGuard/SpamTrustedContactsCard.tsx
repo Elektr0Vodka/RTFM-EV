@@ -1,32 +1,47 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { api } from '../../api';
 import type { SpamGuardController } from '../../hooks/useSpamGuard';
 import { useT } from '../../i18n';
-import type { SpamContactList, SpamGuardState } from '../../types';
+import type { Contact, SpamContactList, SpamGuardState } from '../../types';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { readPaged } from './spamGuardPaging';
 import { SpamListGroup } from './SpamListGroup';
+import { type OtherContact, otherContacts } from './otherContacts';
 import { ROW_ACTIONS, ROW_GRID, ROW_LIST } from './spamRowLayout';
 import { Checkbox } from '../ui/checkbox';
 
 const PAGE = 50;
+/** Contacts named that a search finds outside the list. */
+const OTHERS = 10;
+
+const OTHER_REASON: Record<OtherContact['reason'], string> = {
+  heard: 'spam_contacts_other_heard',
+  kind: 'spam_contacts_other_kind',
+  trusted: 'spam_contacts_other_trusted',
+  never: 'spam_contacts_other_never',
+};
 
 /**
  * The automatic trusted list: names of favorites, pinned contacts and people the
  * user exchanged direct messages with.
  * It follows the contacts by itself and cannot be edited; the switch turns it
- * off, and Never trust moves one name to the never-trusted list.
+ * off, and Never trust moves one name to the never-trusted list. A search also
+ * finds the contacts that are not on it, says why, and can make one a favorite.
  *
  * Read from the backend in pages and again whenever the Spam Guard state changes.
  */
 export function SpamTrustedContactsCard({
   state,
   guard,
+  contacts,
+  onToggleFavorite,
 }: {
   state: SpamGuardState;
   guard: SpamGuardController;
+  contacts: Contact[];
+  onToggleFavorite?: (type: 'contact', id: string) => Promise<void>;
 }) {
   const t = useT();
   const [query, setQuery] = useState('');
@@ -70,6 +85,14 @@ export function SpamTrustedContactsCard({
   }, [query, shown, state, on]);
 
   const disabled = guard.busy || !state.enabled;
+  // Only with the whole answer here: a name further down the list does count.
+  const others = useMemo(
+    () =>
+      list?.query && list.names.length === list.total
+        ? otherContacts(contacts, list.query, list.names, state.settings)
+        : [],
+    [contacts, list, state.settings]
+  );
 
   return (
     <div className="space-y-1.5" data-testid="spam-trusted-contacts">
@@ -108,19 +131,19 @@ export function SpamTrustedContactsCard({
             />
           </label>
           {failed && <p className="text-compact text-destructive">{t('spam_known_failed')}</p>}
-          {list && list.names.length === 0 && (
+          {list && list.names.length === 0 && others.length === 0 && (
             <p className="wrap-break-word text-compact text-muted-foreground">
               {list.query
                 ? t('spam_contacts_no_match', { query: list.query })
                 : t('spam_contacts_empty')}
             </p>
           )}
-          {list && list.on_trusted > 0 && (
+          {list && !list.query && list.on_trusted > 0 && (
             <p className="text-compact text-muted-foreground">
               {t('spam_contacts_left_trusted', { count: list.on_trusted })}
             </p>
           )}
-          {list && list.on_never > 0 && (
+          {list && !list.query && list.on_never > 0 && (
             <p className="text-compact text-muted-foreground">
               {t('spam_contacts_left_never', { count: list.on_never })}
             </p>
@@ -147,6 +170,50 @@ export function SpamTrustedContactsCard({
                 </li>
               ))}
             </ul>
+          )}
+          {others.length > 0 && (
+            <div className="space-y-1">
+              <p className="text-compact text-muted-foreground">{t('spam_contacts_other_title')}</p>
+              <ul className={`divide-y divide-border/60 ${ROW_LIST}`}>
+                {others.slice(0, OTHERS).map(({ contact, reason }) => (
+                  <li
+                    key={contact.public_key}
+                    className={`py-1 @lg:items-center ${ROW_GRID}`}
+                    data-testid="spam-other-contact"
+                  >
+                    <div className="min-w-0">
+                      <span className="wrap-break-word text-sm text-foreground">
+                        {contact.name}
+                      </span>{' '}
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {contact.public_key.slice(0, 8)}
+                      </span>
+                      <p className="text-xs text-muted-foreground">{t(OTHER_REASON[reason])}</p>
+                    </div>
+                    {reason === 'heard' && onToggleFavorite && (
+                      <div className={ROW_ACTIONS}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={disabled}
+                          aria-label={t('spam_contacts_other_favorite_label', {
+                            name: contact.name ?? '',
+                          })}
+                          onClick={() => void onToggleFavorite('contact', contact.public_key)}
+                        >
+                          {t('spam_contacts_other_favorite')}
+                        </Button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {others.length > OTHERS && (
+                <p className="text-compact text-muted-foreground">
+                  {t('spam_contacts_other_more', { count: others.length - OTHERS })}
+                </p>
+              )}
+            </div>
           )}
         </SpamListGroup>
       )}
