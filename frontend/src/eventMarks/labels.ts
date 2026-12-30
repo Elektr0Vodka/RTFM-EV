@@ -28,7 +28,10 @@ export function eventWhen(
 }
 
 /** What the event is about: "Whole install", or the name (else the start of the key). */
-export function eventSubject(event: EventMark, t: TFn): string {
+export function eventSubject(
+  event: Pick<EventMark, 'subject_type' | 'subject_key' | 'subject_name'>,
+  t: TFn
+): string {
   if (event.subject_type === 'install') return t('event_subject_install');
   // The only region there is: the one the spam site importer writes.
   if (event.subject_type === 'region' && event.subject_key === 'nl') {

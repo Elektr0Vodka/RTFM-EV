@@ -106,6 +106,7 @@ describe('page registry: hashes', () => {
     ['#mesh-health/bogus', { type: 'mesh-health', name: 'mesh-health' }],
     ['#watches', { type: 'watches', name: 'watches' }],
     ['#event-log', { type: 'event-log', name: 'event-log' }],
+    ['#event-log/overview', { type: 'event-log', name: 'overview' }],
     ['#event-log/categories', { type: 'event-log', name: 'categories' }],
     ['#event-log/sources', { type: 'event-log', name: 'sources' }],
   ];

@@ -1203,6 +1203,26 @@ export interface MessageDay {
   count: number;
 }
 
+/** What the overview chart of the Event log draws of an event. */
+export type TimelineEvent = Pick<
+  EventMark,
+  | 'id'
+  | 'category_id'
+  | 'title'
+  | 'starts_at'
+  | 'ends_at'
+  | 'ongoing'
+  | 'hidden'
+  | 'subject_type'
+  | 'subject_key'
+  | 'subject_name'
+>;
+
+/** GET /event-marks/timeline: every event of the range, oldest first. */
+export interface EventTimeline {
+  events: TimelineEvent[];
+}
+
 /** One local day with events; `first_at` is the start of its earliest one. */
 export interface EventDay {
   first_at: number;

@@ -233,7 +233,7 @@ frontend/src/
 │   ├── RawPacketDetailModal.tsx # On-demand packet inspector dialog + RawPacketPasteInspector (shared paste-hex body)
 │   ├── PacketWhoHeard.tsx       # Inspector section: packet hash + analyzer packet links (local), and the analyzer's observers of the packet on request (`POST /packets/who-heard`)
 │   ├── MeshTrendsView.tsx      # MeshTrendsPanel: Mesh Health > Trends (lazy), inner Live / Historical tabs (#mesh-trends opens it)
-│   ├── eventLog/               # Monitor > Event log (#event-log, tabs #event-log/categories and #event-log/sources): EventLogView (list), EventDialog (add/edit, also opened from a mark), EventMarksSettings (also a Settings block), EventSources with SpamSiteSource (the optional spam site importer), EventOrigin (what added an event: label, filter, removing one import), EventAttachments + attachments.ts (files and locations of an event: `AttachmentList` under the note, `AttachmentFields` in the form, `useAttachmentEdits` sends them after the event itself is stored), AttachmentSettings (limits, a server setting)
+│   ├── eventLog/               # Monitor > Event log (#event-log, tabs #event-log/overview, #event-log/categories and #event-log/sources): EventLogView (list), EventOverview (the events over time, a row per category), EventDialog (add/edit, also opened from a mark), EventMarksSettings (also a Settings block), EventSources with SpamSiteSource (the optional spam site importer), EventOrigin (what added an event: label, filter, removing one import), EventAttachments + attachments.ts (files and locations of an event: `AttachmentList` under the note, `AttachmentFields` in the form, `useAttachmentEdits` sends them after the event itself is stored), AttachmentSettings (limits, a server setting)
 │   ├── WatchesView.tsx         # Monitor > Watches (#watches): NodeWatchSettings in full + a button to Mesh Health > Route watch
 │   ├── PerformanceView.tsx     # Tools view "Performance" (#performance): backend self-monitoring, panels in performance/
 │   ├── SoundscapeView.tsx      # Tools view "Soundscape" (#soundscape): light field canvas + controls, see "Soundscape"
@@ -845,6 +845,14 @@ type="number">` and hides its tooltip while `isPanning`. `RepeaterTelemetry`-
   - `chartMarksCoverage.test.ts` fails when a chart is drawn outside the wrappers or passes
     `marks={null}` without a listed reason. Other tests: `eventMarksPure`, `eventMarksCharts`
     (with a render count), `eventLog`.
+- **Overview of the Event log** (`components/eventLog/EventOverview.tsx`; placing in `eventMarks/timeline.ts`,
+  pure): HTML, no chart library and no zoom wrapper, because it shows the events themselves. It reads
+  `GET /event-marks/timeline` and not `eventMarks/store.ts`, which leaves hidden events out. It draws
+  hidden categories and hidden events on purpose; do not filter on `hidden` there. Every event is in
+  exactly one item: marks closer than `MARK_ROOM` join, bars get up to `MAX_LINES` lines and the rest
+  joins the last one. Each item is a button with the event as its name; a row is one tab stop. Looks:
+  `.event-timeline-bar` in `index.css`. `onShowList` hands the Events tab its first filter (`ListPlace`).
+  Tests: `eventTimeline`, `eventOverview`.
 - **Before and after an event** (`components/eventLog/ImpactDialog.tsx`, lazy; opened from an event
   row and from `EventDialog`): metric names, units and difference texts in `eventMarks/impactLabels.ts`,
   the graph is `SnmpSeriesChart` with `graph: 'event-impact'`. Nothing is ticked until the user ticks it,

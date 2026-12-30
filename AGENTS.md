@@ -467,6 +467,7 @@ This table is a representative subset, not the full route list (for example the 
 | POST | `/api/event-marks/sources/{id}/preview` | What switching it on would add; stores nothing |
 | GET/PATCH/DELETE | `/api/event-marks/{id}` | One event / change or hide it / delete it |
 | GET | `/api/event-marks/days` | Events per local day of their start (`tz` and the list's filters), for the Event log's jump rail |
+| GET | `/api/event-marks/timeline` | Every event that touches a time range, hidden ones included, without notes, for the Event log's overview chart |
 | GET | `/api/event-marks/export` | Events as a JSON, CSV or Markdown download (`format`, `tz`, `order` and the list's filters) |
 | POST | `/api/event-marks/import` | Add the events of such a file (`{format, content}`); ones already there are left out |
 | GET | `/api/event-marks/imports` | The imports that still have events in the log |

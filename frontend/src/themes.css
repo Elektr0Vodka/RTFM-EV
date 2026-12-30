@@ -172,9 +172,12 @@
   box-shadow: none;
 }
 
-/* The ticks of a jump rail are marks, not buttons to look at. */
+/* The ticks of a jump rail and the events of the overview chart are marks, not
+   buttons to look at. */
 [data-theme='windows-95'] [data-slot='list-rail-tick'],
-[data-theme='windows-95'] [data-slot='list-rail-tick']:active {
+[data-theme='windows-95'] [data-slot='list-rail-tick']:active,
+[data-theme='windows-95'] [data-slot='timeline-item'],
+[data-theme='windows-95'] [data-slot='timeline-item']:active {
   background: transparent;
   padding: 0;
   box-shadow: none;
