@@ -7763,7 +7763,7 @@
   "spam_pattern_lasts_default": "As long as automatic blocks",
   "spam_pattern_lasts_week": "7 days",
   "spam_pattern_lasts_keep": "Until I remove it",
-  "spam_pattern_keep_note": "Other text blocks end within 7 days. This one keeps stopping new names until you remove it, so check now and then what it catches.",
+  "spam_pattern_keep_note": "Other text blocks end within 7 days. This one keeps stopping matching messages from names Spam Guard does not know until you remove it, so check now and then what it catches.",
   "spam_pattern_try": "Try it",
   "spam_pattern_trying": "Checking...",
   "spam_pattern_block": "Block pattern",

@@ -64,6 +64,17 @@ class OpenHopClient:
     async def validate_policy(self, policy: dict[str, Any]) -> dict[str, Any]:
         return await self._post("/api/policy_validate", policy)
 
+    async def preview_policy_rule(self, rule: dict[str, Any]) -> dict[str, Any]:
+        """Replay one unsaved rule over stored packets. Saves nothing.
+
+        Only the development version has it, so an error status is an answer
+        (``success: false``) rather than an exception.
+        """
+        try:
+            return await self._post("/api/policy_preview", {"rule": rule, "hours": 1})
+        except httpx.HTTPStatusError as exc:
+            return {"success": False, "error": f"HTTP {exc.response.status_code}"}
+
     async def list_policy_groups(self, kind: str | None = None) -> dict[str, Any]:
         return await self._get("/api/policy_groups" + (f"?kind={kind}" if kind else ""))
 

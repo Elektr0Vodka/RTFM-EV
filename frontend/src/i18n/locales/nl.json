@@ -7765,7 +7765,7 @@
   "spam_pattern_lasts_default": "Even lang als automatische blokkades",
   "spam_pattern_lasts_week": "7 dagen",
   "spam_pattern_lasts_keep": "Tot ik het verwijder",
-  "spam_pattern_keep_note": "Andere tekstblokkades eindigen binnen 7 dagen. Deze blijft nieuwe namen tegenhouden tot je hem verwijdert, dus kijk af en toe wat hij vangt.",
+  "spam_pattern_keep_note": "Andere tekstblokkades eindigen binnen 7 dagen. Deze blijft passende berichten van namen die Spam Guard niet kent tegenhouden tot je hem verwijdert, dus kijk af en toe wat hij vangt.",
   "spam_pattern_try": "Proberen",
   "spam_pattern_trying": "Controleren...",
   "spam_pattern_block": "Patroon blokkeren",
