@@ -9,6 +9,7 @@ host engine, ``matches_regex`` on an OpenHop node that has it.
 import json
 import re
 
+import httpx
 import pytest
 from fastapi import HTTPException
 
@@ -19,6 +20,7 @@ from app.services import spam_guard as spam_guard_module
 from app.services.host_repeater import HostRepeaterRuntime
 from app.services.host_repeater_policy import evaluate_layers
 from app.services.host_repeater_settings import PolicyConfig, PolicyRule
+from app.services.openhop_api import OpenHopClient
 from app.services.policy_verdict import NodePolicy
 from app.services.spam_backend_host import HostBackend
 from app.services.spam_backend_openhop import OpenHopBackend
@@ -290,30 +292,59 @@ class TestNodeVerdict:
 
 
 class RegexNode(FakeNode):
-    """A node with ``policy_validate``; ``regex`` says whether it knows the operator."""
+    """A node with the policy check calls.
 
-    def __init__(self, *args, regex: bool, **kwargs) -> None:
+    ``regex`` says whether it knows the operator. ``preview`` says whether it has
+    ``policy_preview`` (by default when it knows the operator). Like OpenHop,
+    ``policy_validate`` logs a refusal as an error and ``policy_preview`` answers
+    it without a log line, so ``logged`` is what shows up in the node's log.
+    """
+
+    def __init__(self, *args, regex: bool, preview: bool | None = None, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.regex = regex
+        self.preview = preview
         self.validated = 0
+        self.previewed = 0
+        self.logged: list[str] = []
         self.refuse: str | None = None
         self.validate_fails = False
+        self.preview_status: int | None = None
+
+    def _refusal(self, rules: list) -> str | None:
+        if not self.regex:
+            return None
+        for rule in rules:
+            for cond in rule["if"]["all"]:
+                if cond["op"] != "matches_regex":
+                    continue
+                name = f"Rule '{rule['name']}', field '{cond['field']}'"
+                if cond["value"] == self.refuse:
+                    return f"{name}: invalid regular expression: refused"
+                try:
+                    re.compile(cond["value"])
+                except re.error as exc:
+                    return f"{name}: invalid regular expression {cond['value']!r}: {exc}"
+        return None
+
+    async def preview_policy_rule(self, rule: dict) -> dict:
+        self.previewed += 1
+        status = self.preview_status
+        if not (self.regex if self.preview is None else self.preview):
+            status = status or 404
+        if status:
+            return {"success": False, "error": f"HTTP {status}"}
+        if error := self._refusal([rule]):
+            return {"success": False, "error": error}
+        return {"success": True, "data": {"matched": 0}}
 
     async def validate_policy(self, body: dict) -> dict:
         self.validated += 1
         if self.validate_fails:
             raise RuntimeError("no such page")
-        if self.regex:
-            for rule in body["policy_engine"]["rules"]:
-                for cond in rule["if"]["all"]:
-                    if cond["op"] != "matches_regex":
-                        continue
-                    if cond["value"] == self.refuse:
-                        return {"success": True, "data": {"valid": False, "error": "refused"}}
-                    try:
-                        re.compile(cond["value"])
-                    except re.error as exc:
-                        return {"success": True, "data": {"valid": False, "error": str(exc)}}
+        if error := self._refusal(body["policy_engine"]["rules"]):
+            self.logged.append(f"Policy validation failed: {error}")
+            return {"success": True, "data": {"valid": False, "error": error}}
         return {"success": True, "data": {"valid": True, "normalized": {}}}
 
 
@@ -378,7 +409,60 @@ class TestOpenHopNode:
         det.action("block_text", text="cheap radios today", channel=PUBLIC)
         backend.want(render(det, "openhop"))
         await backend.sync_once()
-        assert node.validated == 0 and backend.status()["patterns"] is None
+        assert node.validated == node.previewed == 0
+        assert backend.status()["patterns"] is None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("regex", [True, False])
+    async def test_the_check_leaves_no_line_in_the_log(self, regex):
+        node = RegexNode(regex=regex)
+        backend = self.backend(node)
+        backend.want(self.wanted())
+        for _ in range(4):
+            await backend.sync_once()
+        assert node.logged == []
+        assert backend.status()["patterns"] == ("supported" if regex else "unsupported")
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("status", [None, 500])
+    async def test_without_the_preview_the_one_line_explains_itself(self, status):
+        node = RegexNode(regex=True, preview=status is not None)
+        node.preview_status = status
+        backend = self.backend(node)
+        backend.want(self.wanted())
+        await backend.sync_once()
+        assert backend.status()["patterns"] == "supported"
+        [line] = node.logged
+        assert "support check, expected to fail" in line
+        assert "this is only a support check" in line
+
+    @pytest.mark.asyncio
+    async def test_a_node_without_the_preview_is_an_answer_not_an_error(self):
+        sent = []
+
+        def node(request):
+            sent.append((request.url.path, json.loads(request.content)))
+            return httpx.Response(404)
+
+        client = OpenHopClient("http://node", "token", transport=httpx.MockTransport(node))
+        answer = await client.preview_policy_rule({"name": "x"})
+        await client.aclose()
+        assert answer == {"success": False, "error": "HTTP 404"}
+        assert sent == [("/api/policy_preview", {"rule": {"name": "x"}, "hours": 1})]
+
+    @pytest.mark.asyncio
+    async def test_an_update_and_a_downgrade_are_both_noticed(self):
+        node = RegexNode(regex=False)
+        backend = self.backend(node)
+        backend.want(self.wanted())
+        seen = []
+        for regex in (False, True, True, False, True):
+            node.regex = regex
+            await backend.sync_once()
+            seen.append(any("pattern:" in n for n in self.names(node)))
+        assert seen == [False, True, True, False, True]
+        assert node.logged == []
+        assert backend.status()["repairs"] == 0
 
 
 @pytest.fixture

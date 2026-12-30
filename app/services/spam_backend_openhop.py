@@ -38,6 +38,12 @@ Facts about the API, read from openhop_repeater (``repeater/policy_engine.py``,
   set with patterns goes out, the node is asked about a broken pattern, which it
   has to refuse, and about ours, which it has to accept. Otherwise the pattern
   rules are left out and the rest is written.
+- ``policy_validate`` logs a refusal as an ERROR; the development version's
+  ``/api/policy_preview`` (not in the releases) refuses a broken pattern without
+  a log line. So the preview is asked first, and ``policy_validate`` only when
+  that gave no answer. A release has no preview and accepts the broken pattern,
+  so neither logs anything. Asked on every sync, so an update or downgrade of
+  the node is noticed at the next one.
 
 Nothing here transmits, and this module does not import the radio.
 """
@@ -82,6 +88,8 @@ class PolicyClient(Protocol):
     async def update_policy(self, policy: dict[str, Any]) -> dict[str, Any]: ...
 
     async def validate_policy(self, policy: dict[str, Any]) -> dict[str, Any]: ...
+
+    async def preview_policy_rule(self, rule: dict[str, Any]) -> dict[str, Any]: ...
 
     async def aclose(self) -> None: ...
 
@@ -131,11 +139,21 @@ def _pattern_rules(rules: RuleSet) -> list[dict[str, Any]]:
 
 
 # A pattern no engine can compile: a node with the operator has to refuse it.
+# The name and the pattern end up in the node's log when it has to be asked
+# through ``policy_validate``, so both say what this is.
 _BROKEN_PATTERN_RULE = {
     "id": 1,
-    "name": "rtfm-spam:pattern-check",
+    "name": "rtfm-spam:support check, expected to fail",
     "enabled": True,
-    "if": {"all": [{"field": "channel_message_body", "op": OPENHOP_REGEX, "value": "("}]},
+    "if": {
+        "all": [
+            {
+                "field": "channel_message_body",
+                "op": OPENHOP_REGEX,
+                "value": "(this is only a support check",
+            }
+        ]
+    },
     "then": {"action": "log_only"},
 }
 
@@ -147,8 +165,14 @@ async def _accepts_patterns(client: PolicyClient, rules: list[dict[str, Any]]) -
         body = {"policy_engine": {"enabled": False, "rules": candidates, "objects": {}}}
         return _data(await client.validate_policy(body)).get("valid") is True
 
+    async def refuses_broken_pattern() -> bool:
+        answer = await client.preview_policy_rule(_BROKEN_PATTERN_RULE)
+        if "invalid regular expression" in str(answer.get("error")):
+            return True
+        return not await valid([_BROKEN_PATTERN_RULE])
+
     try:
-        return not await valid([_BROKEN_PATTERN_RULE]) and await valid(rules)
+        return await refuses_broken_pattern() and await valid(rules)
     except Exception as exc:
         logger.info("Could not ask the OpenHop node about patterns: %s", exc)
         return False

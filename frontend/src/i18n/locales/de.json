@@ -7765,7 +7765,7 @@
   "spam_pattern_lasts_default": "So lange wie automatische Sperren",
   "spam_pattern_lasts_week": "7 Tage",
   "spam_pattern_lasts_keep": "Bis ich es entferne",
-  "spam_pattern_keep_note": "Andere Textsperren enden innerhalb von 7 Tagen. Diese hält neue Namen auf, bis du sie entfernst. Sieh also ab und zu nach, was sie erfasst.",
+  "spam_pattern_keep_note": "Andere Textsperren enden innerhalb von 7 Tagen. Diese hält passende Nachrichten von Namen, die Spam Guard nicht kennt, auf, bis du sie entfernst. Sieh also ab und zu nach, was sie erfasst.",
   "spam_pattern_try": "Ausprobieren",
   "spam_pattern_trying": "Wird geprüft...",
   "spam_pattern_block": "Muster sperren",
