@@ -5,7 +5,7 @@ Branch: `feat/spam-pattern-everyone`. No migration.
 ### Spam Guard
 
 - **Block a pattern yourself** has a new choice, **Who it lets through**. **Known people and trusted names** is the default and behaves as before. **Nobody: it counts for everyone** also stops and marks known people, trusted names and trusted contacts.
-- Such a pattern lasts at most 7 days: **Until I remove it** cannot be chosen, and the server refuses the combination.
+- With **Until I remove it** such a pattern has no end: it keeps stopping people you know and trust until you remove it. The form says so, and **Active blocks** shows it on a line of its own. The other choices end within 7 days.
 - **Try it** and the question before a broad pattern say that known people would be stopped too, and show their messages first.
 - **Active blocks** says which patterns count for everyone. The same pattern blocked again with the other choice replaces the earlier block.
 - Your own messages sent from RTFM-EV are not judged, so no pattern marks or holds them.

@@ -5592,8 +5592,6 @@ export interface SpamGuardState extends SpamGuardSummary {
   known_names: string[];
   /** How many names are trusted as a stored contact. */
   contact_names: number;
-  /** Whether a pattern that also stops known people may be kept until removed. */
-  everyone_may_be_kept?: boolean;
   suppressed: Record<string, number>;
   /** Keys of the protected channels whose key is not public knowledge. */
   private_channels: string[];

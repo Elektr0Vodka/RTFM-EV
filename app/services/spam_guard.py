@@ -45,7 +45,6 @@ from app.services.spam_backend_host import HostBackend
 from app.services.spam_backend_openhop import FAILURES_BAD, OpenHopBackend
 from app.spam.detector import (
     CAMPAIGN_REGULARS,
-    EVERYONE_PATTERN_MAY_BE_KEPT,
     DecideResult,
     Event,
     SpamDetector,
@@ -962,7 +961,6 @@ class SpamGuardRuntime:
             "campaigns": campaigns,
             "activity": list(det.activity)[:RECENT_ACTIVITY],
             "known_names": det.known_names(),
-            "everyone_may_be_kept": EVERYONE_PATTERN_MAY_BE_KEPT,
             # How many names are trusted as a stored contact (``/contacts`` lists them).
             "contact_names": det.contact_list(limit=1)["total"],
             "suppressed": dict(det.suppressed),

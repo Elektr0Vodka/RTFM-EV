@@ -116,13 +116,9 @@ ESTABLISHED_MESSAGES = 5
 # block, a repeater block that does not let known people through) lasts at most
 # a week and cannot be kept for ever. A text you block yourself must be long
 # enough to be a spam message rather than a word or a name. The one exception is
-# a pattern the user chose to keep (``Block.kept``); it still lets known people
-# through.
+# a pattern the user chose to keep (``Block.kept``), whether it lets known people
+# through or counts for everyone (``Block.everyone``).
 MAX_PEOPLE_BLOCK_SECONDS = 7 * 86400
-# A pattern that counts for everyone (``Block.everyone``) stops known people too,
-# so it follows the week. This alone says whether such a pattern may be kept;
-# the page reads it from the state.
-EVERYONE_PATTERN_MAY_BE_KEPT = False
 MANUAL_TEXT_MIN_CHARS = 12
 # Blocks on what a message says.
 _TEXT_KINDS = frozenset({"text", "words", "pattern"})
@@ -744,11 +740,9 @@ class SpamDetector:
     def week_at_most(self, block: Block) -> bool:
         """Blocks that may last at most ``MAX_PEOPLE_BLOCK_SECONDS``: every text
         block but a pattern the user chose to keep, and a repeater block that
-        also stops known people. A pattern for everyone is kept only when
-        ``EVERYONE_PATTERN_MAY_BE_KEPT`` says so."""
+        also stops known people."""
         if block.kind in _TEXT_KINDS:
-            may_keep = EVERYONE_PATTERN_MAY_BE_KEPT or not block.everyone
-            return not (block.kind == "pattern" and block.kept and may_keep)
+            return not (block.kind == "pattern" and block.kept)
         return block.kind == "hop" and not self.gated(block)
 
     def _cap(self, block: Block) -> None:
@@ -2220,8 +2214,6 @@ class SpamDetector:
             if pattern_matches(pattern, allowed):
                 raise ValueError(f"This pattern matches an allowed text: {allowed}")
         everyone = everyone is True
-        if keep and everyone and not EVERYONE_PATTERN_MAY_BE_KEPT:
-            raise ValueError("A pattern that also stops known people lasts at most 7 days")
         key = pattern_block_key(pattern, scope)
         self.suppressed.pop(key, None)
         self.blocks.pop(key, None)

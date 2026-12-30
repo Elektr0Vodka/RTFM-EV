@@ -1051,32 +1051,27 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
       await waitFor(() => expect(spares()).toHaveValue('known'));
     });
 
-    it('does not keep a pattern for everyone, and says why', async () => {
+    it('can keep one for everyone, and says plainly that it has no end', async () => {
       mocks.trySpamGuardPattern.mockResolvedValue(tried());
       await open();
       type('zz9');
       fireEvent.change(lasts(), { target: { value: 'keep' } });
+      expect(screen.getByText(/Other text blocks end within 7 days/)).toBeInTheDocument();
       nobody();
-      expect(lasts()).toHaveValue('week');
-      expect(keepOption()).toBeDisabled();
-      expect(screen.getByText(/It lasts at most 7 days, so/)).toBeInTheDocument();
+      expect(lasts()).toHaveValue('keep');
+      expect(keepOption()).toBeEnabled();
+      expect(
+        screen.getByText(/also stops messages from people you know and trust, with no end/)
+      ).toBeInTheDocument();
       expect(screen.queryByText(/Other text blocks end within 7 days/)).toBeNull();
       press('Block pattern');
       await waitFor(() =>
         expect(mocks.spamGuardAction).toHaveBeenCalledWith(
           'block_pattern',
-          { pattern: 'zz9', channel: PUBLIC, ttl_seconds: 7 * 86400, everyone: true },
+          { pattern: 'zz9', channel: PUBLIC, keep: true, everyone: true },
           undefined
         )
       );
-    });
-
-    it('keeps one for everyone only when the server says it may', async () => {
-      await renderView(makeState({ everyone_may_be_kept: true }));
-      openTab('Blocking by message text');
-      nobody();
-      expect(keepOption()).toBeEnabled();
-      expect(screen.queryByText(/It lasts at most 7 days, so/)).toBeNull();
     });
 
     it('words the question about a broad pattern for everyone', async () => {
@@ -1117,6 +1112,26 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
       expect(all).not.toHaveTextContent('known people pass');
       expect(some).toHaveTextContent('known people pass');
       expect(some).not.toHaveTextContent('counts for everyone');
+    });
+
+    it('says plainly when one for everyone has no end', async () => {
+      const pattern = { kind: 'pattern' as const, reason: 'manual', source: 'manual' as const };
+      const never = Date.now() / 1000 + 100 * 365 * 86400;
+      const kept = { ...pattern, expires: never, week_at_most: false };
+      await renderView(
+        makeState({
+          block_list: [
+            block({ ...kept, key: 'pattern:a', value: 'aaa', everyone: true, gated: false }),
+            block({ ...kept, key: 'pattern:b', value: 'bbb', gated: true }),
+          ],
+        })
+      );
+      openTab(/^Active blocks/);
+      const [all, some] = screen.getAllByTestId('spam-block');
+      const warning = 'For everyone, with no end: it also stops people you know and trust.';
+      expect(within(all).getByText(warning)).toHaveClass('text-warning');
+      expect(within(some).queryByText(warning)).toBeNull();
+      expect(all).toHaveTextContent('stays until removed');
     });
   });
 

@@ -710,12 +710,20 @@ class TestForEveryone:
         with pytest.raises(ValueError, match="7 days"):
             det.action("extend", key=key, permanent=True)
 
-    def test_cannot_be_kept_and_the_earlier_block_stays(self):
-        det, _ = make()
-        key = det.action("block_pattern", pattern=PATTERN, keep=True)["key"]
-        with pytest.raises(ValueError, match="7 days"):
-            det.action("block_pattern", pattern=PATTERN, keep=True, everyone=True)
-        assert det.blocks[key].kept and not det.blocks[key].everyone
+    def test_can_be_kept_and_then_has_no_end(self):
+        det, clock = three_spared()
+        key = det.action("block_pattern", pattern=PATTERN, keep=True, everyone=True)["key"]
+        block = det.blocks[key]
+        assert block.kept and block.everyone
+        assert not det.week_at_most(block) and not det.gated(block)
+        clock.now += 90 * 86400
+        det.decide()
+        assert det.blocks[key].expires > clock.now + 365 * 86400
+        assert say(det, clock, "Trusted", RANDOM).matched == key
+        det.action("extend", key=key, permanent=True)
+        assert det.blocks[key].expires > clock.now + 365 * 86400
+        det.action("unblock", key=key)
+        assert say(det, clock, "Trusted", RANDOM).matched is None
 
     def test_the_same_pattern_with_the_other_choice_replaces_the_block(self):
         det, clock = three_spared()
@@ -744,6 +752,17 @@ class TestForEveryone:
         fresh.load(state)
         assert fresh.blocks[key].everyone
         assert say(fresh, fresh_clock, "Regular", RANDOM).matched == key
+        kept = det.action("block_pattern", pattern=PATTERN, keep=True, everyone=True)["key"]
+        saved = json.loads(json.dumps(det.dump()))
+        clock.now += 90 * 86400
+        again, again_clock = three_spared()
+        again_clock.now = clock.now
+        again.load(saved)
+        assert again.blocks[kept].kept and again.blocks[kept].everyone
+        assert again.blocks[kept].expires == det.blocks[kept].expires
+        assert say(again, again_clock, "Regular", RANDOM).matched == kept
+        for dialect in ("host", "openhop"):
+            assert len(render(again, dialect).before) == 2  # one per channel
         # What an older version writes back: the field is not there.
         del state["blocks"][key]["everyone"]
         fresh.load(state)
@@ -773,8 +792,9 @@ class TestForEveryoneRules:
         return render(det, dialect)
 
     @pytest.mark.parametrize(("dialect", "op"), [("host", "matches"), ("openhop", "matches_regex")])
-    def test_drops_before_the_users_rules_without_a_known_people_rule(self, dialect, op):
-        rules = self.rules(dialect, channel=PUBLIC)
+    @pytest.mark.parametrize("keep", [False, True])
+    def test_drops_before_the_users_rules_without_a_known_people_rule(self, dialect, op, keep):
+        rules = self.rules(dialect, channel=PUBLIC, keep=keep)
         assert rules.after == [] and rules.known_senders == []
         (drop,) = rules.before
         assert drop["then"]["action"] == "drop" and drop["name"].endswith("(yours)")
@@ -892,12 +912,17 @@ class TestForEveryoneRuntime:
         )
         assert verdict.spam
 
-    async def test_kept_and_for_everyone_is_refused(self, runtime):
-        with pytest.raises(ValueError, match="7 days"):
-            await runtime.action(
-                "block_pattern", {"pattern": PATTERN, "keep": True, "everyone": True}
-            )
-        assert not runtime.detector.blocks
+    async def test_kept_and_for_everyone_is_saved_and_loaded_again(self, runtime):
+        await runtime.action("block_pattern", {"pattern": PATTERN, "keep": True, "everyone": True})
+        (entry,) = runtime.snapshot()["block_list"]
+        assert entry["everyone"] is True and entry["week_at_most"] is False
+        again = SpamGuardRuntime()
+        again.host = HostBackend(HostRepeaterRuntime())
+        await again.load()
+        (block,) = again.detector.blocks.values()
+        assert block.kept and block.everyone
+        assert block.expires == entry["expires"]
+        await again.stop()
 
     async def test_the_page_is_told(self, runtime):
         await runtime.action("block_pattern", {"pattern": PATTERN, "everyone": True})
@@ -905,7 +930,6 @@ class TestForEveryoneRuntime:
         (entry,) = snapshot["block_list"]
         assert entry["everyone"] is True and entry["gated"] is False
         assert entry["week_at_most"] is True
-        assert snapshot["everyone_may_be_kept"] is False
 
     async def test_your_own_message_heard_back_is_not_judged(self, runtime):
         await runtime.action("block_pattern", {"pattern": PATTERN, "everyone": True})

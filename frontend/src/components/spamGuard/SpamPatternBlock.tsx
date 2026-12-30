@@ -89,7 +89,7 @@ export function SpamPatternBlock({
   const [pattern, setPattern] = useState('');
   // The first channel, unless the user picks another one or all of them ('').
   const [picked, setPicked] = useState<string | null>(null);
-  const [picks, setLasts] = useState<Lasts>('default');
+  const [lasts, setLasts] = useState<Lasts>('default');
   // Who it lets through: known people and trusted names, or nobody.
   const [everyone, setEveryone] = useState(false);
   const [trying, setTrying] = useState(false);
@@ -98,9 +98,6 @@ export function SpamPatternBlock({
 
   const channel =
     picked === '' || channels.some((c) => c.key === picked) ? picked! : (channels[0]?.key ?? '');
-  // A block for everyone ends within a week, unless the server says otherwise.
-  const mayKeep = !everyone || state.everyone_may_be_kept === true;
-  const lasts: Lasts = picks === 'keep' && !mayKeep ? 'week' : picks;
   // An answer belongs to the pattern, channel and choice it was asked for.
   const asked = JSON.stringify([pattern, channel, everyone]);
   const found = result?.asked === asked ? result.found : null;
@@ -198,10 +195,7 @@ export function SpamPatternBlock({
             <option value="nobody">{t('spam_pattern_spares_nobody')}</option>
           </Select>
           {everyone && (
-            <div className="space-y-1 text-compact text-warning">
-              <p>{t('spam_pattern_everyone_note')}</p>
-              {!mayKeep && <p>{t('spam_pattern_everyone_week')}</p>}
-            </div>
+            <p className="text-compact text-warning">{t('spam_pattern_everyone_note')}</p>
           )}
         </div>
         <div className="flex flex-wrap items-end gap-2">
@@ -228,9 +222,7 @@ export function SpamPatternBlock({
           >
             <option value="default">{t('spam_pattern_lasts_default')}</option>
             <option value="week">{t('spam_pattern_lasts_week')}</option>
-            <option value="keep" disabled={!mayKeep}>
-              {t('spam_pattern_lasts_keep')}
-            </option>
+            <option value="keep">{t('spam_pattern_lasts_keep')}</option>
           </Select>
           <Button
             type="button"
@@ -250,8 +242,10 @@ export function SpamPatternBlock({
             {t('spam_pattern_block')}
           </Button>
         </div>
-        {lasts === 'keep' && !everyone && (
-          <p className="text-compact text-warning">{t('spam_pattern_keep_note')}</p>
+        {lasts === 'keep' && (
+          <p className="text-compact text-warning">
+            {t(everyone ? 'spam_pattern_keep_note_everyone' : 'spam_pattern_keep_note')}
+          </p>
         )}
       </form>
       {problem !== null && (
