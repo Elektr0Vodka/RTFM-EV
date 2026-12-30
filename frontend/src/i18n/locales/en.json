@@ -7907,6 +7907,17 @@
   "spam_contacts_no_match": "No match for \"{query}\".",
   "spam_contacts_left_trusted": "{count} left out: already on Trusted names.",
   "spam_contacts_left_never": "{count} left out: on Never-trusted names.",
+  "spam_contacts_other_title": "In your contacts, but not on this list:",
+  "spam_contacts_other_heard": "Not a favorite, not pinned to the radio, and no direct messages both ways with one sent from this app.",
+  "spam_contacts_other_kind": "A repeater, room server or sensor does not count.",
+  "spam_contacts_other_trusted": "Already on Trusted names.",
+  "spam_contacts_other_never": "On Never-trusted names.",
+  "spam_contacts_other_favorite": "Make favorite",
+  "spam_contacts_other_favorite_label": "Make {name} a favorite",
+  "spam_contacts_other_more": {
+    "one": "and {count} more; type more of the name.",
+    "other": "and {count} more; type more of the name."
+  },
   "spam_exceptions_denied": "Never-trusted names",
   "spam_exceptions_denied_help": "Never learnt as a known name and never trusted, also not as a contact, so the name stays off the Known people list and always counts as new. It is not blocked.",
   "spam_exceptions_hops": "Repeaters never blocked",

@@ -1675,6 +1675,86 @@ describe('SpamGuardView settings', () => {
     expect(within(card).queryByText(/No names to list/)).toBeNull();
   });
 
+  describe('a search for a contact that does not count', () => {
+    const contact = (name: string, key: string, more: Partial<Contact> = {}) =>
+      ({ public_key: key.repeat(32), name, type: 1, favorite: false, ...more }) as Contact;
+    const search = async (contacts: Contact[], text: string, listed: string[] = []) => {
+      const onToggleFavorite = vi.fn().mockResolvedValue(undefined);
+      mocks.getSpamGuardContacts.mockResolvedValue({
+        ...nothing,
+        total: listed.length,
+        names: listed,
+      });
+      const state = makeState({ contact_names: listed.length });
+      mocks.getSpamGuard.mockResolvedValue({
+        ...state,
+        settings: { ...state.settings, allow_senders: ['Anna B'], deny_senders: ['Anna C'] },
+      });
+      render(
+        <I18nProvider>
+          <SpamGuardView
+            contacts={contacts}
+            channels={CHANNELS}
+            onToggleFavorite={onToggleFavorite}
+          />
+        </I18nProvider>
+      );
+      fireEvent.click(await screen.findByRole('tab', { name: 'Exceptions' }));
+      const card = await screen.findByTestId('spam-trusted-contacts');
+      fireEvent.click(within(card).getByRole('button', { name: /^Show the names/ }));
+      fireEvent.change(within(card).getByLabelText('Find a contact'), { target: { value: text } });
+      return { card, onToggleFavorite };
+    };
+
+    it('finds it, says why and makes it a favorite', async () => {
+      const { card, onToggleFavorite } = await search(
+        [contact('NL-AER Richard', 'a1'), contact('Someone', 'b2')],
+        'NL_AER Richard'
+      );
+      const row = await within(card).findByTestId('spam-other-contact');
+      expect(row).toHaveTextContent('NL-AER Richard a1a1a1a1');
+      expect(row).toHaveTextContent(/Not a favorite, not pinned to the radio/);
+      expect(within(card).queryByText(/^No match/)).toBeNull();
+      fireEvent.click(within(row).getByRole('button', { name: 'Make NL-AER Richard a favorite' }));
+      expect(onToggleFavorite).toHaveBeenCalledWith('contact', 'a1'.repeat(32));
+    });
+
+    it('gives the other reasons without a button, and leaves out what counts', async () => {
+      const { card } = await search(
+        [
+          contact('Anna A', 'a1', { type: CONTACT_TYPE_REPEATER }),
+          contact('Anna B', 'b2', { favorite: true }),
+          contact('Anna C', 'c3'),
+          contact('Anna D', 'd4', { favorite: true }),
+          contact('Anna E', 'e5', { radio_policy: 'pinned' }),
+          contact('Anna F', 'f6'),
+          contact('Anna G', '17'),
+        ],
+        'anna',
+        ['Anna F']
+      );
+      await waitFor(() =>
+        expect(
+          within(card)
+            .getAllByTestId('spam-other-contact')
+            .map((row) => row.textContent)
+        ).toEqual([
+          expect.stringMatching(/^Anna G.*Not a favorite.*Make favorite$/),
+          expect.stringMatching(/^Anna A.*A repeater, room server or sensor does not count\.$/),
+          expect.stringMatching(/^Anna B.*Already on Trusted names\.$/),
+          expect.stringMatching(/^Anna C.*On Never-trusted names\.$/),
+        ])
+      );
+    });
+
+    it('names ten and counts the rest', async () => {
+      const many = Array.from({ length: 13 }, (_, i) => contact(`Bot ${i}`, String(10 + i)));
+      const { card } = await search(many, 'bot');
+      expect(await within(card).findByText('and 3 more; type more of the name.')).toBeVisible();
+      expect(within(card).getAllByTestId('spam-other-contact')).toHaveLength(10);
+    });
+  });
+
   it('previews the forwarding rules', async () => {
     mocks.getSpamGuardRules.mockResolvedValue({
       backend: 'host',

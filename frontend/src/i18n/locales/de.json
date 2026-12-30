@@ -7909,6 +7909,17 @@
   "spam_contacts_no_match": "Kein Treffer für \"{query}\".",
   "spam_contacts_left_trusted": "{count} ausgelassen: stehen schon unter Vertrauenswürdige Namen.",
   "spam_contacts_left_never": "{count} ausgelassen: stehen unter Nie vertraute Namen.",
+  "spam_contacts_other_title": "In deinen Kontakten, aber nicht auf dieser Liste:",
+  "spam_contacts_other_heard": "Kein Favorit, nicht am Funkgerät angeheftet und keine Direktnachrichten in beide Richtungen, davon eine aus dieser App gesendet.",
+  "spam_contacts_other_kind": "Ein Repeater, Raumserver oder Sensor zählt nicht.",
+  "spam_contacts_other_trusted": "Steht schon unter Vertrauenswürdige Namen.",
+  "spam_contacts_other_never": "Steht unter Nie vertraute Namen.",
+  "spam_contacts_other_favorite": "Zum Favoriten machen",
+  "spam_contacts_other_favorite_label": "{name} zum Favoriten machen",
+  "spam_contacts_other_more": {
+    "one": "und {count} weiterer; gib mehr vom Namen ein.",
+    "other": "und {count} weitere; gib mehr vom Namen ein."
+  },
   "spam_exceptions_denied": "Nie vertraute Namen",
   "spam_exceptions_denied_help": "Werden nie als bekannter Name gelernt und nie vertraut, auch nicht als Kontakt. Der Name kommt also nicht auf die Liste Bekannte Personen und zählt immer als neu. Er wird nicht gesperrt.",
   "spam_exceptions_hops": "Repeater, die nie gesperrt werden",

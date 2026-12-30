@@ -37,12 +37,14 @@ function SpamGuardPanels({
   guard,
   contacts,
   channels,
+  onToggleFavorite,
 }: {
   shown: SpamTab;
   state: SpamGuardState;
   guard: SpamGuardController;
   contacts: Contact[];
   channels: Channel[];
+  onToggleFavorite?: (type: 'contact', id: string) => Promise<void>;
 }) {
   const form = useSpamSettingsForm(state, guard);
   return (
@@ -50,7 +52,15 @@ function SpamGuardPanels({
       {shown === 'overview' && <SpamOverviewTab state={state} guard={guard} form={form} />}
       {shown === 'blocks' && <SpamBlocksTab state={state} guard={guard} form={form} />}
       {shown === 'channels' && <SpamChannelsTab state={state} form={form} channels={channels} />}
-      {shown === 'exceptions' && <SpamExceptionsTab state={state} guard={guard} form={form} />}
+      {shown === 'exceptions' && (
+        <SpamExceptionsTab
+          state={state}
+          guard={guard}
+          form={form}
+          contacts={contacts}
+          onToggleFavorite={onToggleFavorite}
+        />
+      )}
       {shown === 'repeater' && (
         <SpamRepeaterTab state={state} guard={guard} form={form} contacts={contacts} />
       )}
@@ -87,12 +97,14 @@ export function SpamGuardView({
   health = null,
   hideBots = false,
   onSaveAppSettings,
+  onToggleFavorite,
 }: {
   contacts: Contact[];
   channels: Channel[];
   health?: HealthStatus | null;
   hideBots?: boolean;
   onSaveAppSettings?: (update: AppSettingsUpdate) => Promise<void> | void;
+  onToggleFavorite?: (type: 'contact', id: string) => Promise<void>;
 }) {
   const t = useT();
   const guard = useSpamGuard();
@@ -171,6 +183,7 @@ export function SpamGuardView({
               guard={guard}
               contacts={contacts}
               channels={channels}
+              onToggleFavorite={onToggleFavorite}
             />
           )}
           {shown === 'policy' && (
