@@ -234,15 +234,19 @@ class SpamGuardRuntime:
 
     async def contact_marked(self) -> None:
         """A contact became a favorite or stopped being one: follow it now, not at
-        the next tick, so the page that asked for it can show the result."""
+        the next tick, so the page that asked for it can show the result. The
+        favorite is stored already, so a failure here is logged, never raised."""
         if not (self.loaded and self.enabled):
             return
-        async with self._lock:
-            changed = await self._read_contacts()
+        try:
+            async with self._lock:
+                changed = await self._read_contacts()
+                if changed:
+                    self.apply_rules()
             if changed:
-                self.apply_rules()
-        if changed:
-            self.broadcast()
+                self.broadcast()
+        except Exception:
+            logger.exception("Spam Guard could not follow a changed favorite")
 
     async def ensure_loaded(self) -> None:
         if not self.loaded:

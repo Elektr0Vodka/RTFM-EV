@@ -1380,6 +1380,15 @@ class TestContactMarked:
         assert not feed.runtime.detector.trusts("Anna")
 
     @pytest.mark.asyncio
+    async def test_a_failure_does_not_fail_the_favorite(self, feed, monkeypatch):
+        monkeypatch.setattr("app.services.spam_guard.spam_guard", feed.runtime)
+        monkeypatch.setattr("app.radio_sync.ensure_contact_on_radio", AsyncMock())
+        monkeypatch.setattr(feed.runtime, "_read_contacts", AsyncMock(side_effect=OSError))
+        await add_contact("Anna", key="a1")
+        result = await toggle_favorite(FavoriteRequest(type="contact", id="a1" * 32))
+        assert result.favorite is True
+
+    @pytest.mark.asyncio
     async def test_nothing_happens_while_off(self, feed):
         await feed.runtime.set_enabled(False)
         await add_contact("Anna", key="a1")
