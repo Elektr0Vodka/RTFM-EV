@@ -2017,6 +2017,40 @@ class TestTrustLists:
         assert "UD6DWREK" in det.known_names()
         assert not det.trusts("Unknown")
 
+    @pytest.mark.parametrize("heard", ["Carol ", " Carol", "  Carol  "])
+    def test_spaces_around_a_name_do_not_hide_the_contact(self, heard):
+        # An advert name is stored without them, a chat message keeps them.
+        det, clock = make()
+        det.set_contact_senders(["Carol"], {"Carol": ["ab" * 32]})
+        det.decide()
+        assert det.trusts(heard) and det.is_known(heard)
+        assert heard not in det.known_names()
+        say(det, clock, heard, "hello")
+        # The rules compare the name as sent, so they have to follow at once.
+        assert det.decide().changed
+        assert heard in det.known_names()
+        assert det.contact_list()["names"] == ["Carol"]
+        say(det, clock, heard, "hello again")
+        assert not det.decide().changed
+
+    def test_spaces_do_not_get_around_never_trusted_or_the_switch(self):
+        det, clock = make(deny_senders=["Carol"])
+        det.set_contact_senders(["Carol"])
+        say(det, clock, "Carol ", "hello")
+        assert not det.trusts("Carol ")
+        assert "Carol " not in det.known_names()
+        det, clock = make(trust_contacts=False)
+        det.set_contact_senders(["Carol"])
+        say(det, clock, "Carol ", "hello")
+        assert not det.trusts("Carol ")
+        assert "Carol " not in det.known_names()
+
+    def test_spaces_inside_a_name_or_another_case_stay_another_name(self):
+        det, _ = make()
+        det.set_contact_senders(["Carol Ann"])
+        assert not det.trusts("Carol  Ann")
+        assert not det.trusts("carol ann ")
+
     def test_contact_trust_can_be_switched_off(self):
         det, clock = make(trust_contacts=False)
         det.set_contact_senders(["UD6DWREK"])

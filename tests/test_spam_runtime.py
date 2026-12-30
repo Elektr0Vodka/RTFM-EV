@@ -849,6 +849,19 @@ class TestTrustedContacts:
         assert feed.runtime.config.allow_senders == []
 
     @pytest.mark.asyncio
+    async def test_a_contact_heard_with_a_space_after_the_name_gets_through(self, feed):
+        await protect(feed)
+        await feed.runtime.action("block_pattern", {"pattern": "zz9"})
+        await add_contact("Anna", key="a1")
+        await ContactRepository.set_favorite("a1" * 32, True)
+        await feed.runtime.tick()
+        for name, action in (("Anna ", "allow"), ("Peter ", "drop")):
+            await feed.say(name, "zz9 is what it said")
+            matched, decided = TestSignedSender.verdict(self, feed, "d4b1")
+            assert decided == action
+            assert (matched is None) is (action == "allow")
+
+    @pytest.mark.asyncio
     async def test_an_advert_alone_does_not_pass_a_lockdown(self, feed):
         await protect(feed)
         await feed.runtime.action("lockdown", {"minutes": 60})
