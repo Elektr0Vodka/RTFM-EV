@@ -172,6 +172,29 @@ describe('Event log page', () => {
     expect(await screen.findByTestId('event-row')).toBeInTheDocument();
   });
 
+  it('leaves hidden categories out of the filter, unless one is chosen', async () => {
+    const withHidden = [...CATEGORIES, category(4, { hidden: true })];
+    const list = vi.mocked(api.getEventCategories).mockResolvedValue(withHidden);
+    events = [mark(1, { category_id: 4 })];
+    render(<Page />);
+    // Its events still show under "All".
+    await screen.findByTestId('event-row');
+    const filter = screen.getByLabelText<HTMLSelectElement>('Category');
+    const offered = () => [...filter.options].map((o) => o.value);
+    await waitFor(() => expect(offered()).toEqual(['', '1', '2', '3']));
+
+    // Hidden while it is the chosen one: the select keeps showing it.
+    fireEvent.change(filter, { target: { value: '3' } });
+    list.mockResolvedValue(withHidden.map((c) => (c.id === 3 ? { ...c, hidden: true } : c)));
+    const calls = list.mock.calls.length;
+    act(() => eventMarksChanged());
+    await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(calls));
+    await waitFor(() => expect(offered()).toEqual(['', '1', '2', '3']));
+    expect(filter.value).toBe('3');
+    fireEvent.change(filter, { target: { value: '' } });
+    expect(offered()).toEqual(['', '1', '2']);
+  });
+
   // Only a time zone with summer time tells 24 hours from a day; elsewhere this
   // checks the plain case. Run it with TZ=Europe/Amsterdam to see both.
   it.each([
@@ -404,6 +427,7 @@ describe('the export separator and the import result', () => {
       moved_categories: ['Extra'],
       errors: ['row 1: title: empty'],
       errors_total: 25,
+      zone_unused: 0,
     });
     render(<Page />);
     fireEvent.change(await screen.findByTestId('event-import-file'), {
@@ -416,6 +440,26 @@ describe('the export separator and the import result', () => {
     expect(report).toHaveTextContent('24 more');
   });
 
+  it('says how many rows had a time with its own offset', async () => {
+    vi.spyOn(api, 'importEvents').mockResolvedValue({
+      added: 2,
+      skipped: 0,
+      categories_added: 0,
+      moved_to_note: 0,
+      moved_categories: [],
+      errors: [],
+      errors_total: 0,
+      zone_unused: 2,
+    });
+    render(<Page />);
+    fireEvent.change(await screen.findByTestId('event-import-file'), {
+      target: { files: [new File(['x'], 'log.csv')] },
+    });
+    expect(await screen.findByTestId('event-import-report')).toHaveTextContent(
+      'Rows with a time that has its own offset or is in Unix seconds: 2. The chosen time zone was not used for those times.'
+    );
+  });
+
   describe('the zone of times without an offset', () => {
     const answer = {
       added: 1,
@@ -425,6 +469,7 @@ describe('the export separator and the import result', () => {
       moved_categories: [],
       errors: [],
       errors_total: 0,
+      zone_unused: 0,
     };
     const zone = () =>
       screen.findByLabelText(

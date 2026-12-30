@@ -8,7 +8,7 @@ Nothing is recorded by itself. A new or upgraded install has no events, shows no
 
 ## The Event log page
 
-**Monitor > Event log** (`#event-log`) lists the events by their start, the latest first. Each row reads: category and time, the title, what it is about, then the note and the [attachments](#attachments). **Order** turns that round (**Oldest first**); it does not group by category, and each browser remembers its choice. **Add event** asks for:
+**Library > Event log** (`#event-log`) lists the events by their start, the latest first. Each row reads: category and time, the title, what it is about, then the note and the [attachments](#attachments). **Order** turns that round (**Oldest first**); it does not group by category, and each browser remembers its choice. **Add event** asks for:
 
 - a **title** (up to 120 characters) and an optional **note** (up to 10,000), shown as plain text in a fixed-width font with its line breaks and runs of spaces kept; a long note is folded in the list, with **Show the whole note**;
 - optional [attachments](#attachments), under the note;
@@ -222,7 +222,7 @@ Under the list on the Event log page:
 - **My time zone**, the one of this browser. Summer and winter time are followed, so a file that covers a whole year comes out right. In the hour that comes twice when the clock goes back, the first one is taken.
 - A **fixed offset** from UTC-12:00 to UTC+14:00, the same for every date in the file.
 
-A time with its own offset (`2026-12-24T09:00:00+01:00`, or a `Z` for UTC) or in Unix seconds keeps it, whatever you choose; every file this app exports is like that. The `time_zone` column of a CSV is not read. This browser remembers the choice. Did you import with the wrong one? Use **Remove this import** first (see [Where events come from](#where-events-come-from)), then import again: a shifted event is another event, so importing again without removing adds them all a second time.
+A time with its own offset (`2026-12-24T09:00:00+01:00`, or a `Z` for UTC) or in Unix seconds keeps it, whatever you choose; every file this app exports is like that. The `time_zone` column of a CSV is not read, so changing it changes nothing. After an import the page says how many rows had a time with its own offset or in Unix seconds (not for a JSON file as this app exports it). This browser remembers the choice. Did you import with the wrong one? Use **Remove this import** first (see [Where events come from](#where-events-come-from)), then import again: a shifted event is another event, so importing again without removing adds them all a second time.
 
 A node or channel is stored by its key, so an event from another install shows on the graphs when that node or channel is known here.
 
@@ -232,7 +232,7 @@ The tab **Categories and marks** on the page, and **Settings > Appearance and ac
 
 - **Offer event marks:** the master switch. Off, no graph has marks or the flag button.
 - **Show marks on every graph:** for graphs where you did not choose yourself. Off at first.
-- **Categories:** Firmware, Radio settings, Hardware, Spam, Outage, App update and Note are built in, and **Spam site** joins them once the spam site importer has added an event. You can recolour and hide them. Your own categories can also be renamed and deleted; their events then move to Note. The event form has **Manage categories** under the category, which opens the same settings without losing what you typed.
+- **Categories:** Firmware, Radio settings, Hardware, Spam, Outage, App update and Note are built in, and **Spam site** joins them once the spam site importer has added an event. You can recolour and hide them. A hidden category is not listed under **Category** in the filter, unless it is the one chosen there; its events still show under **All**. Your own categories can also be renamed and deleted; their events then move to Note. The event form has **Manage categories** under the category, which opens the same settings without losing what you typed.
 
 Every category has a colour and a shape, so colour is never the only difference. Colours follow the theme and the colourblind mode, except a colour you pick yourself.
 

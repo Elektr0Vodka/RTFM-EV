@@ -2014,6 +2014,8 @@ export interface EventImportResult {
   /** Rows that were not imported: the first of them, and how many in all. */
   errors: string[];
   errors_total: number;
+  /** Readable rows with a time the chosen time zone was not used for. */
+  zone_unused: number;
 }
 
 export interface EventCategory {

@@ -11280,6 +11280,7 @@
   "event_import_categories": "Categories created: {count}",
   "event_import_moved": "Rows moved to Note because their category could not be created: {count} ({names}).",
   "event_import_more": "{count} more rows were not imported.",
+  "event_import_zone_unused": "Rows with a time that has its own offset or is in Unix seconds: {count}. The chosen time zone was not used for those times.",
   "event_export_csv": "Export CSV",
   "event_export_md": "Export Markdown",
   "event_export_scope": "Export which events",

@@ -17,6 +17,7 @@ import {
   pageConversation,
   replaceGroupOrder,
 } from '../navigation/pageRegistry';
+import { resolveToolOrder } from '../utils/sidebarLayout';
 import { getConversationHash, isUnknownHash, parseHashConversation } from '../utils/urlHash';
 import type { Conversation } from '../types';
 
@@ -238,6 +239,17 @@ describe('page registry: entries', () => {
     expect(isPageActive(PAGES['lan-observers'], observer)).toBe(true);
     expect(isPageActive(PAGES.dashboard, oneDashboard)).toBe(false);
     expect(isPageActive(PAGES.map, { type: 'raw', id: 'raw', name: 'x' })).toBe(false);
+  });
+});
+
+describe('page registry: the Event log', () => {
+  it('sits under Library, also in an order saved while it was under Monitor', () => {
+    expect(PAGES['event-log'].group).toBe('library');
+    const saved = resolveToolOrder(['my-node', 'event-log', 'performance', 'contacts', 'manual']);
+    expect(groupToolKeys(saved).find((g) => g.group === 'library')!.keys).toContain('event-log');
+    expect(groupToolKeys(saved).find((g) => g.group === 'monitor')!.keys).not.toContain(
+      'event-log'
+    );
   });
 });
 

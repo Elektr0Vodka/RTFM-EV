@@ -42,7 +42,7 @@ Grouped like the Tools section of the app's sidebar.
 | [Packet tools](features/packet-tools.md) | Packets (Live feed, History, Analyze), Trace with antenna test and records, Mesh Discovery |
 | [Network and assets](features/network-and-assets.md) | Fleet register with configs and key vault, SNMP polling, Network Scan, LAN Observers |
 | [Protection](features/protection.md) | Host repeater, Spam Guard, bot lists, hiding by name pattern and malformed messages |
-| [Library](features/library.md) | Contact Manager, Channel Registry, Channel Finder, Knowledge Base, User Guide |
+| [Library](features/library.md) | Contact Manager, Channel Registry, Channel Finder, Knowledge Base, Event log, User Guide |
 | [Interface and settings](features/interface-and-settings.md) | Layout, themes and accessibility, desktop buddy, installed app, branding, the Settings sections |
 | [Wardrive](features/wardrive.md) | The opt-in wardrive plugin |
 | [Making a theme](features/making-a-theme.md) | The theme editor: what a theme can change, contrast, sharing and importing, where themes are kept, and the way back from one you cannot read |

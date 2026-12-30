@@ -514,23 +514,6 @@ export const PAGE_LIST: readonly PageDef[] = [
     component: WatchesView,
   },
   {
-    type: 'event-log',
-    navKey: 'event-log',
-    // Tabs: the events (#event-log), the automatic sources and the categories; the tab is the id.
-    defaultId: 'event-log',
-    hash: 'event-log',
-    aliases: { 'event-log/categories': 'categories', 'event-log/sources': 'sources' },
-    toHash: (conv) =>
-      conv.id === 'categories' || conv.id === 'sources' ? `#event-log/${conv.id}` : '#event-log',
-    titleKey: 'nav_event_log',
-    icon: Flag,
-    group: 'monitor',
-    activeOnAnyId: true,
-    tipKey: 'buddy_tip_event_log',
-    helpSection: 'tools',
-    component: EventLogView,
-  },
-  {
     type: 'performance',
     navKey: 'performance',
     defaultId: 'performance',
@@ -729,6 +712,23 @@ export const PAGE_LIST: readonly PageDef[] = [
     helpSection: 'tools',
     component: KnowledgeBaseView,
     viewpoints: true,
+  },
+  {
+    type: 'event-log',
+    navKey: 'event-log',
+    // Tabs: the events (#event-log), the automatic sources and the categories; the tab is the id.
+    defaultId: 'event-log',
+    hash: 'event-log',
+    aliases: { 'event-log/categories': 'categories', 'event-log/sources': 'sources' },
+    toHash: (conv) =>
+      conv.id === 'categories' || conv.id === 'sources' ? `#event-log/${conv.id}` : '#event-log',
+    titleKey: 'nav_event_log',
+    icon: Flag,
+    group: 'library',
+    activeOnAnyId: true,
+    tipKey: 'buddy_tip_event_log',
+    helpSection: 'tools',
+    component: EventLogView,
   },
   {
     type: 'manual',

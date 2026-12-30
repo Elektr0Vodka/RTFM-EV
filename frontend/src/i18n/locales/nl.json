@@ -11285,6 +11285,7 @@
   "event_import_categories": "Categorieën aangemaakt: {count}",
   "event_import_moved": "Regels naar Notitie verplaatst omdat hun categorie niet kon worden aangemaakt: {count} ({names}).",
   "event_import_more": "Nog {count} regels zijn niet geïmporteerd.",
+  "event_import_zone_unused": "Regels met een tijd die een eigen verschil met UTC heeft of in Unix-seconden staat: {count}. De gekozen tijdzone is voor die tijden niet gebruikt.",
   "event_export_csv": "Exporteren als CSV",
   "event_export_md": "Exporteren als Markdown",
   "event_export_scope": "Welke gebeurtenissen exporteren",
