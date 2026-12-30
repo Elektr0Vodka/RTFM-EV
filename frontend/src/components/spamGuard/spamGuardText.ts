@@ -47,8 +47,12 @@ export function blockLabel(block: SpamBlock, t: TFn): string {
       return t('spam_block_words', {
         words: Array.isArray(block.value) ? block.value.join(', ') : '',
       });
-    case 'pattern':
-      return t('spam_block_pattern', { pattern: String(block.value ?? '') });
+    case 'pattern': {
+      const pattern = String(block.value ?? '');
+      // Spaces at the ends count, and would not show without the quotes.
+      const shown = pattern === pattern.trim() ? pattern : `"${pattern}"`;
+      return t('spam_block_pattern', { pattern: shown });
+    }
     default:
       return t('spam_block_text', { text: String(block.value ?? '') });
   }
