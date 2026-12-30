@@ -6,9 +6,17 @@ import { useT } from '../../i18n';
 import { getPopoutMode, openMainAppAt } from '../../popout/popoutMode';
 import type { Contact, SpamGuardState } from '../../types';
 import { Button } from '../ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Select } from '../ui/select';
 import { HopLengthChoice, RepeaterHopPreview } from './RepeaterHopPreview';
-import { defaultHopBytes, HOP_BYTES, type HopBytes, hopBlocksFor, hopOf } from './repeaterHop';
+import {
+  defaultHopBytes,
+  HOP_BYTES,
+  type HopBytes,
+  hopBlocksFor,
+  hopOf,
+  repeaterName,
+} from './repeaterHop';
 import { blockLabel, formatExpiry } from './spamGuardText';
 
 /** An action row like the ones next to it: icon and text, no link underline. */
@@ -89,7 +97,7 @@ function SpamRepeaterControls({
   openPage: () => void;
 }) {
   const t = useT();
-  // Null: the panel is closed.
+  // Null: the dialog is closed.
   const [chosen, setChosen] = useState<HopBytes | null>(null);
   const [channel, setChannel] = useState('');
   const key = contact.public_key;
@@ -130,10 +138,8 @@ function SpamRepeaterControls({
         <Button
           {...ACTION}
           disabled={disabled}
-          aria-expanded={chosen !== null}
-          onClick={() =>
-            setChosen(chosen === null ? defaultHopBytes(key, state.messages, isBlocked) : null)
-          }
+          aria-haspopup="dialog"
+          onClick={() => setChosen(defaultHopBytes(key, state.messages, isBlocked))}
         >
           <Ban className="h-6 w-6 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span>
@@ -152,53 +158,60 @@ function SpamRepeaterControls({
       )}
 
       {state.enabled && chosen !== null && hop !== null && !isBlocked(hop) && (
-        <div className="space-y-2 rounded-md border border-border/60 p-3">
-          <HopLengthChoice
-            publicKey={key}
-            contacts={contacts}
-            value={chosen}
-            onChange={setChosen}
-            isBlocked={isBlocked}
-          />
-          <Select
-            fieldSize="sm"
-            aria-label={t('spam_manual_hop_channel_label')}
-            title={t('spam_manual_hop_channel_hint')}
-            className="w-auto"
-            value={scope}
-            onChange={(e) => setChannel(e.target.value)}
-          >
-            <option value="">{t('spam_manual_all_channels')}</option>
-            {state.settings.channels.map((c) => (
-              <option key={c.key} value={c.key}>
-                {c.name || c.key.slice(0, 8)}
-              </option>
-            ))}
-          </Select>
-          <RepeaterHopPreview
-            hop={hop}
-            channel={scope}
-            state={state}
-            contacts={contacts}
-            picked={key}
-          />
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              disabled={disabled}
-              onClick={() =>
-                void action('block_hop', scope ? { hop, channel: scope } : { hop }).then(
-                  (ok) => ok && setChosen(null)
-                )
-              }
+        // A dialog: the column the action sits in is too narrow to read this in.
+        <Dialog open onOpenChange={(open) => !open && setChosen(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t('spam_hop_contact_action')}</DialogTitle>
+              <DialogDescription>{repeaterName(contact)}</DialogDescription>
+            </DialogHeader>
+            <HopLengthChoice
+              publicKey={key}
+              contacts={contacts}
+              value={chosen}
+              onChange={setChosen}
+              isBlocked={isBlocked}
+            />
+            <Select
+              fieldSize="sm"
+              aria-label={t('spam_manual_hop_channel_label')}
+              title={t('spam_manual_hop_channel_hint')}
+              className="w-auto justify-self-start"
+              value={scope}
+              onChange={(e) => setChannel(e.target.value)}
             >
-              {t('spam_hop_confirm', { hop })}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setChosen(null)}>
-              {t('common_cancel')}
-            </Button>
-          </div>
-        </div>
+              <option value="">{t('spam_manual_all_channels')}</option>
+              {state.settings.channels.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.name || c.key.slice(0, 8)}
+                </option>
+              ))}
+            </Select>
+            <RepeaterHopPreview
+              hop={hop}
+              channel={scope}
+              state={state}
+              contacts={contacts}
+              picked={key}
+            />
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setChosen(null)}>
+                {t('common_cancel')}
+              </Button>
+              <Button
+                size="sm"
+                disabled={disabled}
+                onClick={() =>
+                  void action('block_hop', scope ? { hop, channel: scope } : { hop }).then(
+                    (ok) => ok && setChosen(null)
+                  )
+                }
+              >
+                {t('spam_hop_confirm', { hop })}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

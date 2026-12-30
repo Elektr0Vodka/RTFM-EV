@@ -128,7 +128,9 @@ describe('ContactSpamRepeaterAction', () => {
     await renderAction();
     openPanel();
 
-    const preview = screen.getByTestId('repeater-hop-preview');
+    const dialog = screen.getByRole('dialog', { name: 'Block this repeater in Spam Guard' });
+    expect(dialog).toHaveTextContent('Hilltop');
+    const preview = within(dialog).getByTestId('repeater-hop-preview');
     expect(preview).toHaveTextContent('Will block hash 27AB (2 bytes).');
     expect(preview).toHaveTextContent('blocked along with it: Twin');
     expect(preview).not.toHaveTextContent('Valley');
