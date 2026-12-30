@@ -134,9 +134,27 @@ describe('linked channel references', () => {
 
   it('ignores invalid or embedded channel-like text', () => {
     const references = findLinkedChannelReferences(
-      'skip #Bad #bad--name abc#ops #ops- #opsRoom #ops_room #good-room,'
+      'skip #bad--name abc#ops #ops- #-ops #good-room,'
     );
 
     expect(references.map((reference) => reference.label)).toEqual(['#good-room']);
+  });
+
+  it('links a name as typed, with capitals, underscores and accents', () => {
+    const references = findLinkedChannelReferences('try #Test #NL-Public #ops_room and #Zürich.');
+    expect(references.map((r) => r.label)).toEqual(['#Test', '#NL-Public', '#ops_room', '#Zürich']);
+  });
+
+  it('does not link a name that is too long for the radio', () => {
+    expect(findLinkedChannelReferences('#' + 'a'.repeat(31))).toHaveLength(1);
+    expect(findLinkedChannelReferences('#' + 'a'.repeat(32))).toEqual([]);
+    expect(findLinkedChannelReferences('#' + 'é'.repeat(16))).toEqual([]);
+  });
+
+  it('does not take a TEAM message for a channel', () => {
+    for (const text of ['#TEL:AAAA', 'Bob: #T:AAAA', '#WAY:Camp|1|2', '#WRC:a|1/2|x', '#CAP:R:x']) {
+      expect(findLinkedChannelReferences(text)).toEqual([]);
+    }
+    expect(findLinkedChannelReferences('#TEL #team')).toHaveLength(2);
   });
 });

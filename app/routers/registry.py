@@ -135,10 +135,10 @@ async def _fetch_wordlist_source(client: httpx.AsyncClient, url: str) -> list[st
 
 
 def merge_wordlists(lists: list[list[str]]) -> list[str]:
-    """Merge word lists in order: trim, drop blanks, dedupe case-insensitively.
+    """Merge word lists in order: trim, drop blanks and exact duplicates.
 
-    The first-seen spelling of a word is kept (the browser cracker lowercases
-    candidates anyway).
+    ``Test`` and ``test`` are both kept: a hashtag channel's key follows from
+    the name exactly as written, so they are different channels.
     """
     merged: list[str] = []
     seen: set[str] = set()
@@ -147,10 +147,9 @@ def merge_wordlists(lists: list[list[str]]) -> list[str]:
             word = raw.strip()
             if not word:
                 continue
-            key = word.casefold()
-            if key in seen:
+            if word in seen:
                 continue
-            seen.add(key)
+            seen.add(word)
             merged.append(word)
     return merged
 
@@ -160,10 +159,10 @@ async def sync_wordlist() -> WordlistSyncResponse:
     """Fetch every configured candidate-name list for the channel finder.
 
     Each remote JSON must be a flat array of strings (candidate channel names,
-    with or without a leading ``#``; the browser cracker lowercases and filters
-    them). The URLs are fetched in parallel, each with its own timeout and
+    with or without a leading ``#``; the browser tries each as written and in
+    lowercase). The URLs are fetched in parallel, each with its own timeout and
     MAX_WORDLIST_ENTRIES cap. The words of every source that succeeded are
-    merged in URL order with a case-insensitive dedupe; ``sources`` reports
+    merged in URL order, exact duplicates left out; ``sources`` reports
     each URL's outcome so the UI can show which one failed.
 
     Returns 400 if no sync URL is configured, and 502 only when every source

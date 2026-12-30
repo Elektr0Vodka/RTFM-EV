@@ -79,7 +79,7 @@ class WordlistRepository:
     async def append_words(wordlist_id: int, words: list[str]) -> list[str] | None:
         """Add words a stored wordlist does not hold yet, at the end of its file.
 
-        The words must already be normalized (``app.wordlist_normalize``).
+        The words must already be cleaned (``app.wordlist_normalize``).
         Returns the words that were added (empty when all were there), or None
         when the wordlist does not exist.
         """

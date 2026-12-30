@@ -59,7 +59,7 @@ function NumberField({
 }
 
 /**
- * How the Channel Finder searches each packet: wordlist, word pairs and name
+ * How the Channel Finder searches each packet: wordlist, other spellings, word pairs and name
  * guess (brute force with a length range), set apart for live packets and for
  * stored packets from a historical scan, plus how old a found message may be.
  */
@@ -105,6 +105,20 @@ export function FinderMethodsPanel({
                   checked={methods[scope].wordlist}
                   disabled={disabled}
                   onChange={(e) => setScope(scope, { wordlist: e.target.checked })}
+                />
+              </td>
+            ))}
+          </TableRow>
+          <TableRow>
+            <td className="pr-4 py-1 text-muted-foreground">{t('cracker_methods_spellings')}</td>
+            {SCOPES.map((scope) => (
+              <td key={scope} className="pr-6 py-1">
+                <Checkbox
+                  size="sm"
+                  aria-label={`${t('cracker_methods_spellings')} (${scopeLabel(scope)})`}
+                  checked={methods[scope].spellings}
+                  disabled={disabled || !methods[scope].wordlist}
+                  onChange={(e) => setScope(scope, { spellings: e.target.checked })}
                 />
               </td>
             ))}

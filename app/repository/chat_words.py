@@ -276,12 +276,12 @@ class ChatWordsRepository:
     @staticmethod
     async def mentions() -> list[dict]:
         """Every mentioned name, most mentioned first, with ``known`` set when a
-        stored channel has that hashtag name."""
+        stored channel has exactly that hashtag name."""
         async with db.readonly() as conn:
             async with conn.execute(
                 "SELECT m.name, m.mentions, m.first_seen, m.last_seen, m.source_channel, "
                 "m.last_message, EXISTS (SELECT 1 FROM channels c "
-                "WHERE lower(c.name) = '#' || m.name) AS known "
+                "WHERE c.name = '#' || m.name) AS known "
                 "FROM chat_channel_mentions m ORDER BY m.mentions DESC, m.last_seen DESC, m.name"
             ) as cursor:
                 rows = await cursor.fetchall()

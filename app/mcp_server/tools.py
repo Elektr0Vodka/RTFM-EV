@@ -97,6 +97,11 @@ def resolve_channel(ref_or_name: str, allowed: list[Channel]) -> Channel:
     by_ref = [c for c in allowed if channel_ref(c.key) == wanted.lower()]
     if len(by_ref) == 1:
         return by_ref[0]
+    # "#Test" and "#test" are different channels: the exact name goes first.
+    for name in (wanted, f"#{wanted}"):
+        same = [c for c in allowed if c.name == name]
+        if len(same) == 1:
+            return same[0]
     names = {wanted.casefold(), f"#{wanted}".casefold()}
     exact = [c for c in allowed if c.name.casefold() == wanted.casefold()]
     found = exact or [c for c in allowed if c.name.casefold() in names]

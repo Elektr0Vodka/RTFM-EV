@@ -170,6 +170,16 @@ async def test_same_name_twice_lists_refs(channels):
     assert await _texts(private=True, channel=channel_ref(PRIVATE)) == ["found"]
 
 
+async def test_names_that_differ_only_in_capitals_are_found_by_their_exact_name(channels):
+    await ChannelRepository.upsert(key=_tag_key("#Open"), name="#Open", is_hashtag=True)
+    await _say("lower")
+    await _say("upper", key=_tag_key("#Open"))
+    assert await _texts(channel="#Open") == ["upper"]
+    assert await _texts(channel="open") == ["lower"]
+    with pytest.raises(ToolError, match="Several channels"):
+        await _search(channel="#OPEN")
+
+
 async def test_hashtag_without_its_hash_is_found(channels):
     await _say("hi")
     assert await _texts(channel="open") == ["hi"]

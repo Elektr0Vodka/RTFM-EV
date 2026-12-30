@@ -3,6 +3,8 @@
 // Schema is compatible with meshcore-nl-discovered-channels/docs/data/channels.json
 // and extends it with automation metadata (firstSeen, lastHeard, packets, source).
 
+import { PUBLIC_CHANNEL_NAME } from '../utils/publicChannel';
+
 export interface RegistryChannel {
   // Core fields - compatible with meshcore-nl-discovered-channels schema
   channel: string; // Always starts with #, e.g. "#amsterdam"
@@ -29,8 +31,23 @@ export interface RegistryChannel {
 
 const STORAGE_KEY = 'meshcore-channel-registry';
 
+/**
+ * What two registry names are compared by: the name exactly as written, since a
+ * hashtag channel's key follows from it ("#Test" and "#test" are two channels).
+ * Only the built-in channel goes by its bare name in any case; "#Public" is an
+ * ordinary hashtag channel.
+ */
+export function registryNameKey(name: string): string {
+  return isBarePublic(name) ? PUBLIC_CHANNEL_NAME : name;
+}
+
+function isBarePublic(name: string): boolean {
+  return name.toLowerCase() === PUBLIC_CHANNEL_NAME.toLowerCase();
+}
+
 function normalizeChannelName(name: string): string {
   const n = name.trim();
+  if (isBarePublic(n)) return PUBLIC_CHANNEL_NAME;
   return n.startsWith('#') ? n : `#${n}`;
 }
 
@@ -94,7 +111,7 @@ export function recordFinderDiscovery(
 ): RegistryChannel[] {
   const name = normalizeChannelName(channelName);
   const now = new Date().toISOString();
-  const idx = existing.findIndex((e) => e.channel.toLowerCase() === name.toLowerCase());
+  const idx = existing.findIndex((e) => registryNameKey(e.channel) === name);
 
   if (idx === -1) {
     return [...existing, emptyEntry(name, 'finder', now)];
@@ -119,7 +136,7 @@ export function addManualChannel(
 ): RegistryChannel[] {
   const name = normalizeChannelName(channelName);
   const now = new Date().toISOString();
-  const idx = existing.findIndex((e) => e.channel.toLowerCase() === name.toLowerCase());
+  const idx = existing.findIndex((e) => registryNameKey(e.channel) === name);
 
   if (idx !== -1) {
     return existing.map((e, i) => (i === idx ? { ...e, ...meta } : e));
@@ -162,14 +179,13 @@ export function mergeImport(
   incoming: (Partial<RegistryChannel> & { last_seen?: string })[],
   existing: RegistryChannel[]
 ): MergeResult {
-  const byName = new Map(existing.map((e) => [e.channel.toLowerCase(), { ...e }]));
+  const byName = new Map(existing.map((e) => [registryNameKey(e.channel), { ...e }]));
   let added = 0;
   let updated = 0;
 
   for (const raw of incoming) {
     if (!raw.channel) continue;
-    const name = normalizeChannelName(raw.channel);
-    const key = name.toLowerCase();
+    const key = normalizeChannelName(raw.channel);
     // Accept lastHeard from the full schema or last_seen from the Project A schema
     const incomingLastHeard = raw.lastHeard ?? raw.last_seen ?? null;
     const now = new Date().toISOString();
@@ -177,7 +193,7 @@ export function mergeImport(
 
     if (!current) {
       byName.set(key, {
-        channel: name,
+        channel: key,
         category: raw.category ?? '',
         subcategory: raw.subcategory ?? '',
         region: raw.region ?? '',
@@ -234,17 +250,16 @@ export function addMissingFromSync(
   channels: { name: string; key: string }[],
   existing: RegistryChannel[]
 ): { result: RegistryChannel[]; added: number } {
-  const byName = new Map(existing.map((e) => [e.channel.toLowerCase(), e]));
+  const byName = new Map(existing.map((e) => [registryNameKey(e.channel), e]));
   let added = 0;
   const now = new Date().toISOString();
 
   for (const { name } of channels) {
-    const normalized = normalizeChannelName(name);
-    const key = normalized.toLowerCase();
+    const key = normalizeChannelName(name);
     if (byName.has(key)) continue;
 
     byName.set(key, {
-      ...emptyEntry(normalized, 'imported', now),
+      ...emptyEntry(key, 'imported', now),
       firstSeen: null,
       lastHeard: null,
       added: now.slice(0, 10),
@@ -281,17 +296,16 @@ export function addFromCatalog(
   country: string,
   existing: RegistryChannel[]
 ): { result: RegistryChannel[]; added: number } {
-  const byName = new Map(existing.map((e) => [e.channel.toLowerCase(), e]));
+  const byName = new Map(existing.map((e) => [registryNameKey(e.channel), e]));
   let added = 0;
   const now = new Date().toISOString();
 
   for (const pick of picks) {
     const name = registryNameForCatalogChannel(pick);
-    const key = name.toLowerCase();
-    if (byName.has(key)) continue;
+    if (byName.has(name)) continue;
     const bare = name.replace(/^#/, '').toLowerCase();
     const description = pick.description.trim();
-    byName.set(key, {
+    byName.set(name, {
       ...emptyEntry(name, 'imported', now),
       country,
       notes: description.toLowerCase() === bare ? '' : description,
@@ -318,8 +332,7 @@ export function recordMention(
   existing: RegistryChannel[]
 ): { result: RegistryChannel[]; added: boolean } {
   const name = normalizeChannelName(channelName);
-  const key = name.toLowerCase();
-  if (existing.some((e) => e.channel.toLowerCase() === key)) {
+  if (existing.some((e) => registryNameKey(e.channel) === name)) {
     return { result: existing, added: false };
   }
   const now = new Date().toISOString();
@@ -362,25 +375,24 @@ export interface RadioChannelSeed {
  * keep their original name as-is.
  */
 export function registryNameForRadioChannel(rc: Pick<RadioChannelSeed, 'name' | 'is_hashtag'>) {
-  return rc.is_hashtag === false ? rc.name.trim() : normalizeChannelName(rc.name);
+  return rc.is_hashtag === false ? registryNameKey(rc.name.trim()) : normalizeChannelName(rc.name);
 }
 
 export function seedFromRadioChannels(
   radioChannels: RadioChannelSeed[],
   existing: RegistryChannel[]
 ): { result: RegistryChannel[]; added: number } {
-  const byName = new Map(existing.map((e) => [e.channel.toLowerCase(), e]));
+  const byName = new Map(existing.map((e) => [registryNameKey(e.channel), e]));
   let added = 0;
 
   for (const rc of radioChannels) {
     const name = registryNameForRadioChannel(rc);
-    const key = name.toLowerCase();
-    if (byName.has(key)) continue;
+    if (byName.has(name)) continue;
 
     const createdDate = rc.created_at
       ? new Date(rc.created_at * 1000).toISOString().slice(0, 10)
       : new Date().toISOString().slice(0, 10);
-    byName.set(key, {
+    byName.set(name, {
       channel: name,
       category: '',
       subcategory: '',
@@ -434,10 +446,10 @@ export function applyChannelStats(
   let changed = 0;
   const result = existing.map((e) => {
     // Find the hex key for this registry entry
-    const normalizedName = e.channel.toLowerCase();
+    const name = registryNameKey(e.channel);
     let hexKey: string | undefined;
     for (const [k, n] of nameByKey) {
-      if (n.toLowerCase() === normalizedName) {
+      if (registryNameKey(n) === name) {
         hexKey = k;
         break;
       }
@@ -483,8 +495,8 @@ export function updateChannel(
   patch: Partial<Omit<RegistryChannel, 'channel'>>,
   existing: RegistryChannel[]
 ): RegistryChannel[] {
-  const key = channelName.toLowerCase();
-  return existing.map((e) => (e.channel.toLowerCase() === key ? { ...e, ...patch } : e));
+  const name = registryNameKey(channelName);
+  return existing.map((e) => (registryNameKey(e.channel) === name ? { ...e, ...patch } : e));
 }
 
 /**
@@ -496,7 +508,7 @@ export function updateChannel(
  *   - last_seen: mapped from lastHeard (or firstSeen as fallback)
  *
  * @param entries  The registry entries to export.
- * @param keyByName  Optional map from lowercase channel name (with #) → hex key.
+ * @param keyByName  Optional map from registryNameKey(channel name) → hex key.
  *                   When provided, channel_hash is populated from this map.
  */
 export function toProjectAFormat(
@@ -525,7 +537,7 @@ export function toProjectAFormat(
 }> {
   return entries.map((e) => ({
     channel: e.channel,
-    channel_hash: keyByName?.get(e.channel.toLowerCase()) ?? null,
+    channel_hash: keyByName?.get(registryNameKey(e.channel)) ?? null,
     category: e.category,
     subcategory: e.subcategory,
     region: e.region,

@@ -76,6 +76,17 @@ describe('NewMessageModal form reset', () => {
       );
     });
 
+    it('keeps the spelling of a linked name with capitals', async () => {
+      const user = userEvent.setup();
+      renderModal(true, {
+        prefillRequest: { tab: 'hashtag', hashtagName: 'Test', nonce: 1 },
+      });
+      await user.click(screen.getByRole('button', { name: 'Create' }));
+      await waitFor(() => {
+        expect(onCreateHashtagChannel).toHaveBeenCalledWith('#Test', expect.any(Boolean));
+      });
+    });
+
     it('clears name after successful Create', async () => {
       const user = userEvent.setup();
       const { unmount } = renderModal();
@@ -189,6 +200,39 @@ describe('NewMessageModal form reset', () => {
 
       expect(onBulkAddHashtagChannels).not.toHaveBeenCalled();
       expect(screen.getByText('Invalid channel names: bad_room')).toBeTruthy();
+    });
+
+    it('takes commas and semicolons as separators too', async () => {
+      const user = userEvent.setup();
+      renderModal(true, { showBulkAddChannelTab: true });
+      const box = screen.getByRole('textbox', { name: 'Bulk channel names' });
+      await user.type(box, 'ops;mesh-room, chat');
+      await user.click(screen.getByRole('button', { name: 'Add channels' }));
+      await waitFor(() => {
+        expect(onBulkAddHashtagChannels).toHaveBeenLastCalledWith(
+          ['#ops', '#mesh-room', '#chat'],
+          true
+        );
+      });
+    });
+
+    it('keeps spaces in the names between commas and semicolons when the toggle is on', async () => {
+      const user = userEvent.setup();
+      renderModal(true, { showBulkAddChannelTab: true });
+      await user.click(
+        screen.getByRole('checkbox', {
+          name: /Permit capitals, whitespace, and extended characters/,
+        })
+      );
+      const box = screen.getByRole('textbox', { name: 'Bulk channel names' });
+      await user.type(box, 'Den Haag; NL-Public,Test');
+      await user.click(screen.getByRole('button', { name: 'Add channels' }));
+      await waitFor(() => {
+        expect(onBulkAddHashtagChannels).toHaveBeenLastCalledWith(
+          ['#Den Haag', '#NL-Public', '#Test'],
+          true
+        );
+      });
     });
 
     it('accepts extended names split by lines when the toggle is on', async () => {

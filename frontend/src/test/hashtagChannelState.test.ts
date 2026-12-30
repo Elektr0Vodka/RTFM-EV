@@ -2,9 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { buildNameSet, classifyHashtag } from '../lib/hashtagChannelState';
 
 describe('buildNameSet', () => {
-  it('lowercases and normalises a leading #', () => {
+  it('normalises a leading # and keeps the name as written', () => {
     const set = buildNameSet(['#Amsterdam', 'utrecht']);
-    expect(set.has('#amsterdam')).toBe(true);
+    expect(set.has('#Amsterdam')).toBe(true);
+    expect(set.has('#amsterdam')).toBe(false);
     expect(set.has('#utrecht')).toBe(true);
   });
 });
@@ -22,7 +23,8 @@ describe('classifyHashtag', () => {
   it('returns "unknown" when in neither', () => {
     expect(classifyHashtag('#wetter', followed, registry)).toBe('unknown');
   });
-  it('is case-insensitive on the label', () => {
-    expect(classifyHashtag('#AMSTERDAM', followed, registry)).toBe('followed');
+  it('does not take a channel for the one with other capitals', () => {
+    expect(classifyHashtag('#AMSTERDAM', followed, registry)).toBe('unknown');
+    expect(classifyHashtag('#test', buildNameSet(['#Test']), registry)).toBe('unknown');
   });
 });

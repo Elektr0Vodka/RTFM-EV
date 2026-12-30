@@ -5,11 +5,11 @@
 export type HashtagState = 'followed' | 'known' | 'unknown';
 
 function normalise(name: string): string {
-  const n = name.trim().toLowerCase();
+  const n = name.trim();
   return n.startsWith('#') ? n : `#${n}`;
 }
 
-/** Build a lookup set of channel names, each lowercased and '#'-prefixed. */
+/** Build a lookup set of channel names, each '#'-prefixed. "#Test" and "#test" are two channels. */
 export function buildNameSet(names: string[]): Set<string> {
   return new Set(names.map(normalise));
 }

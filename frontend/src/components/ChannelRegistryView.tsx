@@ -24,6 +24,7 @@ import {
   mergeImport,
   recordFinderDiscovery,
   registryNameForRadioChannel,
+  registryNameKey,
   saveRegistry,
   seedFromRadioChannels,
   toProjectAFormat,
@@ -272,7 +273,7 @@ export default function ChannelRegistryView({
   function buildKeyByName() {
     const m = new Map<string, string>();
     for (const [hexKey, name] of channelNameByKey) {
-      m.set(name.toLowerCase(), hexKey);
+      m.set(registryNameKey(name), hexKey);
     }
     return m;
   }
@@ -296,8 +297,8 @@ export default function ChannelRegistryView({
     handledEditKeyRef.current = editChannelKey;
     const { result, added } = seedFromRadioChannels([ch], registry);
     if (added > 0) persist(result);
-    const name = registryNameForRadioChannel(ch).toLowerCase();
-    const target = result.find((e) => e.channel.toLowerCase() === name);
+    const name = registryNameForRadioChannel(ch);
+    const target = result.find((e) => registryNameKey(e.channel) === name);
     if (target) setEditingChannel(target);
   }, [editChannelKey, channels, registry, persist]);
 
@@ -441,7 +442,7 @@ export default function ChannelRegistryView({
 
   // ── Community catalog ──────────────────────────────────────────────────────
   const registryNameSet = useMemo(
-    () => new Set(registry.map((e) => e.channel.toLowerCase())),
+    () => new Set(registry.map((e) => registryNameKey(e.channel))),
     [registry]
   );
   const channelKeySet = useMemo(

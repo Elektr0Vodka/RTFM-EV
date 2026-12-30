@@ -6,7 +6,7 @@ import { buildNameSet } from '../lib/hashtagChannelState';
 const readRegistryNames = () => buildNameSet(loadRegistry().map((e) => e.channel));
 
 /**
- * Channel Registry names (lowercased, '#'-normalised) for classifying #hashtag
+ * Channel Registry names ('#'-normalised) for classifying #hashtag
  * references in chat. The registry lives in localStorage, which React cannot
  * watch, so this is a copy: read once, and read again when a mention is captured.
  */
