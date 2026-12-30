@@ -575,6 +575,9 @@ class HostRepeaterSettings(BaseModel):
     # bytes as upper-case hex) are dropped. The hashes belong to real repeaters.
     filter_forged_hops: list[str] = Field(default_factory=list, max_length=MAX_FORGED_HOPS)
     filter_forged_run: int = Field(default=3, ge=MIN_FORGED_RUN, le=MAX_FORGED_RUN)
+    # The same rule for flooded direct messages (``filter forged dm``). Those are encrypted,
+    # so nothing but their path can be read.
+    filter_forged_dm: bool = False
     # Stop relaying channel traffic and adverts heard from a neighbour that used up this
     # share (percent) of the past hour; 0 = the legal limit of the tuned frequency.
     filter_air_gate: bool = False

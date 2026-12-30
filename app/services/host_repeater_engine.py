@@ -190,6 +190,7 @@ FILTER_REASONS = (
     "filter_loop",
     "filter_path",
     "filter_forged",
+    "filter_forged_dm",
     "filter_air",
     "filter_hops",
     "filter_unscoped",
@@ -594,6 +595,7 @@ class FilterCounters:
     limit_over: int = 0
     limit_checks: int = 0
     forged: int = 0  # channel floods that start with listed made-up hops
+    forged_dm: int = 0  # direct messages that do, with ``filter_forged_dm``
     air_gate: int = 0  # floods from a neighbour at its airtime limit
     key: dict[tuple[str, int], int] = field(default_factory=dict)  # per (prefix, secs) rule
     flow: dict[str, int] = field(default_factory=dict)  # per conversation class
@@ -631,6 +633,7 @@ class FilterCounters:
             "unscoped": sum(self.unscoped.values()),
             "advert_time": self.advert_replay + self.advert_future,
             "forged": self.forged,
+            "forged_dm": self.forged_dm,
             "air_gate": self.air_gate,
             "key": entries("key"),
             "flow": sum(self.flow.values()),
@@ -954,16 +957,20 @@ class ForwardingEngine:
         neighbour = dmc_last_hop(env.path, env.hash_size)
         if neighbour is None:
             return
-        # Channel spam heard from the spammer itself: every hop is made up, so the last
-        # one names a repeater that sent nothing.
+        # Spam heard from the spammer itself: every hop is made up, so the last one names
+        # a repeater that sent nothing.
         if (
-            env.payload_type in GROUP_TYPES
+            self._forged_type(env.payload_type)
             and env.hop_count >= self.settings.filter_forged_run
             and dmc_forged_start(env.path, env.hash_size, self._forged, env.hop_count)
         ):
             return
         airtime = lora_airtime_ms(len(raw), self.radio, self.settings.preamble_symbols)
         self._air.record(neighbour, int(airtime), now)
+
+    def _forged_type(self, ptype: int) -> bool:
+        """``Filter::forgedType``: the types the made-up hops rule looks at."""
+        return ptype in GROUP_TYPES or (self.settings.filter_forged_dm and ptype == PT_TXT_MSG)
 
     def _air_limit(self) -> int:
         """``Filter::airLimit`` in tenths of a percent of an hour; 0 = no limit known."""
@@ -1151,6 +1158,8 @@ class ForwardingEngine:
                 "listed": len(s.filter_forged_hops),  # 0 = inactive
                 "run": s.filter_forged_run,
                 "drops": c.forged,
+                "dm": s.filter_forged_dm,
+                "dm_drops": c.forged_dm,
             },
             "air": self._air_snapshot(now),
             "keys": [
@@ -1875,10 +1884,14 @@ class ForwardingEngine:
             rest = env.path[first * env.hash_size :]
             if dmc_path_match(rest, env.hash_size, self._path_prefixes) >= 0:
                 c.path_later += 1  # relayed: the blocked repeater only passed it on
-        # Channel traffic only: other types over a real route of listed repeaters are left alone.
-        if ptype in GROUP_TYPES and dmc_forged_start(
+        # Channel traffic, and direct messages when asked: other types over a real route of
+        # listed repeaters are left alone.
+        if self._forged_type(ptype) and dmc_forged_start(
             env.path, env.hash_size, self._forged, s.filter_forged_run
         ):
+            if ptype == PT_TXT_MSG:
+                c.forged_dm += 1
+                return sourced("filter_forged_dm")
             c.forged += 1
             return "filter_forged"  # no source: who sent it is not in the packet
         if s.filter_air_gate and self._air_gate_drops(env, now):

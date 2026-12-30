@@ -38,7 +38,7 @@ from tests.test_lan_observer import (
 )
 
 TOPIC = f"meshcore/XYZ/{KEY.upper()}/filter"
-NEW_RULES = {"forged", "air_gate"}
+NEW_RULES = {"forged", "forged_dm", "air_gate"}
 
 
 def message(without=(), totals=None, **changes) -> bytes:
@@ -85,7 +85,7 @@ def test_all_fields():
     )
     # Every counter of the firmware is known here, and none is mixed up.
     assert values(data.totals.model_dump()) == json.loads(fixture("filter.json"))["totals"]
-    assert values(data.forged.model_dump()) == {"listed": 52, "run": 3}
+    assert values(data.forged.model_dump()) == {"listed": 52, "run": 3, "dm": True}
     assert values(data.air_gate.model_dump()) == {
         "enabled": True,
         "limit": 10.5,
@@ -102,8 +102,8 @@ def test_names_patterns_and_keys_are_not_kept():
 
 def test_older_firmware_reads_as_unknown_not_as_zero():
     data = read(older_firmware())
-    assert data.totals.forged is data.totals.air_gate is None
-    assert values(data.forged.model_dump()) == {"listed": None, "run": None}
+    assert data.totals.forged is data.totals.forged_dm is data.totals.air_gate is None
+    assert values(data.forged.model_dump()) == {"listed": None, "run": None, "dm": None}
     assert set(values(data.air_gate.model_dump()).values()) == {None}
     assert data.totals.path == 412
 
@@ -139,7 +139,7 @@ def test_no_limit_is_not_the_same_as_unknown(gate, limit, no_limit):
 
 def test_part_of_a_rule_leaves_the_rest_unknown():
     data = read(message(forged={"listed": 4}, totals={"forged": None}))
-    assert values(data.forged.model_dump()) == {"listed": 4, "run": None}
+    assert values(data.forged.model_dump()) == {"listed": 4, "run": None, "dm": None}
     assert data.totals.forged is None
 
 
@@ -164,6 +164,8 @@ def test_part_of_a_rule_leaves_the_rest_unknown():
         {"forged": 3},
         {"forged": {"listed": "52"}},
         {"forged": {"run": 10**6}},
+        {"forged": {"dm": 1}},
+        {"totals": {"forged_dm": -1}},
         {"air_gate": []},
         {"air_gate": {"enabled": 1}},
         {"air_gate": {"limit": "10"}},
@@ -283,7 +285,7 @@ async def test_the_newest_values_over_the_api(service, fake_broker, api):  # noq
     shown = observer["filter"]
     assert (shown["received_at"], shown["reported_at"]) == (NOW, 1798107334)
     assert shown["data"]["totals"]["forged"] == 17
-    assert values(shown["data"]["forged"]) == {"listed": 52, "run": 3}
+    assert values(shown["data"]["forged"]) == {"listed": 52, "run": 3, "dm": True}
     assert shown["data"]["air_gate"]["limit"] == 10.5
 
 
@@ -293,7 +295,7 @@ async def test_unknown_is_never_zero_from_message_to_api(service, fake_broker, a
     [observer] = (await api.get("/api/lan-observers")).json()["observers"]
     data = observer["filter"]["data"]
     assert data["totals"]["forged"] is data["totals"]["air_gate"] is None
-    assert values(data["forged"]) == {"listed": None, "run": None}
+    assert values(data["forged"]) == {"listed": None, "run": None, "dm": None}
     assert values(data["air_gate"]) == {
         "enabled": None,
         "limit": None,
@@ -303,7 +305,7 @@ async def test_unknown_is_never_zero_from_message_to_api(service, fake_broker, a
     service.test_clock.now += 300
     await service.handle(TOPIC, older_firmware(totals={"path": 512}))
     [row] = (await api.get(f"/api/lan-observers/observers/{KEY}/filter-history")).json()
-    assert row["forged"] is row["air_gate"] is None
+    assert row["forged"] is row["forged_dm"] is row["air_gate"] is None
     assert row["dropped"] == 1200  # 100 in 5 minutes
 
 
@@ -363,12 +365,38 @@ async def test_drops_per_hour(service, fake_broker):  # noqa: F811
     [point] = await service.filter_rates(KEY, hours=24)
     assert (point.start, point.time, point.dry_run) == (NOW, NOW + 300, False)
     assert (point.dropped, point.forged, point.air_gate) == (360, 360, 0)
+    assert point.forged_dm == 0
+
+
+async def test_dropped_direct_messages_per_hour(service, fake_broker, test_db):  # noqa: F811
+    await switch_on(service)
+    await feed(service, [{"totals": {"forged_dm": 10}}, {"totals": {"forged_dm": 40}}])
+    assert [r["forged_dm"] for r in await stored(test_db)] == [10, 40]
+    [point] = await service.filter_rates(KEY, hours=24)
+    assert (point.dropped, point.forged, point.forged_dm) == (360, 0, 360)
+
+
+async def test_firmware_without_the_direct_message_option(service, fake_broker, test_db):  # noqa: F811
+    """It has the rule itself, so only the two newer values are unknown."""
+    without = {"forged": {"listed": 52, "run": 3}, "totals": {"forged_dm": None}}
+    data = read(message(**without))
+    assert (data.forged.listed, data.forged.run, data.forged.dm) == (52, 3, None)
+    assert (data.totals.forged, data.totals.forged_dm) == (17, None)
+    await switch_on(service)
+    more = without | {"totals": {"forged_dm": None, "forged": 47}}
+    updated = {"totals": {"forged": 47, "forged_dm": 5000}}
+    await feed(service, [without, more, updated])
+    assert [r["forged_dm"] for r in await stored(test_db)] == [None, None, 5000]
+    # An update that adds the counter is no burst of drops.
+    [point] = await service.filter_rates(KEY, hours=24)
+    assert (point.dropped, point.forged, point.forged_dm) == (360, 360, None)
 
 
 @pytest.mark.parametrize(
     "second",
     [
         {"totals": {"forged": 3}},  # statistics cleared
+        {"totals": {"forged": 900, "forged_dm": 3}},
         {"totals": {"forged": 900}, "uptime_secs": 5},
         # Down for long enough that uptime and counters are higher again.
         {"totals": {"forged": 900}, "boot_id": 9},
@@ -505,7 +533,7 @@ async def test_asking_again_gives_the_same_as_asking_once(service, fake_broker, 
     async with test_db.tx() as conn:
         await conn.execute(
             "INSERT INTO lan_filter_history SELECT public_key, received_at + 1200, uptime_secs, "
-            "boot_id, dropped + 50, forged, air_gate, dryrun, counters FROM lan_filter_history "
+            "boot_id, dropped + 50, forged, air_gate, dryrun, counters, forged_dm FROM lan_filter_history "
             "WHERE received_at = ?",
             (NOW,),
         )

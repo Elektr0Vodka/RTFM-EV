@@ -171,8 +171,12 @@ def filter_stats(key: str, name: str, step: int, *, newest_rules: bool) -> dict:
         "air_ms": 7_260_000 + step * 900,
     }
     if newest_rules:
-        message["totals"] |= {"forged": 1017 + step * 2, "air_gate": 11 + step // 3}
-        message["forged"] = {"listed": 52, "run": 3}
+        message["totals"] |= {
+            "forged": 1017 + step * 2,
+            "forged_dm": 230 + step,
+            "air_gate": 11 + step // 3,
+        }
+        message["forged"] = {"listed": 52, "run": 3, "dm": True}
         message["air_gate"] = {"enabled": True, "limit": 10.5, "over": step % 2}
     return message
 

@@ -136,8 +136,9 @@ class LanFilterTotals(_Reported):
     key: Count | None = None
     sweep: Count | None = None
     dead: Count | None = None
-    forged: Count | None = None
+    forged: Count | None = None  # channel traffic only
     air_gate: Count | None = None
+    forged_dm: Count | None = None  # direct messages, by the same rule
 
     def dropped(self) -> int | None:
         """All drops that were reported, together."""
@@ -160,6 +161,7 @@ class LanFilterForged(_Reported):
 
     listed: Small | None = None  # 0: the rule does nothing
     run: Small | None = None  # how many of the first hops must all be listed
+    dm: bool | None = None  # direct messages too; None: firmware without the option
 
 
 class LanFilterAirGate(_Reported):
@@ -400,7 +402,8 @@ class LanFilterRate(LanItem):
         default=None, description="True: this would have been dropped, and nothing was"
     )
     dropped: float | None = Field(default=None, description="All rules together")
-    forged: float | None = None
+    forged: float | None = Field(default=None, description="Made-up hops, channel traffic only")
+    forged_dm: float | None = Field(default=None, description="Made-up hops, direct messages")
     air_gate: float | None = None
 
 

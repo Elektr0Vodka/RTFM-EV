@@ -37,7 +37,7 @@ from tests.test_host_repeater_engine import (
     grp_payload,
 )
 
-ADVERT = 0x04
+REQ, RESPONSE, ACK, ADVERT, ANON_REQ, PATH = 0x00, 0x01, 0x03, 0x04, 0x07, 0x08
 A, B, C, D = (bytes.fromhex(h) for h in ("011e", "01c8", "0490", "beef"))
 LISTED = ["011E", "01C8", "0490"]
 MINUTE = 60.0
@@ -49,8 +49,8 @@ def flood(*hops: bytes, ptype: int = GRP_TXT, n: int = 0, payload: bytes | None 
     return frame(FLOOD, ptype, path_byte, b"".join(hops), payload or grp_payload(n))
 
 
-def judge(eng, raw: bytes, now: float = NOW):
-    return eng.decide(raw, RxFacts(), now, wall_now=WALL)
+def judge(eng, raw: bytes, now: float = NOW, **facts):
+    return eng.decide(raw, RxFacts(**facts), now, wall_now=WALL)
 
 
 def busy(eng, neighbour: bytes, ms: int, now: float = NOW) -> None:
@@ -62,10 +62,10 @@ def busy(eng, neighbour: bytes, ms: int, now: float = NOW) -> None:
 
 def test_both_rules_are_off_by_default_and_old_documents_load():
     s = HostRepeaterSettings()
-    assert (s.filter_forged_hops, s.filter_forged_run) == ([], 3)
+    assert (s.filter_forged_hops, s.filter_forged_run, s.filter_forged_dm) == ([], 3, False)
     assert (s.filter_air_gate, s.filter_air_limit) == (False, 0)
     old = s.model_dump(mode="json", by_alias=True)
-    for key in ("filter_forged_hops", "filter_forged_run", "filter_air_gate", "filter_air_limit"):
+    for key in [k for k in old if k.startswith(("filter_forged_", "filter_air_"))]:
         del old[key]
     assert HostRepeaterSettings.model_validate(old) == s
 
@@ -142,7 +142,7 @@ def test_a_channel_flood_that_starts_with_listed_hops_is_dropped():
     # Other traffic over a real route of the same repeaters is left alone.
     assert judge(eng, flood(A, B, C, ptype=TXT, n=6)).forward
     stats = snap(eng)
-    assert stats["forged"] == {"listed": 3, "run": 3, "drops": 3}
+    assert stats["forged"] == {"listed": 3, "run": 3, "drops": 3, "dm": False, "dm_drops": 0}
     assert stats["totals"]["forged"] == 3 and stats["top_sources"] == []
 
 
@@ -150,6 +150,68 @@ def test_an_empty_list_drops_nothing_and_the_run_can_be_changed():
     assert judge(filtering(), flood(A, B, C)).forward
     eng = filtering(filter_forged_hops=LISTED, filter_forged_run=2)
     assert judge(eng, flood(A, B, D)).reason == "filter_forged"
+
+
+def test_direct_messages_are_dropped_only_when_asked():
+    raw = [flood(C, A, B, D, ptype=TXT, n=1), flood(A, B, C, n=2)]
+    off = filtering(filter_forged_hops=LISTED)
+    assert [judge(off, r).forward for r in raw] == [True, False]
+    on = filtering(filter_forged_hops=LISTED, filter_forged_dm=True)
+    assert [judge(on, r).reason for r in raw] == ["filter_forged_dm", "filter_forged"]
+    stats = snap(on)
+    # Counted apart, so the channel count keeps its meaning.
+    assert stats["forged"] == {"listed": 3, "run": 3, "drops": 1, "dm": True, "dm_drops": 1}
+    assert (stats["totals"]["forged"], stats["totals"]["forged_dm"]) == (1, 1)
+    # A direct message names its sender, a channel message does not.
+    assert stats["top_sources"] == [{"hash": "01", "drops": 1}]
+    assert stats["air_ms"] > 0
+
+
+def test_an_ordinary_direct_message_passes_with_the_option_on():
+    eng = filtering(filter_forged_hops=LISTED, filter_forged_dm=True)
+    assert judge(eng, flood(A, B, ptype=TXT, n=1)).forward  # shorter than the run
+    assert judge(eng, flood(D, A, B, C, ptype=TXT, n=2)).forward
+    assert judge(eng, flood(A, D, B, ptype=TXT, n=3)).forward
+    # One byte per hop never matches, also not on the first byte of an entry.
+    assert judge(eng, flood(A[:1], B[:1], C[:1], ptype=TXT, n=4)).forward
+    empty = filtering(filter_forged_dm=True)
+    assert judge(empty, flood(A, B, C, ptype=TXT, n=5)).forward
+    assert snap(eng)["totals"]["forged_dm"] == snap(empty)["totals"]["forged_dm"] == 0
+
+
+@pytest.mark.parametrize("ptype", [REQ, RESPONSE, ACK, ADVERT, ANON_REQ, PATH])
+def test_other_types_are_never_touched_by_the_option(ptype, monkeypatch):
+    monkeypatch.setattr(
+        "app.services.host_repeater_engine.verify_advert_signature", lambda payload: True
+    )
+    payload = bytes([0x42, 0x01]) + bytes(range(110))
+    eng = filtering(filter_forged_hops=LISTED, filter_forged_dm=True)
+    assert judge(eng, flood(A, B, C, ptype=ptype, payload=payload)).forward
+
+
+def test_a_direct_route_is_never_touched_by_the_option():
+    ours = OUR_KEY[:2]
+    eng = filtering(filter_forged_hops=[*LISTED, ours.hex()], filter_forged_dm=True)
+    path = ours + A + B
+    assert judge(eng, frame(DIRECT, TXT, 0x43, path, grp_payload(1))).forward
+    assert judge(eng, frame(FLOOD, TXT, 0x43, A + B + C, grp_payload(2))).reason == (
+        "filter_forged_dm"
+    )
+
+
+@pytest.mark.parametrize("contact", [0x42, 0x01])  # receiver, sender
+def test_messages_of_an_access_list_contact_pass_the_option(contact):
+    eng = filtering(filter_forged_hops=LISTED, filter_forged_dm=True)
+    raw = flood(A, B, C, ptype=TXT)
+    assert judge(eng, raw, acl_hashes=frozenset({contact})).forward
+    assert snap(eng)["totals"]["forged_dm"] == 0
+
+
+def test_dry_run_counts_direct_messages_and_forwards():
+    eng = filtering(filter_dryrun=True, filter_forged_hops=LISTED, filter_forged_dm=True)
+    got = judge(eng, flood(A, B, C, ptype=TXT))
+    assert (got.forward, got.filter_dryrun) == (True, "filter_forged_dm")
+    assert (snap(eng)["totals"]["forged"], snap(eng)["totals"]["forged_dm"]) == (0, 1)
 
 
 def test_dry_run_counts_both_rules_and_forwards():
@@ -217,6 +279,17 @@ def test_spam_with_only_made_up_hops_is_not_credited_to_the_last_one():
     eng.record_heard(flood(A, B, A, ptype=TXT), NOW)
     rows = eng.filter_snapshot(WALL, NOW)["air"]["neighbours"]
     assert sorted(r["hash"] for r in rows) == ["011e", "01c8", "beef"]
+
+
+def test_a_made_up_direct_message_is_credited_unless_the_option_is_on():
+    for on in (False, True):
+        eng = filtering(filter_forged_hops=LISTED, filter_forged_dm=on)
+        eng.record_heard(flood(A, B, C, ptype=TXT), NOW)
+        eng.record_heard(flood(A, B, C, ptype=REQ), NOW)
+        eng.record_heard(flood(A, B, C, D, ptype=TXT), NOW)
+        rows = eng.filter_snapshot(WALL, NOW)["air"]["neighbours"]
+        used = {r["hash"]: r["used_ms"] for r in rows}
+        assert used["0490"] == used["beef"] * (1 if on else 2)
 
 
 # ── airtime gate ────────────────────────────────────────────────────────
@@ -295,6 +368,23 @@ def test_order_path_then_made_up_hops_then_gate_then_hops():
         eng = filtering(**values)
         busy(eng, D, 36_000)
         assert judge(eng, raw).reason == reason
+        values.update(off)
+
+
+def test_order_of_the_option_is_that_of_the_channel_rule():
+    limits = {"hops_max": 0, "rate_limit": 0, "rate_secs": 60}
+    values: dict = {
+        "filter_paths": ["011E"],
+        "filter_forged_hops": LISTED,
+        "filter_forged_dm": True,
+        "filter_types": {"TXT_MSG": limits},
+    }
+    for reason, off in (
+        ("filter_path", {"filter_paths": []}),
+        ("filter_forged_dm", {"filter_forged_dm": False}),
+        ("filter_hops", {}),
+    ):
+        assert judge(filtering(**values), flood(A, B, C, ptype=TXT)).reason == reason
         values.update(off)
 
 
