@@ -702,7 +702,9 @@ export function ConversationPane({
       <Suspense fallback={<LoadingPane label={t('common_loading_event_log')} />}>
         <EventLogView
           tab={
-            activeConversation.id === 'categories' || activeConversation.id === 'sources'
+            activeConversation.id === 'overview' ||
+            activeConversation.id === 'categories' ||
+            activeConversation.id === 'sources'
               ? activeConversation.id
               : 'event-log'
           }

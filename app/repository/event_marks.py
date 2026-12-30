@@ -23,6 +23,7 @@ from app.models import (
     EventMark,
     EventMarkInput,
     EventMarkPage,
+    TimelineEvent,
 )
 from app.repository.event_attachments import (
     EventAttachmentRepository,
@@ -39,8 +40,7 @@ _CATEGORY_COLUMNS = "id, builtin, name, colour, shape, shown_by_default, hidden,
 
 # The name is looked up when the event is read, so a renamed node shows its
 # current name. All three lookups are on the primary or a unique key.
-_SELECT = """
-    SELECT e.*,
+_NAMED = """
            CASE e.subject_type
                WHEN 'contact' THEN COALESCE(NULLIF(TRIM(c.nickname), ''), NULLIF(c.name, ''))
                WHEN 'channel' THEN ch.name
@@ -51,6 +51,7 @@ _SELECT = """
     LEFT JOIN channels ch ON e.subject_type = 'channel' AND ch.key = e.subject_key
     LEFT JOIN radio_identities r ON e.subject_type = 'radio' AND r.public_key = e.subject_key
 """
+_SELECT = f"SELECT e.*, {_NAMED}"
 
 
 def _event(row: aiosqlite.Row) -> EventMark:
@@ -267,6 +268,20 @@ class EventMarkRepository:
             current = day
             days.append((row["first_at"], row["n"]))
         return days
+
+    @staticmethod
+    async def timeline(**filters: Any) -> Sequence[TimelineEvent]:
+        """The events ``list`` would give, all of them by their start, without what a
+        chart does not draw: notes and attachments. ``filters`` are those of ``list``."""
+        filter_sql, values = _list_filter(**filters)
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT e.id, e.category_id, e.title, e.starts_at, e.ends_at, e.ongoing, "
+                f"e.hidden, e.subject_type, e.subject_key, {_NAMED} "
+                f"WHERE {filter_sql} ORDER BY e.starts_at, e.id",
+                values,
+            ) as cursor:
+                return [TimelineEvent(**dict(row)) for row in await cursor.fetchall()]
 
     @staticmethod
     async def create_new(events: Sequence[EventMarkInput]) -> int:

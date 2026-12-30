@@ -716,12 +716,18 @@ export const PAGE_LIST: readonly PageDef[] = [
   {
     type: 'event-log',
     navKey: 'event-log',
-    // Tabs: the events (#event-log), the automatic sources and the categories; the tab is the id.
+    // Tabs: the events (#event-log), the overview chart, the automatic sources and the categories; the tab is the id.
     defaultId: 'event-log',
     hash: 'event-log',
-    aliases: { 'event-log/categories': 'categories', 'event-log/sources': 'sources' },
+    aliases: {
+      'event-log/overview': 'overview',
+      'event-log/categories': 'categories',
+      'event-log/sources': 'sources',
+    },
     toHash: (conv) =>
-      conv.id === 'categories' || conv.id === 'sources' ? `#event-log/${conv.id}` : '#event-log',
+      ['overview', 'categories', 'sources'].includes(conv.id)
+        ? `#event-log/${conv.id}`
+        : '#event-log',
     titleKey: 'nav_event_log',
     icon: Flag,
     group: 'library',

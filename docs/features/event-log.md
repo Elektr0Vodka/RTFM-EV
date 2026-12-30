@@ -20,6 +20,19 @@ Filter the list by category, subject and time. Press the name of a node, channel
 
 On a screen of 1024 px or wider with a mouse or touchpad, a long list has a **jump rail** on its right edge: a tick per day in the order of the list, older days joined to months when there are many. Point at one for the day and its number of events (counted for the whole filtered list, not only the loaded part), click it to go to the first event of that day. A day that was not loaded yet replaces the loaded part with one page from just before it; **Show previous** and **Show more** load on from there. **Settings > Appearance and accessibility > Jump rail** switches it off.
 
+## Overview
+
+The **Overview** tab (`#event-log/overview`) shows the events over time, one row per category, with the number of events in the period behind its name.
+
+- A single moment is the shape of its category, a period is a bar as long as it lasted. A bar with a dotted end is still going on and runs up to now. A period too short to see as a bar at this scale is drawn as a shape; its card has the start and the end.
+- **Nothing is left out because of a graph setting.** Categories with **Hide this category on graphs and in lists of choices** and events you hid one by one are drawn too. Such a category carries **Hidden on graphs** and such an event is hollow or has a dashed line.
+- Events too close together to tell apart are one circle with their number. Periods at the same time lie under each other, up to three lines; what does not fit there joins the lowest bar, which then has a number.
+- Choose **30d**, **90d** (the default), **1y** or **All**; each browser remembers it. The first three end now. **All** runs from the first event to the last, planned ones included, with a line at now. Categories without an event in the period are named under the chart.
+- Point at an event for its title, time and subject, click it to open it. On a touch screen the first tap shows the card and a tap on the card opens the event. A circle or bar with a number lists its events (the first 20), and **Show these in the list** opens the **Events** tab on that category and those days. Press the name of a category for all its events of the period.
+- With the keyboard, Tab goes from row to row and the arrow keys, Home and End go through the events of a row. A screen reader reads the title, category, time and subject of each.
+
+Times are in the time zone of your browser, as in the list. The chart follows changes to events and categories by itself.
+
 ## Attachments
 
 An event can have attachments, of two kinds. None is needed.

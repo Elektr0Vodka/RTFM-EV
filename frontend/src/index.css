@@ -1395,7 +1395,8 @@
 .event-mark-shape,
 .event-mark-line,
 .event-mark-band,
-.event-mark-count {
+.event-mark-count,
+.event-timeline-bar {
   --mark-ink: color-mix(
     in oklab,
     var(--mark-theme-colour) var(--mark-theme-share),
@@ -1428,4 +1429,43 @@
   line-height: 13px;
   padding: 0 3px;
   text-align: center;
+}
+
+/* A period in the overview chart of the Event log (eventLog/EventOverview). */
+.event-timeline-bar {
+  border: 1px solid var(--mark-ink);
+  border-left-width: 3px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--mark-ink) 26%, hsl(var(--background)));
+  color: hsl(var(--foreground));
+}
+
+/* Still going on: the end is open. */
+.event-timeline-bar[data-ongoing] {
+  border-right: 4px dotted var(--mark-ink);
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* It began or ends outside the chart. */
+.event-timeline-bar[data-cut-start] {
+  border-left-width: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.event-timeline-bar[data-cut-end] {
+  border-right-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* Hidden on graphs: hollow, as the shapes are. */
+.event-timeline-bar[data-hidden] {
+  border-style: dashed;
+  background: hsl(var(--background));
+}
+
+.event-mark-count[data-hidden] {
+  border-style: dashed;
 }

@@ -1622,6 +1622,25 @@ class EventMarkPage(BaseModel):
     total: int = Field(description="Events that match, also the ones not on this page")
 
 
+class TimelineEvent(BaseModel):
+    """An event as the overview chart of the Event log draws it."""
+
+    id: int
+    category_id: int
+    title: str
+    starts_at: int
+    ends_at: int | None = None
+    ongoing: bool = Field(description="A period that is still going on")
+    hidden: bool = Field(description="Drawn on no graph; the overview shows it all the same")
+    subject_type: EventSubjectType
+    subject_key: str | None = None
+    subject_name: str | None = None
+
+
+class EventTimeline(BaseModel):
+    events: list[TimelineEvent] = Field(description="Oldest first, hidden ones included")
+
+
 class EventDay(BaseModel):
     """One local day with events."""
 

@@ -48,6 +48,7 @@ from app.models import (
     EventSourceRemoved,
     EventSourceUpdate,
     EventSubjectType,
+    EventTimeline,
     SpamSiteChoice,
     SpamSiteImportResult,
     SpamSiteKind,
@@ -177,7 +178,7 @@ async def create_event(body: EventMarkInput) -> EventMark:
     return event
 
 
-# Days, export, import and categories come before ``/{event_id}``.
+# Days, timeline, export, import and categories come before ``/{event_id}``.
 @router.get("/days", response_model=EventDaysResponse)
 async def list_event_days(
     start_ts: SqliteInt | None = None,
@@ -203,6 +204,16 @@ async def list_event_days(
         include_hidden=include_hidden,
     )
     return EventDaysResponse(days=[EventDay(first_at=at, count=n) for at, n in days])
+
+
+@router.get("/timeline", response_model=EventTimeline)
+async def list_event_timeline(
+    start_ts: SqliteInt | None = None, end_ts: SqliteInt | None = None
+) -> EventTimeline:
+    """Every event that touches the range, for the overview chart: no page limit, no
+    notes. Hidden events and the events of hidden categories are in it."""
+    events = await EventMarkRepository.timeline(start_ts=start_ts, end_ts=end_ts)
+    return EventTimeline(events=list(events))
 
 
 @router.get("/export")

@@ -153,6 +153,7 @@ import type {
   DistressSettings,
   EventCategory,
   EventDaysResponse,
+  EventTimeline,
   EventImport,
   EventImportResult,
   EventCategoryInput,
@@ -1508,6 +1509,9 @@ export const api = {
     query.set('tz', Intl.DateTimeFormat().resolvedOptions().timeZone);
     return fetchJson<EventDaysResponse>(`/event-marks/days?${query}`, { signal });
   },
+  /** Every event that touches the range, hidden ones too, for the overview chart. */
+  getEventTimeline: (range: Pick<EventQuery, 'startTs' | 'endTs'>, signal?: AbortSignal) =>
+    fetchJson<EventTimeline>(`/event-marks/timeline?${eventQuery(range)}`, { signal }),
   getEventMark: (id: number) => fetchJson<EventMark>(`/event-marks/${id}`),
   /** Stored values before and after an event; reads only. */
   getEventImpact: (id: number, days: number, metrics: string[], signal?: AbortSignal) => {
