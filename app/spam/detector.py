@@ -456,8 +456,19 @@ class SpamDetector:
         if name in self.deny_senders:
             return False
         return (self.trust_allow_senders and name in self.allow_senders) or (
-            self.trust_contacts and name in self.contact_senders
+            self._contact_name(name) is not None
         )
+
+    def _contact_name(self, name: str) -> str | None:
+        """The trusted contact a sender's name belongs to, while contacts are
+        trusted. A chat message carries the name as sent, while a contact's name
+        comes from its advert without the spaces around it."""
+        if not self.trust_contacts:
+            return None
+        if name in self.contact_senders:
+            return name
+        bare = name.strip()
+        return bare if bare in self.contact_senders and bare not in self.deny_senders else None
 
     def set_contact_senders(
         self, names: Iterable[str], keys: Mapping[str, Collection[str]] | None = None
@@ -546,9 +557,9 @@ class SpamDetector:
         """Signed with the key of a contact of that name the user has a relationship with."""
         return (
             signer is not None
-            and self.trust_contacts
             and sender not in self.deny_senders
-            and signer.lower() in self.contact_keys.get(sender, ())
+            and (contact := self._contact_name(sender)) is not None
+            and signer.lower() in self.contact_keys.get(contact, ())
         )
 
     def usual_hops(self, name: str) -> set[str]:
@@ -587,7 +598,7 @@ class SpamDetector:
                 "first": entry[0],
                 "last": entry[1],
                 "known": self.is_known(name),
-                "contact": self.trust_contacts and name in self.contact_senders,
+                "contact": self._contact_name(name) is not None,
             }
             for name, entry in sorted(self.known.items(), key=lambda kv: -kv[1][1])
             if name not in self.allow_senders
@@ -622,6 +633,8 @@ class SpamDetector:
         trusted = set(self.allow_senders) if self.trust_allow_senders else set()
         if self.trust_contacts:
             trusted |= self.contact_senders
+            # The rules compare a name as sent, spaces around it included.
+            trusted |= {n for n in self.senders if n != n.strip() and self._contact_name(n)}
         return sorted(({n for n in self.known if self.is_known(n)} | trusted) - self.deny_senders)
 
     def _passing_through(self, event: Event) -> bool:
@@ -932,6 +945,8 @@ class SpamDetector:
         history = self.senders.get(sender)
         if history is None:
             history = self.senders[sender] = _SenderHistory(first=ts, last=ts)
+            if sender != sender.strip() and self._contact_name(sender):
+                self._mark(important=False)  # a new spelling for the known-people rule
         if (
             trusted
             and history.hops
