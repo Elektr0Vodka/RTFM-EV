@@ -1844,6 +1844,12 @@ export interface EventSource {
   history: boolean;
   level: EventSourceLevel | null;
   events: number;
+  /** Key of its built-in category. */
+  standard_category: string;
+  /** The category of the user it writes into; null for the standard one. */
+  category_id: number | null;
+  /** Its events that are in the category it writes into now. */
+  events_in_category: number;
   last_run_at: number | null;
   last_error: string | null;
   last_error_at: number | null;

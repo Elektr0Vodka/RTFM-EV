@@ -11157,6 +11157,14 @@
   "event_spam_site_waiting": "Waiting to fetch: at most one request a minute.",
   "event_spam_site_fetch_failed": "Could not fetch",
   "event_spam_site_fetch_now": "Fetch now",
+  "event_source_category_standard": "Standard: {name}",
+  "event_source_category_new": "New category...",
+  "event_source_category_name": "Name of the new category",
+  "event_source_category_move": {
+    "one": "Also move the {count} event already in the log",
+    "other": "Also move the {count} events already in the log"
+  },
+  "event_source_spam_site_category_name": "Spam site history",
   "event_source_remove": "Remove its events",
   "event_source_remove_yes": "Remove",
   "event_source_remove_title": "Remove the events of this source?",

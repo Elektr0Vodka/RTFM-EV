@@ -11162,6 +11162,14 @@
   "event_spam_site_waiting": "Wacht met ophalen: hoogstens één verzoek per minuut.",
   "event_spam_site_fetch_failed": "Ophalen is niet gelukt",
   "event_spam_site_fetch_now": "Nu ophalen",
+  "event_source_category_standard": "Standaard: {name}",
+  "event_source_category_new": "Nieuwe categorie...",
+  "event_source_category_name": "Naam van de nieuwe categorie",
+  "event_source_category_move": {
+    "one": "Verplaats ook de {count} gebeurtenis die al in het logboek staat",
+    "other": "Verplaats ook de {count} gebeurtenissen die al in het logboek staan"
+  },
+  "event_source_spam_site_category_name": "Spamsite-geschiedenis",
   "event_source_remove": "Gebeurtenissen verwijderen",
   "event_source_remove_yes": "Verwijderen",
   "event_source_remove_title": "Gebeurtenissen van deze bron verwijderen?",

@@ -450,6 +450,24 @@ async def _spam_site(ctx: RunContext) -> list[Candidate]:
     )
 
 
+# The built-in category each source writes into unless the user chose their own.
+STANDARD_CATEGORY = {
+    "own_firmware": "firmware",
+    "firmware": "firmware",
+    "radio_settings": "radio",
+    "app_update": "app",
+    "radio_identity": "hardware",
+    "spam_new_nodes": "spam",
+    "spam_packet_flood": "spam",
+    "spam_direct_flood": "spam",
+    "spam_copies": "spam",
+    "spam_chatter": "spam",
+    "spam_forged_path": "spam",
+    "spam_lockdown": "spam",
+    "host_repeater": "radio",
+    "spam_site": spam_site.CATEGORY,
+}
+
 # The user's own radio and nodes. A change there is noticed once, so the limit
 # over all sources together does not apply to them.
 UNCAPPED = frozenset({"own_firmware", "firmware", "radio_settings", "app_update", "radio_identity"})

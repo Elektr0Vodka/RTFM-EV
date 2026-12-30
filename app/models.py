@@ -1470,6 +1470,13 @@ class EventSource(BaseModel):
     history: bool = Field(description="It can look back through stored data")
     level: EventSourceLevel | None = Field(default=None, description="Spam wave sources only")
     events: int = Field(description="Events of this source in the log")
+    standard_category: str = Field(description="Key of its built-in category")
+    category_id: int | None = Field(
+        default=None, description="The category of the user it writes into; None for the standard"
+    )
+    events_in_category: int = Field(
+        default=0, description="Its events that are in the category it writes into now"
+    )
     last_run_at: int | None = None
     last_error: str | None = None
     last_error_at: int | None = None
@@ -1494,6 +1501,17 @@ class EventSourceUpdate(BaseModel):
         default=None,
         pattern=r"^$|^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$",
         description="Leave out waves that ended before this day; empty for all",
+    )
+
+
+class EventSourceCategoryChoice(BaseModel):
+    """Where a source writes its events."""
+
+    category_id: int | None = Field(
+        ge=1, le=2**63 - 1, description="A category of the user, or None for the standard one"
+    )
+    move: bool = Field(
+        default=True, description="Also move its events that are still in the previous category"
     )
 
 
