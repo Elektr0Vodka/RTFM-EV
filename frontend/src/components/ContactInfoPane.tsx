@@ -235,6 +235,7 @@ export function ContactInfoPane({
                   onOpenContactInfo={onOpenContactInfo}
                   onOpenConversation={onOpenConversation}
                   onOpenFleetAsset={onOpenFleetAsset}
+                  onLeave={onClose}
                   region="all"
                 />
               </div>

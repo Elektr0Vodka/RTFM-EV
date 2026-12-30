@@ -51,7 +51,9 @@ function SpamGuardPanels({
       {shown === 'blocks' && <SpamBlocksTab state={state} guard={guard} form={form} />}
       {shown === 'channels' && <SpamChannelsTab state={state} form={form} channels={channels} />}
       {shown === 'exceptions' && <SpamExceptionsTab state={state} guard={guard} form={form} />}
-      {shown === 'repeater' && <SpamRepeaterTab state={state} guard={guard} form={form} />}
+      {shown === 'repeater' && (
+        <SpamRepeaterTab state={state} guard={guard} form={form} contacts={contacts} />
+      )}
       {shown === 'text' && <SpamTextTab state={state} guard={guard} form={form} />}
       {shown === 'duplicates' && <SpamDuplicatesTab state={state} form={form} />}
       {shown === 'names' && <SpamNamesTab state={state} form={form} />}

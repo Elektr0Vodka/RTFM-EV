@@ -1,5 +1,5 @@
 import type { SpamGuardController } from '../../hooks/useSpamGuard';
-import type { SpamGuardState } from '../../types';
+import type { Contact, SpamGuardState } from '../../types';
 import { TAB_TUNABLES } from './spamGuardTunables';
 import { SpamHeldSection } from './SpamHeldSection';
 import { SpamManualHopBlock, SpamManualTextBlock } from './SpamManualBlocks';
@@ -14,7 +14,12 @@ interface TabProps {
 }
 
 /** Blocking by source repeater: its settings and timings, held messages, a hand-made block. */
-export function SpamRepeaterTab({ state, guard, form }: TabProps) {
+export function SpamRepeaterTab({
+  state,
+  guard,
+  form,
+  contacts,
+}: TabProps & { contacts: Contact[] }) {
   return (
     <div className="space-y-5">
       <SpamTunableList
@@ -24,7 +29,7 @@ export function SpamRepeaterTab({ state, guard, form }: TabProps) {
         backend={state.backend}
       />
       <SpamHeldSection state={state} guard={guard} />
-      <SpamManualHopBlock state={state} guard={guard} />
+      <SpamManualHopBlock state={state} guard={guard} contacts={contacts} />
     </div>
   );
 }
