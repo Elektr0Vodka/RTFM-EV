@@ -5,7 +5,8 @@ The detector's blocks become ordinary policy rules in the OpenHop rule format,
 evaluate top-down, first match decides. A rule set has two parts, placed around
 the user's own rules:
 
-- ``before``: manual, repeater, campaign and duplicate blocks.
+- ``before``: manual, repeater, campaign and duplicate blocks, and pattern
+  blocks made for everyone.
 - ``after``: the "let known people through" allow rules of each protected
   channel, then the blocks they gate (repeater "except people it knows", links,
   lockdown), then the rotation blocks with their allow exceptions. They come
@@ -360,7 +361,9 @@ class _Renderer:
         return block.channel in (None, key)
 
     def gated(self, blocks: list[Block], channel_keys: list[str]) -> list[dict[str, Any]]:
-        """The rules of the blocks that let known people through."""
+        """The rules of the blocks that let known people through, one per channel
+        they hold on. A pattern for everyone is made the same way (it has to stay
+        on its channels too) but goes before the known-people rules."""
         rules = []
         for block in blocks:
             if block.kind == "links":
@@ -503,7 +506,10 @@ def render(
     for block in active:
         if detector.gated(block):
             continue
-        rules = renderer.plain(block)
+        if block.kind == "pattern":  # for everyone
+            rules = renderer.gated([block], channel_keys)
+        else:
+            rules = renderer.plain(block)
         if len(out.before) + len(rules) > limit:
             out.truncated = True
             break
@@ -529,7 +535,7 @@ def render(
     for block in gated:
         if block.kind == "suffix":
             out.after += renderer.suffix(block)
-    if dialect == "openhop" and any(b.kind == "pattern" for b in gated):
+    if dialect == "openhop" and any(b.kind == "pattern" for b in active):
         out.without_patterns = render(
             detector,
             dialect,

@@ -2191,9 +2191,30 @@ class TestTrustLists:
         det, _ = make(allow_senders=["Sue"], deny_senders=["Bob"])
         det.set_contact_senders(["Sue", "Bob", "anna", "Carl", "Zed"])
         listed = det.contact_list()
-        assert listed == {"total": 3, "names": ["anna", "Carl", "Zed"]}
+        left_out = {"on_trusted": 1, "on_never": 1}
+        assert listed == {"total": 3, "names": ["anna", "Carl", "Zed"], **left_out}
         assert det.contact_list(q="AN")["names"] == ["anna"]
-        assert det.contact_list(limit=1, offset=1) == {"total": 3, "names": ["Carl"]}
+        # A search counts only the left-out names it would have shown.
+        assert det.contact_list(q="AN") == {
+            "total": 1,
+            "names": ["anna"],
+            "on_trusted": 0,
+            "on_never": 0,
+        }
+        assert det.contact_list(q="su")["on_trusted"] == 1
+        assert det.contact_list(q="BOB")["on_never"] == 1
+        assert det.contact_list(limit=1, offset=1) == {"total": 3, "names": ["Carl"], **left_out}
+        nothing = {"total": 0, "names": [], "on_trusted": 0, "on_never": 0}
+        assert det.contact_list(q="nobody") == nothing
+
+    def test_contact_list_counts_nothing_left_out_that_is_listed(self):
+        det, _ = make(
+            allow_senders=["Sue"],
+            trust_allow_senders=False,
+            deny_senders=["Nobody Here"],
+        )
+        det.set_contact_senders(["Sue"])
+        assert det.contact_list() == {"total": 1, "names": ["Sue"], "on_trusted": 0, "on_never": 0}
 
 
 class TestSpamTextHours:

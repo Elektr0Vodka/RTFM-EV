@@ -19,6 +19,7 @@ from app.repository.spam import (
     SpamGuardConfigRepository,
     SpamGuardStateRepository,
 )
+from app.routers import spam as router_module
 from app.routers.settings import AppSettingsUpdate, update_settings
 from app.services import spam_guard as spam_guard_module
 from app.services.host_repeater import HostRepeaterRuntime, _lifetime_rule_key
@@ -1329,3 +1330,29 @@ class TestStoredOutcomes:
         await feed.runtime.set_message_spam(message_id, True)
         assert (await feed.spam_flags())[message_id] is True
         assert feed.of("message_spam")[-1] == {"message_ids": [message_id], "spam": True}
+
+
+class TestContactsWhileOff:
+    """Off, no tick reads the contacts: the page must not show an old list."""
+
+    async def favorite(self):
+        await add_contact("Anna", key="a1")
+        await ContactRepository.set_favorite("a1" * 32, True)
+
+    @pytest.mark.asyncio
+    async def test_the_page_sees_a_new_favorite(self, feed, monkeypatch):
+        monkeypatch.setattr(router_module, "spam_guard", feed.runtime)
+        await feed.runtime.set_enabled(False)
+        await self.favorite()
+        listed = await router_module.get_spam_guard_contacts(q="", limit=50, offset=0)
+        assert listed["names"] == ["Anna"]
+        assert (await router_module.get_spam_guard())["contact_names"] == 1
+        await ContactRepository.set_favorite("a1" * 32, False)
+        assert (await router_module.get_spam_guard())["contact_names"] == 0
+
+    @pytest.mark.asyncio
+    async def test_switching_on_reads_them_before_the_rules(self, feed):
+        await feed.runtime.set_enabled(False)
+        await self.favorite()
+        await feed.runtime.set_enabled(True)
+        assert "Anna" in feed.runtime.detector.known_names()

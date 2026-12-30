@@ -91,6 +91,7 @@ function BlockRow({
           <div className="text-xs text-muted-foreground">
             {t('spam_block_meta', { hits: block.hits, expiry: formatExpiry(block, now, t) })}
             {block.gated ? ` | ${t('spam_block_gated')}` : ''}
+            {block.everyone ? ` | ${t('spam_block_everyone')}` : ''}
             {block.observe ? ` | ${t('spam_block_observing')}` : ''}
           </div>
         </div>

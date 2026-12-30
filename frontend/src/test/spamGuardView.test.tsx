@@ -1006,6 +1006,118 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
       );
       expect(screen.getByText(/stays until removed/)).toBeInTheDocument();
     });
+
+    const spares = () => screen.getByLabelText('Who it lets through');
+    const nobody = () => fireEvent.change(spares(), { target: { value: 'nobody' } });
+    const lasts = () => screen.getByLabelText('How long the pattern lasts');
+    const keepOption = () => within(lasts()).getByRole('option', { name: 'Until I remove it' });
+
+    it('lets known people and trusted names through unless you say otherwise', async () => {
+      await open();
+      expect(spares()).toHaveValue('known');
+      expect(spares()).toHaveDisplayValue('Known people and trusted names');
+      expect(screen.queryByText(/are stopped too/)).toBeNull();
+      expect(keepOption()).toBeEnabled();
+    });
+
+    it('can count for everyone, and says who that stops', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(tried());
+      await open();
+      type('zz9');
+      press('Try it');
+      expect(await screen.findByText(/known, would pass/)).toBeInTheDocument();
+      // An answer belongs to the choice it was asked for.
+      nobody();
+      expect(screen.queryByText('zz9 zz9')).toBeNull();
+      expect(
+        screen.getByText('Known people, trusted names and trusted contacts are stopped too.')
+      ).toBeInTheDocument();
+      press('Try it');
+      expect(await screen.findByText(/known, would be stopped too/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/1 of those are from known people and would be stopped too/)
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/would pass/)).toBeNull();
+      expect(mocks.trySpamGuardPattern).toHaveBeenLastCalledWith('zz9', PUBLIC, true);
+      press('Block pattern');
+      await waitFor(() =>
+        expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+          'block_pattern',
+          { pattern: 'zz9', channel: PUBLIC, everyone: true },
+          undefined
+        )
+      );
+      // The next pattern starts from the default again.
+      await waitFor(() => expect(spares()).toHaveValue('known'));
+    });
+
+    it('does not keep a pattern for everyone, and says why', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(tried());
+      await open();
+      type('zz9');
+      fireEvent.change(lasts(), { target: { value: 'keep' } });
+      nobody();
+      expect(lasts()).toHaveValue('week');
+      expect(keepOption()).toBeDisabled();
+      expect(screen.getByText(/It lasts at most 7 days, so/)).toBeInTheDocument();
+      expect(screen.queryByText(/Other text blocks end within 7 days/)).toBeNull();
+      press('Block pattern');
+      await waitFor(() =>
+        expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+          'block_pattern',
+          { pattern: 'zz9', channel: PUBLIC, ttl_seconds: 7 * 86400, everyone: true },
+          undefined
+        )
+      );
+    });
+
+    it('keeps one for everyone only when the server says it may', async () => {
+      await renderView(makeState({ everyone_may_be_kept: true }));
+      openTab('Blocking by message text');
+      nobody();
+      expect(keepOption()).toBeEnabled();
+      expect(screen.queryByText(/It lasts at most 7 days, so/)).toBeNull();
+    });
+
+    it('words the question about a broad pattern for everyone', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(
+        tried({ known: 9, known_people: 4, refusal: 'known_people' })
+      );
+      await open();
+      type('e');
+      nobody();
+      press('Block pattern');
+      expect(
+        await screen.findByText(/messages of 4 known people. They would be stopped too/)
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/They would still pass/)).toBeNull();
+      press('Block anyway');
+      await waitFor(() =>
+        expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+          'block_pattern',
+          { pattern: 'e', channel: PUBLIC, everyone: true, anyway: true },
+          undefined
+        )
+      );
+    });
+
+    it('marks the patterns that count for everyone among the active blocks', async () => {
+      const pattern = { kind: 'pattern' as const, reason: 'manual', source: 'manual' as const };
+      await renderView(
+        makeState({
+          block_list: [
+            block({ ...pattern, key: 'pattern:a', value: 'aaa', everyone: true, gated: false }),
+            block({ ...pattern, key: 'pattern:b', value: 'bbb', gated: true }),
+          ],
+        })
+      );
+      openTab(/^Active blocks/);
+      const [all, some] = screen.getAllByTestId('spam-block');
+      expect(all).toHaveTextContent('counts for everyone');
+      expect(all).not.toHaveTextContent('known people pass');
+      expect(some).toHaveTextContent('known people pass');
+      expect(some).not.toHaveTextContent('counts for everyone');
+    });
   });
 
   it('lists known people, searches and trusts, never trusts or forgets one', async () => {
@@ -1508,6 +1620,44 @@ describe('SpamGuardView settings', () => {
     );
     expect(within(card).queryByText('Could not load the list.')).not.toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: /Show more/ })).not.toBeInTheDocument();
+  });
+
+  const openContacts = async (answer: (q: string) => object) => {
+    mocks.getSpamGuardContacts.mockImplementation((q: string) => Promise.resolve(answer(q)));
+    await renderView(makeState({ contact_names: 0 }));
+    openTab('Exceptions');
+    const card = screen.getByTestId('spam-trusted-contacts');
+    fireEvent.click(within(card).getByRole('button', { name: /^Show the names/ }));
+    return card;
+  };
+  const nothing = { total: 0, names: [], on_trusted: 0, on_never: 0 };
+
+  it('says what makes a contact count when no name is listed', async () => {
+    const card = await openContacts(() => nothing);
+    expect(
+      await within(card).findByText(/No names to list. A contact counts when/)
+    ).toBeInTheDocument();
+    expect(within(card).queryByText(/left out/)).toBeNull();
+  });
+
+  it('says how many contacts are left out because they are on your own lists', async () => {
+    const card = await openContacts(() => ({ ...nothing, on_trusted: 3, on_never: 1 }));
+    expect(
+      await within(card).findByText('3 left out: already on Trusted names.')
+    ).toBeInTheDocument();
+    expect(within(card).getByText('1 left out: on Never-trusted names.')).toBeInTheDocument();
+  });
+
+  it('says a search has no match, not that there are no names', async () => {
+    const card = await openContacts((q) =>
+      q ? nothing : { total: 1, names: ['Anna'], on_trusted: 0, on_never: 0 }
+    );
+    await within(card).findByText('Anna');
+    fireEvent.change(within(card).getByLabelText('Find a contact'), {
+      target: { value: ' Nobody Here ' },
+    });
+    expect(await within(card).findByText('No match for "Nobody Here".')).toBeInTheDocument();
+    expect(within(card).queryByText(/No names to list/)).toBeNull();
   });
 
   it('previews the forwarding rules', async () => {
