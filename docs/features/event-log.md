@@ -116,6 +116,20 @@ The last three need what they read: the copy, chatter and forged path sources se
 - A source that fails shows its error on the tab, and the others keep running.
 - **Remove its events**, on every source that added some, takes them all out of the log at once, after a question. It also switches the source off, so it does not add them again at once. Events you edited or hid go too; the ones you had deleted one by one stay deleted.
 
+### Category of a source
+
+Each source writes into a built-in category (**Firmware**, **Radio settings**, **Hardware**, **Spam**, **App update** or **Spam site**). Under **Category** you can choose another for that source, while it is off or on:
+
+- **Standard:** the built-in one, named in the list. This is the default.
+- One of your own categories. Two sources may share one.
+- **New category...**: type a name; the source's name is suggested. A category of yours with that name is used when there already is one. A new one starts as a sky blue dot.
+
+Rename, recolour and delete your category on **Categories and marks**. The choice stays when you switch the source off and on, restart, or use **Remove its events**. When you delete the category, its events move to **Note** and the source takes its standard category again.
+
+When the source has events in its current category, the page asks **Also move the ... events already in the log** (ticked). Only events of this source that are still in that category move; one you gave another category yourself stays. Moving does not count as editing, so the source keeps those events up to date. Without the tick, the stored events stay where they are and only new ones go to the new choice.
+
+Marks on graphs follow the category: an event in your own category is drawn when that category is, not when **Spam** or **Spam site** is. An export names your category, so importing an export made before a move adds those events a second time, as it does for any event whose category you changed.
+
 ### Spam site history
 
 Optional. It adds the spam waves that a Dutch spam site has documented, so you can see them on your graphs, also from before this install ran. It reads the site's data file, `data/data.json`. There is no address filled in: you type the one you want to use.
@@ -136,7 +150,7 @@ Two ways, you pick:
 | Bursts of new nodes | at least 10 adverts from made-up nodes | days in a row |
 
 - The counts and what counts as spam are the site's, not this app's. Nothing here feeds Spam Guard or the host repeater.
-- Events have a category of their own, **Spam site**, and are about **Netherlands (spam site)**. Like events about the whole install they show on every graph. Hide that category, on one graph or altogether, to keep only your own spam waves.
+- Events have a category of their own, **Spam site** (or the one you [choose](#category-of-a-source)), and are about **Netherlands (spam site)**. Like events about the whole install they show on every graph. Hide that category, on one graph or altogether, to keep only your own spam waves.
 - Whole days in UTC.
 - Only days and counts are read from the file. Names and messages in it are not looked at or stored.
 - The events are ordinary events, labelled **Spam site** (see [Where events come from](#where-events-come-from)), with the same daily limits as other sources. A later fetch or import brings the text and period up to date, keeps what you changed and does not add a deleted one again, also when the site has corrected its data. Removing a wave from your choice does not remove its events, and nor does switching the source off.

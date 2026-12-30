@@ -1529,6 +1529,14 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(patch),
     }),
+  setEventSourceCategory: (
+    id: EventSourceId,
+    body: { category_id: number | null; move: boolean }
+  ) =>
+    fetchJson<EventSource>(`/event-marks/sources/${id}/category`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
   previewEventSource: (
     id: EventSourceId,
     body: { look_back: boolean; multiple?: number; minimum?: number }

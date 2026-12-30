@@ -39,6 +39,7 @@ from app.models import (
     EventMarkPage,
     EventMarkUpdate,
     EventSource,
+    EventSourceCategoryChoice,
     EventSourceFound,
     EventSourceId,
     EventSourceLevel,
@@ -393,14 +394,27 @@ async def delete_category(category_id: RowId) -> dict[str, bool]:
     return {"deleted": deleted}
 
 
-def _source(source: sources.Source, stored: StoredSource, events: int) -> EventSource:
+def _source(
+    source: sources.Source,
+    stored: StoredSource,
+    events: int,
+    categories: list[EventCategory],
+    in_category: dict[tuple[str, int], int],
+) -> EventSource:
     level = {**sources.defaults(source), **stored.settings}
+    standard = sources.STANDARD_CATEGORY[source.id]
+    chosen = stored.settings.get("category_id")
+    own = next((c.id for c in categories if c.id == chosen and c.builtin is None), None)
+    current = own or next((c.id for c in categories if c.builtin == standard), None)
     return EventSource(
         id=source.id,
         enabled=stored.enabled,
         history=source.history,
         level=EventSourceLevel(**level) if source.level else None,
         events=events,
+        standard_category=standard,
+        category_id=own,
+        events_in_category=0 if current is None else in_category.get((source.id, current), 0),
         last_run_at=stored.last_run_at,
         last_error=stored.last_error,
         last_error_at=stored.last_error_at,
@@ -437,8 +451,16 @@ async def _listed_source(source_id: str) -> EventSource:
 async def _sources() -> list[EventSource]:
     stored = await EventSourceRepository.all()
     counts = await EventSourceRepository.event_counts()
+    categories = await EventCategoryRepository.list()
+    in_category = await EventSourceRepository.events_in_category()
     return [
-        _source(source, stored.get(key, StoredSource(key)), counts.get(key, 0))
+        _source(
+            source,
+            stored.get(key, StoredSource(key)),
+            counts.get(key, 0),
+            categories,
+            in_category,
+        )
         for key, source in sources.SOURCES.items()
     ]
 
@@ -463,6 +485,19 @@ async def update_source(
         await event_collector.configure(source_id, **changes)
     except spam_site.SpamSiteError as exc:
         return _refused(exc)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return await _listed_source(source_id)
+
+
+@router.put("/sources/{source_id}/category", response_model=EventSource)
+async def choose_source_category(
+    source_id: EventSourceId, body: EventSourceCategoryChoice
+) -> EventSource:
+    """Choose the category a source writes into, on or off. 422 for one that is
+    not a category of the user."""
+    try:
+        await event_collector.set_category(source_id, body.category_id, move=body.move)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return await _listed_source(source_id)

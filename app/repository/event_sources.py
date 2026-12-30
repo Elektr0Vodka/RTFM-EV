@@ -11,6 +11,7 @@ import aiosqlite
 
 from app.database import db
 from app.event_sources.model import Candidate
+from app.event_sources.sources import STANDARD_CATEGORY
 from app.repository.event_attachments import drop_unowned
 from app.services import event_files
 
@@ -79,14 +80,37 @@ async def _add_builtins(conn: aiosqlite.Connection, keys: set[str]) -> None:
             pass
 
 
+async def _builtin_id(conn: aiosqlite.Connection, key: str) -> int | None:
+    async with conn.execute("SELECT id FROM event_categories WHERE builtin = ?", (key,)) as cursor:
+        row = await cursor.fetchone()
+    return None if row is None else row["id"]
+
+
 _STORED = (
     "SELECT id, source_ref, title, note, starts_at, ends_at, ongoing, edited, deleted, "
     "user_start, user_end FROM event_marks WHERE source = ? AND source_ref "
 )
 
 
-async def _store(conn: aiosqlite.Connection, source: str, event: Candidate, now: int) -> bool:
-    """Add the event, or bring the stored one up to date. True when changed."""
+async def _own_category(conn: aiosqlite.Connection, category_id: Any) -> int | None:
+    """``category_id`` when it is a category of the user that still exists."""
+    if not isinstance(category_id, int):
+        return None
+    async with conn.execute(
+        "SELECT id FROM event_categories WHERE id = ? AND builtin IS NULL", (category_id,)
+    ) as cursor:
+        row = await cursor.fetchone()
+    return None if row is None else row["id"]
+
+
+async def _store(
+    conn: aiosqlite.Connection, source: str, event: Candidate, now: int, own: int | None
+) -> bool:
+    """Add the event, or bring the stored one up to date. True when changed.
+
+    A new event goes into ``own``, the category the user chose for the source, or
+    else into the built-in one the source names. A stored one stays where it is.
+    """
     async with conn.execute(_STORED + "= ?", (source, event.ref)) as cursor:
         row = await cursor.fetchone()
     if row is not None:
@@ -104,7 +128,7 @@ async def _store(conn: aiosqlite.Connection, source: str, event: Candidate, now:
         "INSERT INTO event_marks (category_id, title, note, starts_at, ends_at, "
         "ongoing, subject_type, subject_key, kind, source, source_ref, created_at, "
         "updated_at) SELECT id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM event_categories "
-        "WHERE builtin = ?",
+        + ("WHERE builtin = ?" if own is None else "WHERE id = ?"),
         (
             event.title,
             event.note,
@@ -118,7 +142,7 @@ async def _store(conn: aiosqlite.Connection, source: str, event: Candidate, now:
             event.ref,
             now,
             now,
-            event.category,
+            event.category if own is None else own,
         ),
     ) as cursor:
         return cursor.rowcount > 0
@@ -198,9 +222,14 @@ class EventSourceRepository:
         now = int(time.time())
         changed = False
         async with db.tx() as conn:
-            await _add_builtins(conn, {event.category for event in events})
+            # A choice whose category is gone is dropped here too: a run that
+            # read the row before the delete would write it back otherwise.
+            own = await _own_category(conn, source.settings.get("category_id"))
+            if own is None:
+                source.settings.pop("category_id", None)
+                await _add_builtins(conn, {event.category for event in events})
             for event in events:
-                changed |= await _store(conn, name, event, now)
+                changed |= await _store(conn, name, event, now, own)
             for kept, gone in joined:
                 changed |= await _absorb(conn, name, kept, gone)
             for ref, end in closed:
@@ -222,6 +251,74 @@ class EventSourceRepository:
             ):
                 pass
         return changed
+
+    @staticmethod
+    async def set_category(source_id: str, category_id: int | None, *, move: bool) -> bool:
+        """Choose the category of a source; None for the standard one. True when
+        events moved. ValueError when the user has no such category.
+
+        With ``move``, the source's events that are still in its previous category
+        go along; one the user gave another category stays there. A move is not an
+        edit, so the source keeps bringing those events up to date.
+        """
+        name = f"auto:{source_id}"
+        builtin = STANDARD_CATEGORY[source_id]
+        async with db.tx() as conn:
+            if category_id is not None and await _own_category(conn, category_id) is None:
+                raise ValueError("There is no such category of your own")
+            async with conn.execute(
+                "SELECT settings FROM event_sources WHERE id = ?", (source_id,)
+            ) as cursor:
+                row = await cursor.fetchone()
+            settings = _json(row["settings"]) if row is not None else {}
+            previous = await _own_category(conn, settings.pop("category_id", None))
+            if category_id is not None:
+                settings["category_id"] = category_id
+            async with conn.execute(
+                "INSERT INTO event_sources (id, settings) VALUES (?, ?) "
+                "ON CONFLICT (id) DO UPDATE SET settings = excluded.settings",
+                (source_id, json.dumps(settings)),
+            ):
+                pass
+            if not move:
+                return False
+            if previous is None:
+                previous = await _builtin_id(conn, builtin)
+            # Nothing to move, and an on demand category is not made for nothing.
+            if previous is None:
+                return False
+            async with conn.execute(
+                "SELECT 1 FROM event_marks WHERE source = ? AND deleted = 0 "
+                "AND category_id = ? LIMIT 1",
+                (name, previous),
+            ) as cursor:
+                if await cursor.fetchone() is None:
+                    return False
+            target = category_id
+            if target is None:
+                await _add_builtins(conn, {builtin})
+                target = await _builtin_id(conn, builtin)
+            if target == previous:
+                return False
+            async with conn.execute(
+                "UPDATE event_marks SET category_id = ?, updated_at = ? "
+                "WHERE source = ? AND deleted = 0 AND category_id = ?",
+                (target, int(time.time()), name, previous),
+            ) as cursor:
+                return cursor.rowcount > 0
+
+    @staticmethod
+    async def events_in_category() -> dict[tuple[str, int], int]:
+        """Events in the log by source id and category id."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT source, category_id, COUNT(*) AS n FROM event_marks "
+                "WHERE deleted = 0 AND source LIKE 'auto:%' GROUP BY source, category_id"
+            ) as cursor:
+                return {
+                    (row["source"][5:], row["category_id"]): row["n"]
+                    for row in await cursor.fetchall()
+                }
 
     @staticmethod
     async def add_builtins_named(names: set[str]) -> None:

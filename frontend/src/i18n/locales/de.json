@@ -11162,6 +11162,14 @@
   "event_spam_site_waiting": "Wartet auf den Abruf: höchstens eine Anfrage pro Minute.",
   "event_spam_site_fetch_failed": "Abruf fehlgeschlagen",
   "event_spam_site_fetch_now": "Jetzt abrufen",
+  "event_source_category_standard": "Standard: {name}",
+  "event_source_category_new": "Neue Kategorie...",
+  "event_source_category_name": "Name der neuen Kategorie",
+  "event_source_category_move": {
+    "one": "Auch das {count} Ereignis verschieben, das schon im Protokoll steht",
+    "other": "Auch die {count} Ereignisse verschieben, die schon im Protokoll stehen"
+  },
+  "event_source_spam_site_category_name": "Spamseiten-Verlauf",
   "event_source_remove": "Ereignisse entfernen",
   "event_source_remove_yes": "Entfernen",
   "event_source_remove_title": "Ereignisse dieser Quelle entfernen?",

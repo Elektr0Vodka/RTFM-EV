@@ -504,4 +504,14 @@ class EventCategoryRepository:
             async with conn.execute(
                 "DELETE FROM event_categories WHERE id = ? AND builtin IS NULL", (category_id,)
             ) as cursor:
-                return cursor.rowcount > 0
+                deleted = cursor.rowcount > 0
+            if deleted:
+                # An automatic source that wrote into it takes its standard one again.
+                async with conn.execute(
+                    "UPDATE event_sources SET settings = json_remove(settings, '$.category_id') "
+                    "WHERE CASE WHEN json_valid(settings) "
+                    "THEN json_extract(settings, '$.category_id') END = ?",
+                    (category_id,),
+                ):
+                    pass
+            return deleted
