@@ -129,6 +129,7 @@ describe('export and import on the Event log page', () => {
       moved_categories: [],
       errors_total: 1,
       errors: ['row 3: title: <b>empty</b>'],
+      zone_unused: 0,
     });
     page();
     fireEvent.change(await screen.findByTestId('event-import-file'), {

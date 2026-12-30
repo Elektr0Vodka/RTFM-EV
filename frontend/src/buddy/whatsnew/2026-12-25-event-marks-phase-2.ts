@@ -3,7 +3,7 @@ import type { WhatsNewEntry } from './index';
 
 export default {
   page: null,
-  anchors: [toolAnchor('tool-event-log'), railGroupAnchor('monitor'), BUDDY_ANCHORS.menu],
+  anchors: [toolAnchor('tool-event-log'), railGroupAnchor('library'), BUDDY_ANCHORS.menu],
   title: {
     en: 'Event marks: more places',
     nl: 'Markeringen: op meer plekken',

@@ -654,11 +654,14 @@ function EventList({
             onChange={(e) => change({ categoryId: e.target.value ? Number(e.target.value) : null })}
           >
             <option value="">{t('event_filter_all')}</option>
-            {categories?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {categoryName(c, t)}
-              </option>
-            ))}
+            {categories
+              // A hidden category is only listed while it is the chosen one.
+              ?.filter((c) => !c.hidden || c.id === filter.categoryId)
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {categoryName(c, t)}
+                </option>
+              ))}
           </Select>
         </label>
         <label className="space-y-1 text-xs">

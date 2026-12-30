@@ -476,6 +476,7 @@ class TestExportImport:
             "moved_to_note": 0,
             "moved_categories": [],
             "errors_total": 0,
+            "zone_unused": 0,
         }
         items = (await client.get(URL)).json()["items"]
         storm, antenna = items
@@ -558,6 +559,7 @@ class TestExportImport:
             "moved_to_note": 0,
             "moved_categories": [],
             "errors_total": 0,
+            "zone_unused": 0,
         }
 
     async def test_semicolon_csv_with_bom_and_a_bad_row(self, client, ids):
@@ -810,6 +812,38 @@ class TestImportZone:
         assert response.status_code == 422, response.text
         assert len(response.content) < 300
         assert (await client.get(URL)).json()["items"] == []
+
+    async def _unused(self, client, content, format="csv") -> int:
+        body = {"format": format, "content": content, "tz": "Europe/Amsterdam"}
+        response = await client.post(f"{URL}/import", json=body)
+        assert response.status_code == 200, response.text
+        return response.json()["zone_unused"]
+
+    async def test_rows_that_name_their_own_offset_are_counted(self, client, ids):
+        # As a spreadsheet may save it: semicolons, no quotes, the formula guard,
+        # and a time_zone column that disagrees with the offset.
+        content = (
+            "category;title;starts_at;ends_at;time_zone\n"
+            "Note;'=a;2026-07-02T10:00:00+00:00;;Europe/Amsterdam\n"
+            "Note;b;2026-07-02T10:00:00Z;;\n"
+            "Note;c;1782986400;;\n"
+            "Note;d;2026-07-02 10:00;2026-07-02T11:00:00+02:00;\n"
+            "Note;e;2026-07-02 10:00;;UTC\n"
+            "Note;f;not a time;;\n"
+        )
+        assert await self._unused(client, content) == 4
+        # Importing again adds nothing, and still says so.
+        assert await self._unused(client, content) == 4
+
+    async def test_json_of_this_app_is_not_counted(self, client, ids):
+        await _create(client, ids)
+        exported = (await client.get(f"{URL}/export", params={"format": "json"})).text
+        assert await self._unused(client, exported, "json") == 0
+
+    async def test_an_offset_typed_into_json_is_counted(self, client, ids):
+        rows = [{"category": "Note", "title": "a", "starts_at": "2026-07-02T10:00:00+02:00"}]
+        content = json.dumps({"format": "rtfm-ev-events", "version": 1, "events": rows})
+        assert await self._unused(client, content, "json") == 1
 
 
 class TestOrigin:

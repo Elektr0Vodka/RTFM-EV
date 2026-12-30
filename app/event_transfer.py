@@ -79,6 +79,9 @@ class ImportedEvent(EventMarkInput):
     """An event of a file; ``was_ongoing`` when it had not ended yet."""
 
     was_ongoing: bool = False
+    # A time of the row named its own offset or was Unix seconds, so the zone the
+    # user chose was not used for it.
+    zone_unused: bool = False
     locations: Annotated[list[EventLocation], Field(max_length=EVENT_ATTACHMENTS_MAX)] = []
 
 
@@ -244,6 +247,21 @@ def _time(value: Any, zone: tzinfo) -> int | None:
     raise ValueError("not a time")
 
 
+def _names_zone(value: Any, format: FileFormat) -> bool:
+    """Whether a time of a file says itself which moment it is. Numbers in JSON do
+    not count: this app's JSON export writes Unix seconds, and no zone is expected
+    to apply to them."""
+    if not isinstance(value, str) or not value.strip():
+        return False
+    text = value.strip()
+    if text.isdigit():
+        return format == "csv"
+    try:
+        return datetime.fromisoformat(text).tzinfo is not None
+    except ValueError:
+        return False
+
+
 def _clean(row: dict) -> dict:
     """A JSON file can hold half a surrogate pair, which cannot be stored or sent."""
     return {
@@ -352,7 +370,7 @@ def event_of(row: dict, category_id: int, zone: tzinfo = UTC) -> ImportedEvent:
 
 def read_events(
     format: FileFormat, content: str, zone: tzinfo = UTC
-) -> tuple[list[dict], list[tuple[str, EventMarkInput]], list[str], int]:
+) -> tuple[list[dict], list[tuple[str, ImportedEvent]], list[str], int]:
     """A file, parsed and checked: the category definitions, each good row with
     the name of its category, and what was wrong with the others (the first
     ``MAX_ERRORS`` and how many in all). ``zone`` is that of times without an
@@ -361,12 +379,16 @@ def read_events(
     The events carry a placeholder category; the caller sets the real one.
     """
     definitions, rows = read_file(format, content)
-    events: list[tuple[str, EventMarkInput]] = []
+    events: list[tuple[str, ImportedEvent]] = []
     errors: list[str] = []
     failed = 0
     for number, row in enumerate(rows, start=1):
         try:
-            events.append((category_name(row), event_of(row, 1, zone)))
+            event = event_of(row, 1, zone)
+            event.zone_unused = any(
+                _names_zone(row.get(key), format) for key in ("starts_at", "ends_at")
+            )
+            events.append((category_name(row), event))
         except ValueError as exc:
             failed += 1
             if len(errors) < MAX_ERRORS:

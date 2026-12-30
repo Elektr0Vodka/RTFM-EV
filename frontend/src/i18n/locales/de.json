@@ -11285,6 +11285,7 @@
   "event_import_categories": "Angelegte Kategorien: {count}",
   "event_import_moved": "Zeilen nach Notiz verschoben, weil ihre Kategorie nicht angelegt werden konnte: {count} ({names}).",
   "event_import_more": "{count} weitere Zeilen wurden nicht importiert.",
+  "event_import_zone_unused": "Zeilen mit einer Zeit, die eine eigene Abweichung von UTC hat oder in Unix-Sekunden angegeben ist: {count}. Die gewählte Zeitzone wurde für diese Zeiten nicht verwendet.",
   "event_export_csv": "Als CSV exportieren",
   "event_export_md": "Als Markdown exportieren",
   "event_export_scope": "Welche Ereignisse exportieren",

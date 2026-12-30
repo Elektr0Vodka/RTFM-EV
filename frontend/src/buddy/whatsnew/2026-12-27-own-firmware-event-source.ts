@@ -3,7 +3,7 @@ import type { WhatsNewEntry } from './index';
 
 export default {
   page: null,
-  anchors: [toolAnchor('tool-event-log'), railGroupAnchor('monitor'), BUDDY_ANCHORS.menu],
+  anchors: [toolAnchor('tool-event-log'), railGroupAnchor('library'), BUDDY_ANCHORS.menu],
   title: {
     en: 'Firmware updates of your own radio',
     nl: 'Firmware-updates van je eigen radio',

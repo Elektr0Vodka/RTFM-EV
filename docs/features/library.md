@@ -1,6 +1,6 @@
 # Library
 
-The **Library** group in the sidebar: Contact Manager, Channel Registry, Channel Finder, Knowledge Base and the User Guide.
+The **Library** group in the sidebar: Contact Manager, Channel Registry, Channel Finder, Knowledge Base, Event log and the User Guide.
 
 Per-screen detail: User Guide section Tools ([English source](../../frontend/src/content/manual/en.md#tools)).
 
@@ -43,6 +43,10 @@ Both sources can be pointed at a fork; see [Catalog sources](../configuration.md
 ## Knowledge Base
 
 Your own list of handy links, grouped by category. Pick links from **Settings > About and links > Links and external tools** (the book icon) or add them directly.
+
+## Event log
+
+Write down what you changed or noticed and see it as marks on the graphs. Nothing is recorded by itself. See [Event log and marks on graphs](event-log.md).
 
 ## User Guide
 

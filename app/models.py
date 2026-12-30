@@ -1700,6 +1700,10 @@ class EventImportResult(BaseModel):
     moved_categories: list[str] = Field(description="Those category names, at most 20")
     errors: list[str] = Field(description="Rows that were not imported, at most 20")
     errors_total: int = Field(description="Rows that were not imported, all of them")
+    zone_unused: int = Field(
+        description="Readable rows with a time that has its own offset or, in CSV, is in "
+        "Unix seconds; `tz` was not used for those times"
+    )
 
 
 class EventImport(BaseModel):

@@ -327,6 +327,7 @@ async def import_events(body: EventImportRequest) -> EventImportResult:
         moved_categories=[name[:60] for name in list(refused.values())[: transfer.MAX_ERRORS]],
         errors=errors,
         errors_total=errors_total,
+        zone_unused=sum(event.zone_unused for _, event in rows),
     )
 
 
