@@ -116,6 +116,16 @@ The page:
 - **Exceptions:** the **Known people** list (search, **Add to Trusted names**, **Never trust**, **Forget**); **Trusted names**, your own list, kept through both resets; **Trusted contacts**, which trusts the names of your favorites, contacts pinned to the radio, and people you exchanged direct messages with, for as long as those messages are stored (it needs a message sent from this app, so after the update it counts once one was confirmed or you write again, and people written to only from another app on the same radio do not count; a contact you have only heard does not count; can be switched off; names can be faked); and **Never-trusted names**.
 - **Switch to Protect by itself** (off by default, on the Overview): after a day with at least 10 spam messages it would have stopped, or three quiet days, it switches to Protect and says so in Activity. It waits for you after a **Not spam** on something it would block, or when more than 3 genuine-looking messages were held.
 - **Evidence log and replay** (off by default): keeps every analysed message and your This is spam / Not spam answers for 1 to 30 days. Download it as JSON Lines, optionally scrambled (sender names and @mentions replaced by codes, channel names left out), or replay it against other settings to see what they would have caught, missed or wrongly held. A replay changes nothing. The log never holds a channel key.
+- **Blocking a repeater yourself:** on the Blocking by source repeater tab, type a hash or choose a repeater from your contacts (**Choose from known repeaters**), or use **Block this repeater in Spam Guard** on a repeater's contact page. Before you confirm, the page shows the hash that will be blocked, the other known repeaters that share it, what the block holds back in the current mode and how long it lasts. It lasts as long as automatic blocks (**Automatic blocks last for**), at most 7 days when it also stops known people. While Spam Guard is off the contact page shows the action greyed out with a link to the page.
+- **Hash length:** a route carries the first 1, 2 or 3 bytes of a repeater's key, as set on the sender's radio, and a block matches routes written with its own length only. This is the same in the app, in the host repeater rules and in the rules written to an OpenHop node.
+
+  | Block | Catches | Misses |
+  | --- | --- | --- |
+  | 1 byte (`27`) | 1 byte routes through any repeater whose key starts with `27` (about 1 in 256 repeaters) | 2 and 3 byte routes, also through the same repeater |
+  | 2 bytes (`27AB`) | 2 byte routes through repeaters starting `27AB` | 1 and 3 byte routes |
+  | 3 bytes (`27AB11`) | 3 byte routes through repeaters starting `27AB11` | 1 and 2 byte routes |
+
+  The page offers 2 bytes first, or the length the recent messages did carry when none of them had the 2 byte hash. Block each length you need.
 - **Keeping it tidy:** a repeater block you add yourself can be limited to one protected channel. The held list, the recent messages list and single spam sources can be cleared. The spam sources list shows every route spam came in through in the last 7 days. Settings has two separate resets: one forgets everything that was learnt (blocks included), the other puts the settings back to a fresh install.
 
 ### Spam Guard on an OpenHop radio

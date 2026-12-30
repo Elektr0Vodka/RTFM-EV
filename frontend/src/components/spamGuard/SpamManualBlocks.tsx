@@ -2,38 +2,89 @@ import { useState } from 'react';
 
 import type { SpamGuardController } from '../../hooks/useSpamGuard';
 import { useT } from '../../i18n';
-import type { SpamGuardState } from '../../types';
+import { CONTACT_TYPE_REPEATER } from '../../types';
+import type { Contact, SpamGuardState } from '../../types';
+import { NodePicker } from '../dashboards/NodePicker';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Select } from '../ui/select';
+import { HopLengthChoice, RepeaterHopPreview } from './RepeaterHopPreview';
+import { defaultHopBytes, type HopBytes, hopOf, parseHop } from './repeaterHop';
 
 /** Block a repeater by hand. On the Blocking by source repeater tab. */
 export function SpamManualHopBlock({
   state,
   guard,
+  contacts,
 }: {
   state: SpamGuardState;
   guard: SpamGuardController;
+  contacts: Contact[];
 }) {
   const t = useT();
   const [hop, setHop] = useState('');
   // Empty: the repeater is blocked on every protected channel.
   const [hopChannel, setHopChannel] = useState('');
+  const [listOpen, setListOpen] = useState(false);
+  // The repeater chosen from the list; null while the hash is typed by hand.
+  const [picked, setPicked] = useState<{ key: string; bytes: HopBytes } | null>(null);
   const disabled = guard.busy || !state.enabled;
   // A channel that is no longer protected cannot scope a block.
   const hopScope = state.settings.channels.some((c) => c.key === hopChannel) ? hopChannel : '';
+  const parsed = parseHop(hop);
+  const repeaters = listOpen ? contacts.filter((c) => c.type === CONTACT_TYPE_REPEATER) : [];
+
+  const pick = (key: string, bytes: HopBytes) => {
+    setPicked({ key, bytes });
+    setHop(hopOf(key, bytes));
+  };
 
   return (
     <section className="space-y-3 rounded-md border border-border/60 p-3">
       <h3 className="text-sm font-semibold text-foreground">{t('spam_manual_hop_title')}</h3>
       <p className="text-compact text-muted-foreground">{t('spam_manual_desc')}</p>
+      <div className="space-y-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-expanded={listOpen}
+          onClick={() => setListOpen((open) => !open)}
+        >
+          {t(listOpen ? 'spam_hop_hide_list' : 'spam_hop_choose_list')}
+        </Button>
+        {listOpen && (
+          <div className="max-w-md">
+            <NodePicker
+              nodes={repeaters}
+              value={picked?.key ?? null}
+              onChange={(node) =>
+                pick(node.public_key, defaultHopBytes(node.public_key, state.messages))
+              }
+            />
+          </div>
+        )}
+        {picked && (
+          <HopLengthChoice
+            publicKey={picked.key}
+            contacts={contacts}
+            value={picked.bytes}
+            onChange={(bytes) => pick(picked.key, bytes)}
+          />
+        )}
+      </div>
       <form
         className="flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
+          if (!parsed) return;
           void guard
-            .action('block_hop', hopScope ? { hop, channel: hopScope } : { hop })
-            .then((ok) => ok && setHop(''));
+            .action('block_hop', hopScope ? { hop: parsed, channel: hopScope } : { hop: parsed })
+            .then((ok) => {
+              if (!ok) return;
+              setHop('');
+              setPicked(null);
+            });
         }}
       >
         <div className="space-y-1">
@@ -46,7 +97,10 @@ export function SpamManualHopBlock({
             value={hop}
             placeholder="27"
             maxLength={8}
-            onChange={(e) => setHop(e.target.value)}
+            onChange={(e) => {
+              setHop(e.target.value);
+              setPicked(null);
+            }}
           />
         </div>
         <Select
@@ -64,10 +118,21 @@ export function SpamManualHopBlock({
             </option>
           ))}
         </Select>
-        <Button type="submit" size="sm" variant="outline" disabled={disabled || !hop.trim()}>
+        <Button type="submit" size="sm" variant="outline" disabled={disabled || !parsed}>
           {t('spam_manual_block_hop')}
         </Button>
       </form>
+      {parsed ? (
+        <RepeaterHopPreview
+          hop={parsed}
+          channel={hopScope}
+          state={state}
+          contacts={contacts}
+          picked={picked?.key}
+        />
+      ) : (
+        hop.trim() !== '' && <p className="text-compact text-warning">{t('spam_hop_invalid')}</p>
+      )}
     </section>
   );
 }

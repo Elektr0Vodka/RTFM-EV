@@ -767,6 +767,51 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
     );
   });
 
+  it('blocks a repeater chosen from the list, showing the hash and who shares it', async () => {
+    await renderView();
+    openTab('Blocking by source repeater');
+    fireEvent.click(screen.getByRole('button', { name: 'Choose from known repeaters' }));
+    const rows = screen.getAllByTestId('node-picker-option');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Hilltop'),
+      expect.stringContaining('Valley'),
+    ]);
+    fireEvent.change(screen.getByLabelText('Search nodes'), { target: { value: 'hill' } });
+    fireEvent.click(screen.getByRole('button', { name: /Hilltop/ }));
+
+    // 2 bytes by default: the recent messages only carried the 1 byte hash, so 1 byte.
+    expect(screen.getByLabelText('Repeater hash')).toHaveValue('27');
+    const preview = screen.getByTestId('repeater-hop-preview');
+    expect(preview).toHaveTextContent('Will block hash 27 (1 byte).');
+    expect(preview).toHaveTextContent('blocked along with it: Valley');
+
+    fireEvent.click(screen.getByRole('radio', { name: /2 bytes: 27AB/ }));
+    expect(screen.getByLabelText('Repeater hash')).toHaveValue('27AB');
+    expect(preview).toHaveTextContent('No other known repeater has this hash.');
+    fireEvent.click(screen.getByRole('button', { name: 'Block repeater' }));
+    await waitFor(() =>
+      expect(mocks.spamGuardAction).toHaveBeenCalledWith('block_hop', { hop: '27AB' }, undefined)
+    );
+  });
+
+  it('shows who has a typed hash and refuses one that is none', async () => {
+    await renderView();
+    openTab('Blocking by source repeater');
+    const input = screen.getByLabelText('Repeater hash');
+    const button = screen.getByRole('button', { name: 'Block repeater' });
+
+    fireEvent.change(input, { target: { value: '2' } });
+    expect(button).toBeDisabled();
+    expect(screen.getByText(/A repeater hash is 2, 4 or 6 hex characters/)).toBeInTheDocument();
+    expect(screen.queryByTestId('repeater-hop-preview')).toBeNull();
+
+    fireEvent.change(input, { target: { value: '27' } });
+    const preview = screen.getByTestId('repeater-hop-preview');
+    expect(preview).toHaveTextContent('all blocked: Hilltop, Valley');
+    // hop:27 is already blocked in this state.
+    expect(preview).toHaveTextContent('27 is already blocked.');
+  });
+
   it('blocks a repeater and a text by hand', async () => {
     await renderView();
     openTab('Blocking by source repeater');

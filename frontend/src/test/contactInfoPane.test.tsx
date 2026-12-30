@@ -15,19 +15,20 @@ beforeAll(async () => {
   await import('../components/ContactInfoBody');
 }, 60_000);
 
-const { getContactAnalytics, contactTelemetryHistory, updateContactAnnotations } = vi.hoisted(
-  () => ({
+const { getContactAnalytics, contactTelemetryHistory, updateContactAnnotations, getSpamGuard } =
+  vi.hoisted(() => ({
+    getSpamGuard: vi.fn(),
     getContactAnalytics: vi.fn(),
     contactTelemetryHistory: vi.fn(),
     updateContactAnnotations: vi.fn(),
-  })
-);
+  }));
 
 vi.mock('../api', () => ({
   api: {
     getContactAnalytics,
     contactTelemetryHistory,
     updateContactAnnotations,
+    getSpamGuard,
     contactLocationHistory: vi.fn().mockResolvedValue([]),
     getNodeLoops: vi.fn().mockResolvedValue({
       kinds: { loop: 0, probable: 0, possible: 0 },
@@ -154,6 +155,30 @@ describe('ContactInfoPane', () => {
     updateContactAnnotations.mockResolvedValue({ status: 'ok', public_key: 'AA'.repeat(32) });
     baseProps.onSearchMessagesByKey = vi.fn();
     baseProps.onSearchMessagesByName = vi.fn();
+    getSpamGuard.mockReset();
+    getSpamGuard.mockResolvedValue({
+      enabled: false,
+      settings: { channels: [] },
+      block_list: [],
+      messages: [],
+    });
+  });
+
+  it('offers a Spam Guard block for a repeater and loads it for no one else', async () => {
+    const person = createContact();
+    getContactAnalytics.mockResolvedValue(createAnalytics(person));
+    const { unmount } = render(<ContactInfoPane {...baseProps} contactKey={person.public_key} />);
+    await screen.findByLabelText('Notes');
+    expect(screen.queryByRole('button', { name: /in Spam Guard/ })).toBeNull();
+    expect(getSpamGuard).not.toHaveBeenCalled();
+    unmount();
+
+    const node = createContact({ name: 'Hilltop', type: 2 });
+    getContactAnalytics.mockResolvedValue(createAnalytics(node));
+    render(<ContactInfoPane {...baseProps} contacts={[node]} contactKey={node.public_key} />);
+    const card = await screen.findByTestId('contact-spam-repeater');
+    expect(card).toHaveTextContent('Spam Guard is switched off');
+    expect(getSpamGuard).toHaveBeenCalled();
   });
 
   it('saves notes via the annotations endpoint', async () => {
