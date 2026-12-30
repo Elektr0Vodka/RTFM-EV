@@ -5397,6 +5397,10 @@ export interface SpamKnownList {
 export interface SpamContactList {
   total: number;
   names: string[];
+  /** Contacts left out because they are on Trusted names. */
+  on_trusted: number;
+  /** Contacts left out because they are on Never-trusted names. */
+  on_never: number;
 }
 
 export interface SpamBlock {
@@ -5427,6 +5431,8 @@ export interface SpamBlock {
   gated: boolean;
   /** Pattern blocks: the user chose to keep it until they remove it. */
   kept?: boolean;
+  /** Pattern blocks: it lets nobody through, known people and trusted names too. */
+  everyone?: boolean;
   /** Lasts at most a week and cannot be kept (spam, not opinions). */
   week_at_most?: boolean;
   /** Hop blocks: the match mode in force. */
@@ -5443,7 +5449,7 @@ export interface SpamPatternResult {
   /** There were more messages than could be checked in time. */
   limited: boolean;
   matched: number;
-  /** Matches from names Spam Guard knows: a block lets those through. */
+  /** Matches from names Spam Guard knows: let through, unless the block is for everyone. */
   known: number;
   known_people: number;
   /** Set when the pattern cannot be saved because it matches ordinary chat. */

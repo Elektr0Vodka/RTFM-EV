@@ -14,9 +14,13 @@ export function formatDuration(seconds: number, t: TFn): string {
 }
 
 export function formatExpiry(block: SpamBlock, nowSeconds: number, t: TFn): string {
-  const left = block.expires - nowSeconds;
-  if (left > PERMANENT_SECONDS) return t('spam_expiry_permanent');
-  return t('spam_expiry_in', { time: formatDuration(left, t) });
+  if (hasNoEnd(block, nowSeconds)) return t('spam_expiry_permanent');
+  return t('spam_expiry_in', { time: formatDuration(block.expires - nowSeconds, t) });
+}
+
+/** The block stays until the user removes it. */
+export function hasNoEnd(block: SpamBlock, nowSeconds: number): boolean {
+  return block.expires - nowSeconds > PERMANENT_SECONDS;
 }
 
 /** What a block holds back, in words. */

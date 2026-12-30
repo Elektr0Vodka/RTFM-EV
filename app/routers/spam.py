@@ -73,6 +73,13 @@ class SpamGuardPatternRequest(BaseModel):
         max_length=64,
         description="Channel key; every channel Spam Guard reads when left out",
     )
+    everyone: bool = Field(
+        default=False,
+        description=(
+            "The block would let nobody through: matches from known people come first "
+            "in the samples"
+        ),
+    )
 
 
 class SpamGuardPatternResult(BaseModel):
@@ -82,7 +89,10 @@ class SpamGuardPatternResult(BaseModel):
     limited: bool = Field(description="There were more messages than could be checked in time")
     matched: int
     known: int = Field(
-        description="Matches from names Spam Guard knows, which a block lets through"
+        description=(
+            "Matches from names Spam Guard knows; a block lets them through unless it is "
+            "for everyone"
+        )
     )
     known_people: int = Field(description="How many known names those matches are from")
     refusal: Literal["known_people"] | None = Field(
@@ -114,6 +124,7 @@ async def get_spam_guard() -> dict[str, Any]:
     """Everything the Spam Guard page shows: settings, blocks, held messages,
     recent messages with their signals, numbers for the overview and health."""
     await spam_guard.ensure_loaded()
+    await spam_guard.refresh_contacts_while_off()
     return spam_guard.snapshot()
 
 
@@ -157,9 +168,10 @@ async def get_spam_guard_contacts(
     offset: int = Query(default=0, ge=0),
 ) -> dict[str, Any]:
     """Names trusted as a contact the user has a relationship with, without the
-    names on the trusted and never-trusted lists. Empty while
-    ``trust_contacts`` is off."""
+    names on the trusted and never-trusted lists (``on_trusted`` and
+    ``on_never`` count those). Empty while ``trust_contacts`` is off."""
     await spam_guard.ensure_loaded()
+    await spam_guard.refresh_contacts_while_off()
     return spam_guard.detector.contact_list(q=q, limit=limit, offset=offset)
 
 
@@ -196,7 +208,9 @@ async def try_spam_guard_pattern(request: SpamGuardPatternRequest) -> dict[str, 
     nothing. 400 when the pattern is invalid, too slow or matches an empty text."""
     await spam_guard.ensure_loaded()
     try:
-        return await spam_guard.try_pattern(request.pattern, request.channel)
+        return await spam_guard.try_pattern(
+            request.pattern, request.channel, everyone=request.everyone
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

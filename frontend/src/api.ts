@@ -719,10 +719,14 @@ export const api = {
       `/spam-guard/contacts?${new URLSearchParams({ q: query, limit: String(limit), offset: String(offset) })}`
     ),
   /** What a text pattern would have matched in the last week. Saves nothing. */
-  trySpamGuardPattern: (pattern: string, channel?: string) =>
+  trySpamGuardPattern: (pattern: string, channel?: string, everyone?: boolean) =>
     fetchJson<SpamPatternResult>('/spam-guard/try-pattern', {
       method: 'POST',
-      body: JSON.stringify({ pattern, channel: channel ?? null }),
+      body: JSON.stringify({
+        pattern,
+        channel: channel ?? null,
+        ...(everyone ? { everyone: true } : {}),
+      }),
     }),
   getSpamGuardRules: (preview = false) =>
     fetchJson<SpamGuardRules>(`/spam-guard/rules${preview ? '?preview=true' : ''}`),

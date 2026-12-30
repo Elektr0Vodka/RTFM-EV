@@ -16,10 +16,13 @@ type Lasts = 'default' | 'week' | 'keep';
 
 function TryResult({
   result,
+  everyone,
   disabled,
   onBlockAnyway,
 }: {
   result: SpamPatternResult;
+  /** The answer is for a block that stops known people too. */
+  everyone: boolean;
   disabled: boolean;
   onBlockAnyway: () => void;
 }) {
@@ -27,7 +30,7 @@ function TryResult({
   return (
     <div className="space-y-2 text-compact" role="status">
       <p className="text-foreground">
-        {t('spam_pattern_result', {
+        {t(everyone ? 'spam_pattern_result_everyone' : 'spam_pattern_result', {
           matched: result.matched,
           checked: result.checked,
           days: result.days,
@@ -38,7 +41,10 @@ function TryResult({
       {result.refusal && (
         <div className="space-y-2">
           <p className="text-warning">
-            {t('spam_pattern_too_broad', { people: result.known_people, days: result.days })}
+            {t(everyone ? 'spam_pattern_too_broad_everyone' : 'spam_pattern_too_broad', {
+              people: result.known_people,
+              days: result.days,
+            })}
           </p>
           <Button
             type="button"
@@ -58,7 +64,7 @@ function TryResult({
               <span className="font-medium text-foreground">{sample.sender || '?'}</span>{' '}
               {sample.known && (
                 <span className="text-xs text-muted-foreground">
-                  ({t('spam_pattern_known_passes')}){' '}
+                  ({t(everyone ? 'spam_pattern_known_stopped' : 'spam_pattern_known_passes')}){' '}
                 </span>
               )}
               <span className="text-muted-foreground">{sample.text}</span>
@@ -84,14 +90,16 @@ export function SpamPatternBlock({
   // The first channel, unless the user picks another one or all of them ('').
   const [picked, setPicked] = useState<string | null>(null);
   const [lasts, setLasts] = useState<Lasts>('default');
+  // Who it lets through: known people and trusted names, or nobody.
+  const [everyone, setEveryone] = useState(false);
   const [trying, setTrying] = useState(false);
   const [result, setResult] = useState<{ asked: string; found: SpamPatternResult } | null>(null);
   const [error, setError] = useState<{ asked: string; message: string } | null>(null);
 
   const channel =
     picked === '' || channels.some((c) => c.key === picked) ? picked! : (channels[0]?.key ?? '');
-  // An answer belongs to the pattern and channel it was asked for.
-  const asked = JSON.stringify([pattern, channel]);
+  // An answer belongs to the pattern, channel and choice it was asked for.
+  const asked = JSON.stringify([pattern, channel, everyone]);
   const found = result?.asked === asked ? result.found : null;
   const problem = error?.asked === asked ? error.message : null;
   const empty = !pattern.trim() || channels.length === 0;
@@ -101,7 +109,11 @@ export function SpamPatternBlock({
     setTrying(true);
     setError(null);
     try {
-      const answer = await api.trySpamGuardPattern(pattern, channel || undefined);
+      const answer = await api.trySpamGuardPattern(
+        pattern,
+        channel || undefined,
+        ...(everyone ? [true] : [])
+      );
       setResult({ asked, found: answer });
       return answer;
     } catch (err) {
@@ -123,12 +135,14 @@ export function SpamPatternBlock({
       ...(channel ? { channel } : {}),
       ...(lasts === 'week' ? { ttl_seconds: WEEK_SECONDS } : {}),
       ...(lasts === 'keep' ? { keep: true } : {}),
+      ...(everyone ? { everyone: true } : {}),
       ...(anyway ? { anyway: true } : {}),
     });
     if (ok) {
       // Keep what was typed in the meantime.
       setPattern((now) => (now === pattern ? '' : now));
       setLasts('default');
+      setEveryone(false);
     }
   };
 
@@ -164,6 +178,24 @@ export function SpamPatternBlock({
           </p>
           {!empty && pattern !== pattern.trim() && (
             <p className="text-xs text-warning">{t('spam_pattern_spaces_note')}</p>
+          )}
+        </div>
+        <div className="space-y-1">
+          <label htmlFor="spam-block-pattern-spares" className="block text-compact text-foreground">
+            {t('spam_pattern_spares_label')}
+          </label>
+          <Select
+            id="spam-block-pattern-spares"
+            fieldSize="sm"
+            className="w-auto max-w-full"
+            value={everyone ? 'nobody' : 'known'}
+            onChange={(e) => setEveryone(e.target.value === 'nobody')}
+          >
+            <option value="known">{t('spam_pattern_spares_known')}</option>
+            <option value="nobody">{t('spam_pattern_spares_nobody')}</option>
+          </Select>
+          {everyone && (
+            <p className="text-compact text-warning">{t('spam_pattern_everyone_note')}</p>
           )}
         </div>
         <div className="flex flex-wrap items-end gap-2">
@@ -211,7 +243,9 @@ export function SpamPatternBlock({
           </Button>
         </div>
         {lasts === 'keep' && (
-          <p className="text-compact text-warning">{t('spam_pattern_keep_note')}</p>
+          <p className="text-compact text-warning">
+            {t(everyone ? 'spam_pattern_keep_note_everyone' : 'spam_pattern_keep_note')}
+          </p>
         )}
       </form>
       {problem !== null && (
@@ -220,7 +254,12 @@ export function SpamPatternBlock({
         </p>
       )}
       {found && (
-        <TryResult result={found} disabled={cannotBlock} onBlockAnyway={() => void block(true)} />
+        <TryResult
+          result={found}
+          everyone={everyone}
+          disabled={cannotBlock}
+          onBlockAnyway={() => void block(true)}
+        />
       )}
     </section>
   );

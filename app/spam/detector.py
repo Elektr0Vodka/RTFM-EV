@@ -116,8 +116,8 @@ ESTABLISHED_MESSAGES = 5
 # block, a repeater block that does not let known people through) lasts at most
 # a week and cannot be kept for ever. A text you block yourself must be long
 # enough to be a spam message rather than a word or a name. The one exception is
-# a pattern the user chose to keep (``Block.kept``); it still lets known people
-# through.
+# a pattern the user chose to keep (``Block.kept``), whether it lets known people
+# through or counts for everyone (``Block.everyone``).
 MAX_PEOPLE_BLOCK_SECONDS = 7 * 86400
 MANUAL_TEXT_MIN_CHARS = 12
 # Blocks on what a message says.
@@ -245,6 +245,8 @@ class Block:
     user_allowed: list[str] = field(default_factory=list)
     # Pattern blocks: the user chose to keep it until they remove it.
     kept: bool = False
+    # Pattern blocks: it lets nobody through, known people and trusted names too.
+    everyone: bool = False
 
 
 Outcome = Literal["clean", "stopped", "let_through", "held"]
@@ -597,13 +599,19 @@ class SpamDetector:
     def contact_list(self, q: str = "", limit: int = 50, offset: int = 0) -> dict[str, Any]:
         """Contacts the user has a relationship with, whose name counts as trusted.
         Without the names on the user's own two lists (the trusted one only
-        while it is in use: off, a contact on it is trusted as a contact)."""
+        while it is in use: off, a contact on it is trusted as a contact).
+        ``on_trusted`` and ``on_never`` say how many that leaves out, so an empty
+        list can say why. A search counts only the names it would have shown."""
         needle = q.strip().casefold()
+        found = {n for n in self.contact_senders if needle in n.casefold()}
         mine = self.allow_senders if self.trust_allow_senders else set()
-        names = sorted(self.contact_senders - mine - self.deny_senders, key=str.casefold)
-        if needle:
-            names = [name for name in names if needle in name.casefold()]
-        return {"total": len(names), "names": names[offset : offset + limit]}
+        names = sorted(found - mine - self.deny_senders, key=str.casefold)
+        return {
+            "total": len(names),
+            "names": names[offset : offset + limit],
+            "on_trusted": len((found & mine) - self.deny_senders),
+            "on_never": len(found & self.deny_senders),
+        }
 
     def _familiar(self, name: str) -> bool:
         """Trusted, known or established: a name the newer-flood signals leave alone."""
@@ -714,6 +722,9 @@ class SpamDetector:
         the rendered rules (see ``app/spam/rules.py``).
         """
         if block.kind in _TEXT_KINDS:
+            # A pattern the user made for everyone.
+            if block.everyone:
+                return False
             # Spam, not opinions: a text you block stops names it does not know,
             # never what people it knows say.
             if block.reason in _USER_TEXT_REASONS:
@@ -967,6 +978,7 @@ class SpamDetector:
         padding: int | None = None,
         match: HopMatch | None = None,
         kept: bool = False,
+        everyone: bool = False,
     ) -> bool:
         """Create the block, or renew it. True when it is new."""
         now = self._clock()
@@ -992,6 +1004,7 @@ class SpamDetector:
                 padding=padding,
                 match=match,
                 kept=kept,
+                everyone=everyone,
             )
             self._cap(self.blocks[key])
             if source != "dedupe":  # routine, and there are many of them
@@ -2186,17 +2199,21 @@ class SpamDetector:
         channel: str | None = None,
         ttl_seconds: int | None = None,
         keep: bool = False,
+        everyone: object = False,
     ) -> dict[str, Any]:
         """Block messages a regular expression is found in: on one channel, or on
         every channel Spam Guard reads without ``channel``. ``keep`` leaves it in
         place until it is removed; otherwise it ends within a week like any text
-        block. The runtime first checks it against stored messages
-        (``SpamGuardRuntime.try_pattern``)."""
+        block. ``everyone`` also stops known people, trusted names and trusted
+        contacts; only ``True`` itself counts. The same pattern on the same
+        channel replaces the earlier block, whichever it was. The runtime first
+        checks it against stored messages (``SpamGuardRuntime.try_pattern``)."""
         pattern = clean_text_pattern(pattern)
         scope = self.pattern_channel(channel)
         for allowed in self.allow_texts:
             if pattern_matches(pattern, allowed):
                 raise ValueError(f"This pattern matches an allowed text: {allowed}")
+        everyone = everyone is True
         key = pattern_block_key(pattern, scope)
         self.suppressed.pop(key, None)
         self.blocks.pop(key, None)
@@ -2209,6 +2226,7 @@ class SpamDetector:
             channel=scope,
             ttl=PERMANENT_SECONDS if keep else ttl_seconds,
             kept=bool(keep),
+            everyone=everyone,
         )
         return {"key": key, "pattern": pattern}
 

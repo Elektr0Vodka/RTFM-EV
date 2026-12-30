@@ -7,7 +7,7 @@ import { Button } from '../ui/button';
 import { SpamListGroup, SpamShowMore } from './SpamListGroup';
 import { ROW_ACTIONS, ROW_COMPACT, ROW_GRID, ROW_LIST } from './spamRowLayout';
 import { useShowMore } from './useShowMore';
-import { blockLabel, formatExpiry, reasonLabel } from './spamGuardText';
+import { blockLabel, formatExpiry, hasNoEnd, reasonLabel } from './spamGuardText';
 import { TAB_TUNABLES } from './spamGuardTunables';
 import { SpamTunableList } from './SpamTunableList';
 import type { SpamSettingsForm } from './useSpamSettingsForm';
@@ -73,6 +73,8 @@ function BlockRow({
 }) {
   const t = useT();
   const now = Date.now() / 1000;
+  // Stops people the user knows and never ends: said on a line of its own.
+  const everyoneForGood = block.everyone === true && hasNoEnd(block, now);
   const modes: SpamGuardHopMatch[] =
     state.backend === 'host'
       ? ['contains_known', 'exact_paths', 'contains', 'starts_at']
@@ -91,8 +93,12 @@ function BlockRow({
           <div className="text-xs text-muted-foreground">
             {t('spam_block_meta', { hits: block.hits, expiry: formatExpiry(block, now, t) })}
             {block.gated ? ` | ${t('spam_block_gated')}` : ''}
+            {block.everyone && !everyoneForGood ? ` | ${t('spam_block_everyone')}` : ''}
             {block.observe ? ` | ${t('spam_block_observing')}` : ''}
           </div>
+          {everyoneForGood && (
+            <p className="text-compact text-warning">{t('spam_block_everyone_no_end')}</p>
+          )}
         </div>
         <div className={ROW_ACTIONS}>
           <Button

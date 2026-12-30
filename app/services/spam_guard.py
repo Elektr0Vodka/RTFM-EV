@@ -43,7 +43,12 @@ from app.services.host_repeater_link import radio_snapshot
 from app.services.policy_verdict import policy_verdicts
 from app.services.spam_backend_host import HostBackend
 from app.services.spam_backend_openhop import FAILURES_BAD, OpenHopBackend
-from app.spam.detector import CAMPAIGN_REGULARS, DecideResult, Event, SpamDetector
+from app.spam.detector import (
+    CAMPAIGN_REGULARS,
+    DecideResult,
+    Event,
+    SpamDetector,
+)
 from app.spam.evidence import label_record, message_record
 from app.spam.patterns import clean_text_pattern, pattern_matches
 from app.spam.rules import RuleSet, render
@@ -222,6 +227,11 @@ class SpamGuardRuntime:
             keys.setdefault(name, set()).add(key)
         return self.detector.set_contact_senders(keys, keys)
 
+    async def refresh_contacts_while_off(self) -> None:
+        """Off, no tick reads the contacts: the page asks for them when it loads."""
+        if not self.enabled:
+            await self._read_contacts()
+
     async def ensure_loaded(self) -> None:
         if not self.loaded:
             await self.load()
@@ -230,6 +240,9 @@ class SpamGuardRuntime:
         """Follow the master switch: off clears our rules and stops the clock."""
         self.enabled = enabled
         if enabled:
+            # They may have changed while it was off; the rules carry the names.
+            # No lock: ``load`` can run inside one (``action`` -> ``ensure_loaded``).
+            await self._read_contacts()
             if self._tick_task is None or self._tick_task.done():
                 self._tick_task = asyncio.create_task(self._tick_loop())
         else:
@@ -558,8 +571,13 @@ class SpamGuardRuntime:
         self.broadcast()
         return version
 
-    async def try_pattern(self, pattern: str, channel: str | None = None) -> dict[str, Any]:
+    async def try_pattern(
+        self, pattern: str, channel: str | None = None, *, everyone: bool = False
+    ) -> dict[str, Any]:
         """What a pattern would have caught in the stored messages of the last week.
+
+        With ``everyone`` the block would stop known people too, so their messages
+        come first in the examples.
 
         Changes nothing. Raises ValueError for a pattern that is refused as it
         stands; ``refusal`` says when it is refused for what it matches. The
@@ -586,13 +604,17 @@ class SpamGuardRuntime:
         checked, found = await asyncio.to_thread(scan)
         known = [self.detector.is_known(sender) for _, sender, _, _ in found]
         people = {row[1] for row, familiar in zip(found, known, strict=True) if familiar}
+        shown = list(zip(found, known, strict=True))
+        if everyone:
+            shown.sort(key=lambda match: not match[1])  # stable: newest first in each
         return {
             "pattern": pattern,
             "days": TRY_DAYS,
             "checked": checked,
             "limited": checked < len(rows),
             "matched": len(found),
-            # Matches a block would let through, and from how many people.
+            # Matches from known people, and from how many: let through, or with
+            # ``everyone`` stopped.
             "known": sum(known),
             "known_people": len(people),
             "refusal": "known_people" if len(people) >= TRY_KNOWN_PEOPLE else None,
@@ -604,9 +626,7 @@ class SpamGuardRuntime:
                     "channel": key,
                     "known": familiar,
                 }
-                for (ts, sender, text, key), familiar in list(zip(found, known, strict=True))[
-                    :TRY_SAMPLES
-                ]
+                for (ts, sender, text, key), familiar in shown[:TRY_SAMPLES]
             ],
         }
 
@@ -614,16 +634,24 @@ class SpamGuardRuntime:
         """Refuse a pattern that is found in what several known people say.
 
         ``anyway: true`` in the body skips this check: the user saw the number
-        and wants the block. Known people still pass it.
+        and wants the block. Known people still pass it, unless the body has
+        ``everyone: true``.
         """
         if body.get("anyway") is True:
             return
-        tried = await self.try_pattern(body.get("pattern", ""), body.get("channel"))
+        everyone = body.get("everyone") is True
+        tried = await self.try_pattern(
+            body.get("pattern", ""), body.get("channel"), everyone=everyone
+        )
         if tried["refusal"]:
+            effect = (
+                "with this choice it would stop them too"
+                if everyone
+                else "it would also hold back ordinary chat from new names"
+            )
             raise ValueError(
                 f"This pattern matches messages of {tried['known_people']} people Spam Guard "
-                f"knows in the last {TRY_DAYS} days, so it would also hold back "
-                "ordinary chat from new names"
+                f"knows in the last {TRY_DAYS} days, so {effect}"
             )
 
     async def action(

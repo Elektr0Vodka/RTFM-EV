@@ -14,12 +14,13 @@ import pytest
 from fastapi import HTTPException
 
 from app.pattern_guard import slow_pattern_reason
-from app.repository import ChannelRepository, MessageRepository
+from app.repository import ChannelRepository, MessageRepository, RawPacketRepository
 from app.routers import spam as router_module
 from app.services import spam_guard as spam_guard_module
 from app.services.host_repeater import HostRepeaterRuntime
 from app.services.host_repeater_policy import evaluate_layers
 from app.services.host_repeater_settings import PolicyConfig, PolicyRule
+from app.services.messages import create_message_from_decrypted, create_outgoing_channel_message
 from app.services.openhop_api import OpenHopClient
 from app.services.policy_verdict import NodePolicy
 from app.services.spam_backend_host import HostBackend
@@ -491,9 +492,9 @@ async def store(sender, text, *, age=60, channel=PUBLIC, outgoing=False):
     )
 
 
-async def attempt(pattern, channel=None):
+async def attempt(pattern, channel=None, everyone=False):
     return await router_module.try_spam_guard_pattern(
-        router_module.SpamGuardPatternRequest(pattern=pattern, channel=channel)
+        router_module.SpamGuardPatternRequest(pattern=pattern, channel=channel, everyone=everyone)
     )
 
 
@@ -642,3 +643,319 @@ def test_a_refusal_speaks_about_the_pattern_as_typed():
         clean_text_pattern("(")
     with pytest.raises(ValueError, match=r"such as \.\*\.\*\.\*$"):
         clean_text_pattern(".*.*.*x")
+
+
+# ── A pattern that counts for everyone ──────────────────────────────────
+
+
+def three_spared(**config):
+    """A detector with one of each name a pattern normally lets through."""
+    det, clock = make(allow_senders=["Trusted"], **config)
+    det.action("add_known", sender="Regular")
+    det.set_contact_senders(["Contact"])
+    return det, clock
+
+
+SPARED = ["Trusted", "Regular", "Contact"]
+
+
+class TestForEveryone:
+    @pytest.mark.parametrize("sender", SPARED)
+    def test_stops_and_marks_the_names_a_pattern_normally_lets_through(self, sender):
+        det, clock = three_spared()
+        key = det.action("block_pattern", pattern=PATTERN, everyone=True)["key"]
+        event = det.ingest(
+            ts=clock.now + 1,
+            path=("27", "B1"),
+            sender=sender,
+            text=RANDOM,
+            channel=PUBLIC,
+            message_id=7,
+        )
+        assert event.matched == key and event.spam
+        assert 7 in det.decide().flag
+
+    @pytest.mark.parametrize("sender", SPARED)
+    @pytest.mark.parametrize("choice", [{}, {"everyone": False}])
+    def test_the_default_still_lets_them_through(self, sender, choice):
+        det, clock = three_spared()
+        key = det.action("block_pattern", pattern=PATTERN, **choice)["key"]
+        assert say(det, clock, sender, RANDOM).matched is None
+        assert det.gated(det.blocks[key]) and not det.blocks[key].everyone
+
+    def test_only_a_real_yes_counts(self):
+        det, clock = three_spared()
+        for no in (False, None, "false", "true", 1):
+            det.action("block_pattern", pattern=PATTERN, everyone=no)
+            assert say(det, clock, "Regular", RANDOM).matched is None
+
+    def test_never_trusted_names_stay_as_they_are(self):
+        det, clock = make(deny_senders=["Mallory"])
+        for everyone in (False, True):
+            key = det.action("block_pattern", pattern=PATTERN, everyone=everyone)["key"]
+            assert say(det, clock, "Mallory", RANDOM).matched == key
+
+    def test_stays_on_its_channel(self):
+        det, clock = three_spared()
+        det.action("block_pattern", pattern=PATTERN, channel=PUBLIC, everyone=True)
+        assert say(det, clock, "Regular", RANDOM, channel=OTHER).matched is None
+
+    def test_lasts_at_most_a_week(self):
+        det, clock = make()
+        key = det.action("block_pattern", pattern=PATTERN, ttl_seconds=99 * 86400, everyone=True)[
+            "key"
+        ]
+        assert det.week_at_most(det.blocks[key])
+        assert det.blocks[key].expires <= clock.now + WEEK
+        with pytest.raises(ValueError, match="7 days"):
+            det.action("extend", key=key, permanent=True)
+
+    def test_can_be_kept_and_then_has_no_end(self):
+        det, clock = three_spared()
+        key = det.action("block_pattern", pattern=PATTERN, keep=True, everyone=True)["key"]
+        block = det.blocks[key]
+        assert block.kept and block.everyone
+        assert not det.week_at_most(block) and not det.gated(block)
+        clock.now += 90 * 86400
+        det.decide()
+        assert det.blocks[key].expires > clock.now + 365 * 86400
+        assert say(det, clock, "Trusted", RANDOM).matched == key
+        det.action("extend", key=key, permanent=True)
+        assert det.blocks[key].expires > clock.now + 365 * 86400
+        det.action("unblock", key=key)
+        assert say(det, clock, "Trusted", RANDOM).matched is None
+
+    def test_the_same_pattern_with_the_other_choice_replaces_the_block(self):
+        det, clock = three_spared()
+        first = det.action("block_pattern", pattern=PATTERN, keep=True)["key"]
+        key = det.action("block_pattern", pattern=PATTERN, everyone=True)["key"]
+        assert key == first and len(det.blocks) == 1
+        assert det.blocks[key].everyone and not det.blocks[key].kept
+        assert say(det, clock, "Regular", RANDOM).matched == key
+        det.action("block_pattern", pattern=PATTERN)
+        assert say(det, clock, "Regular", RANDOM).matched is None
+
+    def test_is_checked_before_the_blocks_that_let_known_people_through(self):
+        det, clock = make()
+        clock.now += 1
+        key = det.action("block_pattern", pattern=PATTERN, everyone=True)["key"]
+        clock.now += 1
+        det.action("lockdown", minutes=30)
+        assert det.ordered_blocks()[0].key == key
+
+    def test_survives_a_restart_and_reads_older_state_as_before(self):
+        det, clock = three_spared()
+        key = det.action("block_pattern", pattern=PATTERN, everyone=True)["key"]
+        state = json.loads(json.dumps(det.dump()))
+        fresh, fresh_clock = three_spared()
+        fresh_clock.now = clock.now
+        fresh.load(state)
+        assert fresh.blocks[key].everyone
+        assert say(fresh, fresh_clock, "Regular", RANDOM).matched == key
+        kept = det.action("block_pattern", pattern=PATTERN, keep=True, everyone=True)["key"]
+        saved = json.loads(json.dumps(det.dump()))
+        clock.now += 90 * 86400
+        again, again_clock = three_spared()
+        again_clock.now = clock.now
+        again.load(saved)
+        assert again.blocks[kept].kept and again.blocks[kept].everyone
+        assert again.blocks[kept].expires == det.blocks[kept].expires
+        assert say(again, again_clock, "Regular", RANDOM).matched == kept
+        for dialect in ("host", "openhop"):
+            assert len(render(again, dialect).before) == 2  # one per channel
+        # What an older version writes back: the field is not there.
+        del state["blocks"][key]["everyone"]
+        fresh.load(state)
+        assert fresh.gated(fresh.blocks[key])
+
+    def test_an_allowed_text_wins(self):
+        det, _ = make()
+        det.action("block_pattern", pattern=r"antenna\w*", everyone=True)
+        det.action("allow_text", text="antennas for sale")
+        assert not det.blocks
+        with pytest.raises(ValueError, match="allowed text"):
+            det.action("block_pattern", pattern=r"antenna\w*", everyone=True)
+
+    def test_not_spam_trusts_the_sender_but_the_pattern_keeps_counting(self):
+        det, clock = make()
+        key = det.action("block_pattern", pattern=PATTERN, everyone=True)["key"]
+        say(det, clock, "Newcomer", RANDOM)
+        det.action("not_spam", sender="Newcomer", matched=key)
+        assert det.trusts("Newcomer")
+        assert say(det, clock, "Newcomer", RANDOM).matched == key
+
+
+class TestForEveryoneRules:
+    def rules(self, dialect, det=None, **args):
+        det = det or three_spared()[0]
+        det.action("block_pattern", pattern=PATTERN, everyone=True, **args)
+        return render(det, dialect)
+
+    @pytest.mark.parametrize(("dialect", "op"), [("host", "matches"), ("openhop", "matches_regex")])
+    @pytest.mark.parametrize("keep", [False, True])
+    def test_drops_before_the_users_rules_without_a_known_people_rule(self, dialect, op, keep):
+        rules = self.rules(dialect, channel=PUBLIC, keep=keep)
+        assert rules.after == [] and rules.known_senders == []
+        (drop,) = rules.before
+        assert drop["then"]["action"] == "drop" and drop["name"].endswith("(yours)")
+        assert {
+            "field": "channel_message_body",
+            "op": op,
+            "value": f"(?i){PATTERN}",
+        } in drop["if"]["all"]
+
+    @pytest.mark.parametrize("dialect", ["host", "openhop"])
+    def test_every_channel_means_those_spam_guard_reads(self, dialect):
+        rules = self.rules(dialect)
+        channels = [
+            c["value"] for r in rules.before for c in r["if"]["all"] if c["field"] == "channel_hash"
+        ]
+        assert len(channels) == 2  # Public and Other, not the bots-only channel
+
+    def test_a_private_channel_not_agreed_to_is_left_out(self):
+        det, _ = make()
+        det.action("block_pattern", pattern=PATTERN, everyone=True)
+        rules = render(det, "openhop", channels={PUBLIC})
+        assert [
+            c["value"] for r in rules.rules for c in r["if"]["all"] if c["field"] == "channel_hash"
+        ] == [PUBLIC.lower()]
+
+    def test_counts_in_the_rule_budget(self):
+        det, _ = make(overrides={"max_total_rules": 20})
+        for number in range(11):  # two channels each: 22 rules
+            det.action("block_pattern", pattern=f"spam{number}", everyone=True)
+        rules = render(det, "host")
+        assert len(rules.rules) == 20 and rules.truncated
+
+    @pytest.mark.parametrize("sender", SPARED)
+    @pytest.mark.parametrize("everyone", [False, True])
+    @pytest.mark.parametrize("text", [RANDOM, "good morning"])
+    def test_detector_host_and_node_agree(self, sender, everyone, text):
+        det, clock = three_spared()
+        det.action("block_pattern", pattern=PATTERN, everyone=everyone)
+        event = say(det, clock, sender, text)
+        expected = "drop" if everyone and text == RANDOM else "allow"
+        assert bool(event.matched) == (expected == "drop")
+        assert host_verdict(det, event) == expected
+        rules = render(det, "openhop")
+        node = NodePolicy(
+            {
+                "enabled": True,
+                "rules": rules.rules,
+                "objects": {"rtfmspam": {"known_senders": rules.known_senders}},
+            }
+        )
+        verdict = node.evaluate(group_text(sender, text), rssi=-90, snr=5.0)
+        assert (verdict or {"action": "allow"})["action"] == expected
+
+    @pytest.mark.asyncio
+    async def test_an_openhop_node_with_patterns_gets_the_rule(self):
+        node = RegexNode([USER_A], regex=True)
+
+        async def factory(*, known_node):
+            return node
+
+        backend = OpenHopBackend(client_factory=factory)
+        backend.want(self.rules("openhop"))
+        assert await backend.sync_once() == "written"
+        assert node.engine["rules"][0]["name"].startswith("rtfm-spam:pattern:")
+        assert backend.status()["patterns"] == "supported"
+
+    @pytest.mark.asyncio
+    async def test_an_openhop_node_without_patterns_gets_the_rest(self):
+        node = RegexNode([USER_A], regex=False)
+
+        async def factory(*, known_node):
+            return node
+
+        backend = OpenHopBackend(client_factory=factory)
+        det, _ = make()
+        det.action("block_text", text="cheap radios today", channel=PUBLIC)
+        backend.want(self.rules("openhop", det))
+        assert await backend.sync_once() == "written"
+        names = [r["name"] for r in node.engine["rules"]]
+        assert not any("pattern:" in n for n in names)
+        assert any(n.startswith("rtfm-spam:text:") for n in names)
+        assert backend.status()["patterns"] == "unsupported"
+
+
+@pytest.mark.asyncio
+class TestForEveryoneRuntime:
+    async def test_try_shows_the_known_people_first(self, runtime):
+        runtime.detector.action("allow_sender", sender="Dave")
+        await store("Dave", RANDOM, age=3600)
+        for number in range(25):
+            await store(f"Spam{number}", RANDOM)
+        result = await attempt(PATTERN, everyone=True)
+        assert (result["matched"], result["known"]) == (26, 1)
+        assert result["samples"][0]["sender"] == "Dave" and len(result["samples"]) == 20
+        plain = await attempt(PATTERN)
+        assert "Dave" not in {s["sender"] for s in plain["samples"]}
+
+    async def test_a_broad_pattern_says_they_would_be_stopped(self, runtime):
+        for name in ("Dave", "Sarah", "Kim"):
+            runtime.detector.action("allow_sender", sender=name)
+            await store(name, "good morning all")
+        body = {"pattern": "morning", "channel": PUBLIC, "everyone": True}
+        with pytest.raises(ValueError, match="would stop them too"):
+            await runtime.action("block_pattern", body)
+        assert not runtime.detector.blocks
+        await runtime.action("block_pattern", {**body, "anyway": True})
+        verdict = await runtime.on_channel_message(
+            message_id=1,
+            channel_key=PUBLIC,
+            sender="Dave",
+            text="morning folks",
+            path="27b1",
+            path_len=2,
+            received_at=int(runtime._clock()),
+        )
+        assert verdict.spam
+
+    async def test_kept_and_for_everyone_is_saved_and_loaded_again(self, runtime):
+        await runtime.action("block_pattern", {"pattern": PATTERN, "keep": True, "everyone": True})
+        (entry,) = runtime.snapshot()["block_list"]
+        assert entry["everyone"] is True and entry["week_at_most"] is False
+        again = SpamGuardRuntime()
+        again.host = HostBackend(HostRepeaterRuntime())
+        await again.load()
+        (block,) = again.detector.blocks.values()
+        assert block.kept and block.everyone
+        assert block.expires == entry["expires"]
+        await again.stop()
+
+    async def test_the_page_is_told(self, runtime):
+        await runtime.action("block_pattern", {"pattern": PATTERN, "everyone": True})
+        snapshot = runtime.snapshot()
+        (entry,) = snapshot["block_list"]
+        assert entry["everyone"] is True and entry["gated"] is False
+        assert entry["week_at_most"] is True
+
+    async def test_your_own_message_heard_back_is_not_judged(self, runtime):
+        await runtime.action("block_pattern", {"pattern": PATTERN, "everyone": True})
+        at = int(spam_guard_module.time.time())
+        sent = await create_outgoing_channel_message(
+            conversation_key=PUBLIC,
+            text=f"Me: {RANDOM}",
+            sender_timestamp=at,
+            received_at=at,
+            sender_name="Me",
+            sender_key="ab" * 32,
+            channel_name="Public",
+            broadcast_fn=lambda *args, **kwargs: None,
+        )
+        assert sent is not None
+        packet_id, _ = await RawPacketRepository.create(b"echo of our own message", at)
+        heard = await create_message_from_decrypted(
+            packet_id=packet_id,
+            channel_key=PUBLIC,
+            sender="Me",
+            message_text=RANDOM,
+            timestamp=at,
+            path="27",
+            path_len=1,
+            broadcast_fn=lambda *args, **kwargs: None,
+        )
+        assert heard is None and not list(runtime.detector.events)
+        stored = await MessageRepository.get_by_id(sent.id)
+        assert stored is not None and not stored.spam
