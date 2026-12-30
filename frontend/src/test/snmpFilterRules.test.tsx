@@ -38,6 +38,8 @@ describe.each(VIEWS)('made-up hops and airtime gate in the %s', (_name, View) =>
   it('shows settings and drops', () => {
     show(ON);
     expect(text('forged')).toContain('52 hashes listed, run 3');
+    // Not read over SNMP, so there is nothing to say about it.
+    expect(text('forged')).not.toContain('Direct messages');
     expect(text('forged')).toContain('Dropped: 17');
     expect(text('air_gate')).toContain('on, limit 10.5 % of an hour');
     expect(text('air_gate')).toContain('Neighbours at the limit: 1');

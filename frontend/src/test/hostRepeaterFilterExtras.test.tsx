@@ -28,6 +28,7 @@ function makeDraft(overrides: Partial<HostRepeaterSettings> = {}): HostRepeaterS
     filter_path_first: 0,
     filter_forged_hops: [],
     filter_forged_run: 3,
+    filter_forged_dm: false,
     filter_air_gate: false,
     filter_air_limit: 0,
     filter_keys: [],
@@ -228,6 +229,19 @@ describe('HostRepeaterFilterExtras', () => {
         target: { value: '4' },
       });
       expect(current().filter_forged_run).toBe(4);
+    });
+
+    it('drops direct messages too when asked, and says what that costs', () => {
+      const { current } = setup({ filter_forged_hops: ['BEEF'] });
+      const box = screen.getByLabelText('Drop direct messages too');
+      expect(box).not.toBeChecked();
+      expect(screen.getByText(/88 to 89% of the fake direct messages/)).toHaveTextContent(
+        '0.26% of ordinary ones (176 of 67,274)'
+      );
+      fireEvent.click(box);
+      expect(current()).toMatchObject({ filter_forged_dm: true, filter_forged_hops: ['BEEF'] });
+      fireEvent.click(box);
+      expect(current().filter_forged_dm).toBe(false);
     });
 
     it('sets the airtime gate and says how it differs from our own budget', () => {

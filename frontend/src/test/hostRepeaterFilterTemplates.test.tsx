@@ -28,6 +28,7 @@ const start = {
   filter_path_first: 0,
   filter_forged_hops: [],
   filter_forged_run: 3,
+  filter_forged_dm: false,
   filter_air_gate: false,
   filter_air_limit: 0,
   filter_keys: [],

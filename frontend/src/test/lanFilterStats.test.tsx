@@ -30,14 +30,15 @@ const rate = (at: number, changes: Partial<LanFilterRate> = {}): LanFilterRate =
   dry_run: false,
   dropped: 0,
   forged: 0,
+  forged_dm: 0,
   air_gate: 0,
   ...changes,
 });
 
 /** Firmware without the two new rules. */
 const OLDER: Parameters<typeof lanFilter>[0] = {
-  totals: { forged: null, air_gate: null },
-  forged: { listed: null, run: null },
+  totals: { forged: null, forged_dm: null, air_gate: null },
+  forged: { listed: null, run: null, dm: null },
   air_gate: { enabled: null, limit: null, no_limit: null, over: null },
 };
 
@@ -88,15 +89,53 @@ describe('the packet filter of an observer', () => {
       'Path-prefix block412',
     ]);
     // Everything but the exceptions, which were relayed.
-    expect(section).toHaveTextContent('3,208');
+    expect(section).toHaveTextContent('3,438');
     expect(section).toHaveTextContent('Relayed because of an exception: 900');
     expect(section).toHaveTextContent('Other rules that dropped nothing: 2');
+  });
+
+  it('counts direct messages apart from channel floods', async () => {
+    const section = await show(lanFilter());
+    expect(rule('forged')).toContain('Dropped: 1,017');
+    expect(rule('forged')).toContain('Direct messages: on · Dropped: 230');
+    expect(within(section).getByTestId('lan-filter-drops')).toHaveTextContent(
+      'Made-up hops, direct messages230'
+    );
+  });
+
+  it('says that direct messages are left alone', async () => {
+    await show(lanFilter({ forged: { listed: 52, run: 3, dm: false }, totals: { forged_dm: 0 } }));
+    expect(rule('forged')).toContain('Direct messages: off · Dropped: 0');
+  });
+
+  it('says unknown for firmware that has the rule but not the option', async () => {
+    const section = await show(
+      lanFilter({ forged: { listed: 52, run: 3, dm: null }, totals: { forged_dm: null } })
+    );
+    expect(rule('forged')).toContain('52 hashes listed, run 3');
+    expect(rule('forged')).toMatch(/Direct messages: unknown$/);
+    expect(within(section).getByTestId('lan-filter-drops')).not.toHaveTextContent(
+      'direct messages'
+    );
+  });
+
+  it('draws direct messages apart once some were dropped', async () => {
+    mocks.lanFilterHistory.mockResolvedValue(
+      [600, 300].map((ago, i) => rate(NOW - ago, { dropped: i * 9, forged_dm: i }))
+    );
+    const section = await show(lanFilter());
+    await within(section).findByRole('img', {
+      name: 'Dropped per hour, made-up hops, direct messages',
+    });
+    expect(
+      within(section).queryByRole('img', { name: 'Dropped per hour, made-up hops' })
+    ).not.toBeInTheDocument();
   });
 
   it('says off for an empty list and a gate that is off', async () => {
     await show(
       lanFilter({
-        forged: { listed: 0, run: 3 },
+        forged: { listed: 0, run: 3, dm: false },
         air_gate: { enabled: false, limit: 10, no_limit: false, over: 2 },
       })
     );
@@ -146,7 +185,11 @@ describe('the packet filter of an observer', () => {
   });
 
   it.each([
-    ['off', { listed: 0, run: 3 }, { enabled: false, limit: 10, no_limit: false, over: 0 }],
+    [
+      'off',
+      { listed: 0, run: 3, dm: false },
+      { enabled: false, limit: 10, no_limit: false, over: 0 },
+    ],
     ['unknown', OLDER.forged!, OLDER.air_gate!],
   ])('has no line about relaying less with both rules %s', async (_name, forged, air_gate) => {
     const section = await show(lanFilter({ forged, air_gate }));

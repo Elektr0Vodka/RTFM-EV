@@ -7,7 +7,15 @@ export interface FilterRulesProps {
   idPrefix: string;
   filterOn: boolean | null;
   dryRun: boolean | null;
-  forged: { listed: number | null; run: number | null; drops: number | null };
+  forged: {
+    listed: number | null;
+    run: number | null;
+    /** Channel traffic only. */
+    drops: number | null;
+    /** The rule for direct messages too. Left out by a source that is not read for it. */
+    dm?: boolean | null;
+    dmDrops?: number | null;
+  };
   airGate: {
     enabled: boolean | null;
     /** Percent of an hour. */
@@ -49,6 +57,13 @@ export function FilterRules({ idPrefix, filterOn, dryRun, forged, airGate }: Fil
     );
   } else if (run !== null) forgedState = t('snmp_filter_rules_forged_run', { run: shown(run) });
 
+  const { dm, dmDrops = null } = forged;
+  const dmState = dm == null ? unknown : t(dm ? 'snmp_filter_rules_on' : 'snmp_filter_rules_off');
+  const dmLine = [
+    t('snmp_filter_rules_forged_dm', { state: dmState }),
+    ...(dm == null && dmDrops === null ? [] : [dropped(dmDrops)]),
+  ].join(' · ');
+
   const { limit } = airGate;
   const limitText =
     limit === null
@@ -71,6 +86,7 @@ export function FilterRules({ idPrefix, filterOn, dryRun, forged, airGate }: Fil
       label: t('snmp_filter_rules_forged'),
       state: forgedState,
       details: known(listed, run, forged.drops) ? [dropped(forged.drops)] : [],
+      more: dm !== undefined && known(listed, run, forged.drops, dm, dmDrops) ? dmLine : null,
     },
     {
       id: 'air_gate',
@@ -79,6 +95,7 @@ export function FilterRules({ idPrefix, filterOn, dryRun, forged, airGate }: Fil
       details: known(airGate.enabled, limit, airGate.over, airGate.drops)
         ? [dropped(airGate.drops), t('snmp_filter_rules_over', { count: shown(airGate.over) })]
         : [],
+      more: null,
     },
   ];
 
@@ -95,6 +112,7 @@ export function FilterRules({ idPrefix, filterOn, dryRun, forged, airGate }: Fil
             {rule.details.length > 0 && (
               <dd className="text-tiny text-muted-foreground">{rule.details.join(' · ')}</dd>
             )}
+            {rule.more && <dd className="text-tiny text-muted-foreground">{rule.more}</dd>}
           </div>
         ))}
       </dl>
