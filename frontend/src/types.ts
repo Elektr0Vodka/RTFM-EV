@@ -5449,11 +5449,11 @@ export interface SpamBlock {
   user_allowed: string[];
   /** Lets known people through. */
   gated: boolean;
-  /** Pattern blocks: the user chose to keep it until they remove it. */
+  /** The user chose to keep it until they remove it. */
   kept?: boolean;
   /** Pattern blocks: it lets nobody through, known people and trusted names too. */
   everyone?: boolean;
-  /** Lasts at most a week and cannot be kept (spam, not opinions). */
+  /** Lasts at most a week, unless it is kept (spam, not opinions). */
   week_at_most?: boolean;
   /** Hop blocks: the match mode in force. */
   mode: SpamGuardHopMatch | null;

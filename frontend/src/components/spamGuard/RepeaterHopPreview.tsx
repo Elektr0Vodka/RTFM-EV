@@ -10,9 +10,11 @@ import {
   repeatersWithHop,
   seenThrough,
 } from './repeaterHop';
+import type { BlockLasts } from './BlockLastsSelect';
 import { formatDuration } from './spamGuardText';
+import { NO_END_SECONDS } from './spamGuardTunables';
 
-/** A block that also stops known people lasts a week at most (`MAX_PEOPLE_BLOCK_SECONDS`). */
+/** A block that also stops known people lasts a week at most, unless kept (`MAX_PEOPLE_BLOCK_SECONDS`). */
 const MAX_PEOPLE_BLOCK_SECONDS = 7 * 86400;
 
 /** How many bytes of a picked repeater's key to block, with who shares each. */
@@ -75,6 +77,7 @@ export function HopLengthChoice({
 export function RepeaterHopPreview({
   hop,
   channel,
+  lasts = 'default',
   state,
   contacts,
   picked,
@@ -82,6 +85,7 @@ export function RepeaterHopPreview({
   hop: string;
   /** Channel key, empty for every channel. */
   channel: string;
+  lasts?: BlockLasts;
   state: SpamGuardState;
   contacts: Contact[];
   picked?: string | null;
@@ -103,8 +107,9 @@ export function RepeaterHopPreview({
     starts_at: 'spam_hop_effect_starts',
     exact_paths: 'spam_hop_effect_paths',
   }[mode];
-  const ttl = state.tunables.block_ttl_seconds;
-  const lasts = gated ? ttl : Math.min(ttl, MAX_PEOPLE_BLOCK_SECONDS);
+  const ttl = lasts === 'week' ? MAX_PEOPLE_BLOCK_SECONDS : state.tunables.block_ttl_seconds;
+  const noEnd = lasts === 'keep' || ttl >= NO_END_SECONDS;
+  const seconds = gated ? ttl : Math.min(ttl, MAX_PEOPLE_BLOCK_SECONDS);
   const allowed = state.settings.allow_hops.filter((a) => a.startsWith(hop) || hop.startsWith(a));
   const replaces = state.block_list.some((b) => b.key === `hop:${hop}`);
 
@@ -134,7 +139,13 @@ export function RepeaterHopPreview({
       <p>
         {t(state.tunables.mark_hop_catches ? 'spam_hop_chat_marked' : 'spam_hop_chat_untouched')}
       </p>
-      <p>{t('spam_hop_lasts', { time: formatDuration(lasts, t) })}</p>
+      {noEnd ? (
+        <p className="text-warning">
+          {t(gated ? 'spam_hop_lasts_keep' : 'spam_hop_lasts_keep_everyone')}
+        </p>
+      ) : (
+        <p>{t('spam_hop_lasts', { time: formatDuration(seconds, t) })}</p>
+      )}
       {replaces && <p className="text-warning">{t('spam_hop_already', { hop })}</p>}
       {allowed.length > 0 && (
         <p className="text-warning">{t('spam_hop_unallows', { hops: allowed.join(', ') })}</p>

@@ -7,12 +7,10 @@ import type { SpamGuardState, SpamPatternResult } from '../../types';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Select } from '../ui/select';
+import { type BlockLasts, BlockLastsSelect, lastsArgs } from './BlockLastsSelect';
 
-const WEEK_SECONDS = 7 * 86400;
 /** Longest pattern the server takes (`app/spam/patterns.py`). */
 const MAX_PATTERN = 120;
-
-type Lasts = 'default' | 'week' | 'keep';
 
 function TryResult({
   result,
@@ -89,7 +87,7 @@ export function SpamPatternBlock({
   const [pattern, setPattern] = useState('');
   // The first channel, unless the user picks another one or all of them ('').
   const [picked, setPicked] = useState<string | null>(null);
-  const [lasts, setLasts] = useState<Lasts>('default');
+  const [lasts, setLasts] = useState<BlockLasts>('default');
   // Who it lets through: known people and trusted names, or nobody.
   const [everyone, setEveryone] = useState(false);
   const [trying, setTrying] = useState(false);
@@ -133,8 +131,7 @@ export function SpamPatternBlock({
     const ok = await guard.action('block_pattern', {
       pattern,
       ...(channel ? { channel } : {}),
-      ...(lasts === 'week' ? { ttl_seconds: WEEK_SECONDS } : {}),
-      ...(lasts === 'keep' ? { keep: true } : {}),
+      ...lastsArgs(lasts),
       ...(everyone ? { everyone: true } : {}),
       ...(anyway ? { anyway: true } : {}),
     });
@@ -213,17 +210,11 @@ export function SpamPatternBlock({
             ))}
             <option value="">{t('spam_manual_all_channels')}</option>
           </Select>
-          <Select
-            fieldSize="sm"
-            aria-label={t('spam_pattern_lasts_label')}
-            className="w-auto max-w-full"
+          <BlockLastsSelect
+            label={t('spam_pattern_lasts_label')}
             value={lasts}
-            onChange={(e) => setLasts(e.target.value as Lasts)}
-          >
-            <option value="default">{t('spam_pattern_lasts_default')}</option>
-            <option value="week">{t('spam_pattern_lasts_week')}</option>
-            <option value="keep">{t('spam_pattern_lasts_keep')}</option>
-          </Select>
+            onChange={setLasts}
+          />
           <Button
             type="button"
             size="sm"

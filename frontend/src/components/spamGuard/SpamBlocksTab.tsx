@@ -73,8 +73,9 @@ function BlockRow({
 }) {
   const t = useT();
   const now = Date.now() / 1000;
-  // Stops people the user knows and never ends: said on a line of its own.
-  const everyoneForGood = block.everyone === true && hasNoEnd(block, now);
+  // Stops people the user knows and never ends: said on a line of its own. Not
+  // for a block that holds back one sender.
+  const everyoneForGood = !block.gated && !block.sender_only && hasNoEnd(block, now);
   const modes: SpamGuardHopMatch[] =
     state.backend === 'host'
       ? ['contains_known', 'exact_paths', 'contains', 'starts_at']
@@ -101,15 +102,17 @@ function BlockRow({
           )}
         </div>
         <div className={ROW_ACTIONS}>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={guard.busy}
-            onClick={() => void guard.action('extend', { key: block.key, seconds: 3600 })}
-          >
-            {t('spam_block_extend')}
-          </Button>
-          {!block.week_at_most && (
+          {!hasNoEnd(block, now) && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={guard.busy}
+              onClick={() => void guard.action('extend', { key: block.key, seconds: 3600 })}
+            >
+              {t('spam_block_extend')}
+            </Button>
+          )}
+          {!(block.kept && hasNoEnd(block, now)) && (
             <Button
               size="sm"
               variant="outline"

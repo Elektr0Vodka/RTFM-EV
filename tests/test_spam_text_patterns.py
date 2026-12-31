@@ -140,13 +140,13 @@ class TestDetector:
         with pytest.raises(ValueError, match="not protected"):
             det.action("block_pattern", pattern=PATTERN, channel=channel)
 
-    def test_lasts_at_most_a_week(self):
+    def test_lasts_at_most_a_week_unless_kept(self):
         det, clock = make()
         key = det.action("block_pattern", pattern=PATTERN, ttl_seconds=99 * 86400)["key"]
         assert det.week_at_most(det.blocks[key])
         assert det.blocks[key].expires <= clock.now + WEEK
-        with pytest.raises(ValueError, match="7 days"):
-            det.action("extend", key=key, permanent=True)
+        det.action("extend", key=key, permanent=True)
+        assert det.blocks[key].kept and det.blocks[key].expires > clock.now + WEEK
 
     def test_can_be_kept_when_asked_and_survives_a_restart(self):
         det, clock = make()
@@ -700,15 +700,15 @@ class TestForEveryone:
         det.action("block_pattern", pattern=PATTERN, channel=PUBLIC, everyone=True)
         assert say(det, clock, "Regular", RANDOM, channel=OTHER).matched is None
 
-    def test_lasts_at_most_a_week(self):
+    def test_lasts_at_most_a_week_unless_kept(self):
         det, clock = make()
         key = det.action("block_pattern", pattern=PATTERN, ttl_seconds=99 * 86400, everyone=True)[
             "key"
         ]
         assert det.week_at_most(det.blocks[key])
         assert det.blocks[key].expires <= clock.now + WEEK
-        with pytest.raises(ValueError, match="7 days"):
-            det.action("extend", key=key, permanent=True)
+        det.action("extend", key=key, permanent=True)
+        assert det.blocks[key].kept and det.blocks[key].expires > clock.now + WEEK
 
     def test_can_be_kept_and_then_has_no_end(self):
         det, clock = three_spared()

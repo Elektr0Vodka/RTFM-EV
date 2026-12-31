@@ -21,7 +21,7 @@ from app.spam.detector import (
     _empty_hour,
 )
 from app.spam.rules import render
-from app.spam.settings import SpamConfig
+from app.spam.settings import PERMANENT_SECONDS, SpamConfig
 
 PUBLIC = "8B3387E9C5CDEA6AC9E5EDBAA115CD72"
 OTHER = "AA" * 16
@@ -1471,15 +1471,19 @@ class TestSpamNotOpinions:
             if block.kind in ("text", "words"):
                 assert block.expires <= clock.now + self.WEEK
 
-    def test_keep_is_refused_for_blocks_that_stop_known_people(self):
+    def test_more_time_stops_at_a_week_and_keep_has_no_end(self):
         det, clock = make()
         det.action("block_text", text="cheap radios today", channel=PUBLIC)
         det.action("block_hop", hop="27", match="contains")
-        for key in ("hop:27", next(k for k in det.blocks if k.startswith("text:"))):
-            with pytest.raises(ValueError, match="7 days"):
-                det.action("extend", key=key, permanent=True)
+        for key in list(det.blocks):
             det.action("extend", key=key, seconds=30 * 86400)
+            assert det.week_at_most(det.blocks[key])
             assert det.blocks[key].expires <= clock.now + self.WEEK
+            det.action("extend", key=key, permanent=True)
+            assert det.blocks[key].kept and not det.week_at_most(det.blocks[key])
+        clock.now += 90 * 86400
+        det.decide()
+        assert len(det.blocks) == 2
 
     def test_a_repeater_block_that_lets_known_people_through_can_be_kept(self):
         det, clock = make()
@@ -1487,12 +1491,116 @@ class TestSpamNotOpinions:
         det.action("extend", key="hop:27", permanent=True)
         assert det.blocks["hop:27"].expires > clock.now + 365 * 86400
 
-    def test_switching_a_kept_repeater_block_to_stop_everyone_caps_it(self):
+    def test_a_kept_repeater_block_stays_kept_when_it_stops_everyone(self):
         det, clock = make()
         det.action("block_hop", hop="27")
         det.action("extend", key="hop:27", permanent=True)
         det.action("hop_mode", key="hop:27", match="contains")
-        assert det.blocks["hop:27"].expires <= clock.now + self.WEEK
+        assert det.blocks["hop:27"].expires > clock.now + 365 * 86400
+
+    @pytest.mark.parametrize(
+        "op, args",
+        [
+            ("block_hop", {"hop": "27"}),
+            ("block_hop", {"hop": "27", "match": "contains", "channel": PUBLIC}),
+            ("block_text", {"text": "cheap radios today", "channel": PUBLIC}),
+            ("mark_spam", {"text": LONG, "channel": PUBLIC}),
+            ("lockdown", {}),
+        ],
+    )
+    def test_every_block_you_make_can_stay_until_removed(self, op, args):
+        det, clock = make()
+        det.action(op, **args, keep=True)
+        (block,) = det.blocks.values()
+        clock.now += 90 * 86400
+        det.decide()
+        fresh, fresh_clock = make()
+        fresh_clock.now = clock.now
+        fresh.load(json.loads(json.dumps(det.dump())))
+        assert fresh.blocks[block.key].kept
+        assert fresh.blocks[block.key].expires > clock.now + 365 * 86400
+        fresh.action(
+            "lockdown" if op == "lockdown" else "unblock",
+            **({} if op == "lockdown" else {"key": block.key}),
+        )
+        assert not fresh.blocks
+
+    def test_your_own_block_follows_automatic_blocks_that_have_no_end(self):
+        det, clock = make(overrides={"block_ttl_seconds": PERMANENT_SECONDS})
+        det.action("block_text", text="cheap radios today", channel=PUBLIC)
+        (block,) = det.blocks.values()
+        assert block.kept and block.expires > clock.now + 365 * 86400
+
+    def automatic(self, **overrides):
+        """One campaign text and one repeater block, both made by Spam Guard."""
+        det, clock = make(overrides={"dedupe_enabled": False, **overrides})
+        for name in GENERATED:
+            say(det, clock, name, SPAM)
+        det.decide()
+        det._want(
+            "hop:27", "hop", "27", "hop_random", "hop", ttl=det.tunables.hop_block_ttl_seconds
+        )
+        sources = {b.source for b in det.blocks.values()}
+        assert {"campaign", "hop"} <= sources
+        return det, clock
+
+    def test_automatic_blocks_can_stay_until_removed(self):
+        det, clock = self.automatic(
+            block_ttl_seconds=PERMANENT_SECONDS, hop_block_ttl_seconds=PERMANENT_SECONDS
+        )
+        before = {k for k, b in det.blocks.items() if b.source in ("campaign", "hop")}
+        clock.now += 60 * 86400
+        det.decide()
+        assert before <= set(det.blocks)
+        # Back to a duration: they have an end again.
+        det.configure(det.config.model_copy(update={"overrides": {"dedupe_enabled": False}}))
+        for key in before:
+            assert det.blocks[key].expires <= clock.now + self.WEEK
+        clock.now += self.WEEK + 1
+        det.decide()
+        assert not before & set(det.blocks)
+
+    def test_one_duration_does_not_change_the_other(self):
+        det, clock = self.automatic(hop_block_ttl_seconds=PERMANENT_SECONDS)
+        for block in det.blocks.values():
+            endless = block.expires > clock.now + 365 * 86400
+            assert endless == (block.source == "hop")
+
+    def test_a_block_you_kept_stays_when_automatic_blocks_end_again(self):
+        det, clock = self.automatic(hop_block_ttl_seconds=PERMANENT_SECONDS)
+        det.action("extend", key="hop:27", permanent=True)
+        det.configure(det.config.model_copy(update={"overrides": {}}))
+        assert det.blocks["hop:27"].expires > clock.now + 365 * 86400
+
+    def test_automatic_blocks_without_an_end_do_not_pile_up(self):
+        det, clock = make(
+            overrides={"hop_block_ttl_seconds": PERMANENT_SECONDS, "max_total_rules": 20}
+        )
+        det.action("block_hop", hop="EE", keep=True)
+        for index in range(25):
+            clock.now += 1
+            det._want(
+                f"hop:{index:02X}",
+                "hop",
+                f"{index:02X}",
+                "hop_random",
+                "hop",
+                ttl=PERMANENT_SECONDS,
+            )
+        det.blocks["hop:00"].last_hit = clock.now  # the oldest, but still catching
+        det.decide()
+        assert set(det.blocks) == {"hop:EE", "hop:00", *(f"hop:{i:02X}" for i in range(6, 25))}
+
+    def test_a_block_kept_before_every_kind_could_be_is_still_kept(self):
+        det, clock = make()
+        det.action("block_hop", hop="27", keep=True)
+        state = det.dump()
+        state["version"] = 3
+        state["blocks"]["hop:27"]["kept"] = False
+        other, _ = make()
+        other._clock = clock
+        other.load(state)
+        assert other.blocks["hop:27"].kept
 
     def test_stored_permanent_blocks_are_capped_on_load(self):
         det, clock = make()
