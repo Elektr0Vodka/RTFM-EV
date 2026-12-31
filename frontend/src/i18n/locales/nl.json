@@ -11271,6 +11271,7 @@
   "event_log_tab_overview": "Overzicht",
   "event_overview_hint": "Alle gebeurtenissen per categorie in de tijd, ook wat je op grafieken verbergt. Druk op een markering of balk om de gebeurtenis te openen.",
   "event_overview_period": "Periode",
+  "event_overview_bad_range": "Kies een begin en een einde, met het begin voor het einde. Tot dan blijft de grafiek zoals hij was.",
   "event_overview_now": "nu",
   "event_overview_key_moment": "Moment",
   "event_overview_key_period": "Periode",

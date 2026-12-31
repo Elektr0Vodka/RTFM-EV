@@ -8,6 +8,7 @@ import { ConfirmProvider } from '../components/ui/confirm-dialog';
 import { resetEventStoreForTests } from '../eventMarks/store';
 import { I18nProvider } from '../i18n/I18nProvider';
 import type { EventCategory, EventMark, TimelineEvent } from '../types';
+import { toLocalInput } from '../lib/dashboards/timeRange';
 import { eventMarksChanged } from '../utils/eventMarkEvents';
 
 const DAY = 86400;
@@ -141,6 +142,82 @@ describe('Event log overview', () => {
       'aria-pressed',
       'true'
     );
+  });
+
+  describe('with a custom period', () => {
+    const asked = () => vi.mocked(api.getEventTimeline).mock.lastCall![0];
+    const minute = (ago: number) => Math.floor((now() - ago * DAY) / 60) * 60;
+    /** Types a time in a field, as the calendar button would set it. */
+    const set = (label: string, at: number) => {
+      const native = screen
+        .getByRole('textbox', { name: label })
+        .parentElement!.querySelector('input[type="datetime-local"]')!;
+      fireEvent.change(native, { target: { value: toLocalInput(at) } });
+    };
+    const custom = () => fireEvent.click(screen.getByRole('button', { name: 'Custom' }));
+
+    it('starts as the period on screen and asks for what is filled in', async () => {
+      events = [event(1, 60), event(2, 10)];
+      const { unmount } = render(<Page />);
+      await rows();
+      custom();
+      await waitFor(() => expect(asked().endTs).toBeDefined());
+      expect(Math.abs(asked().startTs! - (now() - 90 * DAY))).toBeLessThan(120);
+      expect(screen.getByText('2 events')).toBeInTheDocument();
+
+      set('From', minute(70));
+      set('To', minute(50));
+      await waitFor(() => expect(asked()).toEqual({ startTs: minute(70), endTs: minute(50) }));
+      expect(await screen.findByText('1 event')).toBeInTheDocument();
+      // Now is not on this chart.
+      expect(within(screen.getByTestId('event-timeline-axis')).queryByText('now')).toBeNull();
+
+      unmount();
+      render(<Page />);
+      expect(await screen.findByRole('button', { name: 'Custom' })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      );
+      expect(asked()).toEqual({ startTs: minute(70), endTs: minute(50) });
+    });
+
+    it('keeps the chart and asks nothing while the end is before the start', async () => {
+      events = [event(1, 60)];
+      render(<Page />);
+      await rows();
+      custom();
+      await waitFor(() => expect(asked().endTs).toBeDefined());
+      const calls = vi.mocked(api.getEventTimeline).mock.calls.length;
+      set('To', minute(200));
+      expect(screen.getByRole('alert')).toHaveTextContent(/the start before the end/);
+      expect(await rows()).toHaveLength(1);
+      expect(api.getEventTimeline).toHaveBeenCalledTimes(calls);
+      fireEvent.click(screen.getByRole('button', { name: '30d' }));
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    });
+
+    it('leads to the days of the period in the list', async () => {
+      events = [event(1, 60)];
+      render(<Page />);
+      await rows();
+      custom();
+      set('From', minute(70));
+      set('To', minute(50));
+      await waitFor(() => expect(asked()).toEqual({ startTs: minute(70), endTs: minute(50) }));
+      await waitFor(() =>
+        expect(screen.getByTestId('event-timeline-axis').closest('[aria-busy]')).toHaveAttribute(
+          'aria-busy',
+          'false'
+        )
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Show Antenna in the list' }));
+      await waitFor(() => expect(lastQuery().categoryId).toBe(1));
+      const day = (at: number) => new Date(at * 1000).setHours(0, 0, 0, 0) / 1000;
+      expect(lastQuery().startTs).toBe(day(minute(70)));
+      expect(toLocalInput(lastQuery().endTs!).slice(0, 10)).toBe(
+        toLocalInput(minute(50)).slice(0, 10)
+      );
+    });
   });
 
   it('opens the whole event from its mark', async () => {
