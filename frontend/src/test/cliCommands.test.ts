@@ -255,6 +255,7 @@ describe('DMC firmware commands', () => {
       'filter forged list [from]',
       'filter forged add <hash,hash,...>',
       'filter forged run <2-8>',
+      'filter forged dm <on|off>',
       'filter air',
       'filter air gate <on|off>',
       'filter air limit <1-100|auto>',

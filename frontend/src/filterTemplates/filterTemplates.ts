@@ -62,6 +62,8 @@ interface TemplateSettings {
   pathFirst?: number;
   forgedHops?: string[];
   forgedRun?: number;
+  /** Direct messages too, not only channel traffic. */
+  forgedDm?: boolean;
   airGate?: boolean;
   /** Percent of an hour; 0 = the legal limit. */
   airLimit?: number;
@@ -234,6 +236,7 @@ const SUPPORTED: Record<string, (v: unknown) => boolean> = {
   pathFirst: isInt(0, 3),
   forgedHops: isList(128, (v) => typeof v === 'string' && HOP.test(v)),
   forgedRun: isInt(2, 8),
+  forgedDm: isBool,
   airGate: isBool,
   airLimit: isInt(0, 100),
   keyRules: isList(
@@ -398,6 +401,7 @@ export const TEMPLATE_KEYS = [
   'filter_path_first',
   'filter_forged_hops',
   'filter_forged_run',
+  'filter_forged_dm',
   'filter_air_gate',
   'filter_air_limit',
   'filter_keys',
@@ -426,6 +430,7 @@ const LATER_CHECKS_OFF = {
   filter_path_first: 0,
   filter_forged_hops: [],
   filter_forged_run: 3,
+  filter_forged_dm: false,
   filter_air_gate: false,
   filter_air_limit: 0,
   filter_keys: [],
@@ -514,6 +519,7 @@ export function applyTemplate(
     filter_path_first: s.pathFirst ?? 0,
     filter_forged_hops: [...new Set((s.forgedHops ?? []).map((hop) => hop.toUpperCase()))],
     filter_forged_run: s.forgedRun ?? 3,
+    filter_forged_dm: s.forgedDm ?? false,
     filter_air_gate: s.airGate ?? false,
     filter_air_limit: s.airLimit ?? 0,
     filter_keys: [

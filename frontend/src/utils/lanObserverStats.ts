@@ -79,7 +79,7 @@ export function filterDrops({ allow: _relayed, ...drops }: LanFilterTotals): num
 /** The points of a graph, with an empty one where the line has a gap, and its dry runs. */
 export function rateLine(
   rates: LanFilterRate[],
-  key: 'dropped' | 'forged' | 'air_gate'
+  key: 'dropped' | 'forged' | 'forged_dm' | 'air_gate'
 ): { points: { time: number; value: number | null }[]; shaded: [number, number][] } {
   const points: { time: number; value: number | null }[] = [];
   const shaded: [number, number][] = [];

@@ -41,6 +41,7 @@ const RULE_LABELS: Record<Exclude<keyof LanFilterTotals, 'allow'>, string> = {
   sweep: 'filter_rule_sweep',
   dead: 'filter_rule_dead',
   forged: 'filter_rule_forged',
+  forged_dm: 'filter_rule_forged_dm',
   air_gate: 'filter_rule_air_gate',
 };
 const RULES = Object.keys(RULE_LABELS) as (keyof typeof RULE_LABELS)[];
@@ -57,6 +58,12 @@ const CHARTS = [
     title: 'lan_obs_filter_rate_forged',
     dryTitle: 'lan_obs_filter_would_rate_forged',
     color: CHART.violet,
+  },
+  {
+    key: 'forged_dm',
+    title: 'lan_obs_filter_rate_forged_dm',
+    dryTitle: 'lan_obs_filter_would_rate_forged_dm',
+    color: CHART.rose,
   },
   {
     key: 'air_gate',
@@ -113,7 +120,11 @@ export function LanFilterStats({
         idPrefix="lan-filter"
         filterOn={data.enabled}
         dryRun={data.dryrun}
-        forged={{ ...data.forged, drops: data.totals.forged }}
+        forged={{
+          ...data.forged,
+          drops: data.totals.forged,
+          dmDrops: data.totals.forged_dm,
+        }}
         airGate={{
           enabled: data.air_gate.enabled,
           limit: noLimit ? 'none' : limit,
@@ -211,7 +222,7 @@ function Rates({ publicKey, hours }: { publicKey: string; hours: number }) {
   const charts = useMemo(
     () =>
       CHARTS.map((chart) => ({ ...chart, ...rateLine(rates ?? [], chart.key) })).filter(
-        // One of the two rules only once it dropped something, as on the SNMP page.
+        // Any but the total only once it dropped something, as on the SNMP page.
         ({ key, points }) =>
           points.filter(({ value }) => value !== null).length > 1 &&
           (key === 'dropped' || points.some(({ value }) => !!value))

@@ -3120,6 +3120,7 @@ export type LanFilterTotals = Record<
   | 'sweep'
   | 'dead'
   | 'forged'
+  | 'forged_dm'
   | 'air_gate',
   number | null
 >;
@@ -3133,7 +3134,8 @@ export interface LanFilter {
   boot_id: number | null;
   air_ms: number | null;
   totals: LanFilterTotals;
-  forged: { listed: number | null; run: number | null };
+  /** `dm`: direct messages too, counted in `forged_dm`. Null: firmware without that option. */
+  forged: { listed: number | null; run: number | null; dm: boolean | null };
   air_gate: {
     enabled: boolean | null;
     /** Percent of an hour. */
@@ -3251,6 +3253,7 @@ export interface LanFilterRate extends LanItem {
   dry_run: boolean | null;
   dropped: number | null;
   forged: number | null;
+  forged_dm: number | null;
   air_gate: number | null;
 }
 
@@ -4880,6 +4883,8 @@ export interface HostRepeaterSettings {
   filter_forged_hops: string[];
   /** How many hops from the start of the path must all be on that list. */
   filter_forged_run: number;
+  /** The same rule for flooded direct messages. */
+  filter_forged_dm: boolean;
   /** Stop forwarding channel traffic and adverts from a neighbour over the airtime limit. */
   filter_air_gate: boolean;
   /** Percent of an hour, 0 = the legal limit of the frequency. */
@@ -5119,7 +5124,8 @@ export interface HostRepeaterFilterStats {
   loop?: { enabled: boolean; types: Record<string, number> };
   /** `later`: floods with a blocked prefix past the first hops, so relayed. */
   path_first?: { hops: number; later: number };
-  forged?: { listed: number; run: number; drops: number };
+  /** `drops`: channel floods only; the direct messages are in `dm_drops`. */
+  forged?: { listed: number; run: number; drops: number; dm: boolean; dm_drops: number };
   /** Airtime received per neighbour in the past hour, busiest first; `limit` in percent of
    * an hour, null when the frequency has none. */
   air?: {

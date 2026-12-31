@@ -247,6 +247,8 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'settings_host_repeater_filter_more_heading',
       'settings_host_repeater_filter_forged_heading',
       'settings_host_repeater_filter_forged_desc',
+      'settings_host_repeater_filter_forged_dm',
+      'settings_host_repeater_filter_forged_dm_desc',
       'settings_host_repeater_filter_air_heading',
       'settings_host_repeater_filter_air_gate',
       'settings_host_repeater_filter_air_gate_desc',

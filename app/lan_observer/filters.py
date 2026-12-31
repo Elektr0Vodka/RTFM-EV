@@ -31,6 +31,7 @@ WITH lan_pairs AS (
         COALESCE(counters = LAG(counters) OVER w, 0) AS same_counters,
         dropped - LAG(dropped) OVER w AS dropped,
         forged - LAG(forged) OVER w AS forged,
+        forged_dm - LAG(forged_dm) OVER w AS forged_dm,
         air_gate - LAG(air_gate) OVER w AS air_gate
     FROM lan_filter_history
     WHERE public_key = :key AND received_at >= COALESCE(
@@ -41,7 +42,8 @@ WITH lan_pairs AS (
     SELECT *,
         COALESCE(boot_id <> boot_id_was, 0) OR COALESCE(uptime_secs < uptime_was, 0)
         OR (same_counters AND COALESCE(dropped < 0, 0))
-        OR COALESCE(forged < 0, 0) OR COALESCE(air_gate < 0, 0) AS over_again
+        OR COALESCE(forged < 0, 0) OR COALESCE(forged_dm < 0, 0)
+        OR COALESCE(air_gate < 0, 0) AS over_again
     FROM lan_pairs
 ), lan_resets AS (
     SELECT *, MAX(CASE WHEN over_again THEN at END) OVER (ORDER BY at) AS reset,
@@ -55,6 +57,8 @@ SELECT at / :bucket * :bucket AS bucket, MIN(since) AS start, MAX(at) AS time,
         / SUM(at - since) FILTER (WHERE dropped IS NOT NULL), 2) AS dropped,
     ROUND(3600.0 * SUM(forged)
         / SUM(at - since) FILTER (WHERE forged IS NOT NULL), 2) AS forged,
+    ROUND(3600.0 * SUM(forged_dm)
+        / SUM(at - since) FILTER (WHERE forged_dm IS NOT NULL), 2) AS forged_dm,
     ROUND(3600.0 * SUM(air_gate)
         / SUM(at - since) FILTER (WHERE air_gate IS NOT NULL), 2) AS air_gate
 FROM lan_resets
@@ -91,15 +95,16 @@ async def save(
             return
         await conn.execute(
             "INSERT OR REPLACE INTO lan_filter_history (public_key, received_at, uptime_secs, "
-            "boot_id, dropped, forged, air_gate, dryrun, counters) "
+            "boot_id, dropped, forged, forged_dm, air_gate, dryrun, counters) "
             # Not for an observer that was removed meanwhile: ``prune`` goes by the list.
-            "SELECT public_key, ?, ?, ?, ?, ?, ?, ?, ? FROM lan_observers WHERE public_key = ?",
+            "SELECT public_key, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM lan_observers WHERE public_key = ?",
             (
                 now,
                 report.uptime_secs,
                 report.boot_id,
                 report.totals.dropped(),
                 report.totals.forged,
+                report.totals.forged_dm,
                 report.totals.air_gate,
                 report.dryrun,
                 report.totals.reported(),

@@ -105,6 +105,7 @@ function describeChanges(t: TFn, from: FilterBlock, to: FilterBlock): Change[] {
     ),
     row('filter_forged_heading', (b) => list(b.filter_forged_hops)),
     row('filter_forged_run', (b) => String(b.filter_forged_run)),
+    row('filter_forged_dm', (b) => onOff(b.filter_forged_dm)),
     row('filter_air_gate', (b) => onOff(b.filter_air_gate)),
     row('filter_air_limit', (b) =>
       b.filter_air_limit > 0

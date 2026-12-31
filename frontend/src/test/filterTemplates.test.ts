@@ -47,6 +47,7 @@ const current: FilterBlock = {
   filter_path_first: 2,
   filter_forged_hops: ['BEEF'],
   filter_forged_run: 5,
+  filter_forged_dm: true,
   filter_air_gate: true,
   filter_air_limit: 7,
   filter_keys: [{ prefix: 'BEEFBEEF', secs: 0 }],
@@ -149,6 +150,7 @@ describe('filter templates', () => {
       filter_path_first: 0,
       filter_forged_hops: [],
       filter_forged_run: 3,
+      filter_forged_dm: false,
       filter_air_gate: false,
       filter_air_limit: 0,
       filter_keys: [],
@@ -180,6 +182,7 @@ describe('filter templates', () => {
       file({
         forgedHops: ['011e', '011E', 'a1b2c3'],
         forgedRun: 4,
+        forgedDm: true,
         airGate: true,
         airLimit: 10,
         channels: ['#busy', '#exact'],
@@ -194,6 +197,7 @@ describe('filter templates', () => {
     expect(next).toMatchObject({
       filter_forged_hops: ['011E', 'A1B2C3'],
       filter_forged_run: 4,
+      filter_forged_dm: true,
       filter_air_gate: true,
       filter_air_limit: 10,
       filter_channels: [
@@ -203,6 +207,11 @@ describe('filter templates', () => {
       filter_whitelist: [{ hash: '', label: '', name: '#mine', hash_only: true }],
     });
     expect(next.filter_types.REQ.rate_secs).toBe(0);
+  });
+
+  it('leaves direct messages alone when the template does not name them', () => {
+    const { template } = checkFilterTemplate(file({ forgedHops: ['011e'], forgedRun: 3 }));
+    expect(applyTemplate(template!, current, true).filter_forged_dm).toBe(false);
   });
 
   it('takes over the rules by public key and the checks per conversation', () => {
@@ -284,6 +293,7 @@ describe('filter templates', () => {
       filter_channels: [],
       filter_forged_hops: [],
       filter_forged_run: 3,
+      filter_forged_dm: false,
       filter_air_gate: false,
       filter_air_limit: 0,
       filter_keys: [],
@@ -361,6 +371,7 @@ describe('filter templates', () => {
     ['a private channel to block', file({ channels: ['secret'] }), 'settings.channels'],
     ['a whitelist name without #', file({ whitelist: ['secret'] }), 'settings.whitelist'],
     ['a path mode out of range', file({ pathFirst: 4 }), 'settings.pathFirst'],
+    ['a direct message switch that is no switch', file({ forgedDm: 1 }), 'settings.forgedDm'],
     ['a made-up hop of one byte', file({ forgedHops: ['01'] }), 'settings.forgedHops'],
     ['an airtime limit out of range', file({ airLimit: 101 }), 'settings.airLimit'],
     ['an unknown clipped list', file({ clipped: ['x'] }), 'settings.clipped'],
@@ -412,6 +423,7 @@ describe('filter templates', () => {
       filter_path_first: 0,
       filter_forged_hops: [],
       filter_forged_run: 3,
+      filter_forged_dm: false,
       filter_air_gate: false,
       filter_air_limit: 0,
       filter_keys: [],

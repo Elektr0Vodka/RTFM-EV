@@ -310,6 +310,7 @@ function answer(path: string, params: URLSearchParams): unknown {
         dry_run: false,
         dropped: at,
         forged: at / 100,
+        forged_dm: 0,
         air_gate: 0,
       },
     }));

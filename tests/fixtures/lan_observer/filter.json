@@ -29,6 +29,7 @@
     "sweep": 10,
     "dead": 41,
     "forged": 17,
+    "forged_dm": 230,
     "air_gate": 11
   },
   "air_ms": 214500,
@@ -154,7 +155,8 @@
   },
   "forged": {
     "listed": 52,
-    "run": 3
+    "run": 3,
+    "dm": true
   },
   "air_gate": {
     "enabled": true,

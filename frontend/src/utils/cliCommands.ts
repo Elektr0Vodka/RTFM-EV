@@ -1271,6 +1271,11 @@ export const CLI_COMMANDS: CliCommand[] = [
   },
   {
     category: 'DMC Filter',
+    syntax: 'filter forged dm <on|off>',
+    description: 'Also drop flooded direct messages that start with listed hops (DMC)',
+  },
+  {
+    category: 'DMC Filter',
     syntax: 'filter air',
     description: 'Airtime per neighbour over the past hour (DMC)',
   },

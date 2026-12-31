@@ -334,6 +334,7 @@ def test_our_lan_reader_accepts_our_own_filter_message():
     assert report.data.totals.whitelist == 44
     assert report.data.totals.unscoped == 9
     assert report.data.totals.forged == 0 and report.data.totals.air_gate == 0
+    assert report.data.totals.forged_dm == 0 and report.data.forged.dm is False
     assert report.data.totals.flow == 0 and report.data.totals.key == 0
     # Rules the host repeater does not have are unknown, not 0.
     assert report.data.totals.multipart is None
@@ -348,11 +349,13 @@ def test_made_up_hops_and_air_gate_publish_no_hashes():
         filter_air_limit=5,
     )
     rt.engine.filter_counters.forged = 7
+    rt.engine.filter_counters.forged_dm = 5
     rt.engine.filter_counters.air_gate = 3
     now = time.monotonic()
     rt.engine._air.record(bytes.fromhex("beef"), 200_000, now)
     payload = _filter_payload(rt, rt.engine.filter_snapshot(time.time(), now))
-    assert payload["forged"] == {"listed": 2, "run": 3}
+    assert payload["forged"] == {"listed": 2, "run": 3, "dm": False}
+    assert payload["totals"]["forged_dm"] == 5
     assert payload["air_gate"] == {"enabled": True, "limit": 5.0, "over": 1}
     assert payload["totals"]["forged"] == 7 and payload["totals"]["air_gate"] == 3
     text = json.dumps(payload).lower()

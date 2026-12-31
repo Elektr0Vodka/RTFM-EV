@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useT } from '../../../i18n';
 import type { Contact, HostRepeaterSettings as Settings } from '../../../types';
 import { Button } from '../../ui/button';
+import { Checkbox } from '../../ui/checkbox';
 import { Input } from '../../ui/input';
 import { Label } from '../../ui/label';
 import { HopLabel, HopNamesToggle, useHopNames } from './HopNames';
@@ -133,6 +134,22 @@ export function HostRepeaterMadeUpHops({ draft, set, repeaters }: Props) {
         <p className="text-xs text-muted-foreground">
           {t('settings_host_repeater_filter_forged_run_desc')}
         </p>
+      </div>
+      <div className="flex items-start gap-2">
+        <Checkbox
+          id="hr-filter-forged-dm"
+          className="mt-0.5"
+          checked={draft.filter_forged_dm}
+          onCheckedChange={(c) => set({ filter_forged_dm: c === true })}
+        />
+        <div className="flex-1">
+          <Label htmlFor="hr-filter-forged-dm">
+            {t('settings_host_repeater_filter_forged_dm')}
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            {t('settings_host_repeater_filter_forged_dm_desc')}
+          </p>
+        </div>
       </div>
     </div>
   );

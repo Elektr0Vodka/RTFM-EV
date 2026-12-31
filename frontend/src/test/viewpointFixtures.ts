@@ -79,14 +79,14 @@ export function lanFilter(
     uptime_secs: 86_400,
     boot_id: 4711,
     air_ms: 7_260_000,
-    forged: { listed: 52, run: 3 },
+    forged: { listed: 52, run: 3, dm: true },
     air_gate: { enabled: true, limit: 10.5, no_limit: false, over: 1 },
     ...changes,
     totals: {
       ...{ hops: 30, rate: 1200, channel: 12, hash: 7, malformed: 2, advert: 40, path: 412 },
       ...{ sender: 6, text: 5, age: 4, snr: 3, allow: 900, loop: 31, whitelist: 44 },
       ...{ unscoped: 8, multipart: 0, advert_time: 15, flow: 307, key: 13, sweep: 0, dead: 41 },
-      ...{ forged: 1017, air_gate: 11 },
+      ...{ forged: 1017, forged_dm: 230, air_gate: 11 },
       ...changes.totals,
     },
   };

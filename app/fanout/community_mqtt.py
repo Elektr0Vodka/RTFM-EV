@@ -640,7 +640,7 @@ def _filter_rule_sections(snapshot: dict[str, Any]) -> dict[str, Any]:
         out["path_first"] = {"hops": path_first["hops"], "later": path_first["later"]}
     # The firmware's names; the hashes on the list and the neighbours stay here.
     if forged := snapshot.get("forged"):
-        out["forged"] = {"listed": forged["listed"], "run": forged["run"]}
+        out["forged"] = {key: forged[key] for key in ("listed", "run", "dm")}
     if air := snapshot.get("air"):
         out["air_gate"] = {key: air[key] for key in ("enabled", "limit", "over")}
     # Settings and counts only. The firmware also publishes the key rules with their key

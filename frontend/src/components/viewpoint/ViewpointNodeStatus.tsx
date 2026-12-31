@@ -255,7 +255,11 @@ export function ViewpointNodeStatus({
             idPrefix="viewpoint-mqtt"
             filterOn={filter.data.enabled}
             dryRun={filter.data.dryrun}
-            forged={{ ...filter.data.forged, drops: filter.data.totals.forged }}
+            forged={{
+              ...filter.data.forged,
+              drops: filter.data.totals.forged,
+              dmDrops: filter.data.totals.forged_dm,
+            }}
             airGate={{
               enabled: filter.data.air_gate.enabled,
               limit: filter.data.air_gate.no_limit ? 'none' : filter.data.air_gate.limit,
