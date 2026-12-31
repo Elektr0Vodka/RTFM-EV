@@ -13,7 +13,14 @@ from tests.test_lan_observer_counts import (
     service,  # noqa: F401  (fixture)
 )
 from tests.test_lan_observer_mesh import DIRECT, NODE, SECOND, advert, key_of
-from tests.test_lan_observer_packets import KEY, NOW, OTHER, events, raw_packet  # noqa: F401
+from tests.test_lan_observer_packets import (
+    KEY,
+    NOW,
+    OTHER,
+    events,  # noqa: F401  (fixture)
+    raw_packet,
+    send,
+)
 
 HOUR = 3600
 WINDOW = {"start_ts": NOW - HOUR, "end_ts": NOW + HOUR}
@@ -125,6 +132,29 @@ async def test_who_delivered_what(service):  # noqa: F811
     [packet] = found.packets
     assert (packet.payload_type, packet.reports) == ("GROUP_TEXT", 2)
     assert [copy.relay_id for copy in packet.copies] == ["b1", "b2"]
+
+
+async def test_the_frequency_of_each_relay(service):  # noqa: F811
+    async def hears(raw, *errors, key=KEY):
+        for n, error in enumerate(errors):
+            await send(service, raw[:-1] + bytes([n]), key, freq_error=error)
+        await service.flush()
+
+    await hears(text(0, "a7", "b1"), "-230", None, "-245", "-222", "-228")
+    await hears(text(0, "b1"), "300", key=OTHER)
+    await hears(text(0, "b2"), None)
+    await hears(text(0), "50")  # the sender itself: no relay, and many of them together
+    found = {
+        (r.observer, r.relay_id): r.frequency
+        and (r.frequency.measured, r.frequency.median, r.frequency.low, r.frequency.high)
+        for r in (await relays(service)).relays
+    }
+    assert found == {
+        (KEY, "b1"): (4, -229, -245, -222),
+        (OTHER, "b1"): (1, 300, 300, 300),
+        (KEY, "b2"): None,
+        (KEY, None): None,
+    }
 
 
 async def test_first_and_only_are_per_observer(service):  # noqa: F811

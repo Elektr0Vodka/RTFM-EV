@@ -70,6 +70,7 @@ const lanPacket = (id: number, data: string, key: string): LanPacket => ({
   snr: 6.5,
   rssi: -101,
   score: 900,
+  freq_error: null,
   received_at: NOW - 100 + id,
   reported_at: null,
 });
@@ -220,7 +221,7 @@ function answer(path: string, params: URLSearchParams): unknown {
         ...heard,
         relay_id,
         ...{ receptions: 3, packets: 3, first_arrivals: 2, only_way: 1, measured: 3 },
-        ...{ best_snr: 6.5, avg_snr: 5, best_rssi: -90 },
+        ...{ best_snr: 6.5, avg_snr: 5, best_rssi: -90, frequency: null },
       })),
       packets: [
         {
@@ -525,12 +526,13 @@ describe('nothing leaves the app from the LAN Observers page', () => {
   ])('%s', async (_name, observerKey) => {
     const { container } = render(
       <ConfirmProvider>
-        <LanObserversView observerKey={observerKey} onOpen={() => {}} />
+        <LanObserversView observerKey={observerKey} contacts={[]} onOpen={() => {}} />
       </ConfirmProvider>
     );
     if (observerKey) {
       await screen.findAllByRole('img', { name: 'Noise floor' });
       await screen.findByRole('img', { name: 'Signal' });
+      await screen.findByTestId(/^lan-freq/);
       await screen.findByTestId('packet-types-chart');
       await screen.findByRole('img', { name: 'Dropped per hour, all rules' });
     } else {

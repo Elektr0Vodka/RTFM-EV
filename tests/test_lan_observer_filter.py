@@ -38,7 +38,7 @@ from tests.test_lan_observer import (
 )
 
 TOPIC = f"meshcore/XYZ/{KEY.upper()}/filter"
-NEW_RULES = {"forged", "forged_dm", "air_gate"}
+NEW_RULES = {"forged", "forged_dm", "air_gate", "rules"}
 
 
 def message(without=(), totals=None, **changes) -> bytes:
@@ -50,7 +50,7 @@ def message(without=(), totals=None, **changes) -> bytes:
 
 
 def older_firmware(totals=None, **changes) -> bytes:
-    totals = dict.fromkeys(NEW_RULES) | (totals or {})
+    totals = dict.fromkeys(NEW_RULES - {"rules"}) | (totals or {})
     return message(without=NEW_RULES, totals=totals, **changes)
 
 
@@ -96,8 +96,17 @@ def test_all_fields():
 
 def test_names_patterns_and_keys_are_not_kept():
     kept = read(fixture("filter.json")).model_dump_json()
-    for private in ("invented", "A1B2", "pattern", "channels", "senders", "paths", "watch"):
+    for private in ("invented", "A1B2", "pattern", "channels", "paths", "watch"):
         assert private not in kept
+    # The one place with these names has only numbers.
+    assert values(json.loads(kept)["rules"]) == {
+        "senders": 9,
+        "senders_max": 64,
+        "texts": 12,
+        "texts_max": 32,
+        "cut": 3,
+    }
+    assert "senders" not in json.loads(kept)
 
 
 def test_older_firmware_reads_as_unknown_not_as_zero():
@@ -105,6 +114,7 @@ def test_older_firmware_reads_as_unknown_not_as_zero():
     assert data.totals.forged is data.totals.forged_dm is data.totals.air_gate is None
     assert values(data.forged.model_dump()) == {"listed": None, "run": None, "dm": None}
     assert set(values(data.air_gate.model_dump()).values()) == {None}
+    assert set(values(data.rules.model_dump()).values()) == {None}
     assert data.totals.path == 412
 
 
@@ -166,6 +176,9 @@ def test_part_of_a_rule_leaves_the_rest_unknown():
         {"forged": {"run": 10**6}},
         {"forged": {"dm": 1}},
         {"totals": {"forged_dm": -1}},
+        {"rules": {"senders": "9"}},
+        {"rules": {"cut": -1}},
+        {"rules": [9, 64]},
         {"air_gate": []},
         {"air_gate": {"enabled": 1}},
         {"air_gate": {"limit": "10"}},

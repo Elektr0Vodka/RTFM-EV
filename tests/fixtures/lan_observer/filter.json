@@ -163,6 +163,13 @@
     "limit": 10.5,
     "over": 1
   },
+  "rules": {
+    "senders": 9,
+    "senders_max": 64,
+    "texts": 12,
+    "texts_max": 32,
+    "cut": 3
+  },
   "keys": [
     {
       "prefix": "A1B2C3D4",

@@ -66,6 +66,7 @@ function lanPacket(id: number, data = ONLY_THEIRS, changes: Partial<LanPacket> =
     snr: 6.5,
     rssi: -101,
     score: 900,
+    freq_error: null,
     received_at: NOW + id,
     reported_at: NOW + id - 1,
     ...changes,

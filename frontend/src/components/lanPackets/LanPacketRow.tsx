@@ -3,6 +3,7 @@ import type { LanObserverName } from '../../hooks/useLanObserverNames';
 import { useT } from '../../i18n';
 import type { Contact } from '../../types';
 import { formatDateTime } from '../../utils/dateTimeFormat';
+import { hertz } from '../../utils/lanObserverStats';
 import { lanPacketSummary, type LanPacketGroup } from '../../utils/lanPackets';
 import { resolvePathHopNames } from '../../utils/pathHopNames';
 import { LanObserverChip } from './LanObserverChip';
@@ -27,6 +28,7 @@ export function LanPacketRow({
   const signal = [
     packet.snr === null ? null : `SNR: ${packet.snr.toFixed(1)} dB`,
     packet.rssi === null ? null : `RSSI: ${packet.rssi} dBm`,
+    packet.freq_error === null ? null : `${t('lan_pkt_freq_error')}: ${hertz(packet.freq_error)}`,
   ].filter(Boolean);
   return (
     <button

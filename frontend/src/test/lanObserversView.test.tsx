@@ -166,7 +166,7 @@ function show(data: LanObserverOverview = overview(), observerKey: string | null
   return render(
     <I18nProvider>
       <ConfirmProvider>
-        <LanObserversView observerKey={observerKey} onOpen={() => {}} />
+        <LanObserversView observerKey={observerKey} contacts={[]} onOpen={() => {}} />
       </ConfirmProvider>
     </I18nProvider>
   );

@@ -38,6 +38,7 @@ describe('heardSignals', () => {
     snr: 5,
     rssi: -90,
     score: null,
+    freq_error: null,
     received_at: 1,
     reported_at: null,
     ...changes,

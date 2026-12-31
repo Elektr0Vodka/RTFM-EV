@@ -4,7 +4,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmProvider } from '../components/ui/confirm-dialog';
 import { LanObserversView } from '../components/lanObservers/LanObserversView';
 import { resetViewpointStore } from '../stores/viewpointStore';
-import type { LanObserverSettings, LanPacket, LanStatus, LanTrafficCell } from '../types';
+import type {
+  Contact,
+  LanConfig,
+  LanObserverSettings,
+  LanPacket,
+  LanRelay,
+  LanStatus,
+  LanTrafficCell,
+} from '../types';
 import { ATTIC, SHED, lanOverview, lanTraffic } from './viewpointFixtures';
 
 const mocks = vi.hoisted(() => ({
@@ -12,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   lanObserverHistory: vi.fn(),
   lanTraffic: vi.fn(),
   lanPackets: vi.fn(),
+  lanRelays: vi.fn(),
   deleteLanObserver: vi.fn(),
   updateLanObserver: vi.fn(),
   getEventCategories: async () => [],
@@ -37,6 +46,7 @@ const heard = (id: number, snr: number, rssi: number): LanPacket => ({
   snr,
   rssi,
   score: null,
+  freq_error: null,
   received_at: 1,
   reported_at: null,
 });
@@ -66,13 +76,14 @@ const NO_STATUS: LanStatus = {
 function show(
   observerKey: string | null,
   settings: Partial<LanObserverSettings> = {},
-  overview = lanOverview(settings)
+  overview = lanOverview(settings),
+  contacts: Contact[] = []
 ) {
   mocks.lanObservers.mockResolvedValue(overview);
   const onOpen = vi.fn();
   render(
     <ConfirmProvider>
-      <LanObserversView observerKey={observerKey} onOpen={onOpen} />
+      <LanObserversView observerKey={observerKey} contacts={contacts} onOpen={onOpen} />
     </ConfirmProvider>
   );
   return onOpen;
@@ -83,6 +94,7 @@ beforeEach(() => {
   resetViewpointStore();
   mocks.lanObserverHistory.mockResolvedValue([]);
   mocks.lanPackets.mockResolvedValue({ packets: [], next_cursor: null });
+  mocks.lanRelays.mockResolvedValue({ since: 0, relays: [], packets: [] });
   mocks.lanTraffic.mockImplementation(async ({ startTs, endTs, bucketSeconds, observers }) =>
     lanTraffic({
       start_ts: startTs,
@@ -94,6 +106,104 @@ beforeEach(() => {
       cells: [cell(0, 1000, 'ADVERT'), cell(1, 234, 'ACK')],
     })
   );
+});
+
+const withPresets = (slot_presets: string[]): LanConfig => ({
+  node_name: null,
+  advert_interval: null,
+  flood_advert_interval: null,
+  radio: { freq: null, bw: null, sf: null, cr: null, tx_power: null },
+  repeat: { disable_fwd: null, flood_max: null },
+  mqtt: {
+    ...{ status: 1, packets: 1, raw: null, tx: 1, rx: 1, iata: null },
+    ...{ status_interval: null, filter_interval: null, slot_filters: [], slot_presets },
+  },
+});
+
+const relay = (
+  id: string | null,
+  frequency: Omit<NonNullable<LanRelay['frequency']>, 'data_source'> | null
+): LanRelay => ({
+  data_source: 'lan_observer',
+  observer: ATTIC,
+  relay_id: id,
+  receptions: 20,
+  packets: 20,
+  first_arrivals: 1,
+  only_way: 1,
+  measured: 20,
+  best_snr: 5,
+  avg_snr: 4,
+  best_rssi: -90,
+  frequency: frequency && { data_source: 'lan_observer', ...frequency },
+  last_seen: 1,
+});
+
+describe('the frequency per relay', () => {
+  it('shows a row per relay, the most measured first, with a name when it is sure', async () => {
+    mocks.lanRelays.mockResolvedValue({
+      since: 0,
+      relays: [
+        relay('57', { measured: 5, median: -230, low: -245, high: -222.4 }),
+        relay('be', { measured: 14, median: 210.5, low: 0, high: 260 }),
+        relay('8b', null),
+        relay(null, null),
+      ],
+      packets: [],
+    });
+    const contacts = [{ public_key: '57' + 'ab'.repeat(31), name: 'Hill' } as Contact];
+    show(ATTIC, {}, lanOverview(), contacts);
+    const section = await screen.findByRole('region', { name: 'Frequency per relay' });
+    const table = await within(section).findByTestId('lan-freq');
+    const rows = within(table).getAllByRole('row').slice(1);
+    const cells = rows.map((row) =>
+      within(row)
+        .getAllByRole('cell')
+        .slice(0, 4)
+        .map((c) => c.textContent)
+    );
+    expect(cells).toEqual([
+      ['BE', '14', '+211 Hz', '0 Hz to +260 Hz'],
+      ['Hill57', '5', '-230 Hz', '-245 Hz to -222 Hz'],
+    ]);
+    expect(section).toHaveTextContent('above 0 means that the relay is lower');
+    expect(mocks.lanRelays.mock.calls[0][0].observers).toEqual([ATTIC]);
+  });
+
+  it('follows the chosen period', async () => {
+    show(ATTIC);
+    await waitFor(() => expect(mocks.lanRelays).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: '3d' }));
+    await waitFor(() => {
+      const { startTs, endTs } = mocks.lanRelays.mock.lastCall![0];
+      expect(endTs - startTs).toBe(3 * 24 * HOUR);
+    });
+  });
+
+  it.each([
+    ['the slot of the own broker', ['dutchmeshcore-1', 'none', 'none', 'custom'], 'mqtt4'],
+    ['no slot when more than one can be it', ['custom', 'custom'], 'mqttN'],
+    ['no slot when the settings are not known', null, 'mqttN'],
+  ])('says how to turn it on, with %s', async (_name, presets, slot) => {
+    const overview = lanOverview();
+    overview.observers[0].config = presets && {
+      data_source: 'lan_observer',
+      received_at: 1,
+      reported_at: null,
+      data: withPresets(presets),
+    };
+    show(ATTIC, {}, overview);
+    expect(await screen.findByTestId('lan-freq-empty')).toHaveTextContent(
+      `set ${slot}.freqerror on`
+    );
+  });
+
+  it('is not there without the packets', async () => {
+    show(ATTIC, { read_packets: false });
+    await screen.findByRole('region', { name: 'Packets heard' });
+    expect(screen.queryByRole('region', { name: 'Frequency per relay' })).not.toBeInTheDocument();
+    expect(mocks.lanRelays).not.toHaveBeenCalled();
+  });
 });
 
 describe('the list', () => {
@@ -273,7 +383,7 @@ describe('one observer', () => {
     const onOpen = vi.fn();
     const page = (key: string) => (
       <ConfirmProvider>
-        <LanObserversView observerKey={key} onOpen={onOpen} />
+        <LanObserversView observerKey={key} contacts={[]} onOpen={onOpen} />
       </ConfirmProvider>
     );
     const { rerender, unmount } = render(page(ATTIC));

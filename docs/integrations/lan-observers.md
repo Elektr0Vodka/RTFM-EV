@@ -79,6 +79,7 @@ The list has a row per observer: state, last message, battery, noise floor and h
 | Battery, noise floor, uptime, airtime, packet counts, receive errors, radio faults, messages waiting for the broker | Its newest status | |
 | Packets heard, by type | The hourly counts | Read observers, Read packets and Viewpoints |
 | Signal: RSSI against SNR | Its newest 500 stored packets, whatever period you choose | Read observers and Read packets |
+| Frequency per relay, see [below](#the-frequency-of-each-relay) | Its stored packets of the period, 31 days at most | Read observers and Read packets; firmware and a radio that measure it, and `set mqttN.freqerror on` |
 | Packet filter: what it dropped, see [below](#the-packet-filter-of-an-observer) | Its newest filter report, and the graphs from earlier ones | Read observers and Read filter statistics; a repeater |
 | History: battery, noise floor, airtime; for a period of two days or more also the noise floor per hour of the day | Its status messages | |
 | Settings of the observer | Its settings report | A repeater |
@@ -87,12 +88,33 @@ Choose **24h**, **3d**, **7d** or longer, up to **Keep history**; packet counts 
 
 These pages show LAN data like all others: no share, no export, no large panel behind a graph. Which nodes and links the observer heard is on the map and the Contact manager, through [Viewpoints](#viewpoints). Not read at all: the position in its settings.
 
+## The frequency of each relay
+
+Every transmitter sends a little beside the exact frequency, and a repeater sends with its own radio. DMC observer firmware from 31 December 2026 (`observer-mqtt-dev`) can say with each packet how far that was. It works with an SX1262, SX1268, LLCC68 or SX1276 radio; so far it was tested on a Heltec V4 only.
+
+By itself the firmware sends the value to the DutchMeshCore brokers and the EU analyzer, not to a broker of your own. Turn it on for the slot of your broker, on the observer:
+
+```
+set mqtt4.freqerror on
+get mqtt4.freqerror
+```
+
+The page of the observer then has a row per relay it heard: how many packets had a value, the middle value, the lowest and the highest. A relay is the last hop of a flood packet. A contact's name shows only when the hop fits one contact. The details of a packet have its own value.
+
+- It is the observer's own frequency minus that of the transmitter: above 0 means that the transmitter is lower.
+- The observer has a deviation of its own, so **compare only within one observer**. The same relay has another value at another observer.
+- Both drift with the temperature. A shorter period compares better.
+- A wide range under one id can be more than one transmitter: hops of one byte are shared, and a path can be made up. The value alone does not prove which.
+- Packets heard from the sender itself are left out of the table, because those are many transmitters together.
+- What was stored before, what the observer sent itself, and packets of older firmware have no value. That is never shown as 0.
+
 ## The packet filter of an observer
 
 With **Read filter statistics** on, the page of a repeater shows what its packet filter reported:
 
 - whether the filter is on, how many packets it dropped since it started or its statistics were cleared, and the send time that saved (an estimate of the firmware). In a **dry run** nothing is dropped or saved: the page then says "would have been dropped" and "would have saved". The repeater goes on with the same counters when a dry run begins or ends, so the totals can hold both; the page says so when the history shows drops from before the change, and says "may include" when it cannot tell them apart, as with a short dry run. A dry run that falls between two reports is not seen. Clearing the statistics on the repeater starts them over;
 - the rules **Made-up hops** and **Airtime gate** with their settings: how many hashes are listed and how many hops in a row must match, the limit in percent of an hour, and how many neighbours are at that limit now. Then what each one dropped. For made-up hops also whether the rule drops **Direct messages** too (`filter forged dm`), with their own count;
+- how many **Sender rules** and **Text rules** there are and how many fit, and for how many messages not every rule could be tried. Only newer firmware says this; without it the line is not there;
 - what every rule dropped, the most first;
 - a graph of drops per hour, and one for each of these two rules once it dropped something, with direct messages in a graph of their own. The line has a gap where two reports do not compare: a restart, cleared statistics, a dry run that went on or off, or a report without a counter that the other one has. A dry run is shaded. A long period is drawn in at most a few hundred points, each the average of a stretch of time (6 hours at 90 days), so a short peak is lower there. A restart or cleared statistics still leaves a gap.
 
@@ -110,7 +132,7 @@ If you also poll the same repeater over SNMP, its SNMP page has these counters t
 
 With [Viewpoints](#viewpoints) off, pick **LAN observers** or **Both** under **Source** on the Live feed or History tab of Packets. The page always opens with **My radio**. Rows of an observer have a dashed border and the observer's name; **sent** marks what the observer transmitted itself, and **Also my radio** a packet your own radio received too, over whatever path. New ones show within a few seconds, because they are stored in batches.
 
-The details of a packet of your own radio list the observers under **Also reported by**, with hops, RSSI and SNR.
+The details of a packet of your own radio list the observers under **Also reported by**, with hops, RSSI and SNR, and the frequency error when one of them measured it.
 
 - RTFM-EV works out the hash that ties copies together itself. A message whose own hash differs is refused.
 - The packet lists do not open the text of a channel message only an observer heard. The [chat of a viewpoint](#chat-as-an-observer-heard-it) does, for your own channels.

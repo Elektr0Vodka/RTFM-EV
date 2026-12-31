@@ -99,7 +99,7 @@ def _to_observer(row) -> LanObserver:
 
 _PACKET_COLUMNS = (
     "SELECT r.id, r.public_key, r.hash, r.direction, r.head, p.payload, r.snr, r.rssi, r.score, "
-    "r.received_at, r.reported_at "
+    "r.freq_error, r.received_at, r.reported_at "
     "FROM lan_receptions r JOIN lan_packets p ON p.hash = r.hash "
 )
 
@@ -114,6 +114,7 @@ def _to_packet(row) -> LanPacket:
         snr=row["snr"],
         rssi=row["rssi"],
         score=row["score"],
+        freq_error=row["freq_error"],
         received_at=row["received_at"],
         reported_at=row["reported_at"],
     )
@@ -369,7 +370,8 @@ class LanObserverRepository:
             )
             await conn.executemany(
                 "INSERT OR IGNORE INTO lan_receptions (hash, public_key, direction, head, snr, "
-                "rssi, score, received_at, reported_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "rssi, score, freq_error, received_at, reported_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [
                     (
                         i.report.packet_hash,
@@ -379,6 +381,7 @@ class LanObserverRepository:
                         i.report.snr,
                         i.report.rssi,
                         i.report.score,
+                        i.report.freq_error,
                         i.received_at,
                         i.report.reported_at,
                     )

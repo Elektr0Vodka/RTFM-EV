@@ -15,6 +15,7 @@ import asyncio
 from collections import OrderedDict
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
+from statistics import median
 
 from app.database import db
 from app.decoder import verify_advert_signature
@@ -25,6 +26,7 @@ from app.lan_observer.models import (
     LanLinkReport,
     LanRelay,
     LanRelayCopy,
+    LanRelayFrequency,
     LanRelayPacket,
 )
 
@@ -87,7 +89,7 @@ async def _heard(
             down_to = (last["received_at"], last["id"]) if last else (start, 0)
             async with conn.execute(
                 "SELECT r.id, r.hash, r.public_key, r.direction, r.head, r.snr, r.rssi, "
-                f"r.received_at, p.own_radio, CASE WHEN {_IS_ADVERT} THEN p.payload END AS advert "
+                f"r.freq_error, r.received_at, p.own_radio, CASE WHEN {_IS_ADVERT} THEN p.payload END AS advert "
                 "FROM lan_receptions r JOIN lan_packets p ON p.hash = r.hash "
                 f"WHERE r.public_key IN ({marks}) AND r.direction = 'rx' AND r.received_at >= ? "
                 "AND (r.received_at, r.id) >= (?, ?) AND (r.received_at, r.id) < (?, ?) "
@@ -197,6 +199,7 @@ class _Relay:
     only: int = 0
     snr: list[float] = field(default_factory=list)
     rssi: list[int] = field(default_factory=list)
+    freq_errors: list[int] = field(default_factory=list)
     last_seen: int = 0
 
 
@@ -224,6 +227,8 @@ async def relays(
                 relay.snr.append(row["snr"])
             if row["rssi"] is not None:
                 relay.rssi.append(row["rssi"])
+            if row["freq_error"] is not None:
+                relay.freq_errors.append(row["freq_error"])
             ways.setdefault((observer, packet_hash), []).append(via)
             reports[packet_hash] = reports.get(packet_hash, 0) + 1
     answer = await asyncio.to_thread(_relay_rows, found, ways)
@@ -254,12 +259,21 @@ def _relay_rows(
             best_snr=max(relay.snr, default=None),
             avg_snr=sum(relay.snr) / len(relay.snr) if relay.snr else None,
             best_rssi=max(relay.rssi, default=None),
+            frequency=_frequency(relay.freq_errors) if via else None,
             last_seen=relay.last_seen,
         )
         for (observer, via), relay in found.items()
     ]
     answer.sort(key=lambda relay: (-relay.receptions, relay.observer, relay.relay_id or ""))
     return answer
+
+
+def _frequency(errors: list[int]) -> LanRelayFrequency | None:
+    if not errors:
+        return None
+    return LanRelayFrequency(
+        measured=len(errors), median=median(errors), low=min(errors), high=max(errors)
+    )
 
 
 def _last(head: bytes) -> str | None:

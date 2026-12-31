@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Antenna, Plus, Settings2 } from 'lucide-react';
 import { api, isAbortError } from '../../api';
 import { useT } from '../../i18n';
-import type { LanObserver, LanObserverOverview } from '../../types';
+import type { Contact, LanObserver, LanObserverOverview } from '../../types';
 import { useMarkLanOnScreen } from '../../stores/lanOnScreen';
 import { applyViewpointOverview } from '../../stores/viewpointStore';
 import { subscribeLanObserverEvents } from '../../utils/lanObserverEvents';
@@ -49,10 +49,12 @@ const SETUP_COMMANDS = [
 
 export function LanObserversView({
   observerKey,
+  contacts,
   onOpen,
 }: {
   /** The observer to show; null for the list. */
   observerKey: string | null;
+  contacts: Contact[];
   onOpen: (observerKey: string | null) => void;
 }) {
   const t = useT();
@@ -186,6 +188,7 @@ export function LanObserversView({
           key={observerKey}
           observer={observer}
           settings={overview.settings}
+          contacts={contacts}
           nowSec={nowSec}
           notice={notice}
           onBack={() => onOpen(null)}

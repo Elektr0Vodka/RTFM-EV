@@ -39,6 +39,7 @@ const rate = (at: number, changes: Partial<LanFilterRate> = {}): LanFilterRate =
 const OLDER: Parameters<typeof lanFilter>[0] = {
   totals: { forged: null, forged_dm: null, air_gate: null },
   forged: { listed: null, run: null, dm: null },
+  rules: { senders: null, senders_max: null, texts: null, texts_max: null, cut: null },
   air_gate: { enabled: null, limit: null, no_limit: null, over: null },
 };
 
@@ -54,7 +55,7 @@ async function show(filter: LanFilter | null, settings = {}) {
   render(
     <I18nProvider>
       <ConfirmProvider>
-        <LanObserversView observerKey={ATTIC} onOpen={() => {}} />
+        <LanObserversView observerKey={ATTIC} contacts={[]} onOpen={() => {}} />
       </ConfirmProvider>
     </I18nProvider>
   );
@@ -130,6 +131,25 @@ describe('the packet filter of an observer', () => {
     expect(
       within(section).queryByRole('img', { name: 'Dropped per hour, made-up hops' })
     ).not.toBeInTheDocument();
+  });
+
+  it('says how many sender and text rules there are', async () => {
+    const section = await show(lanFilter());
+    const counts = within(section).getByTestId('lan-filter-rule-counts');
+    expect(counts).toHaveTextContent(/^Sender rules: 3 of 64 · Text rules: 12 of 64$/);
+  });
+
+  it('warns when not every rule could be tried', async () => {
+    const rules = { senders: 60, senders_max: 64, texts: 64, texts_max: 64, cut: 1234 };
+    const section = await show(lanFilter({ rules }));
+    expect(within(section).getByTestId('lan-filter-rule-counts')).toHaveTextContent(
+      'Messages for which not every rule could be tried: 1,234'
+    );
+  });
+
+  it('says nothing of the number of rules for firmware that does not report it', async () => {
+    const section = await show(lanFilter(OLDER));
+    expect(within(section).queryByTestId('lan-filter-rule-counts')).not.toBeInTheDocument();
   });
 
   it('says off for an empty list and a gate that is off', async () => {
@@ -210,7 +230,7 @@ describe('the packet filter of an observer', () => {
     render(
       <I18nProvider>
         <ConfirmProvider>
-          <LanObserversView observerKey={ATTIC} onOpen={() => {}} />
+          <LanObserversView observerKey={ATTIC} contacts={[]} onOpen={() => {}} />
         </ConfirmProvider>
       </I18nProvider>
     );

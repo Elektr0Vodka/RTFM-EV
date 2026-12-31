@@ -820,6 +820,7 @@ export function ConversationPane({
       <Suspense fallback={<LoadingPane label={t('common_loading_lan_observers')} />}>
         <LanObserversView
           observerKey={activeConversation.id === 'lan-observers' ? null : activeConversation.id}
+          contacts={contacts}
           onOpen={(key) =>
             onSelectConversation({
               type: 'lan-observers',

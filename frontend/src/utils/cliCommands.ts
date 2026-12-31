@@ -1097,8 +1097,13 @@ export const CLI_COMMANDS: CliCommand[] = [
   },
   {
     category: 'DMC Filter',
-    syntax: 'filter sender list',
-    description: 'Sender rules in order (DMC)',
+    syntax: 'filter rules',
+    description: 'Sender and text rules in use, and how many fit (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter sender list [from]',
+    description: 'Sender rules in order; with a number in pages (DMC)',
   },
   {
     category: 'DMC Filter',
@@ -1110,7 +1115,16 @@ export const CLI_COMMANDS: CliCommand[] = [
     syntax: 'filter sender remove <pattern>',
     description: 'Remove a sender rule (DMC)',
   },
-  { category: 'DMC Filter', syntax: 'filter text list', description: 'Text rules in order (DMC)' },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter sender clear',
+    description: 'Remove all sender rules (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter text list [from]',
+    description: 'Text rules in order; with a number in pages (DMC)',
+  },
   {
     category: 'DMC Filter',
     syntax: 'filter text add <pattern> [secs] [prob]',
@@ -1120,6 +1134,11 @@ export const CLI_COMMANDS: CliCommand[] = [
     category: 'DMC Filter',
     syntax: 'filter text remove <pattern>',
     description: 'Remove a text rule (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter text clear',
+    description: 'Remove all text rules (DMC)',
   },
   {
     category: 'DMC Filter',
@@ -1772,6 +1791,16 @@ export const CLI_COMMANDS: CliCommand[] = [
     category: 'DMC MQTT',
     syntax: 'set mqtt1.neighbors <auto|on|off>',
     description: 'Send neighbor snapshots to a slot (DMC observer)',
+  },
+  {
+    category: 'DMC MQTT',
+    syntax: 'get mqtt1.freqerror',
+    description: 'Frequency error of packets for a slot (DMC observer)',
+  },
+  {
+    category: 'DMC MQTT',
+    syntax: 'set mqtt1.freqerror <auto|on|off>',
+    description: 'Send the frequency error of each packet; own broker needs on (DMC observer)',
   },
   {
     category: 'DMC MQTT',

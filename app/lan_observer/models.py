@@ -164,6 +164,16 @@ class LanFilterForged(_Reported):
     dm: bool | None = None  # direct messages too; None: firmware without the option
 
 
+class LanFilterRules(_Reported):
+    """How many sender and text rules there are. All None: firmware that does not say."""
+
+    senders: Small | None = None
+    senders_max: Small | None = None  # as many as that board holds
+    texts: Small | None = None
+    texts_max: Small | None = None
+    cut: Count | None = None  # messages for which not every pattern could be tried
+
+
 class LanFilterAirGate(_Reported):
     enabled: bool | None = None
     limit: Annotated[float, Field(ge=0, le=100)] | None = None  # percent of an hour
@@ -185,6 +195,7 @@ class LanFilter(_Reported):
     air_ms: Count | None = None  # estimated send time the drops saved
     totals: LanFilterTotals
     forged: LanFilterForged = LanFilterForged()
+    rules: LanFilterRules = LanFilterRules()
     air_gate: LanFilterAirGate = LanFilterAirGate()
 
 
@@ -418,6 +429,11 @@ class LanPacket(LanItem):
     snr: float | None = None
     rssi: int | None = None
     score: int | None = None
+    freq_error: int | None = Field(
+        default=None,
+        description="Hz, the observer's own frequency minus that of the transmitter. Only "
+        "values of the same observer compare; null when it did not measure it",
+    )
     received_at: int = Field(description="When the report reached us")
     reported_at: int | None = Field(
         default=None, description="The observer's clock when it made the report"
@@ -582,6 +598,16 @@ class LanAdverts(_FromPackets):
     filling: bool
 
 
+class LanRelayFrequency(LanItem):
+    """How far one relay was beside the frequency of one observer, in Hz, over all receptions
+    that say so. The sign is that of ``LanPacket.freq_error``."""
+
+    measured: int
+    median: float
+    low: int
+    high: int
+
+
 class LanRelay(LanItem):
     """What one relay delivered to one observer."""
 
@@ -597,6 +623,10 @@ class LanRelay(LanItem):
     best_snr: float | None
     avg_snr: float | None
     best_rssi: int | None
+    frequency: LanRelayFrequency | None = Field(
+        description="Null when not measured, and for what came from the senders themselves: "
+        "those are many transmitters together"
+    )
     last_seen: int
 
 

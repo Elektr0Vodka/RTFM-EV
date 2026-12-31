@@ -132,11 +132,37 @@ export function LanFilterStats({
           drops: data.totals.air_gate,
         }}
       />
+      <RuleCounts rules={data.rules} />
       <Drops totals={data.totals} dryRun={!!data.dryrun} />
       <Rates publicKey={observer.public_key} hours={hours} />
       <p className="text-micro text-muted-foreground">
         {t('lan_obs_filter_caption', { ago: ago(t, report.received_at, nowSec) })}
       </p>
+    </div>
+  );
+}
+
+/** Nothing at all for firmware that does not say how many rules there are. */
+function RuleCounts({ rules }: { rules: LanFilter['rules'] }) {
+  const t = useT();
+  const { locale } = useLocale();
+  const { senders, senders_max: sendersMax, texts, texts_max: textsMax, cut } = rules;
+  const counts = [
+    ['lan_obs_filter_sender_rules', senders, sendersMax],
+    ['lan_obs_filter_text_rules', texts, textsMax],
+  ] as const;
+  const known = counts.flatMap(([key, count, max]) =>
+    count === null || max === null ? [] : [t(key, { count, max })]
+  );
+  if (known.length === 0 && !cut) return null;
+  return (
+    <div data-testid="lan-filter-rule-counts" className="text-xs text-muted-foreground">
+      {known.length > 0 && <p>{known.join(' · ')}</p>}
+      {!!cut && (
+        <p className="text-warning-text">
+          {t('lan_obs_filter_cut', { count: formatNumber(locale, cut) })}
+        </p>
+      )}
     </div>
   );
 }

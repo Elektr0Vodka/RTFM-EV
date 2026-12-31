@@ -6,7 +6,7 @@
 import { useState, type ReactNode } from 'react';
 import { Antenna, Lightbulb, Pencil, Trash2 } from 'lucide-react';
 import { useT } from '../../i18n';
-import type { LanObserver, LanObserverSettings } from '../../types';
+import type { Contact, LanObserver, LanObserverSettings } from '../../types';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import { periodsFor, radioFaults } from '../../utils/lanObserverStats';
 import { formatDuration } from '../repeater/repeaterPaneShared';
@@ -15,6 +15,7 @@ import { PageBody, PageHeader, PageShell } from '../ui/page';
 import { SegmentedControl } from '../ui/segmented';
 import { StatTile } from '../ui/stat-tile';
 import { LanFilterStats } from './LanFilterStats';
+import { LanFrequency } from './LanFrequency';
 import { LanHeardPackets } from './LanHeardPackets';
 import { LanObserverEditor } from './LanObserverEditor';
 import { LanColorDot, LanObserverSwitch, LanStateBadge, ago } from './LanObserverTitle';
@@ -32,6 +33,7 @@ function airtimeShare(seconds: number | null, uptime: number | null): string | u
 export function LanObserverPage({
   observer,
   settings,
+  contacts,
   nowSec,
   notice,
   onBack,
@@ -40,6 +42,8 @@ export function LanObserverPage({
 }: {
   observer: LanObserver;
   settings: LanObserverSettings;
+  /** For the names of relays. */
+  contacts: Contact[];
   nowSec: number;
   /** What is wrong with the connection, if anything. */
   notice: ReactNode;
@@ -256,6 +260,11 @@ export function LanObserverPage({
         {settings.enabled && settings.read_packets && (
           <Section title={t('lan_obs_signal')}>
             <LanSignal publicKey={observer.public_key} />
+          </Section>
+        )}
+        {settings.enabled && settings.read_packets && (
+          <Section title={t('lan_obs_freq')}>
+            <LanFrequency observer={observer} hours={hours} contacts={contacts} />
           </Section>
         )}
         <Section title={t('lan_obs_filter')}>
