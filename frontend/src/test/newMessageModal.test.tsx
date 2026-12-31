@@ -156,6 +156,62 @@ describe('NewMessageModal form reset', () => {
     });
   });
 
+  describe('a pasted # in the hashtag tab', () => {
+    async function paste(text: string, extended: boolean) {
+      const user = userEvent.setup();
+      renderModal();
+      await switchToTab(user, 'Hashtag channel');
+      if (extended) {
+        await user.click(screen.getByRole('checkbox', { name: /Permit capitals/ }));
+      }
+      await user.click(screen.getByPlaceholderText('channel-name'));
+      await user.paste(text);
+      return user;
+    }
+
+    it('leaves out the extra # when ## is not allowed anyway', async () => {
+      const user = await paste('#TeStIkEl', false);
+      await user.click(screen.getByRole('button', { name: 'Create' }));
+      expect(onCreateHashtagChannel).toHaveBeenCalledWith('#testikel', true);
+    });
+
+    it('asks which channel is meant before it adds one with ##', async () => {
+      const user = await paste('#TeStIkEl', true);
+      await user.click(screen.getByRole('button', { name: 'Create' }));
+      expect(onCreateHashtagChannel).not.toHaveBeenCalled();
+      expect(screen.getByTestId('double-hash-question')).toHaveTextContent('##TeStIkEl');
+
+      await user.click(screen.getByRole('button', { name: 'Add #TeStIkEl' }));
+      expect(onCreateHashtagChannel).toHaveBeenCalledTimes(1);
+      expect(onCreateHashtagChannel).toHaveBeenCalledWith('#TeStIkEl', true);
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    it('adds the one with ## when that is what the user wants', async () => {
+      const user = await paste('#TeStIkEl', true);
+      await user.click(screen.getByRole('button', { name: 'Create' }));
+      await user.click(screen.getByRole('button', { name: 'Add ##TeStIkEl' }));
+      expect(onCreateHashtagChannel).toHaveBeenCalledWith('##TeStIkEl', true);
+    });
+
+    it('stays open for the next channel after Create & Add Another', async () => {
+      const user = await paste('#One', true);
+      await user.click(screen.getByRole('button', { name: 'Create & add another' }));
+      await user.click(screen.getByRole('button', { name: 'Add #One' }));
+      expect(onCreateHashtagChannel).toHaveBeenCalledWith('#One', true);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByPlaceholderText('channel-name')).toHaveValue('');
+      expect(screen.queryByTestId('double-hash-question')).toBeNull();
+    });
+
+    it('takes the question away when the name changes', async () => {
+      const user = await paste('#One', true);
+      await user.click(screen.getByRole('button', { name: 'Create' }));
+      await user.type(screen.getByPlaceholderText('channel-name'), 'x');
+      expect(screen.queryByTestId('double-hash-question')).toBeNull();
+    });
+  });
+
   describe('bulk hashtag tab', () => {
     it('is only visible when enabled', () => {
       renderModal();

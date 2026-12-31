@@ -1416,6 +1416,8 @@
   "chat_permit_extended_chars": "Hoofdletters, spaties en uitgebreide tekens toestaan",
   "chat_permit_extended_help_bulk": "Uit normaliseert naar kleine letters, cijfers en streepjes. Aan hasht elke naam precies zoals getypt - komt overeen met andere MeshCore-clients en laat je kanalen met hoofdletters, spaties of symbolen zoals & toevoegen.",
   "chat_permit_extended_help_single": "Uit normaliseert naar kleine letters, cijfers en streepjes. Aan hasht de naam precies zoals getypt - komt overeen met andere MeshCore-clients en laat je kanalen met hoofdletters, spaties of symbolen zoals & toevoegen.",
+  "chat_double_hash_question": "De # staat al voor het veld, dus dit zou {name} toevoegen. Welk kanaal bedoel je?",
+  "chat_double_hash_add": "{name} toevoegen",
   "chat_placeholder_channel_name": "Kanaalnaam",
   "chat_placeholder_contact_name": "Contactnaam",
   "chat_placeholder_hashtag_name": "kanaalnaam",
