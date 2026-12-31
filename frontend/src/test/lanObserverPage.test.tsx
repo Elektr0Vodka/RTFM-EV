@@ -146,6 +146,7 @@ describe('the frequency per relay', () => {
       relays: [
         relay('57', { measured: 5, median: -230, low: -245, high: -222.4 }),
         relay('be', { measured: 14, median: 210.5, low: 0, high: 260 }),
+        relay('62', { measured: 1, median: -50, low: -50, high: -50 }),
         relay('8b', null),
         relay(null, null),
       ],
@@ -165,6 +166,7 @@ describe('the frequency per relay', () => {
     expect(cells).toEqual([
       ['BE', '14', '+211 Hz', '0 Hz to +260 Hz'],
       ['Hill57', '5', '-230 Hz', '-245 Hz to -222 Hz'],
+      ['62', '1', '-50 Hz', '-50 Hz'],
     ]);
     expect(section).toHaveTextContent('above 0 means that the relay is lower');
     expect(mocks.lanRelays.mock.calls[0][0].observers).toEqual([ATTIC]);

@@ -111,10 +111,12 @@ export function LanFrequency({
                   {hertz(frequency.median)}
                 </TableCell>
                 <TableCell className="whitespace-nowrap text-right tabular-nums text-muted-foreground">
-                  {t('lan_obs_freq_range', {
-                    low: hertz(frequency.low),
-                    high: hertz(frequency.high),
-                  })}
+                  {frequency.low === frequency.high
+                    ? hertz(frequency.low)
+                    : t('lan_obs_freq_range', {
+                        low: hertz(frequency.low),
+                        high: hertz(frequency.high),
+                      })}
                 </TableCell>
                 <TableCell className="whitespace-nowrap">{formatTime(lastSeen)}</TableCell>
               </TableRow>
