@@ -4,10 +4,12 @@ import type { SpamGuardController } from '../../hooks/useSpamGuard';
 import { useT } from '../../i18n';
 import type { SpamGuardState } from '../../types';
 import { Button } from '../ui/button';
-import { formatDuration } from './spamGuardText';
+import { formatDuration, hasNoEnd } from './spamGuardText';
 import { Select } from '../ui/select';
 
 const LOCKDOWN_MINUTES = [30, 60, 120];
+/** The choice for a lockdown that stays until it is ended. */
+const NO_END = 0;
 
 /** Lockdown: only known people get through for a while. On the Overview tab. */
 export function SpamLockdownSection({
@@ -30,7 +32,9 @@ export function SpamLockdownSection({
       {lockdown ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-warning">
-            {t('spam_lockdown_active', { time: formatDuration(lockdown.expires - now, t) })}
+            {hasNoEnd(lockdown, now)
+              ? t('spam_lockdown_active_no_end')
+              : t('spam_lockdown_active', { time: formatDuration(lockdown.expires - now, t) })}
           </span>
           <Button
             size="sm"
@@ -58,18 +62,24 @@ export function SpamLockdownSection({
                 {formatDuration(value * 60, t)}
               </option>
             ))}
+            <option value={NO_END}>{t('spam_lockdown_no_end')}</option>
           </Select>
           <Button
             size="sm"
             variant="destructive"
             disabled={disabled}
-            onClick={() => void guard.action('lockdown', { minutes })}
+            onClick={() =>
+              void guard.action('lockdown', minutes === NO_END ? { keep: true } : { minutes })
+            }
           >
             {t('spam_lockdown_start')}
           </Button>
           <span className="text-compact text-muted-foreground">
             {t('spam_lockdown_known', { count: state.known_names.length })}
           </span>
+          {minutes === NO_END && (
+            <p className="basis-full text-compact text-warning">{t('spam_lockdown_no_end_note')}</p>
+          )}
         </div>
       )}
       {state.mode !== 'protect' && (

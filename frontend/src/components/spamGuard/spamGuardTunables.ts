@@ -10,6 +10,8 @@ export type TunableSpec =
       min: number;
       max: number;
       unit?: 'seconds' | 'hours' | 'days' | 'percent';
+      /** The highest value means "until I remove them" and gets its own tick box. */
+      endless?: true;
     }
   | { key: TunableKey; type: 'choice'; choices: string[] }
   | { key: TunableKey; type: 'patterns' };
@@ -24,6 +26,18 @@ const int = (
   max: number,
   unit?: 'seconds' | 'hours' | 'days' | 'percent'
 ): TunableSpec => ({ key, type: 'int', min, max, unit });
+
+/** A duration this long has no end (`PERMANENT_SECONDS` in `app/spam/settings.py`). */
+export const NO_END_SECONDS = 315360000;
+
+const duration = (key: TunableKey, min: number): TunableSpec => ({
+  key,
+  type: 'int',
+  min,
+  max: NO_END_SECONDS,
+  unit: 'seconds',
+  endless: true,
+});
 
 /**
  * Every tunable, by the tab that shows it. The bounds repeat the backend's
@@ -64,8 +78,8 @@ export const TAB_TUNABLES: Record<SettingsTabName, TunableSpec[]> = {
     int('max_origins_per_route', 1, 500),
     int('window_seconds', 60, 86400, 'seconds'),
     int('long_window_seconds', 600, 86400, 'seconds'),
-    int('hop_block_ttl_seconds', 600, 315360000, 'seconds'),
-    int('block_ttl_seconds', 300, 315360000, 'seconds'),
+    duration('hop_block_ttl_seconds', 600),
+    duration('block_ttl_seconds', 300),
   ],
   text: [
     { key: 'enable_text_rules', type: 'bool' },
@@ -74,7 +88,7 @@ export const TAB_TUNABLES: Record<SettingsTabName, TunableSpec[]> = {
     int('min_rule_chars', 8, 80),
     int('long_window_seconds', 600, 86400, 'seconds'),
     int('spam_text_hours', 0, 168, 'hours'),
-    int('block_ttl_seconds', 300, 315360000, 'seconds'),
+    duration('block_ttl_seconds', 300),
   ],
   duplicates: [
     { key: 'dedupe_enabled', type: 'bool' },

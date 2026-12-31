@@ -48,7 +48,7 @@ MIN_DUPLICATE_CHARS = 5
 # spam on several channels. Settings stored before this cap was lowered are
 # brought down to it by ``clamp_overrides``.
 MAX_RULES = 500
-# A text block lasts at most a week (spam, not opinions). It was 60 days.
+# Spam texts are remembered at most a week (spam, not opinions). It was 60 days.
 MAX_SPAM_TEXT_HOURS = 7 * 24
 
 PRESETS: dict[str, dict[str, int]] = {
@@ -166,6 +166,7 @@ class SpamTunables(BaseModel):
     # Timing
     window_seconds: int = Field(default=600, ge=60, le=86400)
     long_window_seconds: int = Field(default=7200, ge=600, le=86400)
+    # ``PERMANENT_SECONDS`` in either: automatic blocks stay until removed.
     block_ttl_seconds: int = Field(default=6 * 3600, ge=300, le=PERMANENT_SECONDS)
     hop_block_ttl_seconds: int = Field(default=2 * 3600, ge=600, le=PERMANENT_SECONDS)
     # In hours, so half a day can be set; it was ``spam_text_days``

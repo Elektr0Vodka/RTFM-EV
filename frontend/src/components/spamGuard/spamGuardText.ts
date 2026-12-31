@@ -98,6 +98,9 @@ export function reasonLabel(block: SpamBlock, t: TFn): string {
         : REASON_KEYS[block.reason];
   if (!key) return block.reason;
   const detail = block.detail ?? {};
+  if (block.reason === 'lockdown' && detail.minutes === undefined) {
+    return t('spam_reason_lockdown_no_end');
+  }
   return t(key, {
     count: num(detail.count),
     senders: num(detail.senders),

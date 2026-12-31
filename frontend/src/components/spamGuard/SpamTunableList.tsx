@@ -4,6 +4,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { SPAM_TAB_KEYS } from './spamGuardTabs';
 import {
+  NO_END_SECONDS,
   SHARED_TUNABLES,
   type SettingsTabName,
   type TunableSpec,
@@ -76,6 +77,45 @@ function TunableControl({
       />
     );
   }
+  if (spec.endless) return <DurationControl id={id} spec={spec} form={form} />;
+  return <NumberControl id={id} spec={spec} form={form} />;
+}
+
+type IntSpec = Extract<TunableSpec, { type: 'int' }>;
+
+/** A duration, or a tick for no end at all. Without the tick the usual value is back. */
+function DurationControl({
+  id,
+  spec,
+  form,
+}: {
+  id: string;
+  spec: IntSpec;
+  form: SpamSettingsForm;
+}) {
+  const t = useT();
+  const noEnd = Number(form.valueOf(spec.key)) >= NO_END_SECONDS;
+  return (
+    <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+      {!noEnd && <NumberControl id={id} spec={spec} form={form} />}
+      <label className="flex items-center gap-2 text-compact text-foreground">
+        <Checkbox
+          id={noEnd ? id : undefined}
+          size="sm"
+          checked={noEnd}
+          disabled={form.disabled}
+          onChange={(e) =>
+            form.setTunable(spec.key, e.target.checked ? NO_END_SECONDS : form.baseline(spec.key))
+          }
+        />
+        {t('spam_setting_no_end')}
+      </label>
+    </span>
+  );
+}
+
+function NumberControl({ id, spec, form }: { id: string; spec: IntSpec; form: SpamSettingsForm }) {
+  const t = useT();
   return (
     <span className="flex items-center gap-1.5">
       <Input
@@ -84,8 +124,8 @@ function TunableControl({
         className="h-9 w-28"
         min={spec.min}
         max={spec.max}
-        value={Number(value)}
-        disabled={disabled}
+        value={Number(form.valueOf(spec.key))}
+        disabled={form.disabled}
         onChange={(e) => {
           const next = Number(e.target.value);
           if (Number.isFinite(next)) form.setTunable(spec.key, Math.round(next));
@@ -118,6 +158,10 @@ export function SpamTunableList({
     <div className="space-y-3">
       {specs.map((spec) => {
         const overridden = spec.key in form.draft.overrides;
+        const noEnd =
+          spec.type === 'int' &&
+          spec.endless === true &&
+          Number(form.valueOf(spec.key)) >= NO_END_SECONDS;
         const sharedWith = (SHARED_TUNABLES[spec.key] ?? []).filter((other) => other !== tab);
         return (
           <div
@@ -145,10 +189,20 @@ export function SpamTunableList({
                 )}
               </span>
             </div>
-            <p className="text-compact text-muted-foreground">{t(`spam_set_${spec.key}_help`)}</p>
-            <p className="text-compact text-warning">
-              {t('spam_setting_watch_out', { text: t(`spam_set_${spec.key}_risk`) })}
-            </p>
+            {noEnd ? (
+              <p className="text-compact text-warning" data-testid="spam-setting-no-end">
+                {t(`spam_set_${spec.key}_no_end`)}
+              </p>
+            ) : (
+              <>
+                <p className="text-compact text-muted-foreground">
+                  {t(`spam_set_${spec.key}_help`)}
+                </p>
+                <p className="text-compact text-warning">
+                  {t('spam_setting_watch_out', { text: t(`spam_set_${spec.key}_risk`) })}
+                </p>
+              </>
+            )}
             {sharedWith.length > 0 && (
               <p
                 className="text-compact text-muted-foreground"

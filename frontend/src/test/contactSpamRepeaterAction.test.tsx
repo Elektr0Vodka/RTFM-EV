@@ -150,6 +150,25 @@ describe('ContactSpamRepeaterAction', () => {
     );
   });
 
+  it('keeps the block until it is removed when asked', async () => {
+    await renderAction();
+    openPanel();
+    fireEvent.change(screen.getByLabelText('How long the block lasts'), {
+      target: { value: 'keep' },
+    });
+    expect(screen.getByTestId('repeater-hop-preview')).toHaveTextContent(
+      'It stays until you remove it'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Block 27AB' }));
+    await waitFor(() =>
+      expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+        'block_hop',
+        { hop: '27AB', keep: true },
+        undefined
+      )
+    );
+  });
+
   it('blocks on one channel when asked', async () => {
     await renderAction();
     openPanel();

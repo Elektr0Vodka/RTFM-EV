@@ -8,6 +8,7 @@ import type { Contact, SpamGuardState } from '../../types';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Select } from '../ui/select';
+import { type BlockLasts, BlockLastsSelect, lastsArgs } from './BlockLastsSelect';
 import { HopLengthChoice, RepeaterHopPreview } from './RepeaterHopPreview';
 import {
   defaultHopBytes,
@@ -100,6 +101,7 @@ function SpamRepeaterControls({
   // Null: the dialog is closed.
   const [chosen, setChosen] = useState<HopBytes | null>(null);
   const [channel, setChannel] = useState('');
+  const [lasts, setLasts] = useState<BlockLasts>('default');
   const key = contact.public_key;
   const blocks = hopBlocksFor(state.block_list, key);
   const isBlocked = (hop: string) => blocks.some((b) => String(b.value) === hop);
@@ -187,9 +189,15 @@ function SpamRepeaterControls({
                 </option>
               ))}
             </Select>
+            <BlockLastsSelect
+              className="w-auto max-w-full justify-self-start"
+              value={lasts}
+              onChange={setLasts}
+            />
             <RepeaterHopPreview
               hop={hop}
               channel={scope}
+              lasts={lasts}
               state={state}
               contacts={contacts}
               picked={key}
@@ -202,9 +210,15 @@ function SpamRepeaterControls({
                 size="sm"
                 disabled={disabled}
                 onClick={() =>
-                  void action('block_hop', scope ? { hop, channel: scope } : { hop }).then(
-                    (ok) => ok && setChosen(null)
-                  )
+                  void action('block_hop', {
+                    hop,
+                    ...(scope ? { channel: scope } : {}),
+                    ...lastsArgs(lasts),
+                  }).then((ok) => {
+                    if (!ok) return;
+                    setChosen(null);
+                    setLasts('default');
+                  })
                 }
               >
                 {t('spam_hop_confirm', { hop })}

@@ -78,6 +78,14 @@ BlockSource = Literal[
 ]
 # Sources that only hold back repeats: a caught message is a duplicate, not spam.
 _REPEAT_SOURCES = frozenset({"dedupe", "repeat"})
+# Automatic blocks that last as long as a setting says, and that setting.
+_DURATION_SETTING = {
+    "hop": "hop_block_ttl_seconds",
+    "campaign": "block_ttl_seconds",
+    "rotation": "block_ttl_seconds",
+}
+# An end this far away means "until removed".
+_NO_END_SECONDS = PERMANENT_SECONDS // 2
 
 DIRECT = "DIRECT"
 LOCKDOWN_KEY = "lockdown"
@@ -112,12 +120,11 @@ HOME_MESSAGES = 3
 # not yet known, perhaps, but no newcomer either.
 ESTABLISHED_SECONDS = 3600
 ESTABLISHED_MESSAGES = 5
-# Spam, not opinions: a block that also stops people Spam Guard knows (any text
-# block, a repeater block that does not let known people through) lasts at most
-# a week and cannot be kept for ever. A text you block yourself must be long
-# enough to be a spam message rather than a word or a name. The one exception is
-# a pattern the user chose to keep (``Block.kept``), whether it lets known people
-# through or counts for everyone (``Block.everyone``).
+# Spam, not opinions: a text block, and a repeater block that does not let known
+# people through, lasts at most a week unless the user chose otherwise: for one
+# block (``Block.kept``) or for automatic blocks as a whole (a duration of
+# ``PERMANENT_SECONDS``, see ``SpamDetector.no_end_by_setting``). A text you block
+# yourself must be long enough to be a spam message rather than a word or a name.
 MAX_PEOPLE_BLOCK_SECONDS = 7 * 86400
 MANUAL_TEXT_MIN_CHARS = 12
 # Blocks on what a message says.
@@ -158,7 +165,8 @@ MAX_GENUINE_MARKS = 100
 # Shape of ``dump()``. 2: a name is known after ``known_min_msgs`` (3 by default,
 # was 1) genuine messages; older state keeps the people it already knew.
 # 3: contact trust means the contacts the user has a relationship with.
-STATE_VERSION = 3
+# 4: ``Block.kept`` is set on every block the user keeps, not only on patterns.
+STATE_VERSION = 4
 KNOWN_BEFORE_VERSION_2 = 3
 
 # Blocks that hold people back rather than a spam text. A normal-looking name
@@ -243,7 +251,7 @@ class Block:
     ignored_paths: list[str] = field(default_factory=list)
     # Suffix blocks: first hops the user (or a trusted sender) let through.
     user_allowed: list[str] = field(default_factory=list)
-    # Pattern blocks: the user chose to keep it until they remove it.
+    # The user chose to keep it until they remove it.
     kept: bool = False
     # Pattern blocks: it lets nobody through, known people and trusted names too.
     everyone: bool = False
@@ -758,15 +766,42 @@ class SpamDetector:
 
     def week_at_most(self, block: Block) -> bool:
         """Blocks that may last at most ``MAX_PEOPLE_BLOCK_SECONDS``: every text
-        block but a pattern the user chose to keep, and a repeater block that
-        also stops known people."""
-        if block.kind in _TEXT_KINDS:
-            return not (block.kind == "pattern" and block.kept)
-        return block.kind == "hop" and not self.gated(block)
+        block, and a repeater block that also stops known people, unless the user
+        chose to have no end."""
+        if block.kept or self.no_end_by_setting(block):
+            return False
+        return block.kind in _TEXT_KINDS or (block.kind == "hop" and not self.gated(block))
+
+    def no_end_by_setting(self, block: Block) -> bool:
+        """An automatic block whose duration the user set to "until I remove them"."""
+        setting = _DURATION_SETTING.get(block.source)
+        return setting is not None and getattr(self.tunables, setting) >= PERMANENT_SECONDS
 
     def _cap(self, block: Block) -> None:
+        now = self._clock()
+        setting = _DURATION_SETTING.get(block.source)
+        if (
+            setting is not None
+            and not block.kept
+            and not self.no_end_by_setting(block)
+            and block.expires > now + _NO_END_SECONDS
+        ):
+            # Automatic blocks have an end again: so do the ones already there.
+            block.expires = now + getattr(self.tunables, setting)
         if self.week_at_most(block):
-            block.expires = min(block.expires, self._clock() + MAX_PEOPLE_BLOCK_SECONDS)
+            block.expires = min(block.expires, now + MAX_PEOPLE_BLOCK_SECONDS)
+
+    def _drop_oldest_without_end(self) -> None:
+        """Automatic blocks without an end would pile up for ever. No more of them
+        than there may be rules: the ones that went longest without a catch go."""
+        endless = [b for b in self.blocks.values() if not b.kept and self.no_end_by_setting(b)]
+        over = len(endless) - self.tunables.max_total_rules
+        if over <= 0:
+            return
+        endless.sort(key=lambda b: max(b.created, b.last_hit or 0.0))
+        for block in endless[:over]:
+            self._drop_block(block.key)
+            self._note("block_expired", key=block.key, kind=block.kind, hits=block.hits)
 
     def known_origin(self, hop: str) -> bool:
         """A repeater with a genuine history: it relays, or has started genuine messages."""
@@ -1003,9 +1038,10 @@ class SpamDetector:
     ) -> bool:
         """Create the block, or renew it. True when it is new."""
         now = self._clock()
-        expires = (from_ts if from_ts is not None else now) + (
-            ttl if ttl is not None else self.tunables.block_ttl_seconds
-        )
+        lasts = ttl if ttl is not None else self.tunables.block_ttl_seconds
+        # Your own block, for as long as automatic blocks, while those have no end.
+        kept = kept or (source == "manual" and lasts >= PERMANENT_SECONDS)
+        expires = (from_ts if from_ts is not None else now) + lasts
         if expires <= now:
             return False
         block = self.blocks.get(key)
@@ -1759,6 +1795,7 @@ class SpamDetector:
             if block.source != "dedupe":
                 self._note("block_expired", key=key, kind=block.kind, hits=block.hits)
             self._mark(important=block.source != "dedupe")
+        self._drop_oldest_without_end()
         for key in [k for k, until in self.suppressed.items() if until <= now]:
             del self.suppressed[key]
         self._forget_old(now)
@@ -2040,6 +2077,11 @@ class SpamDetector:
                     continue
             if isinstance(block.expires, (int, float)) and block.expires > now:
                 self.blocks[str(key)] = block
+        version = state.get("version")
+        if not isinstance(version, int) or version < 4:
+            for block in self.blocks.values():
+                if self.gated(block) and block.expires > now + _NO_END_SECONDS:
+                    block.kept = True  # Keep was pressed, or would have ended it
         for block in self.blocks.values():
             self._cap(block)
         self.suppressed = {
@@ -2135,11 +2177,13 @@ class SpamDetector:
         self.suppressed[key] = self._clock() + suppress_seconds
         return {"key": key}
 
-    def _do_lockdown(self, minutes: int = 0) -> dict[str, Any]:
+    def _do_lockdown(self, minutes: int = 0, keep: bool = False) -> dict[str, Any]:
+        """Start a lockdown for ``minutes``, or with ``keep`` until it is ended.
+        Neither ends the one in force."""
         if minutes > MAX_LOCKDOWN_MINUTES:
-            raise ValueError("A lockdown can last at most 24 hours")
+            raise ValueError("A lockdown can last at most 24 hours, unless you keep it")
         ended = self.blocks.pop(LOCKDOWN_KEY, None)
-        if minutes <= 0:
+        if minutes <= 0 and not keep:
             if ended is not None:
                 self._note("lockdown_ended")
                 if ended.source == "auto_lockdown":
@@ -2153,8 +2197,9 @@ class SpamDetector:
             None,
             "lockdown",
             "lockdown",
-            detail={"minutes": minutes},
-            ttl=minutes * 60,
+            detail={} if keep else {"minutes": minutes},
+            ttl=PERMANENT_SECONDS if keep else minutes * 60,
+            kept=bool(keep),
         )
         return {"active": True, "known": len(self.known_names())}
 
@@ -2164,8 +2209,10 @@ class SpamDetector:
         ttl_seconds: int | None = None,
         match: str | None = None,
         channel: str | None = None,
+        keep: bool = False,
     ) -> dict[str, Any]:
-        """Block a repeater: on one protected channel, or on all of them without ``channel``."""
+        """Block a repeater: on one protected channel, or on all of them without
+        ``channel``. ``keep`` leaves it in place until it is removed."""
         hop_hash = normalise_hop(hop)
         if match is not None and match not in _HOP_MODES:
             raise ValueError("Unknown matching mode")
@@ -2183,13 +2230,16 @@ class SpamDetector:
             "manual",
             "manual",
             channel=scope,
-            ttl=ttl_seconds,
+            ttl=PERMANENT_SECONDS if keep else ttl_seconds,
             match=cast("HopMatch | None", match),
+            kept=bool(keep),
         )
         self._learn_paths(self.events)
         return {"key": key}
 
-    def _manual_text(self, text: str, channel: str, reason: str, ttl: int | None) -> dict[str, Any]:
+    def _manual_text(
+        self, text: str, channel: str, reason: str, ttl: int | None, keep: bool
+    ) -> dict[str, Any]:
         if len(text) < MANUAL_TEXT_MIN_CHARS:
             raise ValueError(
                 f"Use at least {MANUAL_TEXT_MIN_CHARS} characters of the spam message: "
@@ -2198,13 +2248,22 @@ class SpamDetector:
         key = text_key(text)
         self.suppressed.pop(key, None)
         self.blocks.pop(key, None)
-        self._add_block(key, "text", text, reason, "manual", channel=channel.upper(), ttl=ttl)
+        self._add_block(
+            key,
+            "text",
+            text,
+            reason,
+            "manual",
+            channel=channel.upper(),
+            ttl=PERMANENT_SECONDS if keep else ttl,
+            kept=bool(keep),
+        )
         return {"key": key, "text": text}
 
     def _do_block_text(
-        self, text: str, channel: str, ttl_seconds: int | None = None
+        self, text: str, channel: str, ttl_seconds: int | None = None, keep: bool = False
     ) -> dict[str, Any]:
-        return self._manual_text(text.strip(), channel, "manual", ttl_seconds)
+        return self._manual_text(text.strip(), channel, "manual", ttl_seconds, keep)
 
     def pattern_channel(self, channel: str | None) -> str | None:
         """The channel a pattern is for, None for all of them; ValueError when
@@ -2224,11 +2283,10 @@ class SpamDetector:
     ) -> dict[str, Any]:
         """Block messages a regular expression is found in: on one channel, or on
         every channel Spam Guard reads without ``channel``. ``keep`` leaves it in
-        place until it is removed; otherwise it ends within a week like any text
-        block. ``everyone`` also stops known people, trusted names and trusted
-        contacts; only ``True`` itself counts. The same pattern on the same
-        channel replaces the earlier block, whichever it was. The runtime first
-        checks it against stored messages (``SpamGuardRuntime.try_pattern``)."""
+        place until it is removed; otherwise it ends within a week. ``everyone``
+        also stops known people, trusted names and trusted contacts; only ``True``
+        itself counts. The same pattern on the same channel replaces the earlier
+        block, whichever it was. The runtime first checks it against stored messages (``SpamGuardRuntime.try_pattern``)."""
         pattern = clean_text_pattern(pattern)
         scope = self.pattern_channel(channel)
         for allowed in self.allow_texts:
@@ -2252,7 +2310,12 @@ class SpamDetector:
         return {"key": key, "pattern": pattern}
 
     def _do_mark_spam(
-        self, text: str, channel: str, ttl_seconds: int | None = None, sender: str = ""
+        self,
+        text: str,
+        channel: str,
+        ttl_seconds: int | None = None,
+        sender: str = "",
+        keep: bool = False,
     ) -> dict[str, Any]:
         if sender and self.is_known(sender):
             raise ValueError(
@@ -2263,7 +2326,7 @@ class SpamDetector:
         piece = middle_piece(text, length)
         if len(piece) < MANUAL_TEXT_MIN_CHARS:
             piece = middle_piece(text, length, whole_words=False)
-        return self._manual_text(piece, channel, "marked_spam", ttl_seconds)
+        return self._manual_text(piece, channel, "marked_spam", ttl_seconds, keep)
 
     def _do_not_spam(self, sender: str = "", matched: str | None = None) -> dict[str, Any]:
         if sender:
@@ -2288,14 +2351,11 @@ class SpamDetector:
         self._mark()
 
     def _do_extend(self, key: str, seconds: int = 3600, permanent: bool = False) -> dict[str, Any]:
+        """Add time to a block, or with ``permanent`` keep it until it is removed."""
         block = self._existing(key)
         now = self._clock()
-        if permanent and self.week_at_most(block):
-            raise ValueError(
-                "Blocks on message text, and repeater blocks that also stop people "
-                "Spam Guard knows, last at most 7 days"
-            )
         if permanent:
+            block.kept = True
             block.expires = now + PERMANENT_SECONDS
         else:
             block.expires = max(block.expires, now) + seconds

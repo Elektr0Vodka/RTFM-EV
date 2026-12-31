@@ -8,6 +8,7 @@ import { NodePicker } from '../dashboards/NodePicker';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Select } from '../ui/select';
+import { type BlockLasts, BlockLastsSelect, lastsArgs } from './BlockLastsSelect';
 import { HopLengthChoice, RepeaterHopPreview } from './RepeaterHopPreview';
 import { defaultHopBytes, type HopBytes, hopOf, parseHop } from './repeaterHop';
 
@@ -25,6 +26,7 @@ export function SpamManualHopBlock({
   const [hop, setHop] = useState('');
   // Empty: the repeater is blocked on every protected channel.
   const [hopChannel, setHopChannel] = useState('');
+  const [lasts, setLasts] = useState<BlockLasts>('default');
   const [listOpen, setListOpen] = useState(false);
   // The repeater chosen from the list; null while the hash is typed by hand.
   const [picked, setPicked] = useState<{ key: string; bytes: HopBytes } | null>(null);
@@ -79,9 +81,14 @@ export function SpamManualHopBlock({
           e.preventDefault();
           if (!parsed) return;
           void guard
-            .action('block_hop', hopScope ? { hop: parsed, channel: hopScope } : { hop: parsed })
+            .action('block_hop', {
+              hop: parsed,
+              ...(hopScope ? { channel: hopScope } : {}),
+              ...lastsArgs(lasts),
+            })
             .then((ok) => {
               if (!ok) return;
+              setLasts('default');
               setHop('');
               setPicked(null);
             });
@@ -118,6 +125,7 @@ export function SpamManualHopBlock({
             </option>
           ))}
         </Select>
+        <BlockLastsSelect value={lasts} onChange={setLasts} />
         <Button type="submit" size="sm" variant="outline" disabled={disabled || !parsed}>
           {t('spam_manual_block_hop')}
         </Button>
@@ -126,6 +134,7 @@ export function SpamManualHopBlock({
         <RepeaterHopPreview
           hop={parsed}
           channel={hopScope}
+          lasts={lasts}
           state={state}
           contacts={contacts}
           picked={picked?.key}
@@ -147,6 +156,7 @@ export function SpamManualTextBlock({
 }) {
   const t = useT();
   const [text, setText] = useState('');
+  const [lasts, setLasts] = useState<BlockLasts>('default');
   const [textChannel, setTextChannel] = useState(state.settings.channels[0]?.key ?? '');
   const disabled = guard.busy || !state.enabled;
 
@@ -159,8 +169,12 @@ export function SpamManualTextBlock({
         onSubmit={(e) => {
           e.preventDefault();
           void guard
-            .action('block_text', { text, channel: textChannel })
-            .then((ok) => ok && setText(''));
+            .action('block_text', { text, channel: textChannel, ...lastsArgs(lasts) })
+            .then((ok) => {
+              if (!ok) return;
+              setText('');
+              setLasts('default');
+            });
         }}
       >
         <div className="min-w-0 flex-1 space-y-1">
@@ -188,6 +202,7 @@ export function SpamManualTextBlock({
             </option>
           ))}
         </Select>
+        <BlockLastsSelect value={lasts} onChange={setLasts} />
         <Button
           type="submit"
           size="sm"
@@ -197,6 +212,9 @@ export function SpamManualTextBlock({
           {t('spam_manual_block_text')}
         </Button>
       </form>
+      {lasts === 'keep' && (
+        <p className="text-compact text-warning">{t('spam_pattern_keep_note')}</p>
+      )}
     </section>
   );
 }
