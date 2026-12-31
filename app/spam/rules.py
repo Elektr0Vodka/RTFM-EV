@@ -192,9 +192,12 @@ class _Renderer:
             "then": {"action": action},
         }
 
-    def channel(self, key_hex: str) -> dict[str, Any]:
-        value = channel_hash_byte(key_hex) if self.dialect == "host" else key_hex.lower()
-        return _cond("channel_hash", "equals", value)
+    def channel(self, *key_hex: str) -> dict[str, Any]:
+        """On this channel, or on any of these."""
+        values = [channel_hash_byte(k) if self.dialect == "host" else k.lower() for k in key_hex]
+        if len(values) == 1:
+            return _cond("channel_hash", "equals", values[0])
+        return _cond("channel_hash", "in", values)
 
     def known(self, names: list[str]) -> dict[str, Any]:
         value: Any = (
@@ -361,9 +364,10 @@ class _Renderer:
         return block.channel in (None, key)
 
     def gated(self, blocks: list[Block], channel_keys: list[str]) -> list[dict[str, Any]]:
-        """The rules of the blocks that let known people through, one per channel
-        they hold on. A pattern for everyone is made the same way (it has to stay
-        on its channels too) but goes before the known-people rules."""
+        """The rules of the blocks that let known people through: one per block (per
+        marker for links), for all the channels it holds on together. A pattern for
+        everyone is made the same way (it has to stay on its channels too) but goes
+        before the known-people rules."""
         rules = []
         for block in blocks:
             if block.kind == "links":
@@ -383,17 +387,23 @@ class _Renderer:
                 ]
             else:  # lockdown
                 variants = [("", [])]
-            for key in channel_keys:
-                if not self.applies(block, key):
-                    continue
-                for suffix, extra in variants:
-                    rules.append(
-                        self.rule(
-                            f"{block.key}:{key}{suffix}",
-                            [_IS_GROUP_TEXT, self.channel(key), *extra],
-                            block=block,
-                        )
+            keys = [key for key in channel_keys if self.applies(block, key)]
+            if not keys:
+                continue
+            where = f":{keys[0]}" if len(keys) == 1 else ""
+            for suffix, extra in variants:
+                conditions = [self.channel(*keys), *extra]
+                if len(keys) > 1 and block.kind != "pattern":
+                    # An OpenHop node hashes every key in the list each time it gets to
+                    # it, so what is quick to check goes first. A pattern is not.
+                    conditions.reverse()
+                rules.append(
+                    self.rule(
+                        f"{block.key}{where}{suffix}",
+                        [_IS_GROUP_TEXT, *conditions],
+                        block=block,
                     )
+                )
         return rules
 
 
@@ -407,7 +417,7 @@ def _fit_gated(
     """The gated blocks whose rules fit in ``budget``, oldest first, and with a
     lockdown among them how many rules a channel has to let known people through.
 
-    A gated block makes a rule per channel (and per marker), plus the
+    A gated block makes one rule (one per marker for links), plus the
     known-people rule of each channel it is the first to need, so these count
     against ``max_total_rules`` like the rules before the user's. Newest blocks
     go first, the order the detector checks them in; a block that does not fit

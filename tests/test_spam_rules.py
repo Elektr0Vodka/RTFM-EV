@@ -264,10 +264,13 @@ class TestHostDocuments:
         det.action("lockdown", minutes=30)
         after = render(det, "host").after
         assert sum("known-people" in n for n in names(after)) == 2
-        assert sum(":links:new:" in n for n in names(after)) == 4  # 2 markers x 2 channels
-        assert sum(n.startswith("spam:lockdown:") for n in names(after)) == 2
-        lockdown = next(r for r in after if r["name"] == f"spam:lockdown:{PUBLIC} (yours)")
-        assert lockdown["if"]["all"] == [GRP, ON_PUBLIC]
+        assert sum(":links:new:" in n for n in names(after)) == 2  # one per marker
+        (lockdown,) = (r for r in after if r["name"].startswith("spam:lockdown"))
+        on_both = [PUBLIC_HASH, channel_hash_byte(OTHER)]
+        assert lockdown["if"]["all"] == [
+            GRP,
+            {"field": "channel_hash", "op": "in", "value": on_both},
+        ]
 
     def test_rotation_block_with_allowed_origin_comes_last(self):
         det, clock = make(overrides={"enable_hop_rules": False, "dedupe_enabled": False})
@@ -319,7 +322,7 @@ class TestHostDocuments:
 
     @pytest.mark.parametrize("dialect", ["host", "openhop"])
     def test_the_rule_cap_holds_for_blocks_that_let_known_people_through(self, dialect):
-        """Repeater blocks that let known people through make one rule per channel.
+        """Blocks that let known people through count, with their known-people rules.
 
         Reported from an attack: with five channels the node got 740 rules while
         the cap was 170, because these rules were never counted.
@@ -332,11 +335,33 @@ class TestHostDocuments:
         rules = render(det, dialect)
         assert len(rules.rules) <= 20
         assert rules.truncated is True
-        # Five known-people rules, then whole blocks of five: three fit.
+        # Five known-people rules, then one rule per block: fifteen fit.
         hop_names = [name for name in names(rules.after) if ":hop:" in name]
-        assert len(hop_names) == 15
         # The newest blocks are kept, as the detector checks them first.
-        assert {name.split(":")[2] for name in hop_names} == {"35", "36", "37"}
+        kept = {name.split(":")[2].split(" ")[0] for name in hop_names}
+        assert kept == {f"{n + 16:02X}" for n in range(25, 40)}
+
+    @pytest.mark.parametrize("dialect", ["host", "openhop"])
+    def test_many_channels_do_not_use_up_the_rules(self, dialect):
+        """Reported by a user: no more than 25 repeaters could be blocked.
+
+        Each block took a rule per channel, so twelve channels left room for 24
+        of them under the default cap, and older ones stopped working.
+        """
+        channels = [{"key": f"{n:02X}" * 16, "name": f"#c{n}"} for n in range(1, 13)]
+        det, clock = make(channels=channels)
+        for n in range(100):
+            clock.tick(1)
+            det.action("block_hop", hop=f"{n + 16:02X}")
+        rules = render(det, dialect)
+        assert len(rules.rules) == 12 + 100  # known people per channel, then the blocks
+        assert rules.truncated is False
+        # Every key is hashed when a node gets to the list: the repeater goes first.
+        assert [c["field"] for c in rules.after[-1]["if"]["all"][:3]] == [
+            "payload_type",
+            "path_hashes",
+            "channel_hash",
+        ]
 
     def test_the_rule_cap_counts_the_rules_before_the_gated_ones(self):
         det, clock = make(overrides={"max_total_rules": 20})
@@ -639,14 +664,13 @@ class TestOneChannelRepeaterBlock:
             f"spam:hop:27:{OTHER} (yours)",
         ]
 
-    def test_block_on_every_channel_is_unchanged(self):
+    def test_block_on_every_channel_is_one_rule(self):
         det, _ = self.make()
         det.action("block_hop", hop="27")
         assert names(render(det, "host").after) == [
             f"spam:known-people:{PUBLIC}",
             f"spam:known-people:{OTHER}",
-            f"spam:hop:27:{PUBLIC} (yours)",
-            f"spam:hop:27:{OTHER} (yours)",
+            "spam:hop:27 (yours)",
         ]
 
     def test_known_people_rule_for_every_channel_once_one_block_needs_it(self):
