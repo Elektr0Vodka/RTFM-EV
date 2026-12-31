@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import hmac
+from types import SimpleNamespace
 
 import pytest
 from Crypto.Cipher import AES
@@ -11,7 +12,7 @@ from app.decoder import PacketInfo, PayloadType, RouteType, parse_packet
 from app.repository import ChannelRepository
 from app.services.policy_verdict import REFRESH_SECONDS, NodePolicy, PolicyVerdicts
 from app.spam.rules import render
-from tests.test_spam_rules import LONG, make, say
+from tests.test_spam_rules import LONG, host_verdict, make, say
 
 PUBLIC = "8b3387e9c5cdea6ac9e5edbaa115cd72"
 OTHER = "aa" * 16
@@ -447,3 +448,32 @@ class TestBotListRule:
     def test_a_missing_object_matches_nothing(self):
         rules, _ = self.policy(["[NU]"])
         assert verdict(rules, group_text("[NU]", "nieuws")) is None
+
+
+@pytest.mark.parametrize("channel", [PUBLIC, OTHER, "CC" * 16])
+@pytest.mark.parametrize("sender", ["Sue", "Bob"])
+@pytest.mark.parametrize("path", [("27", "B1"), ("B1", "27"), ("28",)])
+def test_one_rule_for_all_channels_judges_like_the_detector(channel, sender, path):
+    det, clock = make(
+        channels=[{"key": PUBLIC, "name": "Public"}, {"key": OTHER, "name": "#o"}],
+        allow_senders=["Sue"],
+    )
+    det.action("block_hop", hop="27")
+    protected = channel != "CC" * 16
+    blocked = protected and sender == "Bob" and "27" in path
+    text = "good morning"
+    event = SimpleNamespace(path=path, sender=sender, text=text, channel=channel)
+    assert host_verdict(det, event) == ("drop" if blocked else "allow")
+    if protected:
+        assert bool(say(det, clock, sender, text, path, channel).matched) is blocked
+    rules = render(det, "openhop")
+    node = NodePolicy(
+        {
+            "enabled": True,
+            "rules": rules.rules,
+            "objects": {"rtfmspam": {"known_senders": rules.known_senders}},
+        }
+    )
+    packet = group_text(sender, text, key=channel, path=path)
+    verdict = node.evaluate(packet, rssi=-90, snr=5.0) or {"action": "allow"}
+    assert verdict["action"] == ("drop" if blocked else "allow")

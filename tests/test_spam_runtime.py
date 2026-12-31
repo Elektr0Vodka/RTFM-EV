@@ -630,7 +630,8 @@ class TestSettingsAndActions:
         )
         assert await feed.runtime.save_config(feed.runtime.version, config) is not None
         await feed.runtime.action("block_hop", {"hop": "27"})
-        assert feed.runtime.host.status()["rules_present"] == 4
+        # Known people on each channel, and the block for both.
+        assert feed.runtime.host.status()["rules_present"] == 3
         await feed.runtime.action("block_hop", {"hop": "27", "channel": OTHER})
         assert feed.runtime.host.status()["rules_present"] == 2
         assert feed.runtime.snapshot()["block_list"][0]["channel"] == OTHER

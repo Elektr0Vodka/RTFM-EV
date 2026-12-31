@@ -217,10 +217,9 @@ class TestRules:
 
     def test_every_channel_means_those_spam_guard_reads(self):
         rules = self.rules("openhop")
-        channels = {
-            c["value"] for r in rules.rules for c in r["if"]["all"] if c["field"] == "channel_hash"
-        }
-        assert channels == {PUBLIC.lower(), OTHER.lower()}
+        assert [
+            c["value"] for r in rules.after for c in r["if"]["all"] if c["field"] == "channel_hash"
+        ] == [PUBLIC.lower(), OTHER.lower(), [PUBLIC.lower(), OTHER.lower()]]
 
     def test_the_host_document_accepts_the_longest_pattern(self):
         det, _ = make()
@@ -762,7 +761,7 @@ class TestForEveryone:
         assert again.blocks[kept].expires == det.blocks[kept].expires
         assert say(again, again_clock, "Regular", RANDOM).matched == kept
         for dialect in ("host", "openhop"):
-            assert len(render(again, dialect).before) == 2  # one per channel
+            assert len(render(again, dialect).before) == 1  # for both channels
         # What an older version writes back: the field is not there.
         del state["blocks"][key]["everyone"]
         fresh.load(state)
@@ -807,9 +806,9 @@ class TestForEveryoneRules:
     @pytest.mark.parametrize("dialect", ["host", "openhop"])
     def test_every_channel_means_those_spam_guard_reads(self, dialect):
         rules = self.rules(dialect)
-        channels = [
+        (channels,) = (
             c["value"] for r in rules.before for c in r["if"]["all"] if c["field"] == "channel_hash"
-        ]
+        )
         assert len(channels) == 2  # Public and Other, not the bots-only channel
 
     def test_a_private_channel_not_agreed_to_is_left_out(self):
@@ -822,7 +821,7 @@ class TestForEveryoneRules:
 
     def test_counts_in_the_rule_budget(self):
         det, _ = make(overrides={"max_total_rules": 20})
-        for number in range(11):  # two channels each: 22 rules
+        for number in range(22):  # one rule each, for both channels
             det.action("block_pattern", pattern=f"spam{number}", everyone=True)
         rules = render(det, "host")
         assert len(rules.rules) == 20 and rules.truncated
