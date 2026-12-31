@@ -1,6 +1,6 @@
 ## Update 2026-12-30 (Host repeater: made-up hops in direct messages)
 
-Branch: `branch/forged-dm-option-3f1a72`. Migration `_219` (`lan_filter_history.forged_dm`).
+Branch: `feat/forged-dm-option`. Migration `_219` (`lan_filter_history.forged_dm`).
 
 ### Host repeater filter
 
