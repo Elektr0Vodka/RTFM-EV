@@ -342,7 +342,7 @@ def test_stats_count_rule_hits_passes_and_saved_airtime():
     assert restored.saved_airtime_by_rule["slow"] == pytest.approx(saved, abs=0.1)
 
 
-# ── managed rule layers (Spam Guard) ────────────────────────────────────
+# ── managed rule layers (RichGuard) ────────────────────────────────────
 
 
 def managed(rid: str, cond: dict, action: str = "drop") -> PolicyRule:

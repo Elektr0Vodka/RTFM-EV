@@ -476,6 +476,7 @@ class TestExportImport:
             "moved_to_note": 0,
             "moved_categories": [],
             "errors_total": 0,
+            "zone_unused": 0,
         }
         items = (await client.get(URL)).json()["items"]
         storm, antenna = items
@@ -558,6 +559,7 @@ class TestExportImport:
             "moved_to_note": 0,
             "moved_categories": [],
             "errors_total": 0,
+            "zone_unused": 0,
         }
 
     async def test_semicolon_csv_with_bom_and_a_bad_row(self, client, ids):
@@ -811,6 +813,38 @@ class TestImportZone:
         assert len(response.content) < 300
         assert (await client.get(URL)).json()["items"] == []
 
+    async def _unused(self, client, content, format="csv") -> int:
+        body = {"format": format, "content": content, "tz": "Europe/Amsterdam"}
+        response = await client.post(f"{URL}/import", json=body)
+        assert response.status_code == 200, response.text
+        return response.json()["zone_unused"]
+
+    async def test_rows_that_name_their_own_offset_are_counted(self, client, ids):
+        # As a spreadsheet may save it: semicolons, no quotes, the formula guard,
+        # and a time_zone column that disagrees with the offset.
+        content = (
+            "category;title;starts_at;ends_at;time_zone\n"
+            "Note;'=a;2026-07-02T10:00:00+00:00;;Europe/Amsterdam\n"
+            "Note;b;2026-07-02T10:00:00Z;;\n"
+            "Note;c;1782986400;;\n"
+            "Note;d;2026-07-02 10:00;2026-07-02T11:00:00+02:00;\n"
+            "Note;e;2026-07-02 10:00;;UTC\n"
+            "Note;f;not a time;;\n"
+        )
+        assert await self._unused(client, content) == 4
+        # Importing again adds nothing, and still says so.
+        assert await self._unused(client, content) == 4
+
+    async def test_json_of_this_app_is_not_counted(self, client, ids):
+        await _create(client, ids)
+        exported = (await client.get(f"{URL}/export", params={"format": "json"})).text
+        assert await self._unused(client, exported, "json") == 0
+
+    async def test_an_offset_typed_into_json_is_counted(self, client, ids):
+        rows = [{"category": "Note", "title": "a", "starts_at": "2026-07-02T10:00:00+02:00"}]
+        content = json.dumps({"format": "rtfm-ev-events", "version": 1, "events": rows})
+        assert await self._unused(client, content, "json") == 1
+
 
 class TestOrigin:
     """Who or what added an event: the user, a file, or the app."""
@@ -993,3 +1027,62 @@ class TestDays:
         event = await _create(client, ids)
         await client.delete(f"{URL}/{event['id']}")
         assert await self._days(client) == []
+
+
+class TestTimeline:
+    """``GET /event-marks/timeline``: what the overview chart draws."""
+
+    async def _events(self, client, **params) -> list[dict]:
+        response = await client.get(f"{URL}/timeline", params=params)
+        assert response.status_code == 200, response.text
+        return response.json()["events"]
+
+    async def test_empty_log(self, client, ids):
+        assert await self._events(client) == []
+
+    async def test_only_what_the_chart_draws_oldest_first(self, client, ids):
+        await _create(client, ids, title="Later", starts_at=T0 + HOUR, note="x" * 5000)
+        event = await _create(
+            client, ids, title="First", ends_at=T0 + 60, subject_type="contact", subject_key=NODE
+        )
+        events = await self._events(client)
+        assert [e["title"] for e in events] == ["First", "Later"]
+        assert events[0] == {
+            "id": event["id"],
+            "category_id": ids["note"],
+            "title": "First",
+            "starts_at": T0,
+            "ends_at": T0 + 60,
+            "ongoing": False,
+            "hidden": False,
+            "subject_type": "contact",
+            "subject_key": NODE,
+            "subject_name": None,
+        }
+
+    async def test_hidden_events_and_hidden_categories_are_in_it(self, client, ids):
+        await _create(client, ids, title="Hidden", hidden=True)
+        await _create(client, ids, title="Quiet", category_id=ids["hardware"])
+        response = await client.patch(f"{URL}/categories/{ids['hardware']}", json={"hidden": True})
+        assert response.json()["hidden"] is True
+        assert [(e["title"], e["hidden"]) for e in await self._events(client)] == [
+            ("Hidden", True),
+            ("Quiet", False),
+        ]
+
+    async def test_the_range_takes_the_same_events_as_the_list(self, test_db, client, ids):
+        day = 86_400
+        for i in range(6):
+            await _create(client, ids, title=f"E{i}", starts_at=T0 + i * day)
+        await _create(client, ids, title="Long", starts_at=T0 - 9 * day, ends_at=T0 + 3 * day)
+        running = await _create(client, ids, title="Running", starts_at=T0 - 5 * day)
+        gone = await _automatic(test_db, ids["spam"], "gone")
+        await client.delete(f"{URL}/{gone}")
+        async with test_db.tx() as conn:
+            await conn.execute("UPDATE event_marks SET ongoing = 1 WHERE id = ?", (running["id"],))
+        params = {"start_ts": T0 + 2 * day, "end_ts": T0 + 4 * day}
+        titles = [e["title"] for e in await self._events(client, **params)]
+        assert titles == ["Long", "Running", "E2", "E3", "E4"]
+        assert titles == await _titles(client, **params, order="asc")
+        everything = [e["title"] for e in await self._events(client)]
+        assert everything == await _titles(client, order="asc")

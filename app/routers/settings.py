@@ -689,7 +689,7 @@ class AppSettingsUpdate(BaseModel):
     )
     spam_guard_enabled: bool | None = Field(
         default=None,
-        description="Master switch for Spam Guard (channel spam detection).",
+        description="Master switch for RichGuard (channel spam detection).",
     )
     hide_spam: bool | None = Field(
         default=None,
@@ -700,7 +700,7 @@ class AppSettingsUpdate(BaseModel):
     )
     hide_duplicates: bool | None = Field(
         default=None,
-        description="Hide incoming messages Spam Guard suppressed as a duplicate in chat.",
+        description="Hide incoming messages RichGuard suppressed as a duplicate in chat.",
     )
     hide_bots: bool | None = Field(
         default=None,
@@ -1537,7 +1537,7 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
             logger.info("known_regions changed; scheduling region backfill")
             run_in_background(backfill_message_regions(result.known_regions))
 
-        # The Spam Guard master switch takes effect at once: off clears its
+        # The RichGuard master switch takes effect at once: off clears its
         # forwarding rules, on starts analysing new channel messages.
         if "spam_guard_enabled" in kwargs:
             from app.services.spam_guard import spam_guard
@@ -1576,6 +1576,9 @@ async def toggle_favorite(request: FavoriteRequest) -> FavoriteToggleResponse:
             from app.radio_sync import ensure_contact_on_radio
 
             run_in_background(ensure_contact_on_radio(request.id, force=True))
+        from app.services.spam_guard import spam_guard
+
+        await spam_guard.contact_marked()
     else:
         channel = await ChannelRepository.get_by_key(request.id)
         if not channel:

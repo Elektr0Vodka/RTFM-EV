@@ -2,8 +2,7 @@
 //
 // The browser cracker's bundled ENGLISH_WORDLIST is static. This module caches a
 // remote candidate-name list (fetched via GET /api/registry/wordlist-sync) in
-// localStorage and merges it with the bundled list before the single
-// setWordlist() call. Sync uses REPLACE semantics (each sync stores the exact
+// localStorage and merges it with the other lists. Sync uses REPLACE semantics (each sync stores the exact
 // synced set), unlike the Channel Registry's add-only merge, because an upstream
 // wordlist can shrink or rename entries and stale candidates should not linger.
 
@@ -32,9 +31,9 @@ export function saveSyncedWordlist(words: string[]): void {
 }
 
 /**
- * Merge candidate lists into one deduplicated array, preserving first-seen
- * order. Dedupe is case-insensitive since the cracker lowercases candidates
- * anyway; the first-seen casing is kept.
+ * Merge candidate lists into one array without exact duplicates, in first-seen
+ * order. "Test" and "test" are both kept: they are names of different channels.
+ * A leading '#' is dropped.
  */
 export function mergeWordlists(...lists: string[][]): string[] {
   const out: string[] = [];
@@ -42,15 +41,21 @@ export function mergeWordlists(...lists: string[][]): string[] {
   for (const list of lists) {
     for (const raw of list) {
       if (typeof raw !== 'string') continue;
-      const word = raw.trim();
-      if (!word) continue;
-      const key = word.toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
+      const word = raw.trim().replace(/^#/, '').trim();
+      if (!word || seen.has(word)) continue;
+      seen.add(word);
       out.push(word);
     }
   }
   return out;
+}
+
+/**
+ * What the large search gets: every word once in lowercase (it lowercases them
+ * itself). The names as written are tried by lib/finderNames.ts.
+ */
+export function searchedWordlist(words: readonly string[]): string[] {
+  return [...new Set(words.map((word) => word.toLowerCase()))];
 }
 
 // Second, independent cache: candidate names derived from the local Channel

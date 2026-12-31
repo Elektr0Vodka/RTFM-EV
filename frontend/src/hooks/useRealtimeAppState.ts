@@ -95,7 +95,7 @@ interface UseRealtimeAppStateArgs {
   ) => void;
   /** An outgoing DM ran out of retries without an ACK. */
   receiveMessageFailed?: (messageId: number, failedAt: number) => void;
-  /** Spam Guard set or cleared the spam flag on messages already in chat. */
+  /** RichGuard set or cleared the spam flag on messages already in chat. */
   receiveMessageSpam?: (messageIds: number[], spam: boolean, duplicate?: boolean) => void;
   /** New name patterns changed the flag on stored messages: load them again. */
   reloadForNameFilter?: () => void;

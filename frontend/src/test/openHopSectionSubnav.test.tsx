@@ -111,7 +111,7 @@ describe('SettingsOpenHopSection sub-nav', () => {
   });
 });
 
-describe('SettingsOpenHopSection with Spam Guard on', () => {
+describe('SettingsOpenHopSection with RichGuard on', () => {
   it('leaves the Policy pane out and says where it went', async () => {
     render(
       <SettingsOpenHopSection
@@ -121,13 +121,13 @@ describe('SettingsOpenHopSection with Spam Guard on', () => {
       />
     );
     expect(screen.queryByRole('tab', { name: 'Policy' })).toBeNull();
-    expect(screen.getByText(/on the Spam Guard page, under Policy/)).toBeInTheDocument();
+    expect(screen.getByText(/on the RichGuard page, under Policy/)).toBeInTheDocument();
     // The first remaining Mesh pane is shown instead.
     expect(screen.getByRole('tab', { name: 'Plugins' })).toHaveAttribute('aria-selected', 'true');
     expect(api.getOpenHopPolicy).not.toHaveBeenCalled();
   });
 
-  it('keeps the Policy pane while Spam Guard is off', () => {
+  it('keeps the Policy pane while RichGuard is off', () => {
     render(
       <SettingsOpenHopSection
         health={health(true)}
@@ -136,6 +136,6 @@ describe('SettingsOpenHopSection with Spam Guard on', () => {
       />
     );
     expect(screen.getByRole('tab', { name: 'Policy' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.queryByText(/on the Spam Guard page/)).toBeNull();
+    expect(screen.queryByText(/on the RichGuard page/)).toBeNull();
   });
 });

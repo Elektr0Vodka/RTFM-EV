@@ -15,6 +15,8 @@ import re
 import unicodedata
 from collections.abc import Iterable
 
+from app.wordlist_normalize import name_as_written
+
 MIN_WORD_LENGTH = 2
 MAX_WORD_LENGTH = 30
 
@@ -89,31 +91,42 @@ def extract_words(body: str | None) -> list[str]:
     return words
 
 
-_MENTION_RE = re.compile(r"(?<![\w-])#([a-z0-9][a-z0-9-]*)")
+# Not the prefix of a MeshCore TEAM message (app/team_payloads.py), such as "#TEL:".
+_MENTION_RE = re.compile(r"(?<![\w-])#(?!(?:TEL|T|WAY|WRC|CAP):)([^\W_][^\s#]*)")
+_PLAIN_START_RE = re.compile(r"[\w-]+")
+# What closes a sentence, a bracket or a quote is not part of the name before it.
+_CLOSING = ".,;:!?/\\|*~_`'\"()[]{}<>«»‘’“”…"
 
 
 def extract_channel_mentions(body: str | None) -> list[str]:
-    """Unique ``#channel`` names mentioned in a message body, lowercase, without ``#``.
+    """Unique ``#channel`` names mentioned in a message body, as typed, without ``#``.
 
-    Accented letters are converted first (``#Zürich`` gives ``zurich``). A name
-    must fit the hashtag-room charset; ``#public`` is left out (the Public
-    channel has a fixed key, not a name-derived one).
+    A hashtag channel's key follows from the name exactly as typed, so
+    ``#Test`` and ``#test`` are two names here. A name ends at a space (where
+    a name with spaces ends in chat cannot be known). One with symbols in it
+    gives the whole name and its start up to the first symbol: ``#R&D`` gives
+    ``R&D`` and ``R``. ``#Public`` counts: only the bare name is the built-in
+    channel with a fixed key.
     """
-    names: list[str] = []
-    seen: set[str] = set()
-    for match in _MENTION_RE.finditer(fold_diacritics(body or "")):
-        name = match.group(1)
-        if (
-            name.endswith("-")
-            or "--" in name
-            or len(name) > MAX_WORD_LENGTH
-            or name == "public"
-            or name in seen
-        ):
-            continue
-        seen.add(name)
-        names.append(name)
-    return names
+    names: dict[str, None] = {}
+    for match in _MENTION_RE.finditer(body or ""):
+        whole = match.group(1).rstrip(_CLOSING)
+        plain = _PLAIN_START_RE.match(whole)
+        for typed in (whole, plain.group(0) if plain else ""):
+            name = name_as_written(typed)
+            if name and not name.endswith("-") and "--" not in name:
+                names.setdefault(name)
+    return list(names)
+
+
+def mention_candidates(names: Iterable[str]) -> list[str]:
+    """What the channel finder tries for these mentioned names: each as typed
+    and in plain lowercase, accents converted (``Zürich`` and ``zurich``)."""
+    out: dict[str, None] = {}
+    for name in names:
+        out.setdefault(name)
+        out.setdefault(fold_diacritics(name))
+    return list(out)
 
 
 def channel_match_key(name: str | None) -> str:

@@ -1114,7 +1114,7 @@ class Message(BaseModel):
     spam: bool = Field(
         default=False,
         description=(
-            "True when Spam Guard flagged an incoming channel message as spam, at ingest "
+            "True when RichGuard flagged an incoming channel message as spam, at ingest "
             "or afterwards (earlier copies of a campaign). Hidden by the chat 'Hide spam' "
             "filter."
         ),
@@ -1130,7 +1130,7 @@ class Message(BaseModel):
     duplicate: bool = Field(
         default=False,
         description=(
-            "True when Spam Guard's duplicate suppression caught an incoming channel "
+            "True when RichGuard's duplicate suppression caught an incoming channel "
             "message (a repeat of a message seen shortly before). A marker only: it "
             "hides nothing."
         ),
@@ -1470,6 +1470,13 @@ class EventSource(BaseModel):
     history: bool = Field(description="It can look back through stored data")
     level: EventSourceLevel | None = Field(default=None, description="Spam wave sources only")
     events: int = Field(description="Events of this source in the log")
+    standard_category: str = Field(description="Key of its built-in category")
+    category_id: int | None = Field(
+        default=None, description="The category of the user it writes into; None for the standard"
+    )
+    events_in_category: int = Field(
+        default=0, description="Its events that are in the category it writes into now"
+    )
     last_run_at: int | None = None
     last_error: str | None = None
     last_error_at: int | None = None
@@ -1494,6 +1501,17 @@ class EventSourceUpdate(BaseModel):
         default=None,
         pattern=r"^$|^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$",
         description="Leave out waves that ended before this day; empty for all",
+    )
+
+
+class EventSourceCategoryChoice(BaseModel):
+    """Where a source writes its events."""
+
+    category_id: int | None = Field(
+        ge=1, le=2**63 - 1, description="A category of the user, or None for the standard one"
+    )
+    move: bool = Field(
+        default=True, description="Also move its events that are still in the previous category"
     )
 
 
@@ -1604,6 +1622,25 @@ class EventMarkPage(BaseModel):
     total: int = Field(description="Events that match, also the ones not on this page")
 
 
+class TimelineEvent(BaseModel):
+    """An event as the overview chart of the Event log draws it."""
+
+    id: int
+    category_id: int
+    title: str
+    starts_at: int
+    ends_at: int | None = None
+    ongoing: bool = Field(description="A period that is still going on")
+    hidden: bool = Field(description="Drawn on no graph; the overview shows it all the same")
+    subject_type: EventSubjectType
+    subject_key: str | None = None
+    subject_name: str | None = None
+
+
+class EventTimeline(BaseModel):
+    events: list[TimelineEvent] = Field(description="Oldest first, hidden ones included")
+
+
 class EventDay(BaseModel):
     """One local day with events."""
 
@@ -1700,6 +1737,10 @@ class EventImportResult(BaseModel):
     moved_categories: list[str] = Field(description="Those category names, at most 20")
     errors: list[str] = Field(description="Rows that were not imported, at most 20")
     errors_total: int = Field(description="Rows that were not imported, all of them")
+    zone_unused: int = Field(
+        description="Readable rows with a time that has its own offset or, in CSV, is in "
+        "Unix seconds; `tz` was not used for those times"
+    )
 
 
 class EventImport(BaseModel):
@@ -4142,21 +4183,21 @@ class AppSettings(BaseModel):
     spam_guard_enabled: bool = Field(
         default=False,
         description=(
-            "Master switch for Spam Guard (channel spam detection). Off by default; "
+            "Master switch for RichGuard (channel spam detection). Off by default; "
             "while off no message is analysed and no forwarding rule is managed."
         ),
     )
     hide_spam: bool = Field(
         default=False,
         description=(
-            "Hide incoming channel messages Spam Guard flagged as spam in chat and exclude "
+            "Hide incoming channel messages RichGuard flagged as spam in chat and exclude "
             "them from unread counts, mentions and Web Push ('Hide spam')."
         ),
     )
     hide_duplicates: bool = Field(
         default=False,
         description=(
-            "Hide incoming messages Spam Guard suppressed as a duplicate in chat "
+            "Hide incoming messages RichGuard suppressed as a duplicate in chat "
             "('Hide duplicates'). Display only: unread counts are unchanged."
         ),
     )

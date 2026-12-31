@@ -153,6 +153,7 @@ import type {
   DistressSettings,
   EventCategory,
   EventDaysResponse,
+  EventTimeline,
   EventImport,
   EventImportResult,
   EventCategoryInput,
@@ -688,7 +689,7 @@ export const api = {
   getPerfSnapshot: () => fetchJson<PerfSnapshot>('/perf/snapshot'),
   getPerfHistory: (range: PerfRange) =>
     fetchJson<PerfHistory>(`/perf/history?range=${encodeURIComponent(range)}`),
-  // Spam Guard: settings are versioned like the host repeater's (409 when stale).
+  // RichGuard: settings are versioned like the host repeater's (409 when stale).
   getSpamGuard: () => fetchJson<SpamGuardState>('/spam-guard'),
   saveSpamGuardSettings: (version: number, settings: SpamGuardSettings) =>
     fetchJson<SpamGuardState>('/spam-guard/settings', {
@@ -703,7 +704,7 @@ export const api = {
   /** Overview numbers with the graphs for one channel. */
   getSpamGuardMetrics: (channel: string) =>
     fetchJson<SpamGuardMetrics>(`/spam-guard/metrics?channel=${encodeURIComponent(channel)}`),
-  /** Airtime Spam Guard saved in a window (all channels, kept 8 days; share card 5c). */
+  /** Airtime RichGuard saved in a window (all channels, kept 8 days; share card 5c). */
   getSpamGuardAirtime: (startTs: number, endTs: number) =>
     fetchJson<{ airtime_ms: number; from_ts: number; to_ts: number; partial: boolean }>(
       `/spam-guard/airtime?start_ts=${startTs}&end_ts=${endTs}`
@@ -719,10 +720,14 @@ export const api = {
       `/spam-guard/contacts?${new URLSearchParams({ q: query, limit: String(limit), offset: String(offset) })}`
     ),
   /** What a text pattern would have matched in the last week. Saves nothing. */
-  trySpamGuardPattern: (pattern: string, channel?: string) =>
+  trySpamGuardPattern: (pattern: string, channel?: string, everyone?: boolean) =>
     fetchJson<SpamPatternResult>('/spam-guard/try-pattern', {
       method: 'POST',
-      body: JSON.stringify({ pattern, channel: channel ?? null }),
+      body: JSON.stringify({
+        pattern,
+        channel: channel ?? null,
+        ...(everyone ? { everyone: true } : {}),
+      }),
     }),
   getSpamGuardRules: (preview = false) =>
     fetchJson<SpamGuardRules>(`/spam-guard/rules${preview ? '?preview=true' : ''}`),
@@ -1504,6 +1509,9 @@ export const api = {
     query.set('tz', Intl.DateTimeFormat().resolvedOptions().timeZone);
     return fetchJson<EventDaysResponse>(`/event-marks/days?${query}`, { signal });
   },
+  /** Every event that touches the range, hidden ones too, for the overview chart. */
+  getEventTimeline: (range: Pick<EventQuery, 'startTs' | 'endTs'>, signal?: AbortSignal) =>
+    fetchJson<EventTimeline>(`/event-marks/timeline?${eventQuery(range)}`, { signal }),
   getEventMark: (id: number) => fetchJson<EventMark>(`/event-marks/${id}`),
   /** Stored values before and after an event; reads only. */
   getEventImpact: (id: number, days: number, metrics: string[], signal?: AbortSignal) => {
@@ -1528,6 +1536,14 @@ export const api = {
     fetchJson<EventSource>(`/event-marks/sources/${id}`, {
       method: 'PUT',
       body: JSON.stringify(patch),
+    }),
+  setEventSourceCategory: (
+    id: EventSourceId,
+    body: { category_id: number | null; move: boolean }
+  ) =>
+    fetchJson<EventSource>(`/event-marks/sources/${id}/category`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
     }),
   previewEventSource: (
     id: EventSourceId,

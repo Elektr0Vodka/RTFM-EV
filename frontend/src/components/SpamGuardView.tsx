@@ -27,7 +27,7 @@ import { PageBody, PageHeader, PageShell } from './ui/page';
 import { PageTabs } from './ui/tabs';
 
 /**
- * The tabs that need Spam Guard's state. The settings form lives here, above
+ * The tabs that need RichGuard's state. The settings form lives here, above
  * the tabs, because its fields are spread over several of them: an edit
  * survives a switch to another tab, and one Save stores them all.
  */
@@ -37,12 +37,14 @@ function SpamGuardPanels({
   guard,
   contacts,
   channels,
+  onToggleFavorite,
 }: {
   shown: SpamTab;
   state: SpamGuardState;
   guard: SpamGuardController;
   contacts: Contact[];
   channels: Channel[];
+  onToggleFavorite?: (type: 'contact', id: string) => Promise<void>;
 }) {
   const form = useSpamSettingsForm(state, guard);
   return (
@@ -50,8 +52,18 @@ function SpamGuardPanels({
       {shown === 'overview' && <SpamOverviewTab state={state} guard={guard} form={form} />}
       {shown === 'blocks' && <SpamBlocksTab state={state} guard={guard} form={form} />}
       {shown === 'channels' && <SpamChannelsTab state={state} form={form} channels={channels} />}
-      {shown === 'exceptions' && <SpamExceptionsTab state={state} guard={guard} form={form} />}
-      {shown === 'repeater' && <SpamRepeaterTab state={state} guard={guard} form={form} />}
+      {shown === 'exceptions' && (
+        <SpamExceptionsTab
+          state={state}
+          guard={guard}
+          form={form}
+          contacts={contacts}
+          onToggleFavorite={onToggleFavorite}
+        />
+      )}
+      {shown === 'repeater' && (
+        <SpamRepeaterTab state={state} guard={guard} form={form} contacts={contacts} />
+      )}
       {shown === 'text' && <SpamTextTab state={state} guard={guard} form={form} />}
       {shown === 'duplicates' && <SpamDuplicatesTab state={state} form={form} />}
       {shown === 'names' && <SpamNamesTab state={state} form={form} />}
@@ -66,7 +78,7 @@ function SpamGuardPanels({
 }
 
 /**
- * Tools page for Spam Guard: channel spam detection that, in Protect mode,
+ * Tools page for RichGuard: channel spam detection that, in Protect mode,
  * keeps the host repeater from forwarding spam. It judges behaviour (the same
  * text under made-up names, floods of copies, repeaters that inject spam),
  * never a person; every automatic block expires. The page is only reachable
@@ -75,9 +87,9 @@ function SpamGuardPanels({
  * On an OpenHop node the page also holds the node's own policy editor (the
  * Policy tab), which Settings > OpenHop then leaves out.
  *
- * The Bot lists tab works without Spam Guard: marking and hiding bots in chat
+ * The Bot lists tab works without RichGuard: marking and hiding bots in chat
  * does not need it. Settings links here, so the page can be opened while
- * Spam Guard is off; it then shows only that tab.
+ * RichGuard is off; it then shows only that tab.
  */
 export function SpamGuardView({
   contacts,
@@ -85,12 +97,14 @@ export function SpamGuardView({
   health = null,
   hideBots = false,
   onSaveAppSettings,
+  onToggleFavorite,
 }: {
   contacts: Contact[];
   channels: Channel[];
   health?: HealthStatus | null;
   hideBots?: boolean;
   onSaveAppSettings?: (update: AppSettingsUpdate) => Promise<void> | void;
+  onToggleFavorite?: (type: 'contact', id: string) => Promise<void>;
 }) {
   const t = useT();
   const guard = useSpamGuard();
@@ -117,7 +131,7 @@ export function SpamGuardView({
     ? (['bot-lists'] as SpamTab[])
     : SPAM_TABS.filter((name) => name !== 'policy' || isOpenHop);
   // The radio is no longer an OpenHop node: its tab is gone, fall back.
-  // With Spam Guard off only Bot lists is left.
+  // With RichGuard off only Bot lists is left.
   const shown: SpamTab = spamOff ? 'bot-lists' : tab === 'policy' && !isOpenHop ? 'overview' : tab;
 
   return (
@@ -169,6 +183,7 @@ export function SpamGuardView({
               guard={guard}
               contacts={contacts}
               channels={channels}
+              onToggleFavorite={onToggleFavorite}
             />
           )}
           {shown === 'policy' && (

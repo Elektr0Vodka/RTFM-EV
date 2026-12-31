@@ -1,13 +1,15 @@
-"""Spam Guard runtime: ingest hook, chat flag, persistence, settings and rule application."""
+"""RichGuard runtime: ingest hook, chat flag, persistence, settings and rule application."""
 
 import json
 import time
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 from nacl.signing import SigningKey
 
 from app.mcoimg_v3 import base91_encode
+from app.models import ContactBulkFavoriteRequest
 from app.repository import (
     AppSettingsRepository,
     ChannelRepository,
@@ -19,7 +21,14 @@ from app.repository.spam import (
     SpamGuardConfigRepository,
     SpamGuardStateRepository,
 )
-from app.routers.settings import AppSettingsUpdate, update_settings
+from app.routers import spam as router_module
+from app.routers.contacts import bulk_set_favorite
+from app.routers.settings import (
+    AppSettingsUpdate,
+    FavoriteRequest,
+    toggle_favorite,
+    update_settings,
+)
 from app.services import spam_guard as spam_guard_module
 from app.services.host_repeater import HostRepeaterRuntime, _lifetime_rule_key
 from app.services.host_repeater_policy import evaluate_layers
@@ -848,6 +857,19 @@ class TestTrustedContacts:
         assert feed.runtime.config.allow_senders == []
 
     @pytest.mark.asyncio
+    async def test_a_contact_heard_with_a_space_after_the_name_gets_through(self, feed):
+        await protect(feed)
+        await feed.runtime.action("block_pattern", {"pattern": "zz9"})
+        await add_contact("Anna", key="a1")
+        await ContactRepository.set_favorite("a1" * 32, True)
+        await feed.runtime.tick()
+        for name, action in (("Anna ", "allow"), ("Peter ", "drop")):
+            await feed.say(name, "zz9 is what it said")
+            matched, decided = TestSignedSender.verdict(self, feed, "d4b1")
+            assert decided == action
+            assert (matched is None) is (action == "allow")
+
+    @pytest.mark.asyncio
     async def test_an_advert_alone_does_not_pass_a_lockdown(self, feed):
         await protect(feed)
         await feed.runtime.action("lockdown", {"minutes": 60})
@@ -1329,3 +1351,74 @@ class TestStoredOutcomes:
         await feed.runtime.set_message_spam(message_id, True)
         assert (await feed.spam_flags())[message_id] is True
         assert feed.of("message_spam")[-1] == {"message_ids": [message_id], "spam": True}
+
+
+class TestContactMarked:
+    """The favorite button on the RichGuard page shows its result at once."""
+
+    @pytest.mark.asyncio
+    async def test_both_favorite_routes_are_followed_without_a_tick(self, feed, monkeypatch):
+        monkeypatch.setattr("app.services.spam_guard.spam_guard", feed.runtime)
+        monkeypatch.setattr("app.radio_sync.ensure_contact_on_radio", AsyncMock())
+        await protect(feed)
+        await feed.runtime.action("lockdown", {"minutes": 60})
+        await add_contact("Anna", key="a1")
+        await add_contact("Bert", key="b2")
+        engine = feed.runtime.host._runtime.engine
+        before = len(feed.of("spam_guard"))
+        await toggle_favorite(FavoriteRequest(type="contact", id="a1" * 32))
+        assert feed.runtime.detector.trusts("Anna")
+        assert "Anna" in str(engine._managed_after)
+        assert len(feed.of("spam_guard")) == before + 1
+        await bulk_set_favorite(ContactBulkFavoriteRequest(public_keys=["b2" * 32], favorite=True))
+        assert feed.runtime.detector.trusts("Bert")
+        # Nothing changed: no rules, no event.
+        count = len(feed.of("spam_guard"))
+        await bulk_set_favorite(ContactBulkFavoriteRequest(public_keys=["b2" * 32], favorite=True))
+        assert len(feed.of("spam_guard")) == count
+        await toggle_favorite(FavoriteRequest(type="contact", id="a1" * 32))
+        assert not feed.runtime.detector.trusts("Anna")
+
+    @pytest.mark.asyncio
+    async def test_a_failure_does_not_fail_the_favorite(self, feed, monkeypatch):
+        monkeypatch.setattr("app.services.spam_guard.spam_guard", feed.runtime)
+        monkeypatch.setattr("app.radio_sync.ensure_contact_on_radio", AsyncMock())
+        monkeypatch.setattr(feed.runtime, "_read_contacts", AsyncMock(side_effect=OSError))
+        await add_contact("Anna", key="a1")
+        result = await toggle_favorite(FavoriteRequest(type="contact", id="a1" * 32))
+        assert result.favorite is True
+
+    @pytest.mark.asyncio
+    async def test_nothing_happens_while_off(self, feed):
+        await feed.runtime.set_enabled(False)
+        await add_contact("Anna", key="a1")
+        await ContactRepository.set_favorite("a1" * 32, True)
+        count = len(feed.of("spam_guard"))
+        await feed.runtime.contact_marked()
+        assert len(feed.of("spam_guard")) == count
+
+
+class TestContactsWhileOff:
+    """Off, no tick reads the contacts: the page must not show an old list."""
+
+    async def favorite(self):
+        await add_contact("Anna", key="a1")
+        await ContactRepository.set_favorite("a1" * 32, True)
+
+    @pytest.mark.asyncio
+    async def test_the_page_sees_a_new_favorite(self, feed, monkeypatch):
+        monkeypatch.setattr(router_module, "spam_guard", feed.runtime)
+        await feed.runtime.set_enabled(False)
+        await self.favorite()
+        listed = await router_module.get_spam_guard_contacts(q="", limit=50, offset=0)
+        assert listed["names"] == ["Anna"]
+        assert (await router_module.get_spam_guard())["contact_names"] == 1
+        await ContactRepository.set_favorite("a1" * 32, False)
+        assert (await router_module.get_spam_guard())["contact_names"] == 0
+
+    @pytest.mark.asyncio
+    async def test_switching_on_reads_them_before_the_rules(self, feed):
+        await feed.runtime.set_enabled(False)
+        await self.favorite()
+        await feed.runtime.set_enabled(True)
+        assert "Anna" in feed.runtime.detector.known_names()

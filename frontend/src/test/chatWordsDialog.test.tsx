@@ -117,6 +117,21 @@ describe('ChatWordsDialog', () => {
     );
   });
 
+  it('takes a semicolon between the channels to leave out', async () => {
+    const user = userEvent.setup();
+    mockedApi.updateChatWordsConfig.mockResolvedValue(CONFIG);
+    renderDialog();
+    const box = await screen.findByLabelText('Never learn from these channels');
+    await user.clear(box);
+    await user.type(box, '#Den Haag; #ops, #test');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(mockedApi.updateChatWordsConfig).toHaveBeenCalledWith(
+        expect.objectContaining({ exclude_channels: ['#Den Haag', '#ops', '#test'] })
+      )
+    );
+  });
+
   it('reviews held words, hiding ones the finder already has', async () => {
     const user = userEvent.setup();
     mockedApi.addChatWords.mockResolvedValue({ wordlist_id: 7, added: 1 });

@@ -1,4 +1,4 @@
-"""Spam Guard enforcement on an OpenHop node.
+"""RichGuard enforcement on an OpenHop node.
 
 An OpenHop node forwards on its own, so our rules have to live in its policy
 file. This module keeps them there through the node's REST API:
@@ -21,7 +21,7 @@ detectors writing blocks into one policy would fight, so nothing of ours is
 written there and what we wrote earlier is taken out.
 
 OpenHop rules do not expire by themselves. A block only ends on the node when
-we remove its rule, so our rules are also removed when Spam Guard is switched
+we remove its rule, so our rules are also removed when RichGuard is switched
 off, when the radio is no longer the OpenHop node, and at shutdown.
 
 Facts about the API, read from openhop_repeater (``repeater/policy_engine.py``,
@@ -38,6 +38,12 @@ Facts about the API, read from openhop_repeater (``repeater/policy_engine.py``,
   set with patterns goes out, the node is asked about a broken pattern, which it
   has to refuse, and about ours, which it has to accept. Otherwise the pattern
   rules are left out and the rest is written.
+- ``policy_validate`` logs a refusal as an ERROR; the development version's
+  ``/api/policy_preview`` (not in the releases) refuses a broken pattern without
+  a log line. So the preview is asked first, and ``policy_validate`` only when
+  that gave no answer. A release has no preview and accepts the broken pattern,
+  so neither logs anything. Asked on every sync, so an update or downgrade of
+  the node is noticed at the next one.
 
 Nothing here transmits, and this module does not import the radio.
 """
@@ -82,6 +88,8 @@ class PolicyClient(Protocol):
     async def update_policy(self, policy: dict[str, Any]) -> dict[str, Any]: ...
 
     async def validate_policy(self, policy: dict[str, Any]) -> dict[str, Any]: ...
+
+    async def preview_policy_rule(self, rule: dict[str, Any]) -> dict[str, Any]: ...
 
     async def aclose(self) -> None: ...
 
@@ -131,11 +139,21 @@ def _pattern_rules(rules: RuleSet) -> list[dict[str, Any]]:
 
 
 # A pattern no engine can compile: a node with the operator has to refuse it.
+# The name and the pattern end up in the node's log when it has to be asked
+# through ``policy_validate``, so both say what this is.
 _BROKEN_PATTERN_RULE = {
     "id": 1,
-    "name": "rtfm-spam:pattern-check",
+    "name": "rtfm-spam:support check, expected to fail",
     "enabled": True,
-    "if": {"all": [{"field": "channel_message_body", "op": OPENHOP_REGEX, "value": "("}]},
+    "if": {
+        "all": [
+            {
+                "field": "channel_message_body",
+                "op": OPENHOP_REGEX,
+                "value": "(this is only a support check",
+            }
+        ]
+    },
     "then": {"action": "log_only"},
 }
 
@@ -147,8 +165,14 @@ async def _accepts_patterns(client: PolicyClient, rules: list[dict[str, Any]]) -
         body = {"policy_engine": {"enabled": False, "rules": candidates, "objects": {}}}
         return _data(await client.validate_policy(body)).get("valid") is True
 
+    async def refuses_broken_pattern() -> bool:
+        answer = await client.preview_policy_rule(_BROKEN_PATTERN_RULE)
+        if "invalid regular expression" in str(answer.get("error")):
+            return True
+        return not await valid([_BROKEN_PATTERN_RULE])
+
     try:
-        return not await valid([_BROKEN_PATTERN_RULE]) and await valid(rules)
+        return await refuses_broken_pattern() and await valid(rules)
     except Exception as exc:
         logger.info("Could not ask the OpenHop node about patterns: %s", exc)
         return False
@@ -195,7 +219,7 @@ class OpenHopBackend:
 
         self._desired = RuleSet()
         self._desired_fp = _fingerprint(self._desired)
-        # Spam Guard is on and this node is its backend: keep verifying.
+        # RichGuard is on and this node is its backend: keep verifying.
         self._active = False
         self._dirty = False
         # Rules of ours are, or may still be, on the node.
@@ -281,7 +305,7 @@ class OpenHopBackend:
             try:
                 await self.sync_once()
             except Exception:
-                logger.exception("Spam Guard OpenHop sync failed unexpectedly")
+                logger.exception("RichGuard OpenHop sync failed unexpectedly")
 
     async def stop(self, *, remove: bool = True) -> None:
         """Stop syncing. ``remove`` takes our rules off the node first (best effort)."""
@@ -300,7 +324,7 @@ class OpenHopBackend:
         try:
             await asyncio.wait_for(self.sync_once(), STOP_TIMEOUT_SECONDS)
         except Exception:
-            logger.warning("Could not remove the Spam Guard rules from the OpenHop node")
+            logger.warning("Could not remove the RichGuard rules from the OpenHop node")
 
     # ── one read, and one write when needed ──────────────────────────────
 
@@ -313,7 +337,7 @@ class OpenHopBackend:
                 try:
                     self.on_change()
                 except Exception:
-                    logger.exception("Spam Guard OpenHop change callback failed")
+                    logger.exception("RichGuard OpenHop change callback failed")
             return outcome
 
     async def _sync(self) -> str:
@@ -331,7 +355,7 @@ class OpenHopBackend:
             self._failures += 1
             self._last_error = str(exc) or type(exc).__name__
             self._state = "failed"
-            logger.warning("Spam Guard could not sync its rules to OpenHop: %s", self._last_error)
+            logger.warning("RichGuard could not sync its rules to OpenHop: %s", self._last_error)
             return "failed"
         finally:
             await client.aclose()
@@ -397,7 +421,7 @@ class OpenHopBackend:
         if not refused and self._written_fp == fingerprint:
             # We wrote exactly this before and the node no longer had it.
             self._repairs += 1
-            logger.warning("Spam Guard rules on the OpenHop node were changed; restored them")
+            logger.warning("RichGuard rules on the OpenHop node were changed; restored them")
         self._written_fp = None if refused else fingerprint
         self._present = len(want.rules)
         self._maybe_present = self._present > 0
@@ -410,7 +434,7 @@ class OpenHopBackend:
         try:
             self.on_policy(engine)
         except Exception:
-            logger.exception("Spam Guard OpenHop policy callback failed")
+            logger.exception("RichGuard OpenHop policy callback failed")
 
     # ── reporting ────────────────────────────────────────────────────────
 

@@ -4,18 +4,25 @@ import { CrackerPanel } from '../components/CrackerPanel';
 
 const { setWordlist } = vi.hoisted(() => ({ setWordlist: vi.fn() }));
 
-vi.mock('meshcore-hashtag-cracker', () => ({
-  GroupTextCracker: class {
-    isGpuAvailable() {
-      return false;
-    }
-    destroy() {}
-    setWordlist(words: string[]) {
-      setWordlist(words);
-    }
-    abort() {}
-  },
-}));
+vi.mock('meshcore-hashtag-cracker', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('meshcore-hashtag-cracker')>();
+  return {
+    ...actual,
+    GroupTextCracker: class {
+      decodePacket(hex: string) {
+        return actual.GroupTextCracker.prototype.decodePacket(hex);
+      }
+      isGpuAvailable() {
+        return false;
+      }
+      destroy() {}
+      setWordlist(words: string[]) {
+        setWordlist(words);
+      }
+      abort() {}
+    },
+  };
+});
 
 vi.mock('meshcore-hashtag-cracker/wordlist', () => ({
   ENGLISH_WORDLIST: ['apple', 'banana'],
@@ -192,8 +199,8 @@ describe('CrackerPanel wordlist selection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Wordlists' }));
     fireEvent.click(await screen.findByRole('button', { name: 'View Mine' }));
     expect(await screen.findByText('2 words')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Words to add'), { target: { value: 'gamma, delta' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add words' }));
+    fireEvent.change(screen.getByLabelText('Names to add'), { target: { value: 'gamma, delta' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add names' }));
     await waitFor(() =>
       expect(mockedApi.addWordlistWords).toHaveBeenCalledWith(5, ['gamma', 'delta'])
     );

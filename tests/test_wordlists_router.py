@@ -12,14 +12,32 @@ def _wordlist_dir(tmp_path, monkeypatch):
 
 class TestWordlistsRouter:
     @pytest.mark.asyncio
-    async def test_upload_normalizes_and_persists(self, test_db, client):
-        files = {"file": ("nl.txt", b"Amsterdam\nauto's\n###\nAMSTERDAM\n", "text/plain")}
+    async def test_upload_keeps_names_as_written_beside_the_plain_form(self, test_db, client):
+        body = b"Amsterdam\nauto's\n###\nAMSTERDAM\n#Den Haag\nplain\n"
+        files = {"file": ("nl.txt", body, "text/plain")}
         resp = await client.post("/api/wordlists", data={"name": "dutch"}, files=files)
         assert resp.status_code == 200
         meta = resp.json()
         assert meta["name"] == "dutch"
-        assert meta["entry_count"] == 2  # amsterdam, autos (dedup + strip)
+        assert meta["entry_count"] == 8
 
+        words = (await client.get(f"/api/wordlists/{meta['id']}/words")).json()["words"]
+        assert words == [
+            "Amsterdam",
+            "amsterdam",
+            "auto's",
+            "autos",
+            "AMSTERDAM",
+            "Den Haag",
+            "denhaag",
+            "plain",
+        ]
+
+    @pytest.mark.asyncio
+    async def test_a_list_stored_before_loads_unchanged(self, test_db, client):
+        from app.repository import WordlistRepository
+
+        meta = await WordlistRepository.create("old", ["amsterdam", "autos"])
         words = (await client.get(f"/api/wordlists/{meta['id']}/words")).json()["words"]
         assert words == ["amsterdam", "autos"]
 
@@ -41,7 +59,7 @@ class TestWordlistsRouter:
         files = {"file": ("w.txt", b"caf\xe9\n", "text/plain")}
         resp = await client.post("/api/wordlists", data={"name": "x"}, files=files)
         assert resp.status_code == 200
-        assert resp.json()["entry_count"] == 1  # "caf" + stripped accent -> "caf"
+        assert resp.json()["entry_count"] == 2  # "café" and "cafe"
 
     @pytest.mark.asyncio
     async def test_list_and_delete(self, test_db, client):
@@ -75,14 +93,22 @@ class TestWordlistEdit:
             f"/api/wordlists/{wid}/words", json={"words": ["Gamma", "beta", "Zürich", "###"]}
         )
         assert resp.status_code == 200
-        assert resp.json() == {"changed": 2, "entry_count": 4}
+        assert resp.json() == {"changed": 4, "entry_count": 6}
         words = (await client.get(f"/api/wordlists/{wid}/words")).json()["words"]
-        assert words == ["alpha", "beta", "gamma", "zurich"]
+        assert words == ["alpha", "beta", "Gamma", "gamma", "Zürich", "zurich"]
 
         resp = await client.post(
             f"/api/wordlists/{wid}/words/remove", json={"words": ["ALPHA", "nothere"]}
         )
-        assert resp.json() == {"changed": 1, "entry_count": 3}
+        assert resp.json() == {"changed": 1, "entry_count": 5}
+
+        # A name the list holds as written is removed alone, not its lowercase twin.
+        resp = await client.post(
+            f"/api/wordlists/{wid}/words/remove", json={"words": ["Gamma", "Zürich"]}
+        )
+        assert resp.json() == {"changed": 2, "entry_count": 3}
+        words = (await client.get(f"/api/wordlists/{wid}/words")).json()["words"]
+        assert words == ["beta", "gamma", "zurich"]
         listed = (await client.get("/api/wordlists")).json()["wordlists"]
         assert listed[0]["entry_count"] == 3
 

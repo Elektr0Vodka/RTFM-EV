@@ -1,4 +1,4 @@
-"""Spam Guard detector scenarios, driven by an injected clock."""
+"""RichGuard detector scenarios, driven by an injected clock."""
 
 import json
 import pathlib
@@ -21,7 +21,7 @@ from app.spam.detector import (
     _empty_hour,
 )
 from app.spam.rules import render
-from app.spam.settings import SpamConfig
+from app.spam.settings import PERMANENT_SECONDS, SpamConfig
 
 PUBLIC = "8B3387E9C5CDEA6AC9E5EDBAA115CD72"
 OTHER = "AA" * 16
@@ -1471,15 +1471,19 @@ class TestSpamNotOpinions:
             if block.kind in ("text", "words"):
                 assert block.expires <= clock.now + self.WEEK
 
-    def test_keep_is_refused_for_blocks_that_stop_known_people(self):
+    def test_more_time_stops_at_a_week_and_keep_has_no_end(self):
         det, clock = make()
         det.action("block_text", text="cheap radios today", channel=PUBLIC)
         det.action("block_hop", hop="27", match="contains")
-        for key in ("hop:27", next(k for k in det.blocks if k.startswith("text:"))):
-            with pytest.raises(ValueError, match="7 days"):
-                det.action("extend", key=key, permanent=True)
+        for key in list(det.blocks):
             det.action("extend", key=key, seconds=30 * 86400)
+            assert det.week_at_most(det.blocks[key])
             assert det.blocks[key].expires <= clock.now + self.WEEK
+            det.action("extend", key=key, permanent=True)
+            assert det.blocks[key].kept and not det.week_at_most(det.blocks[key])
+        clock.now += 90 * 86400
+        det.decide()
+        assert len(det.blocks) == 2
 
     def test_a_repeater_block_that_lets_known_people_through_can_be_kept(self):
         det, clock = make()
@@ -1487,12 +1491,116 @@ class TestSpamNotOpinions:
         det.action("extend", key="hop:27", permanent=True)
         assert det.blocks["hop:27"].expires > clock.now + 365 * 86400
 
-    def test_switching_a_kept_repeater_block_to_stop_everyone_caps_it(self):
+    def test_a_kept_repeater_block_stays_kept_when_it_stops_everyone(self):
         det, clock = make()
         det.action("block_hop", hop="27")
         det.action("extend", key="hop:27", permanent=True)
         det.action("hop_mode", key="hop:27", match="contains")
-        assert det.blocks["hop:27"].expires <= clock.now + self.WEEK
+        assert det.blocks["hop:27"].expires > clock.now + 365 * 86400
+
+    @pytest.mark.parametrize(
+        "op, args",
+        [
+            ("block_hop", {"hop": "27"}),
+            ("block_hop", {"hop": "27", "match": "contains", "channel": PUBLIC}),
+            ("block_text", {"text": "cheap radios today", "channel": PUBLIC}),
+            ("mark_spam", {"text": LONG, "channel": PUBLIC}),
+            ("lockdown", {}),
+        ],
+    )
+    def test_every_block_you_make_can_stay_until_removed(self, op, args):
+        det, clock = make()
+        det.action(op, **args, keep=True)
+        (block,) = det.blocks.values()
+        clock.now += 90 * 86400
+        det.decide()
+        fresh, fresh_clock = make()
+        fresh_clock.now = clock.now
+        fresh.load(json.loads(json.dumps(det.dump())))
+        assert fresh.blocks[block.key].kept
+        assert fresh.blocks[block.key].expires > clock.now + 365 * 86400
+        fresh.action(
+            "lockdown" if op == "lockdown" else "unblock",
+            **({} if op == "lockdown" else {"key": block.key}),
+        )
+        assert not fresh.blocks
+
+    def test_your_own_block_follows_automatic_blocks_that_have_no_end(self):
+        det, clock = make(overrides={"block_ttl_seconds": PERMANENT_SECONDS})
+        det.action("block_text", text="cheap radios today", channel=PUBLIC)
+        (block,) = det.blocks.values()
+        assert block.kept and block.expires > clock.now + 365 * 86400
+
+    def automatic(self, **overrides):
+        """One campaign text and one repeater block, both made by RichGuard."""
+        det, clock = make(overrides={"dedupe_enabled": False, **overrides})
+        for name in GENERATED:
+            say(det, clock, name, SPAM)
+        det.decide()
+        det._want(
+            "hop:27", "hop", "27", "hop_random", "hop", ttl=det.tunables.hop_block_ttl_seconds
+        )
+        sources = {b.source for b in det.blocks.values()}
+        assert {"campaign", "hop"} <= sources
+        return det, clock
+
+    def test_automatic_blocks_can_stay_until_removed(self):
+        det, clock = self.automatic(
+            block_ttl_seconds=PERMANENT_SECONDS, hop_block_ttl_seconds=PERMANENT_SECONDS
+        )
+        before = {k for k, b in det.blocks.items() if b.source in ("campaign", "hop")}
+        clock.now += 60 * 86400
+        det.decide()
+        assert before <= set(det.blocks)
+        # Back to a duration: they have an end again.
+        det.configure(det.config.model_copy(update={"overrides": {"dedupe_enabled": False}}))
+        for key in before:
+            assert det.blocks[key].expires <= clock.now + self.WEEK
+        clock.now += self.WEEK + 1
+        det.decide()
+        assert not before & set(det.blocks)
+
+    def test_one_duration_does_not_change_the_other(self):
+        det, clock = self.automatic(hop_block_ttl_seconds=PERMANENT_SECONDS)
+        for block in det.blocks.values():
+            endless = block.expires > clock.now + 365 * 86400
+            assert endless == (block.source == "hop")
+
+    def test_a_block_you_kept_stays_when_automatic_blocks_end_again(self):
+        det, clock = self.automatic(hop_block_ttl_seconds=PERMANENT_SECONDS)
+        det.action("extend", key="hop:27", permanent=True)
+        det.configure(det.config.model_copy(update={"overrides": {}}))
+        assert det.blocks["hop:27"].expires > clock.now + 365 * 86400
+
+    def test_automatic_blocks_without_an_end_do_not_pile_up(self):
+        det, clock = make(
+            overrides={"hop_block_ttl_seconds": PERMANENT_SECONDS, "max_total_rules": 20}
+        )
+        det.action("block_hop", hop="EE", keep=True)
+        for index in range(25):
+            clock.now += 1
+            det._want(
+                f"hop:{index:02X}",
+                "hop",
+                f"{index:02X}",
+                "hop_random",
+                "hop",
+                ttl=PERMANENT_SECONDS,
+            )
+        det.blocks["hop:00"].last_hit = clock.now  # the oldest, but still catching
+        det.decide()
+        assert set(det.blocks) == {"hop:EE", "hop:00", *(f"hop:{i:02X}" for i in range(6, 25))}
+
+    def test_a_block_kept_before_every_kind_could_be_is_still_kept(self):
+        det, clock = make()
+        det.action("block_hop", hop="27", keep=True)
+        state = det.dump()
+        state["version"] = 3
+        state["blocks"]["hop:27"]["kept"] = False
+        other, _ = make()
+        other._clock = clock
+        other.load(state)
+        assert other.blocks["hop:27"].kept
 
     def test_stored_permanent_blocks_are_capped_on_load(self):
         det, clock = make()
@@ -2017,6 +2125,40 @@ class TestTrustLists:
         assert "UD6DWREK" in det.known_names()
         assert not det.trusts("Unknown")
 
+    @pytest.mark.parametrize("heard", ["Carol ", " Carol", "  Carol  "])
+    def test_spaces_around_a_name_do_not_hide_the_contact(self, heard):
+        # An advert name is stored without them, a chat message keeps them.
+        det, clock = make()
+        det.set_contact_senders(["Carol"], {"Carol": ["ab" * 32]})
+        det.decide()
+        assert det.trusts(heard) and det.is_known(heard)
+        assert heard not in det.known_names()
+        say(det, clock, heard, "hello")
+        # The rules compare the name as sent, so they have to follow at once.
+        assert det.decide().changed
+        assert heard in det.known_names()
+        assert det.contact_list()["names"] == ["Carol"]
+        say(det, clock, heard, "hello again")
+        assert not det.decide().changed
+
+    def test_spaces_do_not_get_around_never_trusted_or_the_switch(self):
+        det, clock = make(deny_senders=["Carol"])
+        det.set_contact_senders(["Carol"])
+        say(det, clock, "Carol ", "hello")
+        assert not det.trusts("Carol ")
+        assert "Carol " not in det.known_names()
+        det, clock = make(trust_contacts=False)
+        det.set_contact_senders(["Carol"])
+        say(det, clock, "Carol ", "hello")
+        assert not det.trusts("Carol ")
+        assert "Carol " not in det.known_names()
+
+    def test_spaces_inside_a_name_or_another_case_stay_another_name(self):
+        det, _ = make()
+        det.set_contact_senders(["Carol Ann"])
+        assert not det.trusts("Carol  Ann")
+        assert not det.trusts("carol ann ")
+
     def test_contact_trust_can_be_switched_off(self):
         det, clock = make(trust_contacts=False)
         det.set_contact_senders(["UD6DWREK"])
@@ -2191,9 +2333,36 @@ class TestTrustLists:
         det, _ = make(allow_senders=["Sue"], deny_senders=["Bob"])
         det.set_contact_senders(["Sue", "Bob", "anna", "Carl", "Zed"])
         listed = det.contact_list()
-        assert listed == {"total": 3, "names": ["anna", "Carl", "Zed"]}
+        left_out = {"on_trusted": 1, "on_never": 1}
+        assert listed == {"total": 3, "names": ["anna", "Carl", "Zed"], **left_out}
         assert det.contact_list(q="AN")["names"] == ["anna"]
-        assert det.contact_list(limit=1, offset=1) == {"total": 3, "names": ["Carl"]}
+        # A search counts only the left-out names it would have shown.
+        assert det.contact_list(q="AN") == {
+            "total": 1,
+            "names": ["anna"],
+            "on_trusted": 0,
+            "on_never": 0,
+        }
+        assert det.contact_list(q="su")["on_trusted"] == 1
+        assert det.contact_list(q="BOB")["on_never"] == 1
+        assert det.contact_list(limit=1, offset=1) == {"total": 3, "names": ["Carl"], **left_out}
+        nothing = {"total": 0, "names": [], "on_trusted": 0, "on_never": 0}
+        assert det.contact_list(q="nobody") == nothing
+
+    @pytest.mark.parametrize("typed", ["NL_AER Richard", "nl aer", "aer-richard", " NL-AER "])
+    def test_contact_search_takes_dash_underscore_and_space_for_the_same(self, typed):
+        det, _ = make()
+        det.set_contact_senders(["NL-AER Richard", "NLAER"])
+        assert det.contact_list(q=typed)["names"] == ["NL-AER Richard"]
+
+    def test_contact_list_counts_nothing_left_out_that_is_listed(self):
+        det, _ = make(
+            allow_senders=["Sue"],
+            trust_allow_senders=False,
+            deny_senders=["Nobody Here"],
+        )
+        det.set_contact_senders(["Sue"])
+        assert det.contact_list() == {"total": 1, "names": ["Sue"], "on_trusted": 0, "on_never": 0}
 
 
 class TestSpamTextHours:

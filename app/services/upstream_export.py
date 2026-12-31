@@ -7,7 +7,7 @@ code created). Only upstream's tables and columns are copied; fork-only tables
 and columns are left out. ``user_version`` is 63, the last migration upstream
 ships, so upstream runs its future migrations normally.
 
-Every row is kept. Fork-only flags (malformed, Spam Guard, duplicates) do not
+Every row is kept. Fork-only flags (malformed, RichGuard, duplicates) do not
 exist upstream, so messages hidden here show as normal messages there.
 """
 

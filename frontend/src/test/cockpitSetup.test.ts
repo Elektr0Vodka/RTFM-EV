@@ -670,7 +670,7 @@ describe('the instruments the editor adds', () => {
     expect(lost).not.toContain('7');
   });
 
-  it('protection says whether Spam Guard is on, and a lockdown goes over it', () => {
+  it('protection says whether RichGuard is on, and a lockdown goes over it', () => {
     const word = (over: Partial<CockpitState>) =>
       drawSlot('left', { instruments: ['protection'] }, over).pop();
     expect(word({ guard: 'unknown' })).toBe('COCKPIT_I_PROTECTION_UNKNOWN');

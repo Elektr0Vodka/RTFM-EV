@@ -173,8 +173,9 @@ export function EventTransfer({
 /** What an import did beyond adding events. */
 function ImportReport({ result }: { result: EventImportResult }) {
   const t = useT();
-  const { categories_added, moved_to_note, moved_categories, errors, errors_total } = result;
-  if (!categories_added && !moved_to_note && errors.length === 0) return null;
+  const { categories_added, moved_to_note, moved_categories, errors, errors_total, zone_unused } =
+    result;
+  if (!categories_added && !moved_to_note && !zone_unused && errors.length === 0) return null;
   const more = errors_total - errors.length;
   return (
     <div role="alert" data-testid="event-import-report" className="space-y-1 text-sm">
@@ -184,6 +185,7 @@ function ImportReport({ result }: { result: EventImportResult }) {
           {t('event_import_moved', { count: moved_to_note, names: moved_categories.join(', ') })}
         </p>
       )}
+      {zone_unused > 0 && <p>{t('event_import_zone_unused', { count: zone_unused })}</p>}
       {errors.length > 0 && (
         <div data-testid="event-import-errors">
           <p className="font-medium">{t('event_import_errors')}</p>

@@ -146,7 +146,7 @@ describe('scrambleReport', () => {
     expect(scrambleReport(withUnknown, createScrambler()).senders[0].name).toBe('');
   });
 
-  it('codes rule names the user wrote and keeps the ones Spam Guard made', () => {
+  it('codes rule names the user wrote and keeps the ones RichGuard made', () => {
     // A rule on an OpenHop node is named by whoever wrote it, and can name a person.
     const withRules = {
       ...REPORT,
@@ -168,19 +168,19 @@ describe('scrambleReport', () => {
 });
 
 describe('wording', () => {
-  it('names Scramble the way the Spam Guard evidence export does', () => {
+  it('names Scramble the way the RichGuard evidence export does', () => {
     // There it is "Geanonimiseerd" (nl) and "Anonymisiert" (de).
     expect((nl as unknown as Record<string, string>).mesh_filter_scramble).toMatch(/anonimis/i);
     expect((de as unknown as Record<string, string>).mesh_filter_scramble).toMatch(/anonymis/i);
   });
 
-  // The Spam Guard page already has a word for "stopped" and one for "held".
+  // The RichGuard page already has a word for "stopped" and one for "held".
   // This tab counts the same things and must not swap them.
   it.each([
     ['en', en],
     ['nl', nl],
     ['de', de],
-  ])('%s uses the Spam Guard page words for stopped and held', (_name, locale) => {
+  ])('%s uses the RichGuard page words for stopped and held', (_name, locale) => {
     const text = locale as unknown as Record<string, string>;
     const lower = (key: string) => text[key].toLowerCase();
     expect(lower('spam_stat_stopped')).toContain(lower('mesh_filter_outcome_stopped'));
@@ -305,7 +305,7 @@ const RULES = [
 ];
 
 describe('sortPolicyRules', () => {
-  it('puts the own rules in number order, then Spam Guard by packets, then the default', () => {
+  it('puts the own rules in number order, then RichGuard by packets, then the default', () => {
     expect(sortPolicyRules(RULES).map((rule) => rule.rule)).toEqual([
       '1- T-flood txt-msg 1byte spam',
       '2 - T-flood request 1byte spam',

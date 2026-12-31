@@ -1,6 +1,6 @@
-"""Spam Guard: state, settings, actions, rendered rules and health.
+"""RichGuard: state, settings, actions, rendered rules and health.
 
-Spam Guard detects channel spam behaviour and turns it into expiring blocks
+RichGuard detects channel spam behaviour and turns it into expiring blocks
 (``app/spam``). In Protect mode the blocks become forwarding rules on the host
 repeater, or in the policy of an OpenHop node when that is the connected radio;
 in Monitor mode nothing is enforced and the numbers show what would have been
@@ -71,7 +71,14 @@ class SpamGuardPatternRequest(BaseModel):
     channel: str | None = Field(
         default=None,
         max_length=64,
-        description="Channel key; every channel Spam Guard reads when left out",
+        description="Channel key; every channel RichGuard reads when left out",
+    )
+    everyone: bool = Field(
+        default=False,
+        description=(
+            "The block would let nobody through: matches from known people come first "
+            "in the samples"
+        ),
     )
 
 
@@ -82,7 +89,10 @@ class SpamGuardPatternResult(BaseModel):
     limited: bool = Field(description="There were more messages than could be checked in time")
     matched: int
     known: int = Field(
-        description="Matches from names Spam Guard knows, which a block lets through"
+        description=(
+            "Matches from names RichGuard knows; a block lets them through unless it is "
+            "for everyone"
+        )
     )
     known_people: int = Field(description="How many known names those matches are from")
     refusal: Literal["known_people"] | None = Field(
@@ -111,9 +121,10 @@ class SpamGuardReplayRequest(BaseModel):
 
 @router.get("")
 async def get_spam_guard() -> dict[str, Any]:
-    """Everything the Spam Guard page shows: settings, blocks, held messages,
+    """Everything the RichGuard page shows: settings, blocks, held messages,
     recent messages with their signals, numbers for the overview and health."""
     await spam_guard.ensure_loaded()
+    await spam_guard.refresh_contacts_while_off()
     return spam_guard.snapshot()
 
 
@@ -129,7 +140,7 @@ async def get_spam_guard_metrics(
 
 @router.get("/airtime")
 async def get_spam_guard_airtime(start_ts: int, end_ts: int) -> dict[str, Any]:
-    """Airtime Spam Guard saved in a window (all channels; kept hourly for
+    """Airtime RichGuard saved in a window (all channels; kept hourly for
     8 days). Read-only; used by the share card on the Spam & bots tab."""
     if end_ts <= start_ts:
         raise HTTPException(status_code=400, detail="end_ts must be greater than start_ts")
@@ -143,7 +154,7 @@ async def get_spam_guard_known(
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> dict[str, Any]:
-    """Who Spam Guard knows: names learnt from genuine messages (with how many
+    """Who RichGuard knows: names learnt from genuine messages (with how many
     and when last heard) and names still being learnt. Names on the trusted
     list are left out. Names only, never message text."""
     await spam_guard.ensure_loaded()
@@ -157,9 +168,11 @@ async def get_spam_guard_contacts(
     offset: int = Query(default=0, ge=0),
 ) -> dict[str, Any]:
     """Names trusted as a contact the user has a relationship with, without the
-    names on the trusted and never-trusted lists. Empty while
-    ``trust_contacts`` is off."""
+    names on the trusted and never-trusted lists (``on_trusted`` and
+    ``on_never`` count those). A search takes a space, ``-`` and ``_`` for the
+    same. Empty while ``trust_contacts`` is off."""
     await spam_guard.ensure_loaded()
+    await spam_guard.refresh_contacts_while_off()
     return spam_guard.detector.contact_list(q=q, limit=limit, offset=offset)
 
 
@@ -174,7 +187,7 @@ async def save_spam_guard_settings(request: SpamGuardSaveRequest) -> dict[str, A
     if version is None:
         raise HTTPException(
             status_code=409,
-            detail="Spam Guard settings were changed elsewhere; reload and try again",
+            detail="RichGuard settings were changed elsewhere; reload and try again",
         )
     return spam_guard.snapshot()
 
@@ -196,7 +209,9 @@ async def try_spam_guard_pattern(request: SpamGuardPatternRequest) -> dict[str, 
     nothing. 400 when the pattern is invalid, too slow or matches an empty text."""
     await spam_guard.ensure_loaded()
     try:
-        return await spam_guard.try_pattern(request.pattern, request.channel)
+        return await spam_guard.try_pattern(
+            request.pattern, request.channel, everyone=request.everyone
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -234,7 +249,7 @@ async def get_spam_guard_rules(
 
 @router.get("/health")
 async def get_spam_guard_health() -> JSONResponse:
-    """Whether Spam Guard is working. 200 when healthy or switched off, 503 otherwise."""
+    """Whether RichGuard is working. 200 when healthy or switched off, 503 otherwise."""
     await spam_guard.ensure_loaded()
     health = spam_guard.health()
     return JSONResponse(health, status_code=503 if health["state"] == "bad" else 200)

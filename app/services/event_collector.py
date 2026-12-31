@@ -258,7 +258,12 @@ class EventCollector:
         async with self._lock:
             stored = await EventSourceRepository.get(source_id)
             # Switched off or changed meanwhile: this answer is not for it.
-            if not stored.enabled or stored.settings != asked:
+            # The category does not change what was asked for.
+            wanted, now_set = (
+                {k: v for k, v in settings.items() if k != "category_id"}
+                for settings in (asked, stored.settings)
+            )
+            if not stored.enabled or wanted != now_set:
                 return False
             return await self._run_source(source, stored, now, data)
 
@@ -270,6 +275,13 @@ class EventCollector:
         if await self._run_loaded(source_id, now, fresh=True):
             broadcast_event("event_marks", {})
         return True
+
+    async def set_category(self, source_id: str, category_id: int | None, *, move: bool) -> None:
+        """Choose where a source writes. ValueError for a category that is not there."""
+        async with self._lock:
+            moved = await EventSourceRepository.set_category(source_id, category_id, move=move)
+        if moved:
+            broadcast_event("event_marks", {})
 
     async def remove_events(self, source_id: str) -> int:
         """Remove every event a source added, and switch it off, so the next run

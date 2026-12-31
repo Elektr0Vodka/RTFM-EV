@@ -17,7 +17,7 @@ export interface PendingProfileApply {
 
 /**
  * Asked before a profile is applied: every value that will change, old and
- * new, and a warning when the profile switches Spam Guard to Protect. A
+ * new, and a warning when the profile switches RichGuard to Protect. A
  * profile can come from someone else, so the user reads it first.
  */
 export function SpamProfileApplyDialog({

@@ -1,4 +1,4 @@
-"""Spam Guard rule rendering, and that rendered rules agree with the detector."""
+"""RichGuard rule rendering, and that rendered rules agree with the detector."""
 
 import json
 

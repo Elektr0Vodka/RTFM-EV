@@ -8,7 +8,7 @@ Nothing is recorded by itself. A new or upgraded install has no events, shows no
 
 ## The Event log page
 
-**Monitor > Event log** (`#event-log`) lists the events by their start, the latest first. Each row reads: category and time, the title, what it is about, then the note and the [attachments](#attachments). **Order** turns that round (**Oldest first**); it does not group by category, and each browser remembers its choice. **Add event** asks for:
+**Library > Event log** (`#event-log`) lists the events by their start, the latest first. Each row reads: category and time, the title, what it is about, then the note and the [attachments](#attachments). **Order** turns that round (**Oldest first**); it does not group by category, and each browser remembers its choice. **Add event** asks for:
 
 - a **title** (up to 120 characters) and an optional **note** (up to 10,000), shown as plain text in a fixed-width font with its line breaks and runs of spaces kept; a long note is folded in the list, with **Show the whole note**;
 - optional [attachments](#attachments), under the note;
@@ -19,6 +19,19 @@ Nothing is recorded by itself. A new or upgraded install has no events, shows no
 Filter the list by category, subject and time. Press the name of a node, channel or radio in the list to see only the events about it. An event can be hidden: it stays in the list and is not drawn on graphs.
 
 On a screen of 1024 px or wider with a mouse or touchpad, a long list has a **jump rail** on its right edge: a tick per day in the order of the list, older days joined to months when there are many. Point at one for the day and its number of events (counted for the whole filtered list, not only the loaded part), click it to go to the first event of that day. A day that was not loaded yet replaces the loaded part with one page from just before it; **Show previous** and **Show more** load on from there. **Settings > Appearance and accessibility > Jump rail** switches it off.
+
+## Overview
+
+The **Overview** tab (`#event-log/overview`) shows the events over time, one row per category, with the number of events in the period behind its name.
+
+- A single moment is the shape of its category, a period is a bar as long as it lasted. A bar with a dotted end is still going on and runs up to now. A period too short to see as a bar at this scale is drawn as a shape; its card has the start and the end.
+- **Nothing is left out because of a graph setting.** Categories with **Hide this category on graphs and in lists of choices** and events you hid one by one are drawn too. Such a category carries **Hidden on graphs** and such an event is hollow or has a dashed line.
+- Events too close together to tell apart are one circle with their number. Periods at the same time lie under each other, up to three lines; what does not fit there joins the lowest bar, which then has a number.
+- Choose **30d**, **90d** (the default), **1y** or **All**; each browser remembers it. The first three end now. **All** runs from the first event to the last, planned ones included, with a line at now. Categories without an event in the period are named under the chart.
+- Point at an event for its title, time and subject, click it to open it. On a touch screen the first tap shows the card and a tap on the card opens the event. A circle or bar with a number lists its events (the first 20), and **Show these in the list** opens the **Events** tab on that category and those days. Press the name of a category for all its events of the period.
+- With the keyboard, Tab goes from row to row and the arrow keys, Home and End go through the events of a row. A screen reader reads the title, category, time and subject of each.
+
+Times are in the time zone of your browser, as in the list. The chart follows changes to events and categories by itself.
 
 ## Attachments
 
@@ -93,16 +106,16 @@ The **Automatic** tab (`#event-log/sources`) lists sources that add events from 
 | Radio settings changes | `Radio settings: SF 8 to SF 7` on your radio | your own radio | no |
 | App updates | `RTFM-EV updated to ...` | the running version | no |
 | Radio added or replaced | a moment on that radio | the radios this install has seen | yes |
-| Spam Guard lockdowns | a period | Spam Guard (it keeps one day) | yes, one day |
+| RichGuard lockdowns | a period | RichGuard (it keeps one day) | yes, one day |
 | Host repeater armed | a period | the host repeater | no |
 | Spam: burst of new nodes | a period | new contacts per hour | yes |
 | Packet spike | a period | text, request and group data packets per hour; heavy request polling counts too | yes |
 | Spam: direct message flood | a period | flooded messages and requests per hour to at least 100 different destinations | yes, as far as raw packets are kept |
-| Spam: copy wave | a period | channel messages Spam Guard caught as repeats | yes |
-| Spam: chatter wave | a period | sender names Spam Guard caught per hour | yes |
-| Spam: forged path starts | a period | messages Spam Guard caught for a route start that keeps changing | yes |
+| Spam: copy wave | a period | channel messages RichGuard caught as repeats | yes |
+| Spam: chatter wave | a period | sender names RichGuard caught per hour | yes |
+| Spam: forged path starts | a period | messages RichGuard caught for a route start that keeps changing | yes |
 
-The last three need what they read: the copy, chatter and forged path sources see only what Spam Guard judged.
+The last three need what they read: the copy, chatter and forged path sources see only what RichGuard judged.
 
 - **Firmware of the connected radio** compares the whole version text. Release builds carry the commit in it (`v1.19.0-a292187`), so another commit of the same version is an event too. A build without a commit that reports the same version as before is not noticed. The version it sees first is only the start, so turn it on before you flash.
 - **Level** (spam waves): an hour counts when it reaches *times the normal hour* (the median hour of the last 14 days; when looking back, of the 90 days read) and at least the minimum. A wave is one period; it ends after two quiet hours.
@@ -115,6 +128,20 @@ The last three need what they read: the copy, chatter and forged path sources se
 - Titles are written in the language you had when you turned the source on.
 - A source that fails shows its error on the tab, and the others keep running.
 - **Remove its events**, on every source that added some, takes them all out of the log at once, after a question. It also switches the source off, so it does not add them again at once. Events you edited or hid go too; the ones you had deleted one by one stay deleted.
+
+### Category of a source
+
+Each source writes into a built-in category (**Firmware**, **Radio settings**, **Hardware**, **Spam**, **App update** or **Spam site**). Under **Category** you can choose another for that source, while it is off or on:
+
+- **Standard:** the built-in one, named in the list. This is the default.
+- One of your own categories. Two sources may share one.
+- **New category...**: type a name; the source's name is suggested. A category of yours with that name is used when there already is one. A new one starts as a sky blue dot.
+
+Rename, recolour and delete your category on **Categories and marks**. The choice stays when you switch the source off and on, restart, or use **Remove its events**. When you delete the category, its events move to **Note** and the source takes its standard category again.
+
+When the source has events in its current category, the page asks **Also move the ... events already in the log** (ticked). Only events of this source that are still in that category move; one you gave another category yourself stays. Moving does not count as editing, so the source keeps those events up to date. Without the tick, the stored events stay where they are and only new ones go to the new choice.
+
+Marks on graphs follow the category: an event in your own category is drawn when that category is, not when **Spam** or **Spam site** is. An export names your category, so importing an export made before a move adds those events a second time, as it does for any event whose category you changed.
 
 ### Spam site history
 
@@ -135,8 +162,8 @@ Two ways, you pick:
 | Chatter waves | at least 10 messages | days in a row |
 | Bursts of new nodes | at least 10 adverts from made-up nodes | days in a row |
 
-- The counts and what counts as spam are the site's, not this app's. Nothing here feeds Spam Guard or the host repeater.
-- Events have a category of their own, **Spam site**, and are about **Netherlands (spam site)**. Like events about the whole install they show on every graph. Hide that category, on one graph or altogether, to keep only your own spam waves.
+- The counts and what counts as spam are the site's, not this app's. Nothing here feeds RichGuard or the host repeater.
+- Events have a category of their own, **Spam site** (or the one you [choose](#category-of-a-source)), and are about **Netherlands (spam site)**. Like events about the whole install they show on every graph. Hide that category, on one graph or altogether, to keep only your own spam waves.
 - Whole days in UTC.
 - Only days and counts are read from the file. Names and messages in it are not looked at or stored.
 - The events are ordinary events, labelled **Spam site** (see [Where events come from](#where-events-come-from)), with the same daily limits as other sources. A later fetch or import brings the text and period up to date, keeps what you changed and does not add a deleted one again, also when the site has corrected its data. Removing a wave from your choice does not remove its events, and nor does switching the source off.
@@ -222,7 +249,7 @@ Under the list on the Event log page:
 - **My time zone**, the one of this browser. Summer and winter time are followed, so a file that covers a whole year comes out right. In the hour that comes twice when the clock goes back, the first one is taken.
 - A **fixed offset** from UTC-12:00 to UTC+14:00, the same for every date in the file.
 
-A time with its own offset (`2026-12-24T09:00:00+01:00`, or a `Z` for UTC) or in Unix seconds keeps it, whatever you choose; every file this app exports is like that. The `time_zone` column of a CSV is not read. This browser remembers the choice. Did you import with the wrong one? Use **Remove this import** first (see [Where events come from](#where-events-come-from)), then import again: a shifted event is another event, so importing again without removing adds them all a second time.
+A time with its own offset (`2026-12-24T09:00:00+01:00`, or a `Z` for UTC) or in Unix seconds keeps it, whatever you choose; every file this app exports is like that. The `time_zone` column of a CSV is not read, so changing it changes nothing. After an import the page says how many rows had a time with its own offset or in Unix seconds (not for a JSON file as this app exports it). This browser remembers the choice. Did you import with the wrong one? Use **Remove this import** first (see [Where events come from](#where-events-come-from)), then import again: a shifted event is another event, so importing again without removing adds them all a second time.
 
 A node or channel is stored by its key, so an event from another install shows on the graphs when that node or channel is known here.
 
@@ -232,7 +259,7 @@ The tab **Categories and marks** on the page, and **Settings > Appearance and ac
 
 - **Offer event marks:** the master switch. Off, no graph has marks or the flag button.
 - **Show marks on every graph:** for graphs where you did not choose yourself. Off at first.
-- **Categories:** Firmware, Radio settings, Hardware, Spam, Outage, App update and Note are built in, and **Spam site** joins them once the spam site importer has added an event. You can recolour and hide them. Your own categories can also be renamed and deleted; their events then move to Note. The event form has **Manage categories** under the category, which opens the same settings without losing what you typed.
+- **Categories:** Firmware, Radio settings, Hardware, Spam, Outage, App update and Note are built in, and **Spam site** joins them once the spam site importer has added an event. You can recolour and hide them. A hidden category is not listed under **Category** in the filter, unless it is the one chosen there; its events still show under **All**. Your own categories can also be renamed and deleted; their events then move to Note. The event form has **Manage categories** under the category, which opens the same settings without losing what you typed.
 
 Every category has a colour and a shape, so colour is never the only difference. Colours follow the theme and the colourblind mode, except a colour you pick yourself.
 

@@ -3,6 +3,7 @@ import {
   loadSyncedWordlist,
   saveSyncedWordlist,
   mergeWordlists,
+  searchedWordlist,
   loadRegistryWordlist,
   saveRegistryWordlist,
   registryWordlistCandidates,
@@ -22,12 +23,14 @@ afterEach(() => {
 });
 
 describe('mergeWordlists', () => {
-  it('dedupes case-insensitively, preserving first-seen order and casing', () => {
-    expect(mergeWordlists(['amsterdam', 'Rotterdam'], ['ROTTERDAM', 'utrecht'])).toEqual([
-      'amsterdam',
-      'Rotterdam',
-      'utrecht',
-    ]);
+  it('keeps every spelling once, in first-seen order', () => {
+    expect(
+      mergeWordlists(['amsterdam', 'Rotterdam'], ['ROTTERDAM', 'utrecht', 'Rotterdam'])
+    ).toEqual(['amsterdam', 'Rotterdam', 'ROTTERDAM', 'utrecht']);
+  });
+
+  it('takes a name with a leading # as that name', () => {
+    expect(mergeWordlists(['#Den Haag', 'Den Haag', '#'])).toEqual(['Den Haag']);
   });
 
   it('drops blanks and trims', () => {
@@ -36,6 +39,15 @@ describe('mergeWordlists', () => {
 
   it('handles any number of lists', () => {
     expect(mergeWordlists(['a'], ['b'], ['a', 'c'])).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('searchedWordlist', () => {
+  it('is each word once in lowercase, for the large search', () => {
+    expect(searchedWordlist(['Rotterdam', 'amsterdam', 'ROTTERDAM', 'rotterdam'])).toEqual([
+      'rotterdam',
+      'amsterdam',
+    ]);
   });
 });
 

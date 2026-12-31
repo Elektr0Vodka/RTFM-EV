@@ -1,11 +1,12 @@
-"""Spam Guard blocks rendered as policy rules (pure, no I/O).
+"""RichGuard blocks rendered as policy rules (pure, no I/O).
 
 The detector's blocks become ordinary policy rules in the OpenHop rule format,
 ``{id, name, enabled, if: {all: [...]}, then: {action}}``, which both backends
 evaluate top-down, first match decides. A rule set has two parts, placed around
 the user's own rules:
 
-- ``before``: manual, repeater, campaign and duplicate blocks.
+- ``before``: manual, repeater, campaign and duplicate blocks, and pattern
+  blocks made for everyone.
 - ``after``: the "let known people through" allow rules of each protected
   channel, then the blocks they gate (repeater "except people it knows", links,
   lockdown), then the rotation blocks with their allow exceptions. They come
@@ -29,7 +30,7 @@ A bot list (``app/services/bot_lists.py``) can ask for its names to be kept off
 the air: ``render(bot_senders=...)`` then puts one drop rule per protected
 channel with ``drop_bots`` on first in ``before``, named ``bots:<channel key> (bot list)``. It is not
 a detector block, and it sits ahead of the user's rules and the known-people
-allow rules, so a listed bot is dropped even when Spam Guard knows its name.
+allow rules, so a listed bot is dropped even when RichGuard knows its name.
 
 Two dialects:
 
@@ -40,7 +41,7 @@ Two dialects:
   derives the hash and needs the secret to read sender and text), known names
   live in a policy object, and rule ids are integers. Every drop rule also
   says ``local_transmission`` is not true, so a message the node's own
-  companions send is never dropped by Spam Guard.
+  companions send is never dropped by RichGuard.
 
 A pattern block asks for a regular expression in the text: ``matches`` on the
 host, ``matches_regex`` on OpenHop. Not every OpenHop node has that operator, so
@@ -354,13 +355,15 @@ class _Renderer:
 
     def applies(self, block: Block, key: str) -> bool:
         """Whether a gated block holds messages back on this channel. A pattern
-        for every channel leaves out those Spam Guard does not read."""
+        for every channel leaves out those RichGuard does not read."""
         if block.kind == "pattern" and key not in self.detector.config.detected_channels():
             return False
         return block.channel in (None, key)
 
     def gated(self, blocks: list[Block], channel_keys: list[str]) -> list[dict[str, Any]]:
-        """The rules of the blocks that let known people through."""
+        """The rules of the blocks that let known people through, one per channel
+        they hold on. A pattern for everyone is made the same way (it has to stay
+        on its channels too) but goes before the known-people rules."""
         rules = []
         for block in blocks:
             if block.kind == "links":
@@ -503,7 +506,10 @@ def render(
     for block in active:
         if detector.gated(block):
             continue
-        rules = renderer.plain(block)
+        if block.kind == "pattern":  # for everyone
+            rules = renderer.gated([block], channel_keys)
+        else:
+            rules = renderer.plain(block)
         if len(out.before) + len(rules) > limit:
             out.truncated = True
             break
@@ -529,7 +535,7 @@ def render(
     for block in gated:
         if block.kind == "suffix":
             out.after += renderer.suffix(block)
-    if dialect == "openhop" and any(b.kind == "pattern" for b in gated):
+    if dialect == "openhop" and any(b.kind == "pattern" for b in active):
         out.without_patterns = render(
             detector,
             dialect,

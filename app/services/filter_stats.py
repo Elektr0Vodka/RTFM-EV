@@ -79,7 +79,7 @@ def clean_policy_rules(
 ) -> list[dict[str, Any]]:
     """Policy rule counts with every channel key taken out of the rule names.
 
-    Spam Guard names its OpenHop rules after the channel they guard
+    RichGuard names its OpenHop rules after the channel they guard
     (``known-people:<key>``, ``bots:<key>``, ``<block>:<key>``,
     ``app/spam/rules.py``), and the key of a private channel is its secret. A
     public channel's key becomes the channel name; any other key becomes a short
@@ -185,7 +185,7 @@ def aggregate_filter_stats(
     ``bot_names`` / ``bot_keys`` map a sender name / a lower-case public key to
     the names of the enabled bot lists that hold it (exceptions already left
     out). ``limit`` cuts the sender and source tables. ``protected`` holds the
-    keys of the channels Spam Guard reads; the channel table marks them.
+    keys of the channels RichGuard reads; the channel table marks them.
     """
     bucket_seconds = max(1, math.ceil(max(1, end_ts - start_ts) / buckets))
     series = [_Counts() for _ in range(buckets)]
@@ -276,7 +276,7 @@ def aggregate_filter_stats(
         else:
             filters["analysed"] += 1
             if outcome == "clean" and row.spam:
-                # Spam Guard flags earlier copies of a campaign after they settled.
+                # RichGuard flags earlier copies of a campaign after they settled.
                 outcome = "let_through"
                 filters["flagged_later"] += 1
             filters[outcome] += 1

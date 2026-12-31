@@ -11,19 +11,26 @@ const { crack, gpu, cpuEngines, cpuCrack } = vi.hoisted(() => ({
   cpuCrack: vi.fn(),
 }));
 
-vi.mock('meshcore-hashtag-cracker', () => ({
-  GroupTextCracker: class {
-    isGpuAvailable() {
-      return gpu.available;
-    }
-    destroy() {}
-    setWordlist() {}
-    abort() {}
-    crack(data: string, options: unknown) {
-      return crack(data, options);
-    }
-  },
-}));
+vi.mock('meshcore-hashtag-cracker', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('meshcore-hashtag-cracker')>();
+  return {
+    ...actual,
+    GroupTextCracker: class {
+      decodePacket(hex: string) {
+        return actual.GroupTextCracker.prototype.decodePacket(hex);
+      }
+      isGpuAvailable() {
+        return gpu.available;
+      }
+      destroy() {}
+      setWordlist() {}
+      abort() {}
+      crack(data: string, options: unknown) {
+        return crack(data, options);
+      }
+    },
+  };
+});
 
 // The worker pool: records the worker count it was made with and its cracks.
 vi.mock('../lib/finderCpuEngine', () => ({

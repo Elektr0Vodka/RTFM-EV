@@ -7,19 +7,26 @@ import * as popoutMode from '../popout/popoutMode';
 
 const { crack } = vi.hoisted(() => ({ crack: vi.fn() }));
 
-vi.mock('meshcore-hashtag-cracker', () => ({
-  GroupTextCracker: class {
-    isGpuAvailable() {
-      return true;
-    }
-    destroy() {}
-    setWordlist() {}
-    abort() {}
-    crack(data: string, options: unknown) {
-      return crack(data, options);
-    }
-  },
-}));
+vi.mock('meshcore-hashtag-cracker', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('meshcore-hashtag-cracker')>();
+  return {
+    ...actual,
+    GroupTextCracker: class {
+      decodePacket(hex: string) {
+        return actual.GroupTextCracker.prototype.decodePacket(hex);
+      }
+      isGpuAvailable() {
+        return true;
+      }
+      destroy() {}
+      setWordlist() {}
+      abort() {}
+      crack(data: string, options: unknown) {
+        return crack(data, options);
+      }
+    },
+  };
+});
 
 vi.mock('meshcore-hashtag-cracker/wordlist', () => ({
   ENGLISH_WORDLIST: ['apple'],

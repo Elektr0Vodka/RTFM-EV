@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 
 import type { SpamGuardController } from '../../hooks/useSpamGuard';
 import { useT } from '../../i18n';
-import type { SpamGuardState } from '../../types';
+import type { Contact, SpamGuardState } from '../../types';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { TAB_TUNABLES } from './spamGuardTunables';
@@ -100,17 +100,21 @@ function ExceptionList({
 }
 
 /**
- * Who and what Spam Guard leaves alone: known people first, then the
+ * Who and what RichGuard leaves alone: known people first, then the
  * exception lists, then the settings for who counts as known.
  */
 export function SpamExceptionsTab({
   state,
   guard,
   form,
+  contacts,
+  onToggleFavorite,
 }: {
   state: SpamGuardState;
   guard: SpamGuardController;
   form: SpamSettingsForm;
+  contacts: Contact[];
+  onToggleFavorite?: (type: 'contact', id: string) => Promise<void>;
 }) {
   const t = useT();
   const disabled = guard.busy || !state.enabled;
@@ -148,7 +152,12 @@ export function SpamExceptionsTab({
             </p>
           )}
         </ExceptionList>
-        <SpamTrustedContactsCard state={state} guard={guard} />
+        <SpamTrustedContactsCard
+          state={state}
+          guard={guard}
+          contacts={contacts}
+          onToggleFavorite={onToggleFavorite}
+        />
         <ExceptionList
           id="deny-senders"
           title={t('spam_exceptions_denied')}

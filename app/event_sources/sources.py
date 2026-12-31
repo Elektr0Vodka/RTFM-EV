@@ -390,7 +390,7 @@ async def _direct_flood(ctx: RunContext) -> list[Candidate]:
 
 
 async def _caught(ctx: RunContext, what: str, blocks: str) -> dict[int, int]:
-    """Per hour, the channel messages Spam Guard stopped or let through for these blocks."""
+    """Per hour, the channel messages RichGuard stopped or let through for these blocks."""
     return await _series(
         f"SELECT received_at - received_at % 3600 AS hour, {what} AS n FROM messages "
         "WHERE received_at >= ? AND type = 'CHAN' AND spam_outcome IN ('stopped', 'let_through') "
@@ -449,6 +449,24 @@ async def _spam_site(ctx: RunContext) -> list[Candidate]:
         periods=ctx.state.setdefault("periods", {}),
     )
 
+
+# The built-in category each source writes into unless the user chose their own.
+STANDARD_CATEGORY = {
+    "own_firmware": "firmware",
+    "firmware": "firmware",
+    "radio_settings": "radio",
+    "app_update": "app",
+    "radio_identity": "hardware",
+    "spam_new_nodes": "spam",
+    "spam_packet_flood": "spam",
+    "spam_direct_flood": "spam",
+    "spam_copies": "spam",
+    "spam_chatter": "spam",
+    "spam_forged_path": "spam",
+    "spam_lockdown": "spam",
+    "host_repeater": "radio",
+    "spam_site": spam_site.CATEGORY,
+}
 
 # The user's own radio and nodes. A change there is noticed once, so the limit
 # over all sources together does not apply to them.

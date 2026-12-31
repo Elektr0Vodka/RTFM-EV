@@ -150,7 +150,7 @@ const report = {
 } as unknown as FilterStatsReport;
 
 describe('useRtfmFilterBuild (5c)', () => {
-  it('fetches Spam Guard airtime when no channel is selected', async () => {
+  it('fetches RichGuard airtime when no channel is selected', async () => {
     const { result } = renderHook(() =>
       useRtfmFilterBuild({ report, channel: '', channelLabel: 'All channels', windowLabel: '24h' })
     );

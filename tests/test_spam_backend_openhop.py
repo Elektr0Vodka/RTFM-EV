@@ -1,4 +1,4 @@
-"""Spam Guard on an OpenHop node: syncing our rules through its policy API.
+"""RichGuard on an OpenHop node: syncing our rules through its policy API.
 
 The node is a fake that behaves like OpenHop's ``/api/policy`` handlers
 (``repeater/web/api_endpoints.py``): GET returns the normalised policy engine

@@ -1,4 +1,4 @@
-"""Spam Guard settings (pure, no I/O).
+"""RichGuard settings (pure, no I/O).
 
 ``SpamTunables`` holds every detection tunable with its bounds; the defaults
 are the ``balanced`` preset. ``SpamConfig`` is the stored document: mode,
@@ -43,12 +43,12 @@ MAX_EXCEPTIONS = 500
 # Duplicate suppression: the shortest message it looks at, and the shortest
 # piece of a message one of its rules matches.
 MIN_DUPLICATE_CHARS = 5
-# Ceiling on the rules Spam Guard writes at once. Many more can overload an
+# Ceiling on the rules RichGuard writes at once. Many more can overload an
 # OpenHop node: a tester saw its database lock up after a wave of identical
 # spam on several channels. Settings stored before this cap was lowered are
 # brought down to it by ``clamp_overrides``.
 MAX_RULES = 500
-# A text block lasts at most a week (spam, not opinions). It was 60 days.
+# Spam texts are remembered at most a week (spam, not opinions). It was 60 days.
 MAX_SPAM_TEXT_HOURS = 7 * 24
 
 PRESETS: dict[str, dict[str, int]] = {
@@ -146,7 +146,7 @@ class SpamTunables(BaseModel):
     repeat_window_seconds: int = Field(default=600, ge=60, le=7200)
     repeat_block_seconds: int = Field(default=3600, ge=300, le=86400)
     # Known people
-    # Off: Spam Guard stops adding and counting Known people; listed names stay.
+    # Off: RichGuard stops adding and counting Known people; listed names stay.
     learn_known: bool = True
     known_min_msgs: int = Field(default=3, ge=1, le=20)
     known_days: int = Field(default=30, ge=1, le=365)
@@ -161,11 +161,12 @@ class SpamTunables(BaseModel):
     # that was never set) counts as a made-up sender and is flagged as spam.
     malformed_signal: bool = False
     # Unreadable random text (``app/spam/text.py`` ``is_unreadable``) from a name
-    # Spam Guard does not know counts as a made-up sender.
+    # RichGuard does not know counts as a made-up sender.
     detect_unreadable: bool = True
     # Timing
     window_seconds: int = Field(default=600, ge=60, le=86400)
     long_window_seconds: int = Field(default=7200, ge=600, le=86400)
+    # ``PERMANENT_SECONDS`` in either: automatic blocks stay until removed.
     block_ttl_seconds: int = Field(default=6 * 3600, ge=300, le=PERMANENT_SECONDS)
     hop_block_ttl_seconds: int = Field(default=2 * 3600, ge=600, le=PERMANENT_SECONDS)
     # In hours, so half a day can be set; it was ``spam_text_days``
@@ -237,7 +238,7 @@ class ProtectedChannel(BaseModel):
 
 
 class SpamConfig(BaseModel):
-    """The stored Spam Guard document."""
+    """The stored RichGuard document."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -354,7 +355,7 @@ def clamp_overrides(overrides: Any) -> Any:
         kept = [p for p in patterns if _quick_to_check(p)]
         if len(kept) != len(patterns):
             logger.warning(
-                "Left out %d stored Spam Guard name pattern(s) that could take very long to check",
+                "Left out %d stored RichGuard name pattern(s) that could take very long to check",
                 len(patterns) - len(kept),
             )
             out["random_name_patterns"] = kept

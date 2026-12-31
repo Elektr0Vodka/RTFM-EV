@@ -15,7 +15,7 @@ def _loads(raw: Any) -> dict[str, Any]:
 
 
 class SpamGuardConfigRepository:
-    """Single-row store for the Spam Guard settings document (migration _137)."""
+    """Single-row store for the RichGuard settings document (migration _137)."""
 
     @staticmethod
     async def get() -> tuple[int, dict[str, Any]] | None:

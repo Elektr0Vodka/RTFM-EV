@@ -10,6 +10,11 @@ export type FinderScope = 'live' | 'stored';
 export interface ScanMethods {
   /** Try the merged wordlist (dictionary pass). */
   wordlist: boolean;
+  /**
+   * Also try the likely spellings of the known names ("Test", "Den Haag",
+   * lib/finderNames.ts). Only with the wordlist.
+   */
+  spellings: boolean;
   /** Also try every pair of wordlist words joined ("hello" + "world"). Only with the wordlist. */
   wordPairs: boolean;
   /** Name guess: try every name of minLength to maxLength characters (brute force). */
@@ -31,6 +36,7 @@ export const MAX_AGE_WINDOW_DAYS = 3650;
 
 const DEFAULT_SCOPE: ScanMethods = {
   wordlist: true,
+  spellings: true,
   wordPairs: false,
   nameGuess: true,
   minLength: 1,
@@ -60,6 +66,7 @@ function parseScope(raw: unknown, fallback: ScanMethods): ScanMethods {
   const minLength = clampInt(r.minLength, MIN_NAME_LENGTH, maxLength, fallback.minLength);
   return {
     wordlist: bool('wordlist'),
+    spellings: bool('spellings'),
     wordPairs: bool('wordPairs'),
     nameGuess: bool('nameGuess'),
     minLength: Math.min(minLength, maxLength),

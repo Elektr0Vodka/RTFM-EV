@@ -211,7 +211,7 @@ interface ConversationPaneProps {
   onHideMalformedChange?: (hide: boolean) => void;
   hideNameFiltered?: boolean;
   onHideNameFilteredChange?: (hide: boolean) => void;
-  /** Spam Guard master switch: the page and the chat spam actions exist only while on. */
+  /** RichGuard master switch: the page and the chat spam actions exist only while on. */
   spamGuardEnabled?: boolean;
   hideSpam?: boolean;
   onHideSpamChange?: (hide: boolean) => void;
@@ -702,7 +702,9 @@ export function ConversationPane({
       <Suspense fallback={<LoadingPane label={t('common_loading_event_log')} />}>
         <EventLogView
           tab={
-            activeConversation.id === 'categories' || activeConversation.id === 'sources'
+            activeConversation.id === 'overview' ||
+            activeConversation.id === 'categories' ||
+            activeConversation.id === 'sources'
               ? activeConversation.id
               : 'event-log'
           }
@@ -765,6 +767,7 @@ export function ConversationPane({
           health={health}
           hideBots={hideBots}
           onSaveAppSettings={onSaveAppSettings}
+          onToggleFavorite={onToggleFavorite}
         />
       </Suspense>
     );

@@ -71,7 +71,7 @@ export interface UseWebSocketOptions {
   onReadState?: (payload: ReadStatePayload) => void;
   /** Another browser changed a setting that all browsers share. */
   onSharedSettings?: (payload: SharedSettingsPayload) => void;
-  /** Spam Guard set or cleared the spam flag on messages already in chat. */
+  /** RichGuard set or cleared the spam flag on messages already in chat. */
   onMessageSpam?: (messageIds: number[], spam: boolean, duplicate?: boolean) => void;
   /** New name patterns changed the flag on stored messages. */
   onNameFilterApplied?: () => void;

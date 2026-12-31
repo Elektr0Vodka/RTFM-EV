@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api';
 import { useT } from '../../i18n';
 import { downloadWordlist } from '../../lib/wordlistLayout';
+import { splitChannelNames } from '../../utils/channelNameList';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Input } from '../ui/input';
@@ -72,7 +73,7 @@ export function WordlistWordsDialog({
   const matches = useMemo(() => {
     if (!words) return [];
     const needle = search.trim().toLowerCase();
-    return needle ? words.filter((w) => w.includes(needle)) : words;
+    return needle ? words.filter((w) => w.toLowerCase().includes(needle)) : words;
   }, [words, search]);
   const shown = matches.slice(0, SHOWN_LIMIT);
   const editableId = view?.editableId;
@@ -85,7 +86,8 @@ export function WordlistWordsDialog({
 
   const addWords = async () => {
     if (editableId === undefined) return;
-    const list = addText.split(/[\s,;]+/).filter(Boolean);
+    // Not on spaces: a channel name can hold them.
+    const list = splitChannelNames(addText);
     if (list.length === 0) return;
     setBusy(true);
     try {

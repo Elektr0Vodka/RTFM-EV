@@ -1,8 +1,8 @@
-/** Most entries the Spam Guard name lists serve per request (`limit` le=200 in app/routers/spam.py). */
+/** Most entries the RichGuard name lists serve per request (`limit` le=200 in app/routers/spam.py). */
 export const MAX_PAGE = 200;
 
 /**
- * Read the first `wanted` entries of a paged Spam Guard list, at most
+ * Read the first `wanted` entries of a paged RichGuard list, at most
  * MAX_PAGE per request, so Show more keeps working past the backend's cap.
  * An entry seen on an earlier page (the list moved between requests) is
  * kept once.

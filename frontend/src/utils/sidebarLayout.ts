@@ -196,7 +196,7 @@ export function serializeToolOrder(
 /**
  * Put the reordered shown groups back into the full group order: they take
  * the slots they had, so groups that are not shown (no available tools, such
- * as Protection with Spam Guard off) keep their places.
+ * as Protection with RichGuard off) keep their places.
  */
 export function replaceShownGroupOrder(
   order: readonly NavGroupId[],

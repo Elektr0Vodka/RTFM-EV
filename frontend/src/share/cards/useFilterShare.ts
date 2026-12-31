@@ -187,7 +187,7 @@ export function useCompanionFilterBuild(args: {
   return history ? build : null;
 }
 
-/** 5c: RTFM-EV's own filtering (Spam & bots tab), plus Spam Guard airtime. */
+/** 5c: RTFM-EV's own filtering (Spam & bots tab), plus RichGuard airtime. */
 export function useRtfmFilterBuild(args: {
   report: FilterStatsReport | null;
   channel: string;
@@ -221,7 +221,7 @@ export function useRtfmFilterBuild(args: {
           label: t('share_fig_flagged_share'),
         },
       ];
-      // Spam Guard keeps airtime for all channels only, so not with a channel picked.
+      // RichGuard keeps airtime for all channels only, so not with a channel picked.
       if (!channel && report.spam_guard_enabled) {
         const air = await api
           .getSpamGuardAirtime(report.window.start_ts, report.window.end_ts)

@@ -1066,3 +1066,163 @@ class TestCapNoticeAfterMidnight:
         await event_collector.run_once(now=midnight + 300)
         stored = await EventSourceRepository.get("spam_packet_flood")
         assert stored.state["capped_at"] == midnight + 300
+
+
+async def _own_category(client, name: str = "RichGuard lockdown") -> int:
+    body = {"name": name, "colour": "sky", "shape": "circle"}
+    response = await client.post(f"{URL}/categories", json=body)
+    assert response.status_code == 200, response.text
+    return response.json()["id"]
+
+
+async def _choose(client, source: str, category_id: int | None, *, move: bool = True) -> dict:
+    response = await client.put(
+        f"{SOURCES}/{source}/category", json={"category_id": category_id, "move": move}
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+async def _listed(client, source: str) -> dict:
+    return next(s for s in (await client.get(SOURCES)).json() if s["id"] == source)
+
+
+async def _category_of(client, key: str) -> int:
+    categories = (await client.get(f"{URL}/categories")).json()
+    return next(c["id"] for c in categories if c["builtin"] == key)
+
+
+@pytest.fixture
+def lockdowns(radio, monkeypatch):
+    """RichGuard's lockdown spans, which the test changes."""
+    detector = SimpleNamespace(lockdowns=[[NOW - 7200, NOW - 6000]], blocks={})
+    monkeypatch.setattr(sources, "spam_guard", SimpleNamespace(detector=detector))
+    return detector
+
+
+async def _lockdown_events(client, *, category_id: int | None = None, **options) -> int:
+    """Switch the source on with two lockdowns in the log."""
+    if category_id is not None:
+        await _choose(client, "spam_lockdown", category_id)
+    await _enable("spam_lockdown", look_back=True, **options)
+    return len(await _events("spam_lockdown"))
+
+
+class TestCategory:
+    async def test_every_source_has_the_standard_category_it_writes(self):
+        assert set(sources.STANDARD_CATEGORY) == set(sources.SOURCES)
+
+    async def test_choice_made_while_off_is_used_and_kept(self, test_db, client, lockdowns):
+        own = await _own_category(client)
+        assert (await _choose(client, "spam_lockdown", own))["category_id"] == own
+        assert await _lockdown_events(client) == 1
+        assert [e.category_id for e in await _events("spam_lockdown")] == [own]
+
+        await event_collector.configure("spam_lockdown", enabled=False, now=NOW)
+        await _enable("spam_lockdown", now=NOW + 60)
+        await client.delete(f"{SOURCES}/spam_lockdown/events")
+        listed = await _listed(client, "spam_lockdown")
+        assert (listed["category_id"], listed["standard_category"]) == (own, "spam")
+
+    async def test_an_extra_setting_does_not_confuse_the_level(self, test_db, client, radio):
+        own = await _own_category(client)
+        listed = await _choose(client, "spam_new_nodes", own)
+        assert listed["level"] == {"multiple": 5, "minimum": 30}
+        await _enable("spam_new_nodes")
+        assert (await _listed(client, "spam_new_nodes"))["last_error"] is None
+
+    async def test_only_a_category_of_the_user_can_be_chosen(self, test_db, client):
+        for category_id in (await _category_of(client, "note"), 999_999):
+            response = await client.put(
+                f"{SOURCES}/spam_lockdown/category", json={"category_id": category_id}
+            )
+            assert response.status_code == 422
+        assert (await _listed(client, "spam_lockdown"))["category_id"] is None
+
+    async def test_deleting_the_category_goes_back_to_the_standard_one(
+        self, test_db, client, lockdowns
+    ):
+        own = await _own_category(client)
+        await _lockdown_events(client, category_id=own)
+        assert (await client.delete(f"{URL}/categories/{own}")).status_code == 200
+
+        assert (await EventSourceRepository.get("spam_lockdown")).settings == {}
+        listed = await _listed(client, "spam_lockdown")
+        assert (listed["category_id"], listed["events_in_category"]) == (None, 0)
+        note = await _category_of(client, "note")
+        assert [e.category_id for e in await _events("spam_lockdown")] == [note]
+
+        lockdowns.lockdowns.append([NOW + 100, NOW + 200])
+        await event_collector.run_once(now=NOW + 600)
+        spam = await _category_of(client, "spam")
+        assert [e.category_id for e in await _events("spam_lockdown")] == [note, spam]
+
+    async def test_a_run_that_read_the_old_choice_does_not_bring_it_back(
+        self, test_db, client, lockdowns
+    ):
+        own = await _own_category(client)
+        await _lockdown_events(client, category_id=own)
+        held = await EventSourceRepository.get("spam_lockdown")
+        await client.delete(f"{URL}/categories/{own}")
+        await EventSourceRepository.save(held)
+        assert (await EventSourceRepository.get("spam_lockdown")).settings == {}
+
+    async def test_move_takes_what_is_still_in_the_previous_category(
+        self, test_db, client, lockdowns
+    ):
+        lockdowns.lockdowns.append([NOW - 3000, NOW - 2000])
+        await _lockdown_events(client)
+        first, second = await _events("spam_lockdown")
+        outage = await _category_of(client, "outage")
+        await client.patch(f"{URL}/{second.id}", json={"category_id": outage})
+        own = await _own_category(client)
+        assert (await _listed(client, "spam_lockdown"))["events_in_category"] == 1
+
+        listed = await _choose(client, "spam_lockdown", own)
+
+        assert listed["events_in_category"] == 1
+        moved, kept = await _events("spam_lockdown")
+        assert (moved.id, moved.category_id, moved.edited) == (first.id, own, False)
+        assert (kept.id, kept.category_id) == (second.id, outage)
+        # And back to the standard one.
+        await _choose(client, "spam_lockdown", None)
+        spam = await _category_of(client, "spam")
+        assert [e.category_id for e in await _events("spam_lockdown")] == [spam, outage]
+        await event_collector.run_once(now=NOW + 600)
+        assert len(await _events("spam_lockdown")) == 2
+
+    async def test_without_the_tick_the_events_stay(self, test_db, client, lockdowns):
+        await _lockdown_events(client)
+        own = await _own_category(client)
+        listed = await _choose(client, "spam_lockdown", own, move=False)
+        assert listed["events_in_category"] == 0
+        spam = await _category_of(client, "spam")
+        assert [e.category_id for e in await _events("spam_lockdown")] == [spam]
+        # A stored event is updated where it is, a new one goes to the choice.
+        lockdowns.lockdowns.append([NOW + 100, NOW + 200])
+        await event_collector.run_once(now=NOW + 600)
+        assert [e.category_id for e in await _events("spam_lockdown")] == [spam, own]
+
+    async def test_an_ongoing_period_still_closes_after_a_move(self, test_db, client, lockdowns):
+        lockdowns.lockdowns = [[NOW - 600, NOW + 600]]
+        await _lockdown_events(client)
+        own = await _own_category(client)
+        await _choose(client, "spam_lockdown", own)
+        await event_collector.run_once(now=NOW + 1200)
+        (event,) = await _events("spam_lockdown")
+        assert (event.category_id, event.ongoing, event.ends_at) == (own, False, NOW + 600)
+
+    async def test_two_sources_can_share_a_category(self, test_db, client, lockdowns, monkeypatch):
+        repeater = SimpleNamespace(armed=True, armed_since=NOW - 300)
+        monkeypatch.setattr(sources, "host_repeater_tx", repeater)
+        own = await _own_category(client, "Mine")
+        for source in ("spam_lockdown", "host_repeater"):
+            await _choose(client, source, own)
+        await _enable("host_repeater")
+        await _lockdown_events(client)
+        assert [e.category_id for e in await _events()] == [own, own]
+        # Moving one source's events leaves the other's.
+        await _choose(client, "host_repeater", None)
+        radio_category = await _category_of(client, "radio")
+        assert [e.category_id for e in await _events("spam_lockdown")] == [own]
+        assert [e.category_id for e in await _events("host_repeater")] == [radio_category]

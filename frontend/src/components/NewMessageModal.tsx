@@ -15,6 +15,8 @@ import { Checkbox } from './ui/checkbox';
 import { Button } from './ui/button';
 import { toast } from './ui/sonner';
 import { useT, useLocale, type TFn } from '../i18n';
+import { splitChannelNames } from '../utils/channelNameList';
+import { HASHTAG_CHANNEL_NAME_PATTERN } from '../utils/messageParser';
 import { formatNumber } from '../utils/localeFormat';
 import { parseContactPaste, type ContactPasteResult } from '../utils/analyzerLink';
 import type { AnalyzerSite, Contact } from '../types';
@@ -121,11 +123,8 @@ function validateHashtagName(channelName: string, permitExtended: boolean, t: TF
 
 function parseBulkHashtagNames(rawText: string, permitExtended: boolean, t: TFn): BulkParseResult {
   // When extended names are permitted, whitespace can be part of a name, so split on
-  // newlines/commas only. Otherwise keep the whitespace-delimited behavior.
-  const tokens = rawText
-    .split(permitExtended ? /[\n,]+/ : /[\s,]+/)
-    .map((token) => token.trim())
-    .filter(Boolean);
+  // newlines, commas and semicolons only. Otherwise whitespace separates too.
+  const tokens = splitChannelNames(rawText, { spaces: !permitExtended });
 
   const invalidNames: string[] = [];
   const channelNames: string[] = [];
@@ -229,7 +228,11 @@ export function NewMessageModal({
       setChannelKey('');
       setBulkChannelText('');
       setTryHistorical(tryHistoricalByDefault(prefillRequest.tab));
-      setPermitExtended(false);
+      // "#Test" is another channel than "#test": keep a linked name as it was written.
+      setPermitExtended(
+        prefillRequest.tab === 'hashtag' &&
+          !HASHTAG_CHANNEL_NAME_PATTERN.test(prefillRequest.hashtagName)
+      );
       setError('');
       setLoading(false);
       setContactPaste('');

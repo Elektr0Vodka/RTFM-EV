@@ -98,7 +98,7 @@ export interface MeshDeckColumnViewProps {
   parseCoordinates?: boolean;
   linkifyUrls?: boolean;
   analyzerSites?: AnalyzerSite[];
-  /** Spam and duplicate flags only exist while Spam Guard is on. */
+  /** Spam and duplicate flags only exist while RichGuard is on. */
   spamGuardEnabled: boolean;
   isBot: (message: Message) => boolean;
   onChange: (column: MeshDeckColumn) => void;

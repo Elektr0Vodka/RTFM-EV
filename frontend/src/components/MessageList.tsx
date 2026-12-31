@@ -150,15 +150,15 @@ interface MessageListProps {
   /** Persist the "Hide by name pattern" filter; without it the menu leaves the option out. */
   onHideNameFilteredChange?: (hide: boolean) => void;
   /**
-   * Spam Guard master switch. While on, flagged messages carry a marker, the
+   * RichGuard master switch. While on, flagged messages carry a marker, the
    * filter menu offers "Hide spam" and each incoming channel message gets
    * "This is spam" / "Not spam".
    */
   spamGuardEnabled?: boolean;
-  /** Whether "Hide spam" hides messages Spam Guard flagged (app setting `hide_spam`). */
+  /** Whether "Hide spam" hides messages RichGuard flagged (app setting `hide_spam`). */
   hideSpam?: boolean;
   onHideSpamChange?: (hide: boolean) => void;
-  /** Whether "Hide duplicates" hides messages Spam Guard caught as a duplicate (app setting `hide_duplicates`). */
+  /** Whether "Hide duplicates" hides messages RichGuard caught as a duplicate (app setting `hide_duplicates`). */
   hideDuplicates?: boolean;
   onHideDuplicatesChange?: (hide: boolean) => void;
   /** The user's answer on one message: true = this is spam, false = not spam. */
@@ -472,7 +472,7 @@ export const MessageList = memo(function MessageList({
   // Controlled by the server-side app setting like the hop-width filter.
   const [localHideMalformed, setLocalHideMalformed] = useState(false);
   const hideMalformed = hideMalformedProp ?? localHideMalformed;
-  // Hide messages Spam Guard flagged. Only while the feature is on: with it
+  // Hide messages RichGuard flagged. Only while the feature is on: with it
   // off there is no way to see or undo a flag, so nothing may stay hidden.
   const hideSpam = spamGuardEnabled && (hideSpamProp ?? false);
   const hideDuplicates = spamGuardEnabled && (hideDuplicatesProp ?? false);

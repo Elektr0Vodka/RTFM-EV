@@ -109,6 +109,8 @@ this repo.
 - Policy patterns: `matches_regex` is only in `repeater/policy_engine.py` on `dev`
   (read at `56b130a`, 2026-12-29), not in `main` or releases 1.1.2 to 1.1.5, where
   an unknown operator never matches and `policy_validate` accepts any rule.
+  `policy_preview` (`repeater/web/policy_preview.py`, dev only, read at `c7bc48c`,
+  2026-12-30) refuses a broken pattern without a log line.
 - Host repeater (plan 29): `repeater/engine.py` (gate order, delay formula and 5 s cap,
   seen table), `repeater/airtime.py` (60 s duty-cycle window, `max_airtime_per_minute`
   3600 ms) and `repeater/policy_engine.py` (rule format and operators) are the model

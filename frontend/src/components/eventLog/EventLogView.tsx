@@ -44,6 +44,7 @@ import { AttachmentList } from './EventAttachments';
 import { EVENT_SUBJECT_TYPES, EventDialog } from './EventDialog';
 import { EventMarksSettings } from './EventMarksSettings';
 import { OriginBadge, OriginFilter, RemoveOrigin, useEventOrigins } from './EventOrigin';
+import { EventOverview, type ListPlace } from './EventOverview';
 import { EventSources } from './EventSources';
 import { EventTransfer } from './EventTransfer';
 
@@ -119,7 +120,7 @@ function nextDayStart(date: string): number | null {
   return Math.floor(day.getTime() / 1000);
 }
 
-export type EventLogTab = 'event-log' | 'categories' | 'sources';
+export type EventLogTab = 'event-log' | 'overview' | 'categories' | 'sources';
 
 interface Filter {
   categoryId: number | null;
@@ -325,14 +326,38 @@ interface ListView {
   filtered: EventQuery | null;
 }
 
+/** The log has no event at all. */
+function EmptyLog({ onAdd }: { onAdd: () => void }) {
+  const t = useT();
+  return (
+    <EmptyState
+      icon={Flag}
+      title={t('event_log_empty')}
+      description={t('event_log_empty_hint')}
+      textClassName="max-w-md"
+      action={
+        <Button type="button" size="sm" onClick={onAdd}>
+          <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+          {t('event_add')}
+        </Button>
+      }
+    />
+  );
+}
+
 function EventList({
   body,
+  place,
+  onPlaced,
   onAdd,
   onEdit,
   onView,
 }: {
   /** The page's scrolled part, which holds this list. */
   body: HTMLDivElement | null;
+  /** What the overview asked to show: the filter this list starts with. */
+  place: ListPlace | null;
+  onPlaced: () => void;
   onAdd: () => void;
   onEdit: (event: EventMark) => void;
   onView: (view: ListView) => void;
@@ -340,7 +365,9 @@ function EventList({
   const t = useT();
   const { locale } = useLocale();
   const categories = useEventCategories();
-  const [filter, setFilter] = useState<Filter>(NO_FILTER);
+  const [filter, setFilter] = useState<Filter>({ ...NO_FILTER, ...place });
+  // Once: the next visit to this tab starts without it.
+  useEffect(onPlaced, [onPlaced]);
   const [comparing, setComparing] = useState<EventMark | null>(null);
   const [order, setOrder] = useState<Order>(readOrder);
   useEffect(() => {
@@ -627,20 +654,7 @@ function EventList({
     );
   }
   if (events.length === 0 && !filtered) {
-    return (
-      <EmptyState
-        icon={Flag}
-        title={t('event_log_empty')}
-        description={t('event_log_empty_hint')}
-        textClassName="max-w-md"
-        action={
-          <Button type="button" size="sm" onClick={onAdd}>
-            <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-            {t('event_add')}
-          </Button>
-        }
-      />
-    );
+    return <EmptyLog onAdd={onAdd} />;
   }
   return (
     <div className="max-w-3xl space-y-3">
@@ -654,11 +668,14 @@ function EventList({
             onChange={(e) => change({ categoryId: e.target.value ? Number(e.target.value) : null })}
           >
             <option value="">{t('event_filter_all')}</option>
-            {categories?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {categoryName(c, t)}
-              </option>
-            ))}
+            {categories
+              // A hidden category is only listed while it is the chosen one.
+              ?.filter((c) => !c.hidden || c.id === filter.categoryId)
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {categoryName(c, t)}
+                </option>
+              ))}
           </Select>
         </label>
         <label className="space-y-1 text-xs">
@@ -828,6 +845,9 @@ export function EventLogView({
   const [dialog, setDialog] = useState<{ event: EventMark | null } | null>(null);
   const [view, setView] = useState<ListView>(() => ({ order: readOrder(), filtered: null }));
   const [body, setBody] = useState<HTMLDivElement | null>(null);
+  const [place, setPlace] = useState<ListPlace | null>(null);
+  const placed = useCallback(() => setPlace(null), []);
+  const add = () => setDialog({ event: null });
   return (
     // The jump rail of the list lies over the right edge of the body.
     <PageShell className="relative">
@@ -837,7 +857,7 @@ export function EventLogView({
         subtitle={t('event_log_subtitle')}
         subtitleHiddenOnMobile
         actions={
-          <Button type="button" size="sm" onClick={() => setDialog({ event: null })}>
+          <Button type="button" size="sm" onClick={add}>
             <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden />
             {t('event_add')}
           </Button>
@@ -849,6 +869,7 @@ export function EventLogView({
             aria-label={t('nav_event_log')}
             items={[
               { value: 'event-log', label: t('event_log_tab_events') },
+              { value: 'overview', label: t('event_log_tab_overview') },
               { value: 'sources', label: t('event_log_tab_sources') },
               { value: 'categories', label: t('event_log_tab_categories') },
             ]}
@@ -856,7 +877,16 @@ export function EventLogView({
         }
       />
       <PageBody ref={setBody}>
-        {tab === 'sources' ? (
+        {tab === 'overview' ? (
+          <EventOverview
+            empty={<EmptyLog onAdd={add} />}
+            onOpen={(event) => setDialog({ event })}
+            onShowList={(next) => {
+              setPlace(next);
+              onTabChange('event-log');
+            }}
+          />
+        ) : tab === 'sources' ? (
           <EventSources />
         ) : tab === 'categories' ? (
           <div className="max-w-3xl">
@@ -866,7 +896,9 @@ export function EventLogView({
           <>
             <EventList
               body={body}
-              onAdd={() => setDialog({ event: null })}
+              place={place}
+              onPlaced={placed}
+              onAdd={add}
               onEdit={(event) => setDialog({ event })}
               onView={setView}
             />

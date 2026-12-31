@@ -14,9 +14,13 @@ export function formatDuration(seconds: number, t: TFn): string {
 }
 
 export function formatExpiry(block: SpamBlock, nowSeconds: number, t: TFn): string {
-  const left = block.expires - nowSeconds;
-  if (left > PERMANENT_SECONDS) return t('spam_expiry_permanent');
-  return t('spam_expiry_in', { time: formatDuration(left, t) });
+  if (hasNoEnd(block, nowSeconds)) return t('spam_expiry_permanent');
+  return t('spam_expiry_in', { time: formatDuration(block.expires - nowSeconds, t) });
+}
+
+/** The block stays until the user removes it. */
+export function hasNoEnd(block: SpamBlock, nowSeconds: number): boolean {
+  return block.expires - nowSeconds > PERMANENT_SECONDS;
 }
 
 /** What a block holds back, in words. */
@@ -47,8 +51,12 @@ export function blockLabel(block: SpamBlock, t: TFn): string {
       return t('spam_block_words', {
         words: Array.isArray(block.value) ? block.value.join(', ') : '',
       });
-    case 'pattern':
-      return t('spam_block_pattern', { pattern: String(block.value ?? '') });
+    case 'pattern': {
+      const pattern = String(block.value ?? '');
+      // Spaces at the ends count, and would not show without the quotes.
+      const shown = pattern === pattern.trim() ? pattern : `"${pattern}"`;
+      return t('spam_block_pattern', { pattern: shown });
+    }
     default:
       return t('spam_block_text', { text: String(block.value ?? '') });
   }
@@ -90,6 +98,9 @@ export function reasonLabel(block: SpamBlock, t: TFn): string {
         : REASON_KEYS[block.reason];
   if (!key) return block.reason;
   const detail = block.detail ?? {};
+  if (block.reason === 'lockdown' && detail.minutes === undefined) {
+    return t('spam_reason_lockdown_no_end');
+  }
   return t(key, {
     count: num(detail.count),
     senders: num(detail.senders),

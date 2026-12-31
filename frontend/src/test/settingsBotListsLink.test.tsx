@@ -8,7 +8,7 @@ describe('Settings > Local: Bot lists', () => {
     const onOpenBotLists = vi.fn();
     render(<SettingsLocalSection onOpenBotLists={onOpenBotLists} />);
 
-    expect(screen.getByText(/now on their own tab of the Spam Guard page/)).toBeInTheDocument();
+    expect(screen.getByText(/now on their own tab of the RichGuard page/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Hide bots in chat')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Open bot lists' }));

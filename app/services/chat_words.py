@@ -45,7 +45,7 @@ SCAN_RESULT_LIMIT = 5000
 MENTION_PAGES_PER_TICK = 25
 MESSAGE_CLIP = 200
 # A live pass reads a message once it is this old, so a filter that flags
-# messages a little after they arrive (Spam Guard) has had its say.
+# messages a little after they arrive (RichGuard) has had its say.
 SETTLE_SECONDS = 150
 # New words taken from chat per hour, new ``#channel`` names per hour in which
 # their message arrived, and how many words may wait for review. Past a limit

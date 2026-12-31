@@ -11,6 +11,7 @@ import { Label } from '../ui/label';
 import { Loading } from '../ui/loading';
 import { toast } from '../ui/sonner';
 import { RemoveSourceEvents } from './RemoveSourceEvents';
+import { SourceCategory } from './SourceCategory';
 import { SpamSiteSource } from './SpamSiteSource';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -160,6 +161,9 @@ function SourceRow({ source, reload }: { source: EventSource; reload: () => Prom
           <RemoveSourceEvents source={source} busy={busy} run={run} />
         </div>
       )}
+      <div className="pl-6">
+        <SourceCategory source={source} reload={reload} />
+      </div>
       {level && (source.enabled || asking) && (
         <div className="space-y-2 pl-6">
           <LevelFields level={level} onChange={setLevel} />

@@ -930,6 +930,9 @@ async def bulk_set_favorite(request: ContactBulkFavoriteRequest) -> ContactBulkR
         result.updated.append(key)
     if newly_favorited:
         run_in_background(_load_favorites_to_radio(newly_favorited))
+    from app.services.spam_guard import spam_guard
+
+    await spam_guard.contact_marked()
     logger.info(
         "Bulk favorite=%s: %d updated, %d failed",
         request.favorite,

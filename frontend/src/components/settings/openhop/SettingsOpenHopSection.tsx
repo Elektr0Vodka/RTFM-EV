@@ -30,7 +30,7 @@ const MESH_TABS: OpenHopTab[] = ['policy', 'plugins', 'transport', 'mqtt'];
  * "Mesh" row (Policy, Plugins, Transport, MQTT). Renders nothing for non-OpenHop
  * nodes.
  *
- * While Spam Guard is switched on the policy editor lives on its page (the
+ * While RichGuard is switched on the policy editor lives on its page (the
  * Policy tab), so the Policy pane is left out here and a line says where it is.
  */
 export function SettingsOpenHopSection(props: Props) {

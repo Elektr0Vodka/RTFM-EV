@@ -59,7 +59,7 @@ export type CockpitEvent =
   /** A channel message mentions the user, or a direct message came in. */
   | { type: 'mention' }
   | { type: 'direct' }
-  /** `enabled`: whether Spam Guard is switched on at all, when the sender knows. */
+  /** `enabled`: whether RichGuard is switched on at all, when the sender knows. */
   | { type: 'lockdown'; on: boolean; enabled?: boolean }
   /** `known`: whether the node watch state could be read at all, when the sender knows. */
   | { type: 'watch'; watch: AlertState['watch']; known?: boolean }

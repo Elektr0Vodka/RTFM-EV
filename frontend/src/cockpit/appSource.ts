@@ -12,10 +12,10 @@ import { packetBrightness, packetKindOf } from './data/packetKinds';
 
 /**
  * The cockpit's live data, taken from what the app already receives: the raw
- * packet store, the fan-out of live messages, and the buddy's and Spam Guard's
+ * packet store, the fan-out of live messages, and the buddy's and RichGuard's
  * events. Everything here listens or reads; nothing sends, and nothing is
  * asked of the mesh. The two requests it makes go to this server's own stored
- * state (is Spam Guard in lockdown, is a node watch condition open).
+ * state (is RichGuard in lockdown, is a node watch condition open).
  *
  * They are not the cockpit's only requests. Two modules it uses read from
  * this server too: `useAdvertPathSummaries` asks for the stored advert paths
@@ -31,7 +31,7 @@ export class AppCockpitSource implements CockpitSource {
   private closed = false;
   /** The watched node whose condition is shown. */
   private watchKey: string | null = null;
-  /** A live Spam Guard event has come: the standing state is not read over it. */
+  /** A live RichGuard event has come: the standing state is not read over it. */
   private guardTold = false;
   /** Nodes whose watch cleared since the start: the stored list read at the start is older. */
   private readonly clearedSince = new Set<string>();
@@ -95,7 +95,7 @@ export class AppCockpitSource implements CockpitSource {
         });
       }
     } catch {
-      /* no Spam Guard state: no lockdown to show */
+      /* no RichGuard state: no lockdown to show */
     }
     try {
       const events = await api.getNodeWatchEvents(undefined, 20);

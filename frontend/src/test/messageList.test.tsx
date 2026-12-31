@@ -1214,7 +1214,7 @@ describe('MessageList hop-size filter', () => {
     expect(onChange).toHaveBeenCalledWith(false);
   });
 
-  it('marks flagged messages while Spam Guard is on', () => {
+  it('marks flagged messages while RichGuard is on', () => {
     const { container } = render(
       <MessageList
         messages={[twoByte(20), spamIncoming(21)]}
@@ -1273,7 +1273,7 @@ describe('MessageList hop-size filter', () => {
     expect(onChange).toHaveBeenCalledWith(false);
   });
 
-  it('does not hide duplicates or offer the option while Spam Guard is off', async () => {
+  it('does not hide duplicates or offer the option while RichGuard is off', async () => {
     const user = userEvent.setup();
     const { container } = render(
       <MessageList
@@ -1289,14 +1289,14 @@ describe('MessageList hop-size filter', () => {
     expect(screen.queryByRole('checkbox', { name: /hide duplicates/i })).toBeNull();
   });
 
-  it('shows no duplicate marker while Spam Guard is off', () => {
+  it('shows no duplicate marker while RichGuard is off', () => {
     const { container } = render(
       <MessageList messages={[{ ...twoByte(23), duplicate: true }]} contacts={[]} loading={false} />
     );
     expect(within(row(container, 23) as HTMLElement).queryByText('Duplicate')).toBeNull();
   });
 
-  it('neither hides nor marks anything while Spam Guard is off', async () => {
+  it('neither hides nor marks anything while RichGuard is off', async () => {
     const user = userEvent.setup();
     const { container } = render(
       <MessageList
@@ -1344,7 +1344,7 @@ describe('MessageList hop-size filter', () => {
     ).toBeNull();
   });
 
-  it('offers no spam feedback while Spam Guard is off', () => {
+  it('offers no spam feedback while RichGuard is off', () => {
     const { container } = render(
       <MessageList
         messages={[twoByte(20)]}

@@ -12,6 +12,7 @@ import { Label } from '../ui/label';
 import { toast } from '../ui/sonner';
 import { codedErrorText } from '../../utils/localizedError';
 import { RemoveSourceEvents } from './RemoveSourceEvents';
+import { SourceCategory } from './SourceCategory';
 
 /** The server's order (app/event_sources/spam_site.py). */
 const KINDS: SpamSiteKind[] = ['packet_flood', 'direct_flood', 'copies', 'chatter', 'new_nodes'];
@@ -139,6 +140,7 @@ export function SpamSiteSource({
           {t('event_spam_site_waiting')}
         </p>
       )}
+      <SourceCategory source={source} reload={reload} />
       <div className="space-y-1">
         <Label htmlFor={`${id}-url`} className="text-xs">
           {t('event_spam_site_address')}

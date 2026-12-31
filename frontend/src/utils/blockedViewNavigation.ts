@@ -1,5 +1,5 @@
 /**
- * Ask the Contact Manager to open on its Blocked view. Like the Spam Guard tab
+ * Ask the Contact Manager to open on its Blocked view. Like the RichGuard tab
  * request: the page is one route (`#contacts`), so the caller asks and then
  * navigates; `ContactsView` takes it when it mounts, or right away when open.
  */

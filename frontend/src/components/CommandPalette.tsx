@@ -107,7 +107,8 @@ function buildToolItems(t: TFn, showCracker: boolean, features: NavFeatures): To
       name,
       icon: navEntryIcon(entry.key),
       target: entry.kind === 'page' ? entry.page.type : null,
-      searchText: name.toLowerCase(),
+      // The name does not say what it is for: "spam" and its earlier name find it too.
+      searchText: (entry.key === 'spam-guard' ? `spam guard ${name}` : name).toLowerCase(),
     };
   });
 }

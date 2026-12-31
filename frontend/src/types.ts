@@ -1103,13 +1103,13 @@ export interface Message {
    */
   smaz?: boolean;
   /**
-   * True when Spam Guard flagged this incoming channel message as spam, at
+   * True when RichGuard flagged this incoming channel message as spam, at
    * ingest or afterwards (earlier copies of a campaign arrive in a
    * `message_spam` event). Hidden by the chat "Hide spam" filter.
    */
   spam?: boolean;
   /**
-   * True when Spam Guard's duplicate suppression caught this incoming channel
+   * True when RichGuard's duplicate suppression caught this incoming channel
    * message: a repeat of a message seen shortly before. A marker only.
    */
   duplicate?: boolean;
@@ -1201,6 +1201,26 @@ export interface MessageDay {
   /** When its first message was received (unix seconds). */
   first_at: number;
   count: number;
+}
+
+/** What the overview chart of the Event log draws of an event. */
+export type TimelineEvent = Pick<
+  EventMark,
+  | 'id'
+  | 'category_id'
+  | 'title'
+  | 'starts_at'
+  | 'ends_at'
+  | 'ongoing'
+  | 'hidden'
+  | 'subject_type'
+  | 'subject_key'
+  | 'subject_name'
+>;
+
+/** GET /event-marks/timeline: every event of the range, oldest first. */
+export interface EventTimeline {
+  events: TimelineEvent[];
 }
 
 /** One local day with events; `first_at` is the start of its earliest one. */
@@ -1844,6 +1864,12 @@ export interface EventSource {
   history: boolean;
   level: EventSourceLevel | null;
   events: number;
+  /** Key of its built-in category. */
+  standard_category: string;
+  /** The category of the user it writes into; null for the standard one. */
+  category_id: number | null;
+  /** Its events that are in the category it writes into now. */
+  events_in_category: number;
   last_run_at: number | null;
   last_error: string | null;
   last_error_at: number | null;
@@ -2014,6 +2040,8 @@ export interface EventImportResult {
   /** Rows that were not imported: the first of them, and how many in all. */
   errors: string[];
   errors_total: number;
+  /** Readable rows with a time the chosen time zone was not used for. */
+  zone_unused: number;
 }
 
 export interface EventCategory {
@@ -2101,14 +2129,14 @@ export interface AppSettings {
   llm_model?: string;
   /** The key itself is write-only and never in a response. */
   llm_api_key_set?: boolean;
-  /** Master switch for Spam Guard (channel spam detection). */
+  /** Master switch for RichGuard (channel spam detection). */
   spam_guard_enabled?: boolean;
   /**
-   * Chat "Hide spam" filter: hide incoming channel messages Spam Guard flagged
+   * Chat "Hide spam" filter: hide incoming channel messages RichGuard flagged
    * as spam, and keep them out of unread counts, mentions and Web Push.
    */
   hide_spam?: boolean;
-  /** Chat "Hide duplicates" filter: hide messages Spam Guard suppressed as a duplicate (display only). */
+  /** Chat "Hide duplicates" filter: hide messages RichGuard suppressed as a duplicate (display only). */
   hide_duplicates?: boolean;
   /** Hide senders on an enabled bot list in chat, unread counts, mentions and Web Push. */
   hide_bots?: boolean;
@@ -5269,7 +5297,7 @@ export interface HostRepeaterStats {
   recent: HostRepeaterDecision[];
 }
 
-// ── Spam Guard (channel spam detection) ─────────────────────────────────
+// ── RichGuard (channel spam detection) ─────────────────────────────────
 
 export type SpamGuardMode = 'monitor' | 'protect';
 export type SpamGuardSensitivity = 'relaxed' | 'balanced' | 'strict';
@@ -5395,6 +5423,10 @@ export interface SpamKnownList {
 export interface SpamContactList {
   total: number;
   names: string[];
+  /** Contacts left out because they are on Trusted names. */
+  on_trusted: number;
+  /** Contacts left out because they are on Never-trusted names. */
+  on_never: number;
 }
 
 export interface SpamBlock {
@@ -5423,9 +5455,11 @@ export interface SpamBlock {
   user_allowed: string[];
   /** Lets known people through. */
   gated: boolean;
-  /** Pattern blocks: the user chose to keep it until they remove it. */
+  /** The user chose to keep it until they remove it. */
   kept?: boolean;
-  /** Lasts at most a week and cannot be kept (spam, not opinions). */
+  /** Pattern blocks: it lets nobody through, known people and trusted names too. */
+  everyone?: boolean;
+  /** Lasts at most a week, unless it is kept (spam, not opinions). */
   week_at_most?: boolean;
   /** Hop blocks: the match mode in force. */
   mode: SpamGuardHopMatch | null;
@@ -5441,7 +5475,7 @@ export interface SpamPatternResult {
   /** There were more messages than could be checked in time. */
   limited: boolean;
   matched: number;
-  /** Matches from names Spam Guard knows: a block lets those through. */
+  /** Matches from names RichGuard knows: let through, unless the block is for everyone. */
   known: number;
   known_people: number;
   /** Set when the pattern cannot be saved because it matches ordinary chat. */
@@ -5614,7 +5648,7 @@ export interface SpamGuardReplayRequest {
 /** Which library of the filter library a profile belongs to. */
 export type FilterProfileKind = 'spam_guard';
 
-/** What a Spam Guard profile holds. Channels, keys and exceptions are never part of it. */
+/** What a RichGuard profile holds. Channels, keys and exceptions are never part of it. */
 export interface SpamGuardProfilePayload {
   mode: SpamGuardMode;
   sensitivity: SpamGuardSensitivity;
@@ -5920,7 +5954,7 @@ export interface BotListsState {
   /** Entries of all enabled lists minus the exceptions. */
   effective: { names: string[]; keys: string[] };
   limits: { entries_per_list: number; effective: number };
-  /** What Block forwards is doing right now (Spam Guard decides). */
+  /** What Block forwards is doing right now (RichGuard decides). */
   forward: BotForwardStatus;
 }
 

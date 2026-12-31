@@ -294,7 +294,7 @@ class TestHelpers:
 
 
 class TestRuleNames:
-    """Spam Guard names its OpenHop rules after the channel key they guard."""
+    """RichGuard names its OpenHop rules after the channel key they guard."""
 
     def test_a_channel_key_never_leaves_in_a_rule_name(self):
         unknown = "AB" * 16

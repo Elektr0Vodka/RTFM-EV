@@ -20,7 +20,7 @@ always gets the same verdict; ``throttle_seconds`` keeps one budget per rule
 window slip past as a ``pass`` and decides the excess. Throttle state lives in a
 ``PolicyState`` the caller owns (RAM only, like the firmware).
 
-Managed layers (Spam Guard): ``evaluate_layers`` runs two extra rule lists
+Managed layers (RichGuard): ``evaluate_layers`` runs two extra rule lists
 around the user's rules, one before and one after. They are generated at
 runtime, never stored in the user's policy document, and are evaluated even
 when the user's policy engine is off. The first matching rule across all three

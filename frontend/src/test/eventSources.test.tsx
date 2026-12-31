@@ -6,7 +6,8 @@ import { EventSources } from '../components/eventLog/EventSources';
 import { ConfirmProvider } from '../components/ui/confirm-dialog';
 import { toast } from '../components/ui/sonner';
 import { I18nProvider } from '../i18n/I18nProvider';
-import type { EventSource } from '../types';
+import type { EventCategory, EventSource } from '../types';
+import { eventMarksChanged } from '../utils/eventMarkEvents';
 
 const source = (id: EventSource['id'], patch: Partial<EventSource> = {}): EventSource => ({
   id,
@@ -14,6 +15,9 @@ const source = (id: EventSource['id'], patch: Partial<EventSource> = {}): EventS
   history: false,
   level: null,
   events: 0,
+  standard_category: 'spam',
+  category_id: null,
+  events_in_category: 0,
   last_run_at: null,
   last_error: null,
   last_error_at: null,
@@ -21,16 +25,33 @@ const source = (id: EventSource['id'], patch: Partial<EventSource> = {}): EventS
 });
 
 let sources: EventSource[];
+let categories: EventCategory[];
+
+const category = (id: number, name: string, builtin: string | null = null): EventCategory => ({
+  id,
+  builtin,
+  name,
+  colour: 'sky',
+  shape: 'circle',
+  shown_by_default: true,
+  hidden: false,
+  sort: id,
+  event_count: 0,
+});
 
 beforeEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
+  categories = [category(1, 'Note', 'note'), category(9, 'Mine')];
+  // The category store outlives a test; this makes it read again.
+  eventMarksChanged();
   sources = [
     source('radio_settings'),
     source('spam_packet_flood', { history: true, level: { multiple: 10, minimum: 300 } }),
     source('app_update', { enabled: true, events: 2, last_error: 'RuntimeError: gone' }),
   ];
   vi.spyOn(api, 'getEventSources').mockImplementation(async () => sources);
+  vi.spyOn(api, 'getEventCategories').mockImplementation(async () => categories);
 });
 
 const update = () =>
@@ -353,5 +374,104 @@ describe('the spam site importer', () => {
     page();
     const card = await row('app_update');
     expect(within(card).getByRole('button', { name: 'Remove its events' })).toBeEnabled();
+  });
+});
+
+describe('the category of a source', () => {
+  const lockdown = (patch: Partial<EventSource> = {}) =>
+    source('spam_lockdown', { history: true, ...patch });
+  const choose = () =>
+    vi.spyOn(api, 'setEventSourceCategory').mockImplementation(async (id) => source(id));
+  const select = async () => within(await row('spam_lockdown')).findByLabelText('Category');
+
+  it('shows the standard category by name, and the categories of the user', async () => {
+    sources = [lockdown()];
+    page();
+    const names = [...(await select()).querySelectorAll('option')].map((o) => o.textContent);
+    expect(names).toEqual(['Standard: Spam', 'Mine', 'New category...']);
+    expect(await select()).toHaveValue('');
+  });
+
+  it('saves at once when there is nothing to move', async () => {
+    sources = [lockdown()];
+    const put = choose();
+    page();
+    fireEvent.change(await select(), { target: { value: '9' } });
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('spam_lockdown', { category_id: 9, move: true })
+    );
+  });
+
+  it.each([
+    ['ticked', false, true],
+    ['unticked', true, false],
+  ])('asks about the events in the log, %s', async (_, untick, move) => {
+    sources = [lockdown({ events: 3, events_in_category: 2 })];
+    const put = choose();
+    page();
+    fireEvent.change(await select(), { target: { value: '9' } });
+    const item = await row('spam_lockdown');
+    const box = within(item).getByRole('checkbox', {
+      name: 'Also move the 2 events already in the log',
+    });
+    expect(box).toBeChecked();
+    expect(put).not.toHaveBeenCalled();
+    if (untick) fireEvent.click(box);
+    fireEvent.click(within(item).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('spam_lockdown', { category_id: 9, move })
+    );
+  });
+
+  it("makes a new category with the source's name suggested", async () => {
+    sources = [lockdown()];
+    const put = choose();
+    const make = vi
+      .spyOn(api, 'createEventCategory')
+      .mockResolvedValue(category(12, 'RichGuard lockdowns'));
+    page();
+    fireEvent.change(await select(), { target: { value: 'new' } });
+    const item = await row('spam_lockdown');
+    const name = within(item).getByLabelText('Name of the new category');
+    expect(name).toHaveValue('RichGuard lockdowns');
+    fireEvent.click(within(item).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('spam_lockdown', { category_id: 12, move: true })
+    );
+    expect(make).toHaveBeenCalledWith(expect.objectContaining({ name: 'RichGuard lockdowns' }));
+  });
+
+  it('shares a category of the user that already has the typed name', async () => {
+    sources = [lockdown()];
+    const put = choose();
+    const make = vi.spyOn(api, 'createEventCategory');
+    page();
+    fireEvent.change(await select(), { target: { value: 'new' } });
+    const item = await row('spam_lockdown');
+    fireEvent.change(within(item).getByLabelText('Name of the new category'), {
+      target: { value: ' mine ' },
+    });
+    fireEvent.click(within(item).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('spam_lockdown', { category_id: 9, move: true })
+    );
+    expect(make).not.toHaveBeenCalled();
+  });
+
+  it('drops a choice that has nothing left to save', async () => {
+    sources = [lockdown({ category_id: 9, events: 2, events_in_category: 2 })];
+    page();
+    await waitFor(async () => expect(await select()).toHaveValue('9'));
+    fireEvent.change(await select(), { target: { value: '' } });
+    const item = await row('spam_lockdown');
+    expect(within(item).getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    // The category is deleted elsewhere: the source is on its standard one again.
+    categories = [category(1, 'Note', 'note')];
+    sources = [lockdown({ events: 2 })];
+    eventMarksChanged();
+    await waitFor(() =>
+      expect(within(item).queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    );
+    expect(await select()).toHaveValue('');
   });
 });

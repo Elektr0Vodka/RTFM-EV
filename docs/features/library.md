@@ -1,6 +1,6 @@
 # Library
 
-The **Library** group in the sidebar: Contact Manager, Channel Registry, Channel Finder, Knowledge Base and the User Guide.
+The **Library** group in the sidebar: Contact Manager, Channel Registry, Channel Finder, Knowledge Base, Event log and the User Guide.
 
 Per-screen detail: User Guide section Tools ([English source](../../frontend/src/content/manual/en.md#tools)).
 
@@ -35,13 +35,18 @@ Both sources can be pointed at a fork; see [Catalog sources](../configuration.md
 
 - **Wordlists:** built-in English and Dutch lists, **Known channels (MCCL)**, lists you upload, and lists synced from up to 10 addresses (merged). Per-list counts, order, view and edit, and download.
 - **Learn from chat** builds wordlists from the words people use in channel chat, live or from stored chat, with review, and counts `#channel` mentions. It only reads stored messages; nothing is sent. Messages a filter flagged (spam, repeats, malformed, hidden names, listed bots) and senders you blocked are skipped, and it takes at most 300 new words per hour and 300 new channel names for each hour of chat.
-- **Search methods** (wordlist, name guess with lengths) for live and stored packets.
+- **Search methods** (wordlist, other spellings, name guess with lengths) for live and stored packets.
+- **Names with capitals and spaces:** `#Test` and `#test` are different channels with different keys. Names in your lists, your registry and chat mentions are tried as written and in lowercase; **Other spellings** also tries a few likely ones of the known names, such as `#Test` and `#Den Haag`. A name known only as `denhaag` is not split into words.
 - **Historical scan** of stored group messages that could not be decrypted.
 - **Pop out** opens the finder in its own window, so it keeps searching when you switch pages or close the main tab.
 
 ## Knowledge Base
 
 Your own list of handy links, grouped by category. Pick links from **Settings > About and links > Links and external tools** (the book icon) or add them directly.
+
+## Event log
+
+Write down what you changed or noticed and see it as marks on the graphs. Nothing is recorded by itself. See [Event log and marks on graphs](event-log.md).
 
 ## User Guide
 

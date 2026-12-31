@@ -39,7 +39,7 @@ One page with tabs; each tab has its own address (`#mesh-health/<tab>`).
 
 - **Prefix collisions:** contacts that share a 1, 2 or 3 byte public key prefix, which makes hops ambiguous.
 - **Power outage:** which nodes would stay online when the grid goes down, from each node's power source, and the islands the survivors form.
-- **Spam & bots:** spam, malformed and duplicate channel messages, listed bots, and how Spam Guard handled them, with CSV, JSON and text export.
+- **Spam & bots:** spam, malformed and duplicate channel messages, listed bots, and how RichGuard handled them, with CSV, JSON and text export.
 - **Packet types** over time: received packets split by payload type, route or path hash size, as lines or stacked. This tab, Trends and Link walk can also show what [a LAN observer heard](../integrations/lan-observers.md#viewpoints).
 - **Trends:** stored network, message and packet breakdowns plus live session statistics. **New nodes per day** (under Historical) charts the nodes heard for the first time over 24 hours, 7 days, 30 days or everything stored, optionally for one node type; click a bar to list them. This was the separate Mesh Trends page; `#mesh-trends` still opens it.
 - **Firmware updates:** meshcore_fuota traffic from direct neighbours, grouped by update campaign.
@@ -52,10 +52,6 @@ One page with tabs; each tab has its own address (`#mesh-health/<tab>`).
 ## Watches
 
 The home of **Node watch**: watch any contact from its contact page or from here, and get a Web Push and a desktop buddy line when it has not been heard for a set time (default 24 h for repeaters and room servers, 72 h for others), when its stored battery reading is at or under 20 % or 3.5 V, or when the SNR of the packets it relays to you drops 6 dB under its 7-day median (at least 20 receptions). A note follows when a silent node is back. The page shows the watched nodes with their state and rules, recent alerts, the push switch and a button to Route watch. Passive: it only checks data already heard.
-
-## Event log
-
-Write down what you changed or noticed and see it as marks on the graphs. Nothing is recorded by itself. See [Event log and marks on graphs](event-log.md).
 
 ## Performance
 

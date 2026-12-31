@@ -1,13 +1,13 @@
 """Refuse regular expressions that could take very long to evaluate.
 
-The patterns a user writes (hidden sender names, Spam Guard name patterns, the
+The patterns a user writes (hidden sender names, RichGuard name patterns, the
 host repeater policy) run on text received from the mesh, on the receive path,
 and ``re`` has no time limit. So a pattern is judged when it is saved:
 
 - a repeat inside a repeat (``(a+)+``) is refused,
 - so is a choice inside a repeat whose options can overlap (``(a|aa)+``),
 - and so are more ways of splitting the text than three open-ended repeats in a
-  row give (``.*.*.*.*``). Spam Guard's message text patterns allow two.
+  row give (``.*.*.*.*``). RichGuard's message text patterns allow two.
 
 It reads the parse tree of ``re`` itself, so it judges what would really run.
 """

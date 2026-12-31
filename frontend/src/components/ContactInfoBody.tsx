@@ -42,6 +42,7 @@ import { ContactScopeAuditSection } from './ContactScopeAuditSection';
 import { ContactSnmpSection } from './snmp/ContactSnmpSection';
 import { ContactFleetSection } from './fleet/ContactFleetSection';
 import { ContactNodeWatchSection } from './nodeWatch/ContactNodeWatchSection';
+import { ContactSpamRepeaterAction } from './spamGuard/ContactSpamRepeaterAction';
 import { RoomClockNotice } from './RoomClockNotice';
 import { formatContactShare } from '../utils/chatEntities';
 import { formatDuration } from './repeater/repeaterPaneShared';
@@ -145,6 +146,8 @@ export interface ContactInfoBodyProps {
   showHeader?: boolean;
   /** The connected radio has the MeshCore 1.18 companion command line. */
   cliSupported?: boolean;
+  /** Close what covers the page (the sheet) before a link leads elsewhere. */
+  onLeave?: () => void;
 }
 
 /**
@@ -183,6 +186,7 @@ export function ContactInfoBody({
   region = 'all',
   showHeader = true,
   cliSupported = false,
+  onLeave,
 }: ContactInfoBodyProps) {
   const t = useT();
   const { distanceUnit } = useDistanceUnit();
@@ -625,7 +629,7 @@ export function ContactInfoBody({
         />
       )}
 
-      {show('identity') && (onToggleBlockedKey || onToggleBlockedName) && (
+      {show('identity') && (onToggleBlockedKey || onToggleBlockedName || isRepeater) && (
         <div className="px-5 py-3 border-b border-border space-y-2">
           {onToggleBlockedKey && (
             <button
@@ -664,6 +668,14 @@ export function ContactInfoBody({
                 </>
               )}
             </button>
+          )}
+          {isRepeater && (
+            <ContactSpamRepeaterAction
+              key={contact.public_key}
+              contact={contact}
+              contacts={contacts}
+              onLeave={onLeave}
+            />
           )}
         </div>
       )}

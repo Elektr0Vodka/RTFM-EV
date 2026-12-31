@@ -15,6 +15,7 @@ import { Label } from './ui/label';
 import { toast } from './ui/sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Select } from './ui/select';
+import { splitChannelNames } from '../utils/channelNameList';
 import { formatTime } from '../utils/messageParser';
 import { Table, TableBody, TableCell, TableHeader, TableRow } from './ui/table';
 import { Checkbox } from './ui/checkbox';
@@ -263,10 +264,7 @@ export function ChatWordsDialog({
         enabled: config.enabled,
         mode: config.mode,
         mentions_enabled: config.mentions_enabled,
-        exclude_channels: excludeText
-          .split(',')
-          .map((name) => name.trim())
-          .filter(Boolean),
+        exclude_channels: splitChannelNames(excludeText),
         ...(liveTarget === NEW_LIST
           ? { clear_wordlist: true }
           : { wordlist_id: Number(liveTarget) }),

@@ -10,7 +10,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from app.chat_words import normalize_exclude_channels
+from app.chat_words import mention_candidates, normalize_exclude_channels
 from app.repository.chat_words import ChatWordsRepository, LearnerConfig
 from app.repository.wordlists import WordlistRepository
 from app.services.chat_words import chat_word_learner
@@ -237,5 +237,8 @@ async def get_mentions(limit: int = 500) -> ChannelMentionsResponse:
 
 @router.get("/mentions/words", response_model=ChannelMentionWordsResponse)
 async def get_mention_words() -> ChannelMentionWordsResponse:
-    """Every mentioned name, for the browser channel finder's wordlist."""
-    return ChannelMentionWordsResponse(words=await ChatWordsRepository.mention_names())
+    """Every mentioned name, for the browser channel finder's wordlist: as typed
+    and in plain lowercase."""
+    return ChannelMentionWordsResponse(
+        words=mention_candidates(await ChatWordsRepository.mention_names())
+    )

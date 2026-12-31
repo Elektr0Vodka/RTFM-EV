@@ -2,7 +2,7 @@ import { clearGlass, fitText, font, title } from './drawKit';
 import type { CockpitLabel, Instrument, InstrumentDef, InstrumentFrame } from './types';
 
 /**
- * Protection: whether Spam Guard is on, and whether it is in lockdown. It
+ * Protection: whether RichGuard is on, and whether it is in lockdown. It
  * shows the state the app already holds and changes nothing.
  */
 const WORDS: Record<'on' | 'off' | 'lockdown' | 'unknown', CockpitLabel> = {

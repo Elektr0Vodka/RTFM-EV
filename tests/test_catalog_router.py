@@ -214,7 +214,7 @@ class TestCatalogMccl:
         data = resp.json()
         assert data["source_url"] == catalog.DEFAULT_MCCL_URL
         by_name = {c["name"]: c for c in data["channels"]}
-        assert set(by_name) == {"#amsterdam", "public"}
+        assert set(by_name) == {"#amsterdam", "public", "#AMSTERDAM"}
         assert by_name["#amsterdam"] == {
             "name": "#amsterdam",
             "description": "",
@@ -223,8 +223,10 @@ class TestCatalogMccl:
         }
         assert by_name["public"]["hashtag"] is False
         assert by_name["public"]["key"] == PUBLIC_HEX
-        # key mismatch, bad hex, short key, name over 32 bytes, case duplicate
-        assert data["skipped"] == 5
+        # "#AMSTERDAM" is another channel than "#amsterdam", with its own key.
+        assert by_name["#AMSTERDAM"]["key"] != by_name["#amsterdam"]["key"]
+        # key mismatch, bad hex, short key, name over 32 bytes
+        assert data["skipped"] == 4
 
     @pytest.mark.parametrize("payload", [b"not json", json.dumps(["#a"]).encode()])
     async def test_malformed_is_502(self, client, payload):

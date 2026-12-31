@@ -120,7 +120,7 @@ async function main(): Promise<void> {
   for (let i = 0; i < 5; i++) mesh.message(i === 3 ? 'direct' : 'channel');
   mesh.start();
   runtime.start();
-  // Spam Guard is on in the made-up mesh, so the protection instrument has a state.
+  // RichGuard is on in the made-up mesh, so the protection instrument has a state.
   mesh.emit({ type: 'lockdown', on: false, enabled: true });
   // And the node watch state could be read: nothing is open.
   mesh.emit({ type: 'watch', watch: null, known: true });

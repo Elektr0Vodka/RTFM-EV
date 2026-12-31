@@ -29,7 +29,7 @@ export const BOOKMARK_NOTE_MAX_LENGTH = 500;
 
 /**
  * Hover actions for a chat message: react, reply, retry a failed DM, mark unread,
- * bookmark (with a note), tell Spam Guard it is (not) spam, translate, or delete.
+ * bookmark (with a note), tell RichGuard it is (not) spam, translate, or delete.
  */
 export function MessageRowActions({
   onReact,
@@ -65,15 +65,15 @@ export function MessageRowActions({
   onToggleBookmark?: () => void;
   /** Save the bookmark note (null clears it). Only offered while bookmarked. */
   onSaveBookmarkNote?: (note: string | null) => void;
-  /** Spam Guard feedback: blocks this text and flags the message. */
+  /** RichGuard feedback: blocks this text and flags the message. */
   onMarkSpam?: () => void;
-  /** Spam Guard feedback: trusts the sender and clears the flag. */
+  /** RichGuard feedback: trusts the sender and clears the flag. */
   onNotSpam?: () => void;
   /** Bot lists: put this sender on one of the user's own lists. */
   onAddToBotList?: () => void;
   /** Bot lists: never treat this sender name as a bot. */
   onNotABot?: () => void;
-  /** Spam Guard: add this sender to Known people. */
+  /** RichGuard: add this sender to Known people. */
   onAddToKnown?: () => void;
   /** Share an image of how the message travelled (only for messages with paths). */
   onShare?: () => void;

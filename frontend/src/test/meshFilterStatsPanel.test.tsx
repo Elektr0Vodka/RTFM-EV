@@ -262,7 +262,7 @@ describe('Mesh Health Spam & bots tab', () => {
     expect(within(channels).getByText(/^channel-[0-9a-f]{8}$/)).toBeInTheDocument();
   });
 
-  it('shows the Spam Guard outcome with Monitor stops as would-have-stopped', async () => {
+  it('shows the RichGuard outcome with Monitor stops as would-have-stopped', async () => {
     await openTab();
     const filters = screen.getByTestId('filter-stats-filters');
     expect(within(filters).getByText('Would have stopped')).toBeInTheDocument();
@@ -273,15 +273,15 @@ describe('Mesh Health Spam & bots tab', () => {
     expect(within(filters).queryByText('OpenHop rules')).not.toBeInTheDocument();
   });
 
-  it('says so when Spam Guard is off and when no bot list is on', async () => {
+  it('says so when RichGuard is off and when no bot list is on', async () => {
     mockFetch({ ...REPORT, spam_guard_enabled: false, bot_lists_enabled: false });
     await openTab();
-    expect(screen.getByText(/Spam Guard is off/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open Spam Guard' })).toHaveAttribute(
+    expect(screen.getByText(/RichGuard is off/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open RichGuard' })).toHaveAttribute(
       'href',
       '#spam-guard'
     );
-    expect(screen.getByText('No bot list is on (Spam Guard, Bot lists)')).toBeInTheDocument();
+    expect(screen.getByText('No bot list is on (RichGuard, Bot lists)')).toBeInTheDocument();
   });
 
   it('shows the empty state for a window without channel messages', async () => {

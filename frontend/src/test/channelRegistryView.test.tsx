@@ -118,6 +118,30 @@ describe('ChannelRegistryView (characterisation)', () => {
     expect(within(dialog).getByRole('textbox', { name: 'Channel name *' })).toHaveValue('');
   });
 
+  it('lists two channels that differ only in capitals, and exports each with its own key', async () => {
+    store[STORAGE_KEY] = JSON.stringify([{ ...base, channel: '#test', notes: 'mine' }]);
+    const saved: Blob[] = [];
+    URL.createObjectURL = (blob) => {
+      saved.push(blob as Blob);
+      return 'blob:x';
+    };
+    URL.revokeObjectURL = () => {};
+    const channels = [
+      { name: '#test', key: 'AA', is_hashtag: true },
+      { name: '#Test', key: 'BB', is_hashtag: true },
+    ] as never;
+    render(<ChannelRegistryView channels={channels} />);
+    expect(rowNames().sort()).toEqual(['#Test', '#test']);
+    expect(stored().find((e) => e.channel === '#test')?.notes).toBe('mine');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export (A)' }));
+    const rows = JSON.parse(await saved[0].text());
+    const byName = Object.fromEntries(
+      rows.map((r: { channel: string; channel_hash: string }) => [r.channel, r.channel_hash])
+    );
+    expect(byName).toEqual({ '#test': 'AA', '#Test': 'BB' });
+  });
+
   it('edit modal saves changed notes to the registry', async () => {
     render(<ChannelRegistryView channels={[]} editChannelKey={undefined} />);
     const row = screen.getByRole('checkbox', { name: 'Select #alpha' }).parentElement!;

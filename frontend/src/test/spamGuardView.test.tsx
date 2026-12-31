@@ -321,7 +321,7 @@ async function renderView(
     </I18nProvider>
   );
   await screen.findByRole('tab', { name: 'Overview' });
-  await waitFor(() => expect(screen.queryByText('Loading Spam Guard...')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Loading RichGuard...')).toBeNull());
 }
 
 function openTab(name: RegExp | string) {
@@ -485,7 +485,7 @@ describe('SpamGuardView overview', () => {
     expect(screen.getByText(/host repeater is not armed/)).toBeInTheDocument();
   });
 
-  it('shows only Bot lists while Spam Guard is switched off', async () => {
+  it('shows only Bot lists while RichGuard is switched off', async () => {
     const state = makeState();
     mocks.getSpamGuard.mockResolvedValue({
       ...state,
@@ -497,7 +497,7 @@ describe('SpamGuardView overview', () => {
         <SpamGuardView contacts={CONTACTS} channels={CHANNELS} />
       </I18nProvider>
     );
-    expect(await screen.findByText(/Spam Guard is switched off/)).toBeInTheDocument();
+    expect(await screen.findByText(/RichGuard is switched off/)).toBeInTheDocument();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Bot lists']);
     expect(screen.getByRole('tab', { name: 'Bot lists' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByText('No bot lists yet.')).toBeInTheDocument();
@@ -559,7 +559,7 @@ describe('SpamGuardView overview', () => {
         <SpamGuardView contacts={[]} channels={[]} />
       </I18nProvider>
     );
-    expect(await screen.findByText('Could not load Spam Guard: boom')).toBeInTheDocument();
+    expect(await screen.findByText('Could not load RichGuard: boom')).toBeInTheDocument();
   });
 });
 
@@ -767,6 +767,51 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
     );
   });
 
+  it('blocks a repeater chosen from the list, showing the hash and who shares it', async () => {
+    await renderView();
+    openTab('Blocking by source repeater');
+    fireEvent.click(screen.getByRole('button', { name: 'Choose from known repeaters' }));
+    const rows = screen.getAllByTestId('node-picker-option');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Hilltop'),
+      expect.stringContaining('Valley'),
+    ]);
+    fireEvent.change(screen.getByLabelText('Search nodes'), { target: { value: 'hill' } });
+    fireEvent.click(screen.getByRole('button', { name: /Hilltop/ }));
+
+    // 2 bytes by default: the recent messages only carried the 1 byte hash, so 1 byte.
+    expect(screen.getByLabelText('Repeater hash')).toHaveValue('27');
+    const preview = screen.getByTestId('repeater-hop-preview');
+    expect(preview).toHaveTextContent('Will block hash 27 (1 byte).');
+    expect(preview).toHaveTextContent('blocked along with it: Valley');
+
+    fireEvent.click(screen.getByRole('radio', { name: /2 bytes: 27AB/ }));
+    expect(screen.getByLabelText('Repeater hash')).toHaveValue('27AB');
+    expect(preview).toHaveTextContent('No other known repeater has this hash.');
+    fireEvent.click(screen.getByRole('button', { name: 'Block repeater' }));
+    await waitFor(() =>
+      expect(mocks.spamGuardAction).toHaveBeenCalledWith('block_hop', { hop: '27AB' }, undefined)
+    );
+  });
+
+  it('shows who has a typed hash and refuses one that is none', async () => {
+    await renderView();
+    openTab('Blocking by source repeater');
+    const input = screen.getByLabelText('Repeater hash');
+    const button = screen.getByRole('button', { name: 'Block repeater' });
+
+    fireEvent.change(input, { target: { value: '2' } });
+    expect(button).toBeDisabled();
+    expect(screen.getByText(/A repeater hash is 2, 4 or 6 hex characters/)).toBeInTheDocument();
+    expect(screen.queryByTestId('repeater-hop-preview')).toBeNull();
+
+    fireEvent.change(input, { target: { value: '27' } });
+    const preview = screen.getByTestId('repeater-hop-preview');
+    expect(preview).toHaveTextContent('all blocked: Hilltop, Valley');
+    // hop:27 is already blocked in this state.
+    expect(preview).toHaveTextContent('27 is already blocked.');
+  });
+
   it('blocks a repeater and a text by hand', async () => {
     await renderView();
     openTab('Blocking by source repeater');
@@ -838,15 +883,53 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
       expect(screen.queryByText('zz9 zz9')).toBeNull();
     });
 
-    it('does not offer to block a pattern that matches ordinary chat', async () => {
+    it('asks before it blocks a pattern that matches ordinary chat', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(
+        tried({ known: 9, known_people: 4, refusal: 'known_people' })
+      );
+      await open();
+      type('e');
+      expect(screen.queryByRole('button', { name: 'Block anyway' })).toBeNull();
+      // Straight to blocking, without trying it first.
+      press('Block pattern');
+      expect(await screen.findByText(/messages of 4 known people/)).toBeInTheDocument();
+      expect(mocks.spamGuardAction).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Block pattern' })).toBeDisabled();
+      press('Block anyway');
+      await waitFor(() =>
+        expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+          'block_pattern',
+          { pattern: 'e', channel: PUBLIC, anyway: true },
+          undefined
+        )
+      );
+      await waitFor(() => expect(field()).toHaveValue(''));
+      expect(screen.queryByRole('button', { name: 'Block anyway' })).toBeNull();
+    });
+
+    it('takes the question back when the pattern changes', async () => {
       mocks.trySpamGuardPattern.mockResolvedValue(
         tried({ known: 9, known_people: 4, refusal: 'known_people' })
       );
       await open();
       type('e');
       press('Try it');
-      expect(await screen.findByText(/messages of 4 known people/)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Block pattern' })).toBeDisabled();
+      expect(await screen.findByRole('button', { name: 'Block anyway' })).toBeInTheDocument();
+      type('ee');
+      expect(screen.queryByRole('button', { name: 'Block anyway' })).toBeNull();
+    });
+
+    it('keeps spaces at the ends of a pattern and says that they count', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(tried());
+      await open();
+      type('zz9');
+      expect(screen.queryByText(/Spaces at the start or end/)).toBeNull();
+      type(' {2,}$');
+      expect(screen.getByText(/Spaces at the start or end/)).toBeInTheDocument();
+      press('Try it');
+      await waitFor(() => expect(mocks.trySpamGuardPattern).toHaveBeenCalledWith(' {2,}$', PUBLIC));
+      type('   ');
+      expect(screen.getByRole('button', { name: 'Try it' })).toBeDisabled();
     });
 
     it('shows why the server refuses a pattern', async () => {
@@ -858,8 +941,9 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
     });
 
     it('blocks on the first channel for the usual time by default', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(tried());
       await open();
-      type(' zz9 ');
+      type('zz9');
       press('Block pattern');
       await waitFor(() =>
         expect(mocks.spamGuardAction).toHaveBeenCalledWith(
@@ -871,14 +955,19 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
     });
 
     it('can cover every channel and stay until removed, and says what that means', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(tried());
       await open();
       type('zz9');
-      expect(screen.queryByText(/Other text blocks end within 7 days/)).toBeNull();
+      expect(
+        screen.queryByText(/keeps stopping matching messages from names RichGuard does not know/)
+      ).toBeNull();
       fireEvent.change(screen.getByLabelText('Channel for the pattern'), { target: { value: '' } });
       fireEvent.change(screen.getByLabelText('How long the pattern lasts'), {
         target: { value: 'keep' },
       });
-      expect(screen.getByText(/Other text blocks end within 7 days/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/keeps stopping matching messages from names RichGuard does not know/)
+      ).toBeInTheDocument();
       press('Block pattern');
       await waitFor(() =>
         expect(mocks.spamGuardAction).toHaveBeenCalledWith(
@@ -887,6 +976,14 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
           undefined
         )
       );
+    });
+
+    it('shows spaces at the ends of a blocked pattern', async () => {
+      await renderView(
+        makeState({ block_list: [block({ key: 'pattern:s', kind: 'pattern', value: ' {2,}$' })] })
+      );
+      openTab(/^Active blocks/);
+      expect(screen.getByText('Pattern " {2,}$"')).toBeInTheDocument();
     });
 
     it('lists a kept pattern among the active blocks', async () => {
@@ -912,6 +1009,137 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
         'Patterns (1)'
       );
       expect(screen.getByText(/stays until removed/)).toBeInTheDocument();
+    });
+
+    const spares = () => screen.getByLabelText('Who it lets through');
+    const nobody = () => fireEvent.change(spares(), { target: { value: 'nobody' } });
+    const lasts = () => screen.getByLabelText('How long the pattern lasts');
+    const keepOption = () => within(lasts()).getByRole('option', { name: 'Until I remove it' });
+
+    it('lets known people and trusted names through unless you say otherwise', async () => {
+      await open();
+      expect(spares()).toHaveValue('known');
+      expect(spares()).toHaveDisplayValue('Known people and trusted names');
+      expect(screen.queryByText(/are stopped too/)).toBeNull();
+      expect(keepOption()).toBeEnabled();
+    });
+
+    it('can count for everyone, and says who that stops', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(tried());
+      await open();
+      type('zz9');
+      press('Try it');
+      expect(await screen.findByText(/known, would pass/)).toBeInTheDocument();
+      // An answer belongs to the choice it was asked for.
+      nobody();
+      expect(screen.queryByText('zz9 zz9')).toBeNull();
+      expect(
+        screen.getByText('Known people, trusted names and trusted contacts are stopped too.')
+      ).toBeInTheDocument();
+      press('Try it');
+      expect(await screen.findByText(/known, would be stopped too/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/1 of those are from known people and would be stopped too/)
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/would pass/)).toBeNull();
+      expect(mocks.trySpamGuardPattern).toHaveBeenLastCalledWith('zz9', PUBLIC, true);
+      press('Block pattern');
+      await waitFor(() =>
+        expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+          'block_pattern',
+          { pattern: 'zz9', channel: PUBLIC, everyone: true },
+          undefined
+        )
+      );
+      // The next pattern starts from the default again.
+      await waitFor(() => expect(spares()).toHaveValue('known'));
+    });
+
+    it('can keep one for everyone, and says plainly that it has no end', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(tried());
+      await open();
+      type('zz9');
+      fireEvent.change(lasts(), { target: { value: 'keep' } });
+      expect(
+        screen.getByText(/keeps stopping matching messages from names RichGuard does not know/)
+      ).toBeInTheDocument();
+      nobody();
+      expect(lasts()).toHaveValue('keep');
+      expect(keepOption()).toBeEnabled();
+      expect(
+        screen.getByText(/also stops messages from people you know and trust, with no end/)
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/keeps stopping matching messages from names RichGuard does not know/)
+      ).toBeNull();
+      press('Block pattern');
+      await waitFor(() =>
+        expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+          'block_pattern',
+          { pattern: 'zz9', channel: PUBLIC, keep: true, everyone: true },
+          undefined
+        )
+      );
+    });
+
+    it('words the question about a broad pattern for everyone', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(
+        tried({ known: 9, known_people: 4, refusal: 'known_people' })
+      );
+      await open();
+      type('e');
+      nobody();
+      press('Block pattern');
+      expect(
+        await screen.findByText(/messages of 4 known people. They would be stopped too/)
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/They would still pass/)).toBeNull();
+      press('Block anyway');
+      await waitFor(() =>
+        expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+          'block_pattern',
+          { pattern: 'e', channel: PUBLIC, everyone: true, anyway: true },
+          undefined
+        )
+      );
+    });
+
+    it('marks the patterns that count for everyone among the active blocks', async () => {
+      const pattern = { kind: 'pattern' as const, reason: 'manual', source: 'manual' as const };
+      await renderView(
+        makeState({
+          block_list: [
+            block({ ...pattern, key: 'pattern:a', value: 'aaa', everyone: true, gated: false }),
+            block({ ...pattern, key: 'pattern:b', value: 'bbb', gated: true }),
+          ],
+        })
+      );
+      openTab(/^Active blocks/);
+      const [all, some] = screen.getAllByTestId('spam-block');
+      expect(all).toHaveTextContent('counts for everyone');
+      expect(all).not.toHaveTextContent('known people pass');
+      expect(some).toHaveTextContent('known people pass');
+      expect(some).not.toHaveTextContent('counts for everyone');
+    });
+
+    it('says plainly when one for everyone has no end', async () => {
+      const pattern = { kind: 'pattern' as const, reason: 'manual', source: 'manual' as const };
+      const never = Date.now() / 1000 + 100 * 365 * 86400;
+      const kept = { ...pattern, expires: never, week_at_most: false };
+      await renderView(
+        makeState({
+          block_list: [
+            block({ ...kept, key: 'pattern:a', value: 'aaa', everyone: true, gated: false }),
+            block({ ...kept, key: 'pattern:b', value: 'bbb', gated: true }),
+          ],
+        })
+      );
+      openTab(/^Active blocks/);
+      const [all, some] = screen.getAllByTestId('spam-block');
+      const warning = 'For everyone, with no end: it also stops people you know and trust.';
+      expect(within(all).getByText(warning)).toHaveClass('text-warning');
+      expect(within(some).queryByText(warning)).toBeNull();
+      expect(all).toHaveTextContent('stays until removed');
     });
   });
 
@@ -1210,7 +1438,7 @@ describe('SpamGuardView settings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Stop protecting Public' }));
     expect(screen.queryByTestId('spam-protected-channels')).toBeNull();
     expect(
-      screen.getByText('No channel is protected, so Spam Guard reads nothing.')
+      screen.getByText('No channel is protected, so RichGuard reads nothing.')
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
     await waitFor(() => expect(mocks.saveSpamGuardSettings).toHaveBeenCalledTimes(1));
@@ -1415,6 +1643,226 @@ describe('SpamGuardView settings', () => {
     );
     expect(within(card).queryByText('Could not load the list.')).not.toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: /Show more/ })).not.toBeInTheDocument();
+  });
+
+  const openContacts = async (answer: (q: string) => object) => {
+    mocks.getSpamGuardContacts.mockImplementation((q: string) => Promise.resolve(answer(q)));
+    await renderView(makeState({ contact_names: 0 }));
+    openTab('Exceptions');
+    const card = screen.getByTestId('spam-trusted-contacts');
+    fireEvent.click(within(card).getByRole('button', { name: /^Show the names/ }));
+    return card;
+  };
+  const nothing = { total: 0, names: [], on_trusted: 0, on_never: 0 };
+
+  it('says what makes a contact count when no name is listed', async () => {
+    const card = await openContacts(() => nothing);
+    expect(
+      await within(card).findByText(/No names to list. A contact counts when/)
+    ).toBeInTheDocument();
+    expect(within(card).queryByText(/left out/)).toBeNull();
+  });
+
+  it('says how many contacts are left out because they are on your own lists', async () => {
+    const card = await openContacts(() => ({ ...nothing, on_trusted: 3, on_never: 1 }));
+    expect(
+      await within(card).findByText('3 left out: already on Trusted names.')
+    ).toBeInTheDocument();
+    expect(within(card).getByText('1 left out: on Never-trusted names.')).toBeInTheDocument();
+  });
+
+  it('says a search has no match, not that there are no names', async () => {
+    const card = await openContacts((q) =>
+      q ? nothing : { total: 1, names: ['Anna'], on_trusted: 0, on_never: 0 }
+    );
+    await within(card).findByText('Anna');
+    fireEvent.change(within(card).getByLabelText('Find a contact'), {
+      target: { value: ' Nobody Here ' },
+    });
+    expect(await within(card).findByText('No match for "Nobody Here".')).toBeInTheDocument();
+    expect(within(card).queryByText(/No names to list/)).toBeNull();
+  });
+
+  describe('blocks without an end', () => {
+    const NEVER = Math.floor(Date.now() / 1000) + 10 * 365 * 86400;
+    const lasts = () => screen.getAllByLabelText('How long the block lasts')[0];
+    const block = (more: Partial<SpamBlock>) =>
+      ({ ...makeState().block_list[0], key: 'x', sender_only: false, ...more }) as SpamBlock;
+
+    it('keeps a repeater block you make until you remove it, and says what that means', async () => {
+      await renderView();
+      openTab('Blocking by source repeater');
+      fireEvent.change(screen.getByLabelText('Repeater hash'), { target: { value: '44' } });
+      fireEvent.change(lasts(), { target: { value: 'keep' } });
+      expect(screen.getByText(/It stays until you remove it/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Block repeater' }));
+      await waitFor(() =>
+        expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+          'block_hop',
+          { hop: '44', keep: true },
+          undefined
+        )
+      );
+    });
+
+    it('keeps a text block you make, and goes back to the usual time after it', async () => {
+      await renderView();
+      openTab('Blocking by message text');
+      fireEvent.change(screen.getByLabelText('Text (at least 12 characters)'), {
+        target: { value: 'cheap radios today' },
+      });
+      fireEvent.change(lasts(), { target: { value: 'keep' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Block text' }));
+      await waitFor(() =>
+        expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+          'block_text',
+          expect.objectContaining({ text: 'cheap radios today', keep: true }),
+          undefined
+        )
+      );
+      await waitFor(() => expect(lasts()).toHaveValue('default'));
+    });
+
+    it('starts a lockdown that stays until it is ended', async () => {
+      await renderView(makeState({ block_list: [] }));
+      fireEvent.change(screen.getByLabelText('Duration'), { target: { value: '0' } });
+      expect(screen.getByText(/held back on the protected channels until/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Start lockdown' }));
+      await waitFor(() =>
+        expect(mocks.spamGuardAction).toHaveBeenCalledWith('lockdown', { keep: true }, undefined)
+      );
+    });
+
+    it('offers Keep on every block but a kept one, and warns when known people are stopped', async () => {
+      await renderView(
+        makeState({
+          block_list: [
+            block({ key: 'a', kind: 'text', value: 'week text', week_at_most: true, gated: false }),
+            block({
+              key: 'b',
+              kind: 'text',
+              value: 'kept text',
+              kept: true,
+              gated: false,
+              expires: NEVER,
+            }),
+            block({
+              key: 'c',
+              kind: 'text',
+              value: 'gated text',
+              kept: true,
+              gated: true,
+              expires: NEVER,
+            }),
+          ],
+        })
+      );
+      openTab(/^Active blocks/);
+      const row = (text: RegExp) =>
+        screen.getAllByTestId('spam-block').find((el) => text.test(el.textContent ?? ''))!;
+      expect(within(row(/week text/)).getByRole('button', { name: 'Keep' })).toBeInTheDocument();
+      expect(within(row(/kept text/)).queryByRole('button', { name: 'Keep' })).toBeNull();
+      expect(row(/kept text/)).toHaveTextContent(/it also stops people you know and trust/);
+      expect(row(/gated text/)).not.toHaveTextContent(/it also stops people you know and trust/);
+    });
+
+    it('lets automatic blocks stay until removed, and gives the usual time back', async () => {
+      await renderView();
+      openTab('Blocking by source repeater');
+      const setting = screen.getByTestId('spam-setting-hop_block_ttl_seconds');
+      const usual = within(setting).getByRole('spinbutton');
+      const before = (usual as HTMLInputElement).value;
+      fireEvent.click(within(setting).getByLabelText('Until I remove them'));
+      expect(within(setting).queryByRole('spinbutton')).toBeNull();
+      expect(within(setting).getByTestId('spam-setting-no-end')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+      await waitFor(() => expect(mocks.saveSpamGuardSettings).toHaveBeenCalled());
+      expect(mocks.saveSpamGuardSettings.mock.calls[0][1].overrides).toMatchObject({
+        hop_block_ttl_seconds: 315360000,
+      });
+      fireEvent.click(within(setting).getByRole('checkbox'));
+      expect(within(setting).getByRole('spinbutton')).toHaveValue(Number(before));
+    });
+  });
+
+  describe('a search for a contact that does not count', () => {
+    const contact = (name: string, key: string, more: Partial<Contact> = {}) =>
+      ({ public_key: key.repeat(32), name, type: 1, favorite: false, ...more }) as Contact;
+    const search = async (contacts: Contact[], text: string, listed: string[] = []) => {
+      const onToggleFavorite = vi.fn().mockResolvedValue(undefined);
+      mocks.getSpamGuardContacts.mockResolvedValue({
+        ...nothing,
+        total: listed.length,
+        names: listed,
+      });
+      const state = makeState({ contact_names: listed.length });
+      mocks.getSpamGuard.mockResolvedValue({
+        ...state,
+        settings: { ...state.settings, allow_senders: ['Anna B'], deny_senders: ['Anna C'] },
+      });
+      render(
+        <I18nProvider>
+          <SpamGuardView
+            contacts={contacts}
+            channels={CHANNELS}
+            onToggleFavorite={onToggleFavorite}
+          />
+        </I18nProvider>
+      );
+      fireEvent.click(await screen.findByRole('tab', { name: 'Exceptions' }));
+      const card = await screen.findByTestId('spam-trusted-contacts');
+      fireEvent.click(within(card).getByRole('button', { name: /^Show the names/ }));
+      fireEvent.change(within(card).getByLabelText('Find a contact'), { target: { value: text } });
+      return { card, onToggleFavorite };
+    };
+
+    it('finds it, says why and makes it a favorite', async () => {
+      const { card, onToggleFavorite } = await search(
+        [contact('NL-AER Richard', 'a1'), contact('Someone', 'b2')],
+        'NL_AER Richard'
+      );
+      const row = await within(card).findByTestId('spam-other-contact');
+      expect(row).toHaveTextContent('NL-AER Richard a1a1a1a1');
+      expect(row).toHaveTextContent(/Not a favorite, not pinned to the radio/);
+      expect(within(card).queryByText(/^No match/)).toBeNull();
+      fireEvent.click(within(row).getByRole('button', { name: 'Make NL-AER Richard a favorite' }));
+      expect(onToggleFavorite).toHaveBeenCalledWith('contact', 'a1'.repeat(32));
+    });
+
+    it('gives the other reasons without a button, and leaves out what counts', async () => {
+      const { card } = await search(
+        [
+          contact('Anna A', 'a1', { type: CONTACT_TYPE_REPEATER }),
+          contact('Anna B', 'b2', { favorite: true }),
+          contact('Anna C', 'c3'),
+          contact('Anna D', 'd4', { favorite: true }),
+          contact('Anna E', 'e5', { radio_policy: 'pinned' }),
+          contact('Anna F', 'f6'),
+          contact('Anna G', '17'),
+        ],
+        'anna',
+        ['Anna F']
+      );
+      await waitFor(() =>
+        expect(
+          within(card)
+            .getAllByTestId('spam-other-contact')
+            .map((row) => row.textContent)
+        ).toEqual([
+          expect.stringMatching(/^Anna G.*Not a favorite.*Make favorite$/),
+          expect.stringMatching(/^Anna A.*A repeater, room server or sensor does not count\.$/),
+          expect.stringMatching(/^Anna B.*Already on Trusted names\.$/),
+          expect.stringMatching(/^Anna C.*On Never-trusted names\.$/),
+        ])
+      );
+    });
+
+    it('names ten and counts the rest', async () => {
+      const many = Array.from({ length: 13 }, (_, i) => contact(`Bot ${i}`, String(10 + i)));
+      const { card } = await search(many, 'bot');
+      expect(await within(card).findByText('and 3 more; type more of the name.')).toBeVisible();
+      expect(within(card).getAllByTestId('spam-other-contact')).toHaveLength(10);
+    });
   });
 
   it('previews the forwarding rules', async () => {
@@ -1878,7 +2326,7 @@ describe('SpamGuardStatusLine', () => {
     );
   });
 
-  it('summarises Spam Guard while it is on', async () => {
+  it('summarises RichGuard while it is on', async () => {
     mocks.getSpamGuard.mockResolvedValue(makeState({ mode: 'protect', blocks: 3 }));
     render(
       <I18nProvider>
@@ -1886,7 +2334,7 @@ describe('SpamGuardStatusLine', () => {
       </I18nProvider>
     );
     expect(await screen.findByTestId('spam-guard-status-line')).toHaveTextContent(
-      'Spam Guard: Protect, 3 active blocks.'
+      'RichGuard: Protect, 3 active blocks.'
     );
   });
 

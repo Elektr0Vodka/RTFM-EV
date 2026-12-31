@@ -1,4 +1,4 @@
-"""Spam Guard runtime: feeds the detector, stores it, flags chat, applies rules.
+"""RichGuard runtime: feeds the detector, stores it, flags chat, applies rules.
 
 The detector (``app/spam``) is pure. This module is its only owner: it feeds it
 every new channel message on a protected channel, runs ``decide``, writes the
@@ -43,7 +43,12 @@ from app.services.host_repeater_link import radio_snapshot
 from app.services.policy_verdict import policy_verdicts
 from app.services.spam_backend_host import HostBackend
 from app.services.spam_backend_openhop import FAILURES_BAD, OpenHopBackend
-from app.spam.detector import CAMPAIGN_REGULARS, DecideResult, Event, SpamDetector
+from app.spam.detector import (
+    CAMPAIGN_REGULARS,
+    DecideResult,
+    Event,
+    SpamDetector,
+)
 from app.spam.evidence import label_record, message_record
 from app.spam.patterns import clean_text_pattern, pattern_matches
 from app.spam.rules import RuleSet, render
@@ -80,7 +85,7 @@ TRY_DAYS = 7
 TRY_MESSAGES = 20_000
 TRY_SECONDS = 2.0
 TRY_SAMPLES = 20
-# A pattern found in messages of this many people Spam Guard knows is ordinary
+# A pattern found in messages of this many people RichGuard knows is ordinary
 # chat (the number that also ends a campaign block, ``CAMPAIGN_REGULARS``).
 TRY_KNOWN_PEOPLE = CAMPAIGN_REGULARS
 # Why a settings document cannot be saved for the connected radio: code and
@@ -92,7 +97,7 @@ REFUSALS = {
 
 @dataclass(frozen=True)
 class MessageVerdict:
-    """What Spam Guard made of one arriving channel message, for its chat row."""
+    """What RichGuard made of one arriving channel message, for its chat row."""
 
     spam: bool = False
     # Caught by duplicate suppression: a repeat, shown with its own marker.
@@ -176,7 +181,7 @@ class SpamGuardRuntime:
                     {".".join(str(part) for part in error["loc"]) for error in exc.errors()}
                 )
                 logger.warning(
-                    "Stored Spam Guard settings are invalid; using defaults (fields: %s)",
+                    "Stored RichGuard settings are invalid; using defaults (fields: %s)",
                     ", ".join(fields) or "whole document",
                 )
                 self.load_error = str(exc)
@@ -215,12 +220,33 @@ class SpamGuardRuntime:
         try:
             rows = await ContactRepository.related_client_names(MAX_CONTACT_SENDERS)
         except Exception:
-            logger.warning("Could not read the contacts Spam Guard trusts", exc_info=True)
+            logger.warning("Could not read the contacts RichGuard trusts", exc_info=True)
             return False
         keys: dict[str, set[str]] = {}
         for name, key in rows:
             keys.setdefault(name, set()).add(key)
         return self.detector.set_contact_senders(keys, keys)
+
+    async def refresh_contacts_while_off(self) -> None:
+        """Off, no tick reads the contacts: the page asks for them when it loads."""
+        if not self.enabled:
+            await self._read_contacts()
+
+    async def contact_marked(self) -> None:
+        """A contact became a favorite or stopped being one: follow it now, not at
+        the next tick, so the page that asked for it can show the result. The
+        favorite is stored already, so a failure here is logged, never raised."""
+        if not (self.loaded and self.enabled):
+            return
+        try:
+            async with self._lock:
+                changed = await self._read_contacts()
+                if changed:
+                    self.apply_rules()
+            if changed:
+                self.broadcast()
+        except Exception:
+            logger.exception("RichGuard could not follow a changed favorite")
 
     async def ensure_loaded(self) -> None:
         if not self.loaded:
@@ -230,6 +256,9 @@ class SpamGuardRuntime:
         """Follow the master switch: off clears our rules and stops the clock."""
         self.enabled = enabled
         if enabled:
+            # They may have changed while it was off; the rules carry the names.
+            # No lock: ``load`` can run inside one (``action`` -> ``ensure_loaded``).
+            await self._read_contacts()
             if self._tick_task is None or self._tick_task.done():
                 self._tick_task = asyncio.create_task(self._tick_loop())
         else:
@@ -261,7 +290,7 @@ class SpamGuardRuntime:
                 with perf_loops.tick("spam_guard.tick", TICK_SECONDS):
                     await self.tick()
             except Exception:
-                logger.exception("Spam Guard tick failed")
+                logger.exception("RichGuard tick failed")
 
     async def tick(self) -> None:
         """Expire blocks, settle recent messages and catch up on a radio change."""
@@ -296,9 +325,7 @@ class SpamGuardRuntime:
         self.version, self.config = version, target
         self.detector.configure(target)
         self.detector.note_auto_protect(status)
-        logger.info(
-            "Spam Guard switched itself to Protect after watching (spam %s)", status["spam"]
-        )
+        logger.info("RichGuard switched itself to Protect after watching (spam %s)", status["spam"])
         self.apply_rules()
         self._dirty = True
         await self.flush(force=True)
@@ -413,7 +440,7 @@ class SpamGuardRuntime:
             self.last_error = None
         except Exception as exc:
             # Never leave half a rule set behind: no managed rules is the safe state.
-            logger.exception("Spam Guard could not apply its rules")
+            logger.exception("RichGuard could not apply its rules")
             self.last_error = str(exc)
             self.host.clear()
             self.openhop.release()
@@ -483,7 +510,7 @@ class SpamGuardRuntime:
                     spam=message_id in result.flag, duplicate=message_id in result.duplicate
                 )
         except Exception:
-            logger.exception("Spam Guard failed on message %s", message_id)
+            logger.exception("RichGuard failed on message %s", message_id)
             return MessageVerdict()
 
     def _enforcing(self, event: Event) -> bool:
@@ -514,7 +541,7 @@ class SpamGuardRuntime:
                 )
             except Exception:
                 # A statistic, nothing more: the decision and the chat flags stand.
-                logger.warning("Could not store Spam Guard outcomes", exc_info=True)
+                logger.warning("Could not store RichGuard outcomes", exc_info=True)
         if result.flag:
             changed = await MessageRepository.set_spam(sorted(result.flag))
             # The arriving message carries its flag in its own broadcast.
@@ -558,8 +585,13 @@ class SpamGuardRuntime:
         self.broadcast()
         return version
 
-    async def try_pattern(self, pattern: str, channel: str | None = None) -> dict[str, Any]:
+    async def try_pattern(
+        self, pattern: str, channel: str | None = None, *, everyone: bool = False
+    ) -> dict[str, Any]:
         """What a pattern would have caught in the stored messages of the last week.
+
+        With ``everyone`` the block would stop known people too, so their messages
+        come first in the examples.
 
         Changes nothing. Raises ValueError for a pattern that is refused as it
         stands; ``refusal`` says when it is refused for what it matches. The
@@ -586,13 +618,17 @@ class SpamGuardRuntime:
         checked, found = await asyncio.to_thread(scan)
         known = [self.detector.is_known(sender) for _, sender, _, _ in found]
         people = {row[1] for row, familiar in zip(found, known, strict=True) if familiar}
+        shown = list(zip(found, known, strict=True))
+        if everyone:
+            shown.sort(key=lambda match: not match[1])  # stable: newest first in each
         return {
             "pattern": pattern,
             "days": TRY_DAYS,
             "checked": checked,
             "limited": checked < len(rows),
             "matched": len(found),
-            # Matches a block would let through, and from how many people.
+            # Matches from known people, and from how many: let through, or with
+            # ``everyone`` stopped.
             "known": sum(known),
             "known_people": len(people),
             "refusal": "known_people" if len(people) >= TRY_KNOWN_PEOPLE else None,
@@ -604,20 +640,32 @@ class SpamGuardRuntime:
                     "channel": key,
                     "known": familiar,
                 }
-                for (ts, sender, text, key), familiar in list(zip(found, known, strict=True))[
-                    :TRY_SAMPLES
-                ]
+                for (ts, sender, text, key), familiar in shown[:TRY_SAMPLES]
             ],
         }
 
     async def _check_pattern(self, body: dict[str, Any]) -> None:
-        """Refuse a pattern that is found in what several known people say."""
-        tried = await self.try_pattern(body.get("pattern", ""), body.get("channel"))
+        """Refuse a pattern that is found in what several known people say.
+
+        ``anyway: true`` in the body skips this check: the user saw the number
+        and wants the block. Known people still pass it, unless the body has
+        ``everyone: true``.
+        """
+        if body.get("anyway") is True:
+            return
+        everyone = body.get("everyone") is True
+        tried = await self.try_pattern(
+            body.get("pattern", ""), body.get("channel"), everyone=everyone
+        )
         if tried["refusal"]:
+            effect = (
+                "with this choice it would stop them too"
+                if everyone
+                else "it would also hold back ordinary chat from new names"
+            )
             raise ValueError(
-                f"This pattern matches messages of {tried['known_people']} people Spam Guard "
-                f"knows in the last {TRY_DAYS} days, so it would also hold back "
-                "ordinary chat from new names"
+                f"This pattern matches messages of {tried['known_people']} people RichGuard "
+                f"knows in the last {TRY_DAYS} days, so {effect}"
             )
 
     async def action(
@@ -632,6 +680,7 @@ class SpamGuardRuntime:
             await self.ensure_loaded()
             # Before the lock: arriving messages do not wait for this scan.
             await self._check_pattern(body)
+            body = {name: value for name, value in body.items() if name != "anyway"}
         async with self._lock:
             await self.ensure_loaded()
             if op == "reset_settings":
@@ -677,7 +726,7 @@ class SpamGuardRuntime:
         )
         version = await SpamGuardConfigRepository.save(self.version, config.model_dump(mode="json"))
         if version is None:
-            raise ValueError("Spam Guard settings were changed elsewhere; reload and try again")
+            raise ValueError("RichGuard settings were changed elsewhere; reload and try again")
         self.version, self.config = version, config
         self.detector.configure(config)
         self._dirty = True
@@ -703,7 +752,7 @@ class SpamGuardRuntime:
         )
         version = await SpamGuardConfigRepository.save(self.version, config.model_dump(mode="json"))
         if version is None:
-            raise ValueError("Spam Guard settings were changed elsewhere; reload and try again")
+            raise ValueError("RichGuard settings were changed elsewhere; reload and try again")
         self.version, self.config = version, config
         self.detector.configure(config)
         await self._read_contacts()
@@ -740,7 +789,7 @@ class SpamGuardRuntime:
         try:
             await SpamEvidenceRepository.add(record)
         except Exception:
-            logger.warning("Could not write a Spam Guard evidence record", exc_info=True)
+            logger.warning("Could not write a RichGuard evidence record", exc_info=True)
 
     async def _keep_label(self, op: str, body: dict[str, Any], message_id: int) -> None:
         """The user's 'This is spam' / 'Not spam' on a message, for replay to score against."""
@@ -798,14 +847,14 @@ class SpamGuardRuntime:
         try:
             await SpamGuardStateRepository.save(self.detector.dump())
         except Exception:
-            logger.warning("Could not save Spam Guard state", exc_info=True)
+            logger.warning("Could not save RichGuard state", exc_info=True)
             return False
         self._dirty = False
         self._saved_at = now
         return True
 
     def health(self) -> dict[str, Any]:
-        """Whether Spam Guard is doing its job: ``off``, ``ok``, ``warn`` or ``bad``."""
+        """Whether RichGuard is doing its job: ``off``, ``ok``, ``warn`` or ``bad``."""
         backend = self.backend_name()
         on_openhop = backend == "openhop"
         sync = self.openhop.status()
@@ -865,7 +914,7 @@ class SpamGuardRuntime:
         return host_repeater.state if backend == "host" else self.openhop.status()["state"]
 
     def snapshot(self) -> dict[str, Any]:
-        """Everything the Spam Guard page shows."""
+        """Everything the RichGuard page shows."""
         det = self.detector
         blocks = []
         for block in det.ordered_blocks():

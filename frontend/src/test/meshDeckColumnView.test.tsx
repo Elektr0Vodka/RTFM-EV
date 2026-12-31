@@ -180,7 +180,7 @@ describe('MeshDeckColumnView', () => {
     });
   });
 
-  it('offers the spam and duplicate switches only while Spam Guard is on', async () => {
+  it('offers the spam and duplicate switches only while RichGuard is on', async () => {
     renderColumn({ spamGuardEnabled: false });
     await screen.findByText('No messages yet.');
     fireEvent.click(screen.getByRole('button', { name: 'Column filter' }));

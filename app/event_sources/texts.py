@@ -34,7 +34,7 @@ _TEXTS: dict[str, tuple[str, str, str]] = {
         "Radio vervangen: {old} door {name}",
         "Funkgerät ersetzt: {old} durch {name}",
     ),
-    "lockdown": ("Spam Guard lockdown", "Spam Guard lockdown", "Spam Guard Lockdown"),
+    "lockdown": ("RichGuard lockdown", "RichGuard lockdown", "RichGuard Lockdown"),
     "host_repeater": (
         "Host repeater armed",
         "Host-repeater ingeschakeld",

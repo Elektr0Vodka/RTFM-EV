@@ -1,5 +1,5 @@
 /**
- * Ask the Spam Guard page to open at a tab. The page is one route
+ * Ask the RichGuard page to open at a tab. The page is one route
  * (`#spam-guard`) and the URL hash drives the app's routing, so the tab
  * travels here instead: the caller requests it and navigates to the page;
  * `SpamGuardView` takes it when it mounts, or right away when it is open.

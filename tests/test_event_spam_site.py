@@ -892,3 +892,26 @@ class TestWhenItFetches:
 def test_the_importer_is_a_source_of_its_own():
     source = sources.SOURCES["spam_site"]
     assert (source.every, source.imports) == (DAY, True)
+
+
+class TestOwnCategory:
+    async def test_the_standard_category_is_not_made_when_another_is_chosen(
+        self, test_db, client, monkeypatch
+    ):
+        body = {"name": "Mine", "colour": "sky", "shape": "circle"}
+        own = (await client.post(f"{URL}/categories", json=body)).json()["id"]
+        response = await client.put(f"{SOURCE}/category", json={"category_id": own})
+        assert response.status_code == 200, response.text
+
+        await _import(client, data())
+
+        events = await _events()
+        assert events and {e.category_id for e in events} == {own}
+        categories = (await client.get(f"{URL}/categories")).json()
+        assert "spam_site" not in [c["builtin"] for c in categories]
+
+        # Choosing the standard one again makes it, for the events that move there.
+        await client.put(f"{SOURCE}/category", json={"category_id": None})
+        categories = (await client.get(f"{URL}/categories")).json()
+        standard = next(c["id"] for c in categories if c["builtin"] == "spam_site")
+        assert {e.category_id for e in await _events()} == {standard}

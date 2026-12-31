@@ -98,7 +98,7 @@ export function useLiveMessageFilters({
     hideNameFilteredRef.current = hideNameFiltered;
   }, [hideNameFiltered]);
 
-  // Spam Guard: the master switch decides whether the page and the chat
+  // RichGuard: the master switch decides whether the page and the chat
   // actions exist at all; "Hide spam" works like "Hide malformed".
   const spamGuardEnabled = appSettings?.spam_guard_enabled ?? false;
   const hideSpam = appSettings?.hide_spam ?? false;

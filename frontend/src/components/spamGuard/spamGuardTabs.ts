@@ -1,5 +1,5 @@
 /**
- * The Spam Guard page's tabs, in order. Each protection function has a tab of
+ * The RichGuard page's tabs, in order. Each protection function has a tab of
  * its own, right after Overview, so it can be checked and switched off on its
  * own; the other pages of the tool follow.
  */

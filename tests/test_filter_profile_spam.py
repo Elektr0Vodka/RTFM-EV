@@ -1,4 +1,4 @@
-"""Tests for Spam Guard as a kind of filter profile."""
+"""Tests for RichGuard as a kind of filter profile."""
 
 import pytest
 

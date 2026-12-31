@@ -3,7 +3,7 @@ import type { BotForwardStatus } from '../../types';
 import { botForwardStatusText } from '../../utils/botForwardStatus';
 
 /**
- * One line on the Spam Guard Settings tab: what the bot lists' Block forwards
+ * One line on the RichGuard Settings tab: what the bot lists' Block forwards
  * switch adds to the rules, and where those lists are kept.
  */
 export function BotForwardStatusLine({ forward }: { forward: BotForwardStatus }) {

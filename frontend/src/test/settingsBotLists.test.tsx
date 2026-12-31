@@ -360,7 +360,7 @@ describe('SettingsBotListsSection', () => {
       })
     );
     render(<SettingsBotListsSection appSettings={null} />);
-    expect(await screen.findByText('Waiting: Spam Guard is in Monitor')).toBeInTheDocument();
+    expect(await screen.findByText('Waiting: RichGuard is in Monitor')).toBeInTheDocument();
   });
 
   it('shows no status for a list that does not block forwards', async () => {
@@ -370,7 +370,7 @@ describe('SettingsBotListsSection', () => {
     expect(screen.queryByText(/^Waiting:/)).not.toBeInTheDocument();
   });
 
-  it('follows Spam Guard: a change there reloads the status', async () => {
+  it('follows RichGuard: a change there reloads the status', async () => {
     render(<SettingsBotListsSection appSettings={null} />);
     await screen.findByText('Mine');
     expect(mocks.getBotLists).toHaveBeenCalledTimes(1);

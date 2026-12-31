@@ -161,7 +161,7 @@ describe('SpamOverviewTab', () => {
     expect(screen.getByText(/Paused: nothing is blocked/)).toBeInTheDocument();
   });
 
-  it('disables the controls while busy or while Spam Guard is off', () => {
+  it('disables the controls while busy or while RichGuard is off', () => {
     const first = render(
       <SpamOverviewTab state={makeState()} guard={makeGuard({ busy: true })} form={form} />
     );
