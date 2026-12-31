@@ -26,6 +26,7 @@ from app.repository.packet_receptions import (
 )
 from app.repository.raw_packets import payload_hash_for
 from app.repository.relay_history import RelayHistoryRepository
+from app.services import rx_frequency
 from app.services.packet_decoded_fields import route_label
 
 logger = logging.getLogger(__name__)
@@ -68,6 +69,7 @@ async def record_packet_reception(
             snr=snr,
             rssi=rssi,
             freq_error=freq_error,
+            freq_radio=None if freq_error is None else rx_frequency.receiver(),
             payload_type=packet_info.payload_type.name,
             route_type=route_label(packet_info.route_type),
             hop_count=hops,

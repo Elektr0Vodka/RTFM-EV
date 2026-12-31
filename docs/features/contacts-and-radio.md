@@ -64,7 +64,7 @@ Every transmitter is a little beside the exact frequency, and a repeater sends w
 
 - A packet shows its **Frequency error** on the Packets page and in its details, and the CSV of the packet history has it as the last column.
 - **Mesh Health > Relay reception** has the middle value per relay, with the lowest and highest in its details.
-- It is the frequency of your radio minus that of the transmitter: above 0 means that the transmitter is lower. Your radio has a deviation of its own, so only compare transmitters heard by the same radio. Both drift with the temperature.
+- It is the frequency of your radio minus that of the transmitter: above 0 means that the transmitter is lower. Your radio has a deviation of its own, so only compare transmitters heard by the same radio. After a change of radio, Relay reception shows the values of the newest one only. Both drift with the temperature.
 - Radios that cannot measure it, and packets stored before, show nothing. That is not the same as 0.
 - [Community MQTT](../integrations/mqtt-and-automation.md) sends it along as `freq_error` to the DutchMeshCore collectors and meshcore-analyzer.eu only, as the DMC observer firmware does by itself.
 

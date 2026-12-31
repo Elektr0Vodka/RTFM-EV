@@ -32,6 +32,9 @@ ASK_TIMEOUT_S = 3.0
 # Between the reader and the event handler. Never this many, unless handling stopped.
 _WAITING_MAX = 256
 
+# The start of a public key, as MeshCore uses it to name a node.
+_KEY_CHARS = 12
+
 _waiting: deque[tuple[bytes, int]] = deque(maxlen=_WAITING_MAX)
 
 
@@ -42,6 +45,15 @@ def take(raw: bytes) -> int | None:
             _waiting.remove(entry)
             return entry[1]
     return None
+
+
+def receiver() -> str | None:
+    """Our own radio, that measured it. Two radios give one transmitter different values."""
+    from app.services.radio_runtime import radio_runtime
+
+    info = getattr(radio_runtime.meshcore, "self_info", None)
+    key = info.get("public_key") if isinstance(info, dict) else None
+    return str(key).lower()[:_KEY_CHARS] if key else None
 
 
 class _Hook:

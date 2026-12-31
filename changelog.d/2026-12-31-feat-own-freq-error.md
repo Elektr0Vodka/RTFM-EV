@@ -1,6 +1,6 @@
 ## Update 2026-12-31 (the frequency error of packets your own radio hears)
 
-Branch: `feat/own-freq-error`. Migration `_221` (`raw_packets.freq_error`, `packet_receptions.freq_error`).
+Branch: `feat/own-freq-error`. Migration `_221` (`raw_packets.freq_error`, `packet_receptions.freq_error` and `freq_radio`).
 
 ### Radio
 
@@ -11,7 +11,7 @@ Branch: `feat/own-freq-error`. Migration `_221` (`raw_packets.freq_error`, `pack
 
 - A packet shows its **Frequency error** in the list and the details, and the CSV of the packet history has it as a new last column.
 - **Relay reception** has the middle value per relay, with the lowest and highest in the details of a relay. The column is only there when something was measured.
-- Only compare values of the same radio: it has a deviation of its own. Not measured shows nothing, never 0.
+- Only compare values of the same radio: it has a deviation of its own. After a change of radio, Relay reception uses the newest one only. Not measured shows nothing, never 0.
 
 ### MQTT
 

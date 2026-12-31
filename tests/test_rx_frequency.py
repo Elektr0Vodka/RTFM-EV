@@ -7,6 +7,7 @@ import ast
 import asyncio
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from meshcore import EventType, MeshCore
@@ -16,6 +17,7 @@ from app.companion_bridge import frames as bridge_frames
 from app.companion_bridge.server import CompanionBridge
 from app.event_handlers import on_rx_log_data
 from app.fanout.mqtt_community import _prepare_community_packet
+from app.radio import radio_manager
 from app.rx_log_frames import ASK, STOP, PacketParts, granted
 from app.services import rx_frequency
 from app.services.radio_commands import refresh_self_info
@@ -311,6 +313,28 @@ async def test_stored_with_the_packet_and_in_the_reports(test_db, client):
     detail = (await client.get(f"/api/packets/relay-reception/relay?{window}&relay=57")).json()
     assert detail["totals"]["frequency"]["median"] == -230
     assert [copy["freq_error"] for copy in detail["recent"]] == [-222, -245, None, -230]
+
+
+async def test_a_report_never_mixes_two_radios(test_db, client, monkeypatch):
+    from app.packet_processor import process_raw_packet
+
+    # The same relay, heard by one radio, then another, and at last without a measurement.
+    heard = [("aa" * 32, 300), ("aa" * 32, 310), ("BB" * 32, -50), ("BB" * 32, -60), (None, None)]
+    for n, (key, error) in enumerate(heard):
+        radio = SimpleNamespace(self_info={"public_key": key} if key else {})
+        monkeypatch.setattr(radio_manager, "_meshcore", radio)
+        await process_raw_packet(flood("a757", n), timestamp=1000 + n, freq_error=error)
+
+    async def seen(end: int):
+        window = f"start_ts=900&end_ts={end}"
+        report = (await client.get(f"/api/packets/relay-reception?{window}")).json()
+        detail = (await client.get(f"/api/packets/relay-reception/relay?{window}&relay=57")).json()
+        assert detail["totals"]["frequency"] == report["relays"][0]["frequency"]
+        f = report["relays"][0]["frequency"]
+        return (f["measured"], f["low"], f["high"]), [c["freq_error"] for c in detail["recent"]]
+
+    assert await seen(2000) == ((2, -60, -50), [None, -60, -50, None, None])
+    assert await seen(1001) == ((2, 300, 310), [310, 300])  # before the change
 
 
 @pytest.mark.parametrize(

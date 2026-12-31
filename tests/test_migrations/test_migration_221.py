@@ -14,7 +14,7 @@ async def test_old_rows_are_unknown_and_a_second_run_changes_nothing():
         await migrate(conn)
         cursor = await conn.execute("SELECT * FROM raw_packets")
         assert await cursor.fetchall() == [(1, 7.5, None)]
-        cursor = await conn.execute("SELECT freq_error FROM packet_receptions")
+        cursor = await conn.execute("SELECT freq_error, freq_radio FROM packet_receptions")
         assert await cursor.fetchall() == []
 
 

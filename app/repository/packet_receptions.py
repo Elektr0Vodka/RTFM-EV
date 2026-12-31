@@ -47,6 +47,15 @@ _COLUMNS = (
 )
 
 
+# The radio that measured the newest frequency error in the window. Each radio is beside
+# the frequency itself, so after a change of radio the values of the other one are left out.
+_FREQ_RADIO = """(
+    SELECT freq_radio FROM packet_receptions
+    WHERE observed_at >= :start AND observed_at <= :end AND freq_error IS NOT NULL
+    ORDER BY observed_at DESC, id DESC LIMIT 1
+)"""
+
+
 @dataclass(frozen=True)
 class RelayStatsRow:
     """Aggregated receptions of one relay (``relay_hex`` ``''`` = heard from the origin).
@@ -191,12 +200,13 @@ class PacketReceptionRepository:
         last_hop_hex: str | None,
         path_hex: str | None,
         freq_error: int | None = None,
+        freq_radio: str | None = None,
     ) -> int:
         async with db.tx() as conn:
             async with conn.execute(
                 "INSERT INTO packet_receptions (raw_packet_id, payload_hash, observed_at, snr, "
                 "rssi, payload_type, route_type, hop_count, hash_size, last_hop_hex, path_hex, "
-                "freq_error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "freq_error, freq_radio) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     raw_packet_id,
                     payload_hash,
@@ -210,6 +220,7 @@ class PacketReceptionRepository:
                     last_hop_hex,
                     path_hex,
                     freq_error,
+                    freq_radio,
                 ),
             ) as cursor:
                 return int(cursor.lastrowid or 0)
@@ -317,16 +328,17 @@ class PacketReceptionRepository:
     async def relay_frequencies(start_ts: int, end_ts: int) -> dict[str, list[tuple[int, int]]]:
         """``(frequency error, copies)`` per relay hash, of the copies that have one.
 
-        Without the copies heard from the origin: those are many transmitters.
+        Of one radio: the one that measured last in the window. Without the copies heard from the origin: those are many transmitters.
         """
         found: dict[str, list[tuple[int, int]]] = {}
         async with db.readonly() as conn:
             async with conn.execute(
                 "SELECT last_hop_hex, freq_error, COUNT(*) AS n FROM packet_receptions "
-                "WHERE observed_at >= ? AND observed_at <= ? "
+                "WHERE observed_at >= :start AND observed_at <= :end "
                 "AND freq_error IS NOT NULL AND last_hop_hex IS NOT NULL "
+                f"AND freq_radio IS {_FREQ_RADIO} "
                 "GROUP BY last_hop_hex, freq_error",
-                (start_ts, end_ts),
+                {"start": start_ts, "end": end_ts},
             ) as cursor:
                 for row in await cursor.fetchall():
                     found.setdefault(row["last_hop_hex"], []).append((row["freq_error"], row["n"]))
@@ -358,11 +370,18 @@ class PacketReceptionRepository:
         """The relay's newest copies in the window, each with (first copy?, relays).
 
         "First" and the relay count are judged over every copy of the packet in
-        the window, not only this relay's.
+        the window, not only this relay's. The frequency error is of the same radio as in
+        :meth:`relay_frequencies`; None for a copy that another radio heard.
         """
         where, params = relay_filter("COALESCE(r.last_hop_hex, '')", relay_hexes)
         params.update(start=start_ts, end=end_ts, limit=limit)
-        cols = ", ".join(f"r.{c.strip()}" for c in _COLUMNS.split(","))
+        same_radio = f"r.freq_error IS NOT NULL AND r.freq_radio IS {_FREQ_RADIO}"
+        cols = ", ".join(
+            f"CASE WHEN {same_radio} THEN r.freq_error END AS freq_error"
+            if (name := c.strip()) == "freq_error"
+            else f"r.{name}"
+            for c in _COLUMNS.split(",")
+        )
         async with db.readonly() as conn:
             async with conn.execute(
                 f"""
