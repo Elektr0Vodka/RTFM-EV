@@ -268,7 +268,7 @@ describe('SpamProfilesCard', () => {
     expect(screen.getByRole('button', { name: 'Import file' })).toBeEnabled();
   });
 
-  it('cannot apply while Spam Guard is switched off', async () => {
+  it('cannot apply while RichGuard is switched off', async () => {
     renderCard({ enabled: false });
     const row = await screen.findByTestId('spam-profile-1');
     expect(within(row).getByRole('button', { name: 'Apply the profile Spam wave' })).toBeDisabled();

@@ -163,7 +163,7 @@ describe('CommandPalette tools, settings and repeaters', () => {
         'Trace',
         'Packets',
         'Watches',
-        'Spam Guard',
+        'RichGuard',
         'Wardrive',
         'Channel Registry',
         'Show Channel Finder',
@@ -178,7 +178,7 @@ describe('CommandPalette tools, settings and repeaters', () => {
     expect(within(group('Monitor')).getByText('My Node')).toBeInTheDocument();
     expect(within(group('Packet tools')).getByText('Packets')).toBeInTheDocument();
     expect(within(group('Monitor')).getByText('Watches')).toBeInTheDocument();
-    expect(within(group('Protection')).getByText('Spam Guard')).toBeInTheDocument();
+    expect(within(group('Protection')).getByText('RichGuard')).toBeInTheDocument();
     expect(within(group('Library')).getByText('Show Channel Finder')).toBeInTheDocument();
   });
 
@@ -206,13 +206,22 @@ describe('CommandPalette tools, settings and repeaters', () => {
     expect(follows('Chat tools', 'Map')).toBeTruthy();
   });
 
+  it('finds RichGuard by its name, by "spam" and by its earlier name', () => {
+    renderPalette([], [], { spamGuardEnabled: true });
+    const input = document.querySelector('[cmdk-input]')!;
+    for (const query of ['richguard', 'spam', 'Spam Guard']) {
+      fireEvent.change(input, { target: { value: query } });
+      expect(screen.getByRole('option', { name: 'RichGuard' })).toBeInTheDocument();
+    }
+  });
+
   it('leaves out the tools of switched-off features', () => {
     renderPalette([]);
 
     expect(toolNames()).toHaveLength(ALL_TOOL_KEYS.length - 2);
     // A group with nothing left in it has no heading.
     expect(hasGroup('Protection')).toBe(false);
-    expect(toolNames()).not.toContain('Spam Guard');
+    expect(toolNames()).not.toContain('RichGuard');
     expect(toolNames()).not.toContain('Wardrive');
   });
 

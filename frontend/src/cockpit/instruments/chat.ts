@@ -5,7 +5,7 @@ import type { Instrument, InstrumentDef, InstrumentFrame } from './types';
 /**
  * The chat instrument. What it shows is the user's choice: nothing, counts
  * only, or names and text (see `chatModel.ts` for what may never appear). It
- * also carries the two alerts that are about messages: Spam Guard in lockdown
+ * also carries the two alerts that are about messages: RichGuard in lockdown
  * and a distress call.
  */
 

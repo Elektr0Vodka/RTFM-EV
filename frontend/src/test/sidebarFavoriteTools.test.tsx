@@ -200,7 +200,7 @@ describe('favorite tools in the sidebar', () => {
       sidebar_favorites_order: ['tool:spam-guard', 'tool:map', 'tool:snmp'],
     });
     rerender(<StoredSidebar onSave={onSave} spamGuardEnabled />);
-    expect(favoriteToolNames()).toEqual(['Spam Guard', 'Node Map', 'SNMP']);
+    expect(favoriteToolNames()).toEqual(['RichGuard', 'Node Map', 'SNMP']);
   });
 
   it('gives the buddy one anchor per tool, in Tools', () => {

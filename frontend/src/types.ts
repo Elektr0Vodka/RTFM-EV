@@ -1103,13 +1103,13 @@ export interface Message {
    */
   smaz?: boolean;
   /**
-   * True when Spam Guard flagged this incoming channel message as spam, at
+   * True when RichGuard flagged this incoming channel message as spam, at
    * ingest or afterwards (earlier copies of a campaign arrive in a
    * `message_spam` event). Hidden by the chat "Hide spam" filter.
    */
   spam?: boolean;
   /**
-   * True when Spam Guard's duplicate suppression caught this incoming channel
+   * True when RichGuard's duplicate suppression caught this incoming channel
    * message: a repeat of a message seen shortly before. A marker only.
    */
   duplicate?: boolean;
@@ -2129,14 +2129,14 @@ export interface AppSettings {
   llm_model?: string;
   /** The key itself is write-only and never in a response. */
   llm_api_key_set?: boolean;
-  /** Master switch for Spam Guard (channel spam detection). */
+  /** Master switch for RichGuard (channel spam detection). */
   spam_guard_enabled?: boolean;
   /**
-   * Chat "Hide spam" filter: hide incoming channel messages Spam Guard flagged
+   * Chat "Hide spam" filter: hide incoming channel messages RichGuard flagged
    * as spam, and keep them out of unread counts, mentions and Web Push.
    */
   hide_spam?: boolean;
-  /** Chat "Hide duplicates" filter: hide messages Spam Guard suppressed as a duplicate (display only). */
+  /** Chat "Hide duplicates" filter: hide messages RichGuard suppressed as a duplicate (display only). */
   hide_duplicates?: boolean;
   /** Hide senders on an enabled bot list in chat, unread counts, mentions and Web Push. */
   hide_bots?: boolean;
@@ -5291,7 +5291,7 @@ export interface HostRepeaterStats {
   recent: HostRepeaterDecision[];
 }
 
-// ── Spam Guard (channel spam detection) ─────────────────────────────────
+// ── RichGuard (channel spam detection) ─────────────────────────────────
 
 export type SpamGuardMode = 'monitor' | 'protect';
 export type SpamGuardSensitivity = 'relaxed' | 'balanced' | 'strict';
@@ -5469,7 +5469,7 @@ export interface SpamPatternResult {
   /** There were more messages than could be checked in time. */
   limited: boolean;
   matched: number;
-  /** Matches from names Spam Guard knows: let through, unless the block is for everyone. */
+  /** Matches from names RichGuard knows: let through, unless the block is for everyone. */
   known: number;
   known_people: number;
   /** Set when the pattern cannot be saved because it matches ordinary chat. */
@@ -5642,7 +5642,7 @@ export interface SpamGuardReplayRequest {
 /** Which library of the filter library a profile belongs to. */
 export type FilterProfileKind = 'spam_guard';
 
-/** What a Spam Guard profile holds. Channels, keys and exceptions are never part of it. */
+/** What a RichGuard profile holds. Channels, keys and exceptions are never part of it. */
 export interface SpamGuardProfilePayload {
   mode: SpamGuardMode;
   sensitivity: SpamGuardSensitivity;
@@ -5948,7 +5948,7 @@ export interface BotListsState {
   /** Entries of all enabled lists minus the exceptions. */
   effective: { names: string[]; keys: string[] };
   limits: { entries_per_list: number; effective: number };
-  /** What Block forwards is doing right now (Spam Guard decides). */
+  /** What Block forwards is doing right now (RichGuard decides). */
   forward: BotForwardStatus;
 }
 

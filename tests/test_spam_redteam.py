@@ -1,4 +1,4 @@
-"""Spam Guard against a simulated attack on a busy mesh (see ``tests/spam_redteam.py``)."""
+"""RichGuard against a simulated attack on a busy mesh (see ``tests/spam_redteam.py``)."""
 
 import pytest
 

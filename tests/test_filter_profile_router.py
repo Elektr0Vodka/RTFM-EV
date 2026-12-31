@@ -1,4 +1,4 @@
-"""Tests for the filter library API, with Spam Guard as the kind."""
+"""Tests for the filter library API, with RichGuard as the kind."""
 
 import json
 
@@ -67,7 +67,7 @@ async def test_save_current_then_modify_then_revert(runtime, client):
         }
         assert state["in_use"] == {"profile_id": profile_id, "modified": False}
 
-        # The user changes a value in the Spam Guard form.
+        # The user changes a value in the RichGuard form.
         changed = runtime.config.model_copy(update={"sensitivity": "strict"})
         assert await runtime.save_config(runtime.version, changed) is not None
         state = (await client.get(URL, params={"kind": "spam_guard"})).json()

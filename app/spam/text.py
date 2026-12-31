@@ -1,4 +1,4 @@
-"""Text analysis for Spam Guard (pure, no I/O).
+"""Text analysis for RichGuard (pure, no I/O).
 
 Everything the detector needs to compare channel messages and judge sender
 names: a normalised form that survives the usual tricks for making copies of

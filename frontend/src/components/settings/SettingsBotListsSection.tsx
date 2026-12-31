@@ -22,7 +22,7 @@ import { BotListDialog } from './BotListDialog';
 import { BotListReviewDialog } from './BotListReviewDialog';
 import { SubscribeBotListDialog } from './SubscribeBotListDialog';
 
-/** Several Spam Guard or host repeater events in a burst become one reload. */
+/** Several RichGuard or host repeater events in a burst become one reload. */
 const STATUS_RELOAD_MS = 400;
 /** Exception names shown before Show more. */
 const EXCEPTIONS_PAGE = 50;
@@ -45,7 +45,7 @@ function readText(file: File): Promise<string> {
 }
 
 /**
- * Bot lists, the Bot lists tab of the Spam Guard page: the Hide bots switch,
+ * Bot lists, the Bot lists tab of the RichGuard page: the Hide bots switch,
  * the lists with their Enabled and Block forwards switches, file import and
  * export, and the names that are never a bot.
  */
@@ -78,7 +78,7 @@ export function SettingsBotListsSection({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The status of Block forwards depends on Spam Guard and on the host repeater
+  // The status of Block forwards depends on RichGuard and on the host repeater
   // being armed; follow both. A burst of events becomes one reload.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;

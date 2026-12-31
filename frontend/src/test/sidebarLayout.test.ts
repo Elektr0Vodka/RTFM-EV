@@ -127,7 +127,7 @@ describe('tool group order (markers in sidebar_tool_order)', () => {
   });
 
   it('moves shown groups and keeps a group that is not shown in its slot', () => {
-    // Protection is not shown (Spam Guard off): moving Library up past Network
+    // Protection is not shown (RichGuard off): moving Library up past Network
     // leaves Protection where it was.
     const shown = NAV_GROUPS.filter((g) => g !== 'protect');
     const next = replaceShownGroupOrder(NAV_GROUPS, [...shown.slice(0, 4), 'library', 'network']);

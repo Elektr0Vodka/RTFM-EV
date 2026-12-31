@@ -211,7 +211,7 @@ interface ConversationPaneProps {
   onHideMalformedChange?: (hide: boolean) => void;
   hideNameFiltered?: boolean;
   onHideNameFilteredChange?: (hide: boolean) => void;
-  /** Spam Guard master switch: the page and the chat spam actions exist only while on. */
+  /** RichGuard master switch: the page and the chat spam actions exist only while on. */
   spamGuardEnabled?: boolean;
   hideSpam?: boolean;
   onHideSpamChange?: (hide: boolean) => void;

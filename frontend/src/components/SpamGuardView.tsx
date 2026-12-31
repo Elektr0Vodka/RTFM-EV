@@ -27,7 +27,7 @@ import { PageBody, PageHeader, PageShell } from './ui/page';
 import { PageTabs } from './ui/tabs';
 
 /**
- * The tabs that need Spam Guard's state. The settings form lives here, above
+ * The tabs that need RichGuard's state. The settings form lives here, above
  * the tabs, because its fields are spread over several of them: an edit
  * survives a switch to another tab, and one Save stores them all.
  */
@@ -78,7 +78,7 @@ function SpamGuardPanels({
 }
 
 /**
- * Tools page for Spam Guard: channel spam detection that, in Protect mode,
+ * Tools page for RichGuard: channel spam detection that, in Protect mode,
  * keeps the host repeater from forwarding spam. It judges behaviour (the same
  * text under made-up names, floods of copies, repeaters that inject spam),
  * never a person; every automatic block expires. The page is only reachable
@@ -87,9 +87,9 @@ function SpamGuardPanels({
  * On an OpenHop node the page also holds the node's own policy editor (the
  * Policy tab), which Settings > OpenHop then leaves out.
  *
- * The Bot lists tab works without Spam Guard: marking and hiding bots in chat
+ * The Bot lists tab works without RichGuard: marking and hiding bots in chat
  * does not need it. Settings links here, so the page can be opened while
- * Spam Guard is off; it then shows only that tab.
+ * RichGuard is off; it then shows only that tab.
  */
 export function SpamGuardView({
   contacts,
@@ -131,7 +131,7 @@ export function SpamGuardView({
     ? (['bot-lists'] as SpamTab[])
     : SPAM_TABS.filter((name) => name !== 'policy' || isOpenHop);
   // The radio is no longer an OpenHop node: its tab is gone, fall back.
-  // With Spam Guard off only Bot lists is left.
+  // With RichGuard off only Bot lists is left.
   const shown: SpamTab = spamOff ? 'bot-lists' : tab === 'policy' && !isOpenHop ? 'overview' : tab;
 
   return (

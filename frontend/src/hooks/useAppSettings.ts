@@ -149,7 +149,7 @@ export function useAppSettings() {
     }
   }, []);
 
-  // Chat "Hide spam" filter (Spam Guard's flag), same pattern.
+  // Chat "Hide spam" filter (RichGuard's flag), same pattern.
   const handleSetHideSpam = useCallback(async (hide: boolean) => {
     setAppSettings((prev) => (prev ? { ...prev, hide_spam: hide } : prev));
     try {
@@ -165,7 +165,7 @@ export function useAppSettings() {
     }
   }, []);
 
-  // Chat "Hide duplicates" filter (Spam Guard's duplicate flag), same pattern.
+  // Chat "Hide duplicates" filter (RichGuard's duplicate flag), same pattern.
   const handleSetHideDuplicates = useCallback(async (hide: boolean) => {
     setAppSettings((prev) => (prev ? { ...prev, hide_duplicates: hide } : prev));
     try {

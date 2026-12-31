@@ -90,4 +90,4 @@ Everything goes through the radio's own command line and never transmits. Replie
 - **As the radio:** OpenHop speaks the companion protocol over TCP (default port 5000), so point RTFM-EV at its host and port like any TCP radio.
 - **As a managed node:** when the connected node is detected as OpenHop, an **OpenHop** section appears in Settings with Node panes (Config, System, Update, CAD) and Mesh panes (Policy, Plugins, Transport keys, MQTT). They use OpenHop's REST API; set the API URL and token (write-only) under **Settings > Radio > OpenHop management** first. Actions with real-world effect ask for confirmation. With the API set, the My Node airtime and receive-error charts read from the OpenHop API.
 
-Spam Guard on an OpenHop radio: see [Protection](protection.md#spam-guard-on-an-openhop-radio).
+RichGuard on an OpenHop radio: see [Protection](protection.md#richguard-on-an-openhop-radio).

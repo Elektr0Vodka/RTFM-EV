@@ -242,7 +242,7 @@ class TestEndpoint:
 
     @pytest.mark.asyncio
     async def test_a_rule_name_does_not_carry_a_channel_key(self, test_db, client):
-        # Spam Guard names its OpenHop rules after the channel key; for a
+        # RichGuard names its OpenHop rules after the channel key; for a
         # private channel that key is the secret.
         await ChannelRepository.upsert(key=FAMILY, name="Family")
         await test_db.conn.execute(

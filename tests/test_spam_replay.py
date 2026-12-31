@@ -1,4 +1,4 @@
-"""Spam Guard replay: an evidence log run through a fresh detector with other settings."""
+"""RichGuard replay: an evidence log run through a fresh detector with other settings."""
 
 from app.spam import evidence as ev
 from app.spam.detector import SpamDetector

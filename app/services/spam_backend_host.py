@@ -1,8 +1,8 @@
-"""Spam Guard enforcement on the host repeater.
+"""RichGuard enforcement on the host repeater.
 
 Hands the rendered rule set to the host repeater's forwarding engine as its
 managed rule layers (``ForwardingEngine.set_managed_rules``). The rules live in
-memory only: the user's stored policy is never touched, and the Spam Guard
+memory only: the user's stored policy is never touched, and the RichGuard
 runtime re-applies them after a restart.
 
 Whether a drop has any effect on air is the host repeater's business: it only

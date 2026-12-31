@@ -2,12 +2,12 @@
 
 Six hours of ordinary chat by regulars, then three hours in which the chat
 goes on and several kinds of spam attack overlap. Every message is judged by
-the rules Spam Guard has in force at that moment:
+the rules RichGuard has in force at that moment:
 
 - OpenHop forwards a packet before RTFM-EV sees it, so it is judged by the
   rules rendered before the message is ingested (``NodePolicy``, the port of
   OpenHop's policy engine, on a real encrypted GRP_TXT frame).
-- The host repeater judges a frame after Spam Guard has seen it, so it is
+- The host repeater judges a frame after RichGuard has seen it, so it is
   judged after ``ingest`` and ``decide(rematch=...)`` (``evaluate_layers``).
 
 Names, texts and scenarios are our own. Deterministic for a given seed.
@@ -32,7 +32,7 @@ START = 1_800_000_000.0
 CHAT_SECONDS = 6 * 3600
 ATTACK_SECONDS = 3 * 3600
 # Measured, but not part of the gate: a regular's name copied by a spammer on
-# another repeater. Spam Guard never blocks a name, so only its text can stop it.
+# another repeater. RichGuard never blocks a name, so only its text can stop it.
 EXCLUDED_KINDS = frozenset({"copied_name"})
 
 REGULARS = [
@@ -446,7 +446,7 @@ def stored_chat(seed: int) -> list[tuple[str, int, float, float]]:
 
 def simulate(seed: int = 7, *, fresh_start: bool = True, **overrides) -> Result:
     """Run the scenario. ``fresh_start`` learns from a day of stored chat first,
-    as Spam Guard does when it starts without saved state."""
+    as RichGuard does when it starts without saved state."""
     clock = _Clock()
     config = SpamConfig(
         mode="protect", channels=[{"key": PUBLIC, "name": "Public"}], overrides=overrides

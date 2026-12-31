@@ -1,4 +1,4 @@
-"""Spam Guard detector (pure, no I/O, clock injected).
+"""RichGuard detector (pure, no I/O, clock injected).
 
 Channel messages go in through ``ingest``; ``decide`` turns what was seen into
 expiring *blocks*. A block describes spam behaviour, never a person:
@@ -129,7 +129,7 @@ MAX_PEOPLE_BLOCK_SECONDS = 7 * 86400
 MANUAL_TEXT_MIN_CHARS = 12
 # Blocks on what a message says.
 _TEXT_KINDS = frozenset({"text", "words", "pattern"})
-# Text blocks the user made: they only stop names Spam Guard does not know.
+# Text blocks the user made: they only stop names RichGuard does not know.
 _USER_TEXT_REASONS = frozenset({"manual", "marked_spam"})
 # A flood of made-up names through many repeaters at once, faster than blocks on
 # single repeaters can follow: only known people get through for a while.
@@ -199,7 +199,7 @@ class Event:
     exempt: bool = False
     # Random characters or a clock that was never set (``app/malformed.py``).
     malformed: bool = False
-    # Unreadable random text from a name Spam Guard does not know.
+    # Unreadable random text from a name RichGuard does not know.
     unreadable: bool = False
     # Caught by a block that can wrongly catch a regular (rotation, campaign,
     # lockdown, or a repeater block that lets known people through).
@@ -508,7 +508,7 @@ class SpamDetector:
         return entry is not None and entry[2] >= self.tunables.known_min_msgs
 
     def seed_known(self, rows: Iterable[tuple[str, int, float, float]]) -> int:
-        """Learn known people from chat stored before Spam Guard started reading.
+        """Learn known people from chat stored before RichGuard started reading.
 
         ``rows`` are ``(name, genuine messages, first seen, last seen)``. A fresh
         start would otherwise treat every regular as new, and a few of them
@@ -1291,7 +1291,7 @@ class SpamDetector:
     def _correct_campaigns(self, long_window: list[Event], now: float) -> None:
         """Stop a campaign block that keeps catching regulars.
 
-        People Spam Guard knows, each heard from where they usually are, saying
+        People RichGuard knows, each heard from where they usually are, saying
         the same thing is ordinary chat. A spammer copying a regular's name
         usually comes from somewhere else, so such a copy does not count. The
         key is held off for a day so the same messages do not bring it back.
@@ -1903,7 +1903,7 @@ class SpamDetector:
         }
 
     def auto_protect_status(self) -> dict[str, Any] | None:
-        """Whether and when Spam Guard switches itself from Monitor to Protect.
+        """Whether and when RichGuard switches itself from Monitor to Protect.
 
         None unless in Monitor with ``auto_protect`` on. ``waiting`` says what
         holds it back (``paused``, ``marked_genuine``, ``held``), or is None.
@@ -2140,7 +2140,7 @@ class SpamDetector:
             if isinstance(items, list):
                 target.extend(item for item in items if isinstance(item, dict))
         if state and self.trust_contacts and (not isinstance(version, int) or version < 3):
-            # Said once, where the user looks for what Spam Guard did.
+            # Said once, where the user looks for what RichGuard did.
             self._note("contact_trust_changed")
             self._mark()
 
@@ -2243,7 +2243,7 @@ class SpamDetector:
         if len(text) < MANUAL_TEXT_MIN_CHARS:
             raise ValueError(
                 f"Use at least {MANUAL_TEXT_MIN_CHARS} characters of the spam message: "
-                "Spam Guard blocks spam messages, not single words or names"
+                "RichGuard blocks spam messages, not single words or names"
             )
         key = text_key(text)
         self.suppressed.pop(key, None)
@@ -2267,10 +2267,10 @@ class SpamDetector:
 
     def pattern_channel(self, channel: str | None) -> str | None:
         """The channel a pattern is for, None for all of them; ValueError when
-        Spam Guard does not read it."""
+        RichGuard does not read it."""
         key = channel.strip().upper() if channel else None
         if key is not None and key not in self.config.detected_channels():
-            raise ValueError("That channel is not protected, or Spam Guard does not read it")
+            raise ValueError("That channel is not protected, or RichGuard does not read it")
         return key
 
     def _do_block_pattern(
@@ -2282,7 +2282,7 @@ class SpamDetector:
         everyone: object = False,
     ) -> dict[str, Any]:
         """Block messages a regular expression is found in: on one channel, or on
-        every channel Spam Guard reads without ``channel``. ``keep`` leaves it in
+        every channel RichGuard reads without ``channel``. ``keep`` leaves it in
         place until it is removed; otherwise it ends within a week. ``everyone``
         also stops known people, trusted names and trusted contacts; only ``True``
         itself counts. The same pattern on the same channel replaces the earlier
@@ -2319,7 +2319,7 @@ class SpamDetector:
     ) -> dict[str, Any]:
         if sender and self.is_known(sender):
             raise ValueError(
-                f"{sender} is someone Spam Guard knows, so it does not block what they say. "
+                f"{sender} is someone RichGuard knows, so it does not block what they say. "
                 "If they keep repeating it, the repeat guard already slows that down"
             )
         length = max(self.tunables.text_rule_chars, MANUAL_TEXT_MIN_CHARS)

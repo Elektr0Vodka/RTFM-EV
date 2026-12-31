@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 // "Newest first" or "Oldest first" for the time-ordered lists outside the chat
-// (Mentions, Bookmarks, Message Search, Spam Guard, contact history, fleet log).
+// (Mentions, Bookmarks, Message Search, RichGuard, contact history, fleet log).
 // One choice per list, per browser (localStorage), like the chat list sort. The
 // default is what each list always did: newest first. The chat itself, MeshDeck
 // and the Packets pages keep their own order setting.

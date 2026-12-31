@@ -29,7 +29,7 @@ def _file(*names):
 
 @pytest.fixture
 def guard(test_db, monkeypatch):
-    """A Spam Guard runtime of this test's own, in place of the global one."""
+    """A RichGuard runtime of this test's own, in place of the global one."""
     runtime = SpamGuardRuntime()
     runtime.host = HostBackend(HostRepeaterRuntime())
     monkeypatch.setattr(spam_guard_module, "spam_guard", runtime)

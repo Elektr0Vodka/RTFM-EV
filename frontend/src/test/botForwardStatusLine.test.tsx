@@ -14,7 +14,7 @@ describe('BotForwardStatusLine', () => {
   it('says why it waits', () => {
     render(<BotForwardStatusLine forward={{ state: 'paused', channels: 0, names: 1 }} />);
     expect(screen.getByTestId('spam-bot-forward-line')).toHaveTextContent(
-      'Bot lists: Waiting: Spam Guard is paused, 1 name.'
+      'Bot lists: Waiting: RichGuard is paused, 1 name.'
     );
   });
 

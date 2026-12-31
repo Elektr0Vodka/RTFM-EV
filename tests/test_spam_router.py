@@ -1,4 +1,4 @@
-"""Spam Guard API: state, versioned settings, actions, rendered rules, health."""
+"""RichGuard API: state, versioned settings, actions, rendered rules, health."""
 
 import json
 

@@ -83,7 +83,7 @@ async function renderAction(state = makeState(), onLeave?: () => void) {
 }
 
 function openPanel() {
-  fireEvent.click(screen.getByRole('button', { name: 'Block this repeater in Spam Guard' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Block this repeater in RichGuard' }));
 }
 
 beforeEach(() => {
@@ -128,14 +128,14 @@ describe('ContactSpamRepeaterAction', () => {
     await renderAction();
     openPanel();
 
-    const dialog = screen.getByRole('dialog', { name: 'Block this repeater in Spam Guard' });
+    const dialog = screen.getByRole('dialog', { name: 'Block this repeater in RichGuard' });
     expect(dialog).toHaveTextContent('Hilltop');
     const preview = within(dialog).getByTestId('repeater-hop-preview');
     expect(preview).toHaveTextContent('Will block hash 27AB (2 bytes).');
     expect(preview).toHaveTextContent('blocked along with it: Twin');
     expect(preview).not.toHaveTextContent('Valley');
     expect(preview).toHaveTextContent('Only routes written with 2 byte hashes match.');
-    expect(preview).toHaveTextContent('People Spam Guard knows still get through.');
+    expect(preview).toHaveTextContent('People RichGuard knows still get through.');
     expect(preview).toHaveTextContent('It hides nothing in your own chat.');
     expect(preview).toHaveTextContent('It lasts 6 h');
     expect(mocks.spamGuardAction).not.toHaveBeenCalled();
@@ -200,7 +200,7 @@ describe('ContactSpamRepeaterAction', () => {
     expect(preview).toHaveTextContent('also marked as spam in your chat');
     // A block that also stops known people lasts a week at most.
     expect(preview).toHaveTextContent('It lasts 7 d');
-    expect(preview).toHaveTextContent('Spam Guard is in Monitor mode');
+    expect(preview).toHaveTextContent('RichGuard is in Monitor mode');
   });
 
   it('warns about an unarmed host repeater in Protect mode', async () => {
@@ -213,7 +213,7 @@ describe('ContactSpamRepeaterAction', () => {
     await renderAction(makeState({ block_list: [block('27AB', { channel: PUBLIC })] }));
 
     expect(screen.getByText(/Public, ends in/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Spam Guard block 27AB' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove RichGuard block 27AB' }));
     await waitFor(() =>
       expect(mocks.spamGuardAction).toHaveBeenCalledWith('unblock', { key: 'hop:27AB' }, undefined)
     );
@@ -227,20 +227,20 @@ describe('ContactSpamRepeaterAction', () => {
 
   it('offers nothing to add when all three lengths are blocked', async () => {
     await renderAction(makeState({ block_list: [block('27'), block('27AB'), block('27AB11')] }));
-    expect(screen.getAllByRole('button', { name: /Remove Spam Guard block/ })).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: /Remove RichGuard block/ })).toHaveLength(3);
     expect(screen.queryByRole('button', { name: /Block another/ })).toBeNull();
   });
 
-  it('is disabled with the reason and a way to the page while Spam Guard is off', async () => {
+  it('is disabled with the reason and a way to the page while RichGuard is off', async () => {
     const onLeave = vi.fn();
     await renderAction(makeState({ enabled: false }), onLeave);
 
     const card = screen.getByTestId('contact-spam-repeater');
     expect(
-      within(card).getByRole('button', { name: 'Block this repeater in Spam Guard' })
+      within(card).getByRole('button', { name: 'Block this repeater in RichGuard' })
     ).toBeDisabled();
-    expect(card).toHaveTextContent('Spam Guard is switched off');
-    fireEvent.click(within(card).getByRole('button', { name: 'Open Spam Guard' }));
+    expect(card).toHaveTextContent('RichGuard is switched off');
+    fireEvent.click(within(card).getByRole('button', { name: 'Open RichGuard' }));
     expect(onLeave).toHaveBeenCalled();
     expect(window.location.hash).toBe('#spam-guard');
     expect(mocks.spamGuardAction).not.toHaveBeenCalled();
@@ -251,8 +251,6 @@ describe('ContactSpamRepeaterAction', () => {
     mocks.getSpamGuard.mockRejectedValue(new Error('boom'));
     render(<ContactSpamRepeaterAction contact={HILLTOP} contacts={CONTACTS} />);
     expect(await screen.findByText(/boom/)).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Block this repeater in Spam Guard' })
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Block this repeater in RichGuard' })).toBeDisabled();
   });
 });

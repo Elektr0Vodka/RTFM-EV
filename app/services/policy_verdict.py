@@ -8,7 +8,7 @@ packet the way the node does, so the packet feed can show "Drop rule <name>".
 It is an indication, never the node's own verdict:
 
 - the document is a copy, refreshed at most every ``REFRESH_SECONDS`` (and
-  whenever Spam Guard syncs its rules or the policy is saved through us), so a
+  whenever RichGuard syncs its rules or the policy is saved through us), so a
   rule changed on the node itself shows up to a minute late;
 - a rule made because of a packet is not on the node when that packet passes;
 - a rule on ``mode`` or ``rx_radio_id`` cannot be judged from here. Evaluation

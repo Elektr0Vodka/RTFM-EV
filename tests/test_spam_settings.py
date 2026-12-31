@@ -1,4 +1,4 @@
-"""Spam Guard settings: tunables, presets, layering."""
+"""RichGuard settings: tunables, presets, layering."""
 
 from hashlib import sha256
 

@@ -1,7 +1,7 @@
 """Bot lists: lists of known bots that users keep, share as files and enable.
 
 An enabled list marks its senders in chat; Hide bots (an app setting) hides
-them; Block forwards asks Spam Guard to keep them off the air. Nothing here
+them; Block forwards asks RichGuard to keep them off the air. Nothing here
 transmits.
 """
 

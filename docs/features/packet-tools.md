@@ -24,7 +24,7 @@ Decoding of packets from other firmware and apps:
 - meshcore_fuota firmware update packets show as **FUOTA** with their fields decoded.
 - MeshCoreNG Location and Atlas, CubeCell discovery responses, and RAW_CUSTOM frames from MeshCore SAR, SigurdOS and the Reticulum MeshCore interface are named.
 - A channel datagram RTFM-EV does not decode is named after the project it belongs to (for example "MCO Advanced data").
-- With an OpenHop radio, each packet shows the policy rule that decides it; see [Protection](protection.md#spam-guard-on-an-openhop-radio).
+- With an OpenHop radio, each packet shows the policy rule that decides it; see [Protection](protection.md#richguard-on-an-openhop-radio).
 - With meshcomod Full capture on, damaged frames show with **Show damaged frames**; see [meshcomod](contacts-and-radio.md#meshcomod-dmc-ev-firmware).
 
 **Who heard this,** in every packet breakdown: the packet hash, links to its page on your analyzer sites (Settings > Data and storage > External analyzers), and on request the analyzer's observers that received the same packet, with region, time, RSSI and SNR. Which analyzer is asked is set under Settings > Data and storage > External analyzers (meshcore-analyzer.eu by default).

@@ -25,11 +25,11 @@ function readText(file: File): Promise<string> {
 }
 
 /**
- * Spam Guard profiles: saved sets of detection settings plus the mode, applied
+ * RichGuard profiles: saved sets of detection settings plus the mode, applied
  * by hand and shared as files. The card works with the saved settings only, so
  * everything that reads or writes them waits while the form below has edits.
  *
- * `version` is the Spam Guard settings version: a change there can make the
+ * `version` is the RichGuard settings version: a change there can make the
  * profile in use "modified". `onApplied` lets the page load the new settings.
  */
 export function SpamProfilesCard({

@@ -1,4 +1,4 @@
-"""Tests for migration 137: Spam Guard tables, the spam flag and its two settings."""
+"""Tests for migration 137: RichGuard tables, the spam flag and its two settings."""
 
 import aiosqlite
 import pytest

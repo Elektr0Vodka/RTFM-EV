@@ -1,5 +1,5 @@
 /**
- * Layout of a Spam Guard row with buttons. The list measures its own width
+ * Layout of a RichGuard row with buttons. The list measures its own width
  * (`ROW_LIST`), so the sidebar does not matter: the text takes the free width
  * and wraps, the buttons keep a column on the right, and in a narrow list they
  * sit under the text.

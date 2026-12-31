@@ -9,7 +9,7 @@ Only packets for a channel the user has are opened. Direct messages are not, who
 are for: nothing here has a key for them.
 
 What is stored is only ever read by the API of LAN observers. It makes no notification,
-no unread count and no contact, and Spam Guard, the bot lists and the channel finder do not
+no unread count and no contact, and RichGuard, the bot lists and the channel finder do not
 see it: none of them can read these tables.
 """
 

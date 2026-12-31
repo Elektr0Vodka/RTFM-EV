@@ -13,7 +13,7 @@ const POLL_MS = 30_000;
 const EVENT_DEBOUNCE_MS = 400;
 
 /**
- * Spam Guard state for the page and the settings card.
+ * RichGuard state for the page and the settings card.
  *
  * The server holds the detail; the WS `spam_guard` event is only a nudge, so
  * the hook refetches (debounced) when one arrives and on a slow poll. Actions

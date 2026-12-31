@@ -14,7 +14,7 @@ export interface SpamSettingsForm {
   /** The settings as edited, saved together with one Save. */
   draft: SpamGuardSettings;
   dirty: boolean;
-  /** Controls are off while a request runs or Spam Guard is switched off. */
+  /** Controls are off while a request runs or RichGuard is switched off. */
   disabled: boolean;
   /** The value without an override: the sensitivity preset, else the default. */
   baseline: (key: TunableKey) => TunableValue;
@@ -29,7 +29,7 @@ export interface SpamSettingsForm {
 }
 
 /**
- * The Spam Guard settings form. Its fields are spread over several tabs, so
+ * The RichGuard settings form. Its fields are spread over several tabs, so
  * the draft lives with the page: an edit survives a switch to another tab and
  * one Save stores every tab's edits together.
  */

@@ -1,4 +1,4 @@
-"""Tests for migration 140: the Spam Guard duplicate marker on messages."""
+"""Tests for migration 140: the RichGuard duplicate marker on messages."""
 
 import aiosqlite
 import pytest

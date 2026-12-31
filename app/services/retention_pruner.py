@@ -137,7 +137,7 @@ async def prune_once(now: int | None = None) -> dict[str, int]:
             await _run_step(result, "unused_contacts", lambda: cleanup_unused_contacts(now))
 
         async def _prune_spam_evidence() -> int:
-            # Its own setting: Spam Guard's ``evidence_days`` (1 to 30, default 7).
+            # Its own setting: RichGuard's ``evidence_days`` (1 to 30, default 7).
             stored = await SpamGuardConfigRepository.get()
             days = spam_evidence_days(stored[1] if stored else None)
             return await SpamEvidenceRepository.prune_older_than(_cutoff(days, now))

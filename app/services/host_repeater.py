@@ -268,7 +268,7 @@ def policy_channel_sender(result: dict) -> str | None:
     The decoder leaves the sender out when the name has ``[`` or ``]``, while
     chat, the bot lists and an OpenHop node all read it from the ``Sender: ``
     prefix. A rule has to see the name people see, so that prefix is the
-    fallback. ``channel_message_body`` stays as decoded: Spam Guard builds its
+    fallback. ``channel_message_body`` stays as decoded: RichGuard builds its
     text and duplicate rules from that same text.
     """
     sender = result.get("sender")
@@ -281,7 +281,7 @@ def policy_channel_sender(result: dict) -> str | None:
 def _lifetime_rule_key(rule_id: str) -> str:
     """Rule id to keep in the persisted totals.
 
-    Spam Guard's managed rules come and go with every spam text, so their ids
+    RichGuard's managed rules come and go with every spam text, so their ids
     (``spam:text:<hash>``, ``spam:hop:27``) would grow the lifetime row without
     bound. They are counted per kind there (``spam:text``); the session stats
     keep the full id.

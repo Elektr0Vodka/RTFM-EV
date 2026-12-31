@@ -1,4 +1,4 @@
-"""Spam Guard as a kind of filter profile.
+"""RichGuard as a kind of filter profile.
 
 A profile holds the mode, the sensitivity and the changed tunables. It never
 holds the channels, their keys, the exception lists or the pause, and it

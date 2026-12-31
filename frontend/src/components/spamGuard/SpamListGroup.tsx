@@ -38,7 +38,7 @@ export function SpamShowMore({ remaining, onClick }: { remaining: number; onClic
 }
 
 /**
- * A Spam Guard list under a heading that shows its count and folds it away.
+ * A RichGuard list under a heading that shows its count and folds it away.
  * The list itself is the children; `remaining` and `onShowMore` add the Show
  * more button, whether the list is cut here or read in pages from the server.
  */

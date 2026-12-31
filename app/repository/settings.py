@@ -472,7 +472,7 @@ class AppSettingsRepository:
                 llm_api_key = row["llm_api_key"] or ""
         except (KeyError, TypeError, IndexError):
             pass
-        # Parse the Spam Guard switches (migration _137)
+        # Parse the RichGuard switches (migration _137)
         try:
             spam_guard_enabled = bool(row["spam_guard_enabled"])
             hide_spam = bool(row["hide_spam"])

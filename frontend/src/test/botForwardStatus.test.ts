@@ -26,13 +26,13 @@ describe('botForwardStatusText', () => {
 
   it('names the reason it waits', () => {
     const cases: [BotForwardState, string][] = [
-      ['off', 'Waiting: Spam Guard is off'],
-      ['monitor', 'Waiting: Spam Guard is in Monitor'],
-      ['paused', 'Waiting: Spam Guard is paused'],
+      ['off', 'Waiting: RichGuard is off'],
+      ['monitor', 'Waiting: RichGuard is in Monitor'],
+      ['paused', 'Waiting: RichGuard is paused'],
       ['no_names', 'Waiting: no confirmed names to block'],
       ['rules_failed', 'Waiting: the rules could not be applied'],
       ['key_not_shared', 'Waiting: the channel key is not shared with the OpenHop node'],
-      ['no_channels', 'Waiting: Spam Guard has no protected channels'],
+      ['no_channels', 'Waiting: RichGuard has no protected channels'],
       ['no_bot_channels', "Waiting: no protected channel has 'Block listed bots here' on"],
       ['not_armed', 'Waiting: the host repeater is not armed'],
       ['not_synced', 'Waiting: the rules are not on the OpenHop node yet'],

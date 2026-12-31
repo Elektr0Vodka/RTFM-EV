@@ -53,7 +53,7 @@ export interface FilterStatsChannel extends FilterCounts {
   key: string;
   name: string;
   public: boolean;
-  /** Spam Guard reads this channel (a protected channel). */
+  /** RichGuard reads this channel (a protected channel). */
   protected?: boolean;
 }
 
@@ -113,7 +113,7 @@ export interface Scrambler {
   rule(name: string): string;
 }
 
-/** Rules Spam Guard put on an OpenHop node; their names hold no person and no channel key. */
+/** Rules RichGuard put on an OpenHop node; their names hold no person and no channel key. */
 const SPAM_GUARD_RULE_PREFIX = 'rtfm-spam:';
 
 function randomCode(): string {
@@ -245,7 +245,7 @@ export function buildSummaryText(
 
 // ─── OpenHop rules ──────────────────────────────────────────────────────────
 
-/** 0: the node owner's own rules, 1: rules Spam Guard put there, 2: the default action. */
+/** 0: the node owner's own rules, 1: rules RichGuard put there, 2: the default action. */
 function policyRuleGroup(rule: FilterStatsPolicyRule): number {
   if (rule.rule === null) return 2;
   return rule.rule.startsWith(SPAM_GUARD_RULE_PREFIX) ? 1 : 0;
@@ -253,7 +253,7 @@ function policyRuleGroup(rule: FilterStatsPolicyRule): number {
 
 /**
  * The node owner's own rules first, in name order with numbers counted ("2"
- * before "10"), as they usually number them. Then Spam Guard's rules by
+ * before "10"), as they usually number them. Then RichGuard's rules by
  * packets, then the default action.
  */
 export function sortPolicyRules(rules: FilterStatsPolicyRule[]): FilterStatsPolicyRule[] {

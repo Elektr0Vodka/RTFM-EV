@@ -146,7 +146,7 @@ export function SettingsLocalSection({
   newNodeNotificationTypes?: number[];
   onSetNewNodeNotificationsEnabled?: (enabled: boolean) => Promise<void>;
   onSetNewNodeNotificationType?: (type: number, checked: boolean) => void;
-  /** Opens the Bot lists tab of the Spam Guard page. */
+  /** Opens the Bot lists tab of the RichGuard page. */
   onOpenBotLists?: () => void;
   /** Opens a node's contact page (Node watch list). */
   onOpenContactInfo?: (publicKey: string, name: string) => void;

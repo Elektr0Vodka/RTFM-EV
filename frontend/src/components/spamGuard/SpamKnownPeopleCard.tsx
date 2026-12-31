@@ -14,13 +14,13 @@ import { ROW_ACTIONS, ROW_GRID, ROW_LIST } from './spamRowLayout';
 const PAGE = 50;
 
 /**
- * Who Spam Guard knows: names learnt from genuine messages and names still
+ * Who RichGuard knows: names learnt from genuine messages and names still
  * being learnt. Add to Trusted names moves a name to that list (Settings),
  * Never trust to the never-trusted list; either way it leaves this list.
  * Forget makes someone count as new again. Names only, never message text.
  *
  * The list is read from the backend in pages (it can hold thousands of names),
- * at most 200 per request, and read again whenever the Spam Guard state changes.
+ * at most 200 per request, and read again whenever the RichGuard state changes.
  */
 export function SpamKnownPeopleCard({
   state,

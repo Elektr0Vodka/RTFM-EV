@@ -1,4 +1,4 @@
-"""Spam Guard detector scenarios, driven by an injected clock."""
+"""RichGuard detector scenarios, driven by an injected clock."""
 
 import json
 import pathlib
@@ -1532,7 +1532,7 @@ class TestSpamNotOpinions:
         assert block.kept and block.expires > clock.now + 365 * 86400
 
     def automatic(self, **overrides):
-        """One campaign text and one repeater block, both made by Spam Guard."""
+        """One campaign text and one repeater block, both made by RichGuard."""
         det, clock = make(overrides={"dedupe_enabled": False, **overrides})
         for name in GENERATED:
             say(det, clock, name, SPAM)

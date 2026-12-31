@@ -417,7 +417,7 @@ describe('the cockpit the user set up', () => {
     expect(shows(draw(runtime), 'cockpit_i_standby')).toBe(false);
   });
 
-  it('Spam Guard state reaches the protection instrument as the app tells it', () => {
+  it('RichGuard state reaches the protection instrument as the app tells it', () => {
     let tell: (event: CockpitEvent) => void = () => {};
     const source: CockpitSource = {
       onPacket: () => () => {},

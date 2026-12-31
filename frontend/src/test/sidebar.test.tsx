@@ -1063,17 +1063,17 @@ describe('Sidebar customisation (plan 17)', () => {
     });
   });
 
-  it('offers the Spam Guard tool only while Spam Guard is switched on', () => {
+  it('offers the RichGuard tool only while RichGuard is switched on', () => {
     const off = renderSidebar();
-    expect(screen.queryByRole('button', { name: 'Spam Guard' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'RichGuard' })).toBeNull();
     off.unmount();
 
     const { onSelectConversation } = renderSidebar({ spamGuardEnabled: true });
-    fireEvent.click(screen.getByRole('button', { name: 'Spam Guard' }));
+    fireEvent.click(screen.getByRole('button', { name: 'RichGuard' }));
     expect(onSelectConversation).toHaveBeenCalledWith({
       type: 'spam-guard',
       id: 'spam-guard',
-      name: 'Spam Guard',
+      name: 'RichGuard',
     });
   });
 
@@ -1359,7 +1359,7 @@ describe('Sidebar tool groups (page registry)', () => {
     within(toolGroup('Monitor')).getByRole('button', { name: 'My Node' });
     within(toolGroup('Packet tools')).getByRole('button', { name: 'Packets' });
     within(toolGroup('Network and assets')).getByRole('button', { name: 'SNMP' });
-    within(toolGroup('Protection')).getByRole('button', { name: 'Spam Guard' });
+    within(toolGroup('Protection')).getByRole('button', { name: 'RichGuard' });
     within(toolGroup('Library')).getByRole('button', { name: /^Show Channel Finder/ });
   });
 
@@ -1504,7 +1504,7 @@ describe('Sidebar tool groups (page registry)', () => {
   });
 
   it('moves a group past one that is not shown without losing its place', () => {
-    // Spam Guard off: Protection has no tools and is not listed.
+    // RichGuard off: Protection has no tools and is not listed.
     const { onSaveSidebarOrder } = renderSidebar();
     fireEvent.click(screen.getByRole('button', { name: 'Customize sidebar' }));
     const panel = screen.getByRole('group', { name: 'Customize sidebar' });
