@@ -30,9 +30,9 @@ const ACTION = {
 } as const;
 
 /**
- * Block this repeater in Spam Guard, on its contact page. Mount it for a
- * repeater only: it loads the Spam Guard state. `onLeave` closes what covers the
- * page before going to Spam Guard.
+ * Block this repeater in RichGuard, on its contact page. Mount it for a
+ * repeater only: it loads the RichGuard state. `onLeave` closes what covers the
+ * page before going to RichGuard.
  */
 export function ContactSpamRepeaterAction({
   contact,

@@ -100,7 +100,7 @@ function ExceptionList({
 }
 
 /**
- * Who and what Spam Guard leaves alone: known people first, then the
+ * Who and what RichGuard leaves alone: known people first, then the
  * exception lists, then the settings for who counts as known.
  */
 export function SpamExceptionsTab({

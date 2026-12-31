@@ -217,7 +217,7 @@ describe('MessageList and bot lists', () => {
     );
   });
 
-  it('Add to Known people sends the sender name to Spam Guard', async () => {
+  it('Add to Known people sends the sender name to RichGuard', async () => {
     mocks.spamGuardAction.mockResolvedValue({});
     renderList({ spamGuardEnabled: true, onSpamFeedback: vi.fn() });
     // PingBot (incoming), Alice (incoming); the outgoing message has no button.
@@ -229,7 +229,7 @@ describe('MessageList and bot lists', () => {
     );
   });
 
-  it('offers no Add to Known people when Spam Guard is off', () => {
+  it('offers no Add to Known people when RichGuard is off', () => {
     renderList({});
     expect(screen.queryByRole('button', { name: 'Add to Known people' })).toBeNull();
   });

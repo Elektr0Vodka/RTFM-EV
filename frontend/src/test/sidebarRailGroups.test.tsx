@@ -186,7 +186,7 @@ describe('collapsed sidebar: Groups', () => {
     });
     expect(icon('Trace')).toHaveAttribute('aria-current', 'page');
     expect(icon('Trace')).not.toHaveAttribute('aria-haspopup');
-    fireEvent.click(icon('Spam Guard'));
+    fireEvent.click(icon('RichGuard'));
     expect(screen.queryByRole('menu')).toBeNull();
     expect(onSelectConversation).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'spam-guard' })

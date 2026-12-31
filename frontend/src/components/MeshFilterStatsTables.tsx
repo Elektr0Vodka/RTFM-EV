@@ -197,7 +197,7 @@ export function MeshFilterStatsTables({
   const t = useT();
   // Kept across refreshes on purpose: a new report must not throw away the table the user chose.
   const [table, setTable] = useState<TableKey>('senders');
-  // The channel table counts every channel; Spam Guard reads the protected ones only.
+  // The channel table counts every channel; RichGuard reads the protected ones only.
   const [protectedOnly, setProtectedOnly] = useState(false);
 
   const countColumns = <T extends FilterCounts>(): Column<T>[] => [

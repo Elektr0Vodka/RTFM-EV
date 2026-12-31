@@ -106,16 +106,16 @@ The **Automatic** tab (`#event-log/sources`) lists sources that add events from 
 | Radio settings changes | `Radio settings: SF 8 to SF 7` on your radio | your own radio | no |
 | App updates | `RTFM-EV updated to ...` | the running version | no |
 | Radio added or replaced | a moment on that radio | the radios this install has seen | yes |
-| Spam Guard lockdowns | a period | Spam Guard (it keeps one day) | yes, one day |
+| RichGuard lockdowns | a period | RichGuard (it keeps one day) | yes, one day |
 | Host repeater armed | a period | the host repeater | no |
 | Spam: burst of new nodes | a period | new contacts per hour | yes |
 | Packet spike | a period | text, request and group data packets per hour; heavy request polling counts too | yes |
 | Spam: direct message flood | a period | flooded messages and requests per hour to at least 100 different destinations | yes, as far as raw packets are kept |
-| Spam: copy wave | a period | channel messages Spam Guard caught as repeats | yes |
-| Spam: chatter wave | a period | sender names Spam Guard caught per hour | yes |
-| Spam: forged path starts | a period | messages Spam Guard caught for a route start that keeps changing | yes |
+| Spam: copy wave | a period | channel messages RichGuard caught as repeats | yes |
+| Spam: chatter wave | a period | sender names RichGuard caught per hour | yes |
+| Spam: forged path starts | a period | messages RichGuard caught for a route start that keeps changing | yes |
 
-The last three need what they read: the copy, chatter and forged path sources see only what Spam Guard judged.
+The last three need what they read: the copy, chatter and forged path sources see only what RichGuard judged.
 
 - **Firmware of the connected radio** compares the whole version text. Release builds carry the commit in it (`v1.19.0-a292187`), so another commit of the same version is an event too. A build without a commit that reports the same version as before is not noticed. The version it sees first is only the start, so turn it on before you flash.
 - **Level** (spam waves): an hour counts when it reaches *times the normal hour* (the median hour of the last 14 days; when looking back, of the 90 days read) and at least the minimum. A wave is one period; it ends after two quiet hours.
@@ -162,7 +162,7 @@ Two ways, you pick:
 | Chatter waves | at least 10 messages | days in a row |
 | Bursts of new nodes | at least 10 adverts from made-up nodes | days in a row |
 
-- The counts and what counts as spam are the site's, not this app's. Nothing here feeds Spam Guard or the host repeater.
+- The counts and what counts as spam are the site's, not this app's. Nothing here feeds RichGuard or the host repeater.
 - Events have a category of their own, **Spam site** (or the one you [choose](#category-of-a-source)), and are about **Netherlands (spam site)**. Like events about the whole install they show on every graph. Hide that category, on one graph or altogether, to keep only your own spam waves.
 - Whole days in UTC.
 - Only days and counts are read from the file. Names and messages in it are not looked at or stored.

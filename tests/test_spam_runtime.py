@@ -1,4 +1,4 @@
-"""Spam Guard runtime: ingest hook, chat flag, persistence, settings and rule application."""
+"""RichGuard runtime: ingest hook, chat flag, persistence, settings and rule application."""
 
 import json
 import time
@@ -1354,7 +1354,7 @@ class TestStoredOutcomes:
 
 
 class TestContactMarked:
-    """The favorite button on the Spam Guard page shows its result at once."""
+    """The favorite button on the RichGuard page shows its result at once."""
 
     @pytest.mark.asyncio
     async def test_both_favorite_routes_are_followed_without_a_tick(self, feed, monkeypatch):

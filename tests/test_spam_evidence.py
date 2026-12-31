@@ -1,4 +1,4 @@
-"""Spam Guard evidence log: record shapes, scrambled export, parsing."""
+"""RichGuard evidence log: record shapes, scrambled export, parsing."""
 
 import json
 

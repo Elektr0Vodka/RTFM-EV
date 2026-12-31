@@ -164,12 +164,12 @@ describe('ContactInfoPane', () => {
     });
   });
 
-  it('offers a Spam Guard block for a repeater and loads it for no one else', async () => {
+  it('offers a RichGuard block for a repeater and loads it for no one else', async () => {
     const person = createContact();
     getContactAnalytics.mockResolvedValue(createAnalytics(person));
     const { unmount } = render(<ContactInfoPane {...baseProps} contactKey={person.public_key} />);
     await screen.findByLabelText('Notes');
-    expect(screen.queryByRole('button', { name: /in Spam Guard/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /in RichGuard/ })).toBeNull();
     expect(getSpamGuard).not.toHaveBeenCalled();
     unmount();
 
@@ -177,7 +177,7 @@ describe('ContactInfoPane', () => {
     getContactAnalytics.mockResolvedValue(createAnalytics(node));
     render(<ContactInfoPane {...baseProps} contacts={[node]} contactKey={node.public_key} />);
     const card = await screen.findByTestId('contact-spam-repeater');
-    expect(card).toHaveTextContent('Spam Guard is switched off');
+    expect(card).toHaveTextContent('RichGuard is switched off');
     expect(getSpamGuard).toHaveBeenCalled();
   });
 

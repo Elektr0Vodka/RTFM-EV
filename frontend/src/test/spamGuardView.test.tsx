@@ -321,7 +321,7 @@ async function renderView(
     </I18nProvider>
   );
   await screen.findByRole('tab', { name: 'Overview' });
-  await waitFor(() => expect(screen.queryByText('Loading Spam Guard...')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Loading RichGuard...')).toBeNull());
 }
 
 function openTab(name: RegExp | string) {
@@ -485,7 +485,7 @@ describe('SpamGuardView overview', () => {
     expect(screen.getByText(/host repeater is not armed/)).toBeInTheDocument();
   });
 
-  it('shows only Bot lists while Spam Guard is switched off', async () => {
+  it('shows only Bot lists while RichGuard is switched off', async () => {
     const state = makeState();
     mocks.getSpamGuard.mockResolvedValue({
       ...state,
@@ -497,7 +497,7 @@ describe('SpamGuardView overview', () => {
         <SpamGuardView contacts={CONTACTS} channels={CHANNELS} />
       </I18nProvider>
     );
-    expect(await screen.findByText(/Spam Guard is switched off/)).toBeInTheDocument();
+    expect(await screen.findByText(/RichGuard is switched off/)).toBeInTheDocument();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Bot lists']);
     expect(screen.getByRole('tab', { name: 'Bot lists' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByText('No bot lists yet.')).toBeInTheDocument();
@@ -559,7 +559,7 @@ describe('SpamGuardView overview', () => {
         <SpamGuardView contacts={[]} channels={[]} />
       </I18nProvider>
     );
-    expect(await screen.findByText('Could not load Spam Guard: boom')).toBeInTheDocument();
+    expect(await screen.findByText('Could not load RichGuard: boom')).toBeInTheDocument();
   });
 });
 
@@ -959,14 +959,14 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
       await open();
       type('zz9');
       expect(
-        screen.queryByText(/keeps stopping matching messages from names Spam Guard does not know/)
+        screen.queryByText(/keeps stopping matching messages from names RichGuard does not know/)
       ).toBeNull();
       fireEvent.change(screen.getByLabelText('Channel for the pattern'), { target: { value: '' } });
       fireEvent.change(screen.getByLabelText('How long the pattern lasts'), {
         target: { value: 'keep' },
       });
       expect(
-        screen.getByText(/keeps stopping matching messages from names Spam Guard does not know/)
+        screen.getByText(/keeps stopping matching messages from names RichGuard does not know/)
       ).toBeInTheDocument();
       press('Block pattern');
       await waitFor(() =>
@@ -1061,7 +1061,7 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
       type('zz9');
       fireEvent.change(lasts(), { target: { value: 'keep' } });
       expect(
-        screen.getByText(/keeps stopping matching messages from names Spam Guard does not know/)
+        screen.getByText(/keeps stopping matching messages from names RichGuard does not know/)
       ).toBeInTheDocument();
       nobody();
       expect(lasts()).toHaveValue('keep');
@@ -1070,7 +1070,7 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
         screen.getByText(/also stops messages from people you know and trust, with no end/)
       ).toBeInTheDocument();
       expect(
-        screen.queryByText(/keeps stopping matching messages from names Spam Guard does not know/)
+        screen.queryByText(/keeps stopping matching messages from names RichGuard does not know/)
       ).toBeNull();
       press('Block pattern');
       await waitFor(() =>
@@ -1438,7 +1438,7 @@ describe('SpamGuardView settings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Stop protecting Public' }));
     expect(screen.queryByTestId('spam-protected-channels')).toBeNull();
     expect(
-      screen.getByText('No channel is protected, so Spam Guard reads nothing.')
+      screen.getByText('No channel is protected, so RichGuard reads nothing.')
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
     await waitFor(() => expect(mocks.saveSpamGuardSettings).toHaveBeenCalledTimes(1));
@@ -2326,7 +2326,7 @@ describe('SpamGuardStatusLine', () => {
     );
   });
 
-  it('summarises Spam Guard while it is on', async () => {
+  it('summarises RichGuard while it is on', async () => {
     mocks.getSpamGuard.mockResolvedValue(makeState({ mode: 'protect', blocks: 3 }));
     render(
       <I18nProvider>
@@ -2334,7 +2334,7 @@ describe('SpamGuardStatusLine', () => {
       </I18nProvider>
     );
     expect(await screen.findByTestId('spam-guard-status-line')).toHaveTextContent(
-      'Spam Guard: Protect, 3 active blocks.'
+      'RichGuard: Protect, 3 active blocks.'
     );
   });
 

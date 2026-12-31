@@ -49,7 +49,7 @@ Each workspace lives at `/r/<key>/`, where `<key>` is the first 12 characters of
 |---|---|
 | Channel list: name and key | Messages, also in shared channels |
 | Unread badges in the radio switcher | Contacts, packets, map, Mesh Health, My Node |
-| Sounds for another radio (see below) | App settings, integrations (MQTT, Home Assistant, webhooks, Apprise), Spam Guard |
+| Sounds for another radio (see below) | App settings, integrations (MQTT, Home Assistant, webhooks, Apprise), RichGuard |
 | Browser preferences: theme, language, map look, sidebar order | Favorite, mute and read state of a channel |
 | | Last opened conversation, local label, per-conversation notification and sound choices |
 | | Push notifications (switched on per radio), backups, database |

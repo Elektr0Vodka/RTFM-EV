@@ -1,4 +1,4 @@
-"""Spam Guard runtime: feeds the detector, stores it, flags chat, applies rules.
+"""RichGuard runtime: feeds the detector, stores it, flags chat, applies rules.
 
 The detector (``app/spam``) is pure. This module is its only owner: it feeds it
 every new channel message on a protected channel, runs ``decide``, writes the
@@ -85,7 +85,7 @@ TRY_DAYS = 7
 TRY_MESSAGES = 20_000
 TRY_SECONDS = 2.0
 TRY_SAMPLES = 20
-# A pattern found in messages of this many people Spam Guard knows is ordinary
+# A pattern found in messages of this many people RichGuard knows is ordinary
 # chat (the number that also ends a campaign block, ``CAMPAIGN_REGULARS``).
 TRY_KNOWN_PEOPLE = CAMPAIGN_REGULARS
 # Why a settings document cannot be saved for the connected radio: code and
@@ -97,7 +97,7 @@ REFUSALS = {
 
 @dataclass(frozen=True)
 class MessageVerdict:
-    """What Spam Guard made of one arriving channel message, for its chat row."""
+    """What RichGuard made of one arriving channel message, for its chat row."""
 
     spam: bool = False
     # Caught by duplicate suppression: a repeat, shown with its own marker.
@@ -181,7 +181,7 @@ class SpamGuardRuntime:
                     {".".join(str(part) for part in error["loc"]) for error in exc.errors()}
                 )
                 logger.warning(
-                    "Stored Spam Guard settings are invalid; using defaults (fields: %s)",
+                    "Stored RichGuard settings are invalid; using defaults (fields: %s)",
                     ", ".join(fields) or "whole document",
                 )
                 self.load_error = str(exc)
@@ -220,7 +220,7 @@ class SpamGuardRuntime:
         try:
             rows = await ContactRepository.related_client_names(MAX_CONTACT_SENDERS)
         except Exception:
-            logger.warning("Could not read the contacts Spam Guard trusts", exc_info=True)
+            logger.warning("Could not read the contacts RichGuard trusts", exc_info=True)
             return False
         keys: dict[str, set[str]] = {}
         for name, key in rows:
@@ -246,7 +246,7 @@ class SpamGuardRuntime:
             if changed:
                 self.broadcast()
         except Exception:
-            logger.exception("Spam Guard could not follow a changed favorite")
+            logger.exception("RichGuard could not follow a changed favorite")
 
     async def ensure_loaded(self) -> None:
         if not self.loaded:
@@ -290,7 +290,7 @@ class SpamGuardRuntime:
                 with perf_loops.tick("spam_guard.tick", TICK_SECONDS):
                     await self.tick()
             except Exception:
-                logger.exception("Spam Guard tick failed")
+                logger.exception("RichGuard tick failed")
 
     async def tick(self) -> None:
         """Expire blocks, settle recent messages and catch up on a radio change."""
@@ -325,9 +325,7 @@ class SpamGuardRuntime:
         self.version, self.config = version, target
         self.detector.configure(target)
         self.detector.note_auto_protect(status)
-        logger.info(
-            "Spam Guard switched itself to Protect after watching (spam %s)", status["spam"]
-        )
+        logger.info("RichGuard switched itself to Protect after watching (spam %s)", status["spam"])
         self.apply_rules()
         self._dirty = True
         await self.flush(force=True)
@@ -442,7 +440,7 @@ class SpamGuardRuntime:
             self.last_error = None
         except Exception as exc:
             # Never leave half a rule set behind: no managed rules is the safe state.
-            logger.exception("Spam Guard could not apply its rules")
+            logger.exception("RichGuard could not apply its rules")
             self.last_error = str(exc)
             self.host.clear()
             self.openhop.release()
@@ -512,7 +510,7 @@ class SpamGuardRuntime:
                     spam=message_id in result.flag, duplicate=message_id in result.duplicate
                 )
         except Exception:
-            logger.exception("Spam Guard failed on message %s", message_id)
+            logger.exception("RichGuard failed on message %s", message_id)
             return MessageVerdict()
 
     def _enforcing(self, event: Event) -> bool:
@@ -543,7 +541,7 @@ class SpamGuardRuntime:
                 )
             except Exception:
                 # A statistic, nothing more: the decision and the chat flags stand.
-                logger.warning("Could not store Spam Guard outcomes", exc_info=True)
+                logger.warning("Could not store RichGuard outcomes", exc_info=True)
         if result.flag:
             changed = await MessageRepository.set_spam(sorted(result.flag))
             # The arriving message carries its flag in its own broadcast.
@@ -666,7 +664,7 @@ class SpamGuardRuntime:
                 else "it would also hold back ordinary chat from new names"
             )
             raise ValueError(
-                f"This pattern matches messages of {tried['known_people']} people Spam Guard "
+                f"This pattern matches messages of {tried['known_people']} people RichGuard "
                 f"knows in the last {TRY_DAYS} days, so {effect}"
             )
 
@@ -728,7 +726,7 @@ class SpamGuardRuntime:
         )
         version = await SpamGuardConfigRepository.save(self.version, config.model_dump(mode="json"))
         if version is None:
-            raise ValueError("Spam Guard settings were changed elsewhere; reload and try again")
+            raise ValueError("RichGuard settings were changed elsewhere; reload and try again")
         self.version, self.config = version, config
         self.detector.configure(config)
         self._dirty = True
@@ -754,7 +752,7 @@ class SpamGuardRuntime:
         )
         version = await SpamGuardConfigRepository.save(self.version, config.model_dump(mode="json"))
         if version is None:
-            raise ValueError("Spam Guard settings were changed elsewhere; reload and try again")
+            raise ValueError("RichGuard settings were changed elsewhere; reload and try again")
         self.version, self.config = version, config
         self.detector.configure(config)
         await self._read_contacts()
@@ -791,7 +789,7 @@ class SpamGuardRuntime:
         try:
             await SpamEvidenceRepository.add(record)
         except Exception:
-            logger.warning("Could not write a Spam Guard evidence record", exc_info=True)
+            logger.warning("Could not write a RichGuard evidence record", exc_info=True)
 
     async def _keep_label(self, op: str, body: dict[str, Any], message_id: int) -> None:
         """The user's 'This is spam' / 'Not spam' on a message, for replay to score against."""
@@ -849,14 +847,14 @@ class SpamGuardRuntime:
         try:
             await SpamGuardStateRepository.save(self.detector.dump())
         except Exception:
-            logger.warning("Could not save Spam Guard state", exc_info=True)
+            logger.warning("Could not save RichGuard state", exc_info=True)
             return False
         self._dirty = False
         self._saved_at = now
         return True
 
     def health(self) -> dict[str, Any]:
-        """Whether Spam Guard is doing its job: ``off``, ``ok``, ``warn`` or ``bad``."""
+        """Whether RichGuard is doing its job: ``off``, ``ok``, ``warn`` or ``bad``."""
         backend = self.backend_name()
         on_openhop = backend == "openhop"
         sync = self.openhop.status()
@@ -916,7 +914,7 @@ class SpamGuardRuntime:
         return host_repeater.state if backend == "host" else self.openhop.status()["state"]
 
     def snapshot(self) -> dict[str, Any]:
-        """Everything the Spam Guard page shows."""
+        """Everything the RichGuard page shows."""
         det = self.detector
         blocks = []
         for block in det.ordered_blocks():

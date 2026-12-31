@@ -134,7 +134,7 @@ interface SettingsModalBaseProps {
   newNodeNotificationTypes?: number[];
   onSetNewNodeNotificationsEnabled?: (enabled: boolean) => Promise<void>;
   onSetNewNodeNotificationType?: (type: number, checked: boolean) => void;
-  /** Leaves Settings for the Bot lists tab of the Spam Guard page. */
+  /** Leaves Settings for the Bot lists tab of the RichGuard page. */
   onOpenBotLists?: () => void;
   /** Leaves Settings for a node's contact page (Node watch list). */
   onOpenContactInfo?: (publicKey: string, name: string) => void;

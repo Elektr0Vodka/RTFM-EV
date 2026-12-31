@@ -355,7 +355,7 @@ async def _is_listed_bot(sender: str | None, sender_key: str | None) -> bool:
 
     For ``messages.bot`` (statistics). A lookup problem never costs a message.
     """
-    # Imported here: the bot list service hands names to Spam Guard, which
+    # Imported here: the bot list service hands names to RichGuard, which
     # imports this module's callers.
     from app.services.bot_lists import bot_lists
 
@@ -453,7 +453,7 @@ async def create_message_from_decrypted(
         )
         if await handle_tracker_text(envelope, ctx):
             return None
-    # Spam Guard reads the text as it was sent: that is what a forwarding
+    # RichGuard reads the text as it was sent: that is what a forwarding
     # rule on the host repeater or an OpenHop node matches on.
     wire_text = message_text
     decoded = await decode_message(message_text)
@@ -1005,7 +1005,7 @@ async def create_fallback_channel_message(
         )
         if await handle_tracker_text(envelope, ctx):
             return None
-    wire_text = message_text  # what Spam Guard reads, as in create_message_from_decrypted
+    wire_text = message_text  # what RichGuard reads, as in create_message_from_decrypted
     decoded = await decode_message(message_text)
     message_text, was_smaz = decoded.text, decoded.smaz
     text = f"{sender_name}: {message_text}" if sender_name else message_text
@@ -1070,7 +1070,7 @@ async def create_fallback_channel_message(
         return None
 
     # No raw packet came with this message, so the host repeater never judged
-    # (or forwarded) it: Spam Guard reads it for chat flagging and learning only.
+    # (or forwarded) it: RichGuard reads it for chat flagging and learning only.
     from app.services.spam_guard import spam_guard
 
     verdict = await spam_guard.on_channel_message(

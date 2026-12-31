@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 describe('what was the case before the cockpit started', () => {
-  it('says whether Spam Guard is on, and whether it is in lockdown', async () => {
+  it('says whether RichGuard is on, and whether it is in lockdown', async () => {
     reads.guard.mockResolvedValue(guardState(true, true));
     reads.watches.mockResolvedValue([]);
     const made = started();
@@ -60,7 +60,7 @@ describe('what was the case before the cockpit started', () => {
     expect(made.lockdowns()).toEqual([[true, true]]);
   });
 
-  it('Spam Guard that cannot be read leaves the state unknown', async () => {
+  it('RichGuard that cannot be read leaves the state unknown', async () => {
     reads.guard.mockRejectedValue(new Error('no'));
     reads.watches.mockResolvedValue([]);
     const made = started();

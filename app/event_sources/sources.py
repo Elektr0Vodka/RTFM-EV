@@ -390,7 +390,7 @@ async def _direct_flood(ctx: RunContext) -> list[Candidate]:
 
 
 async def _caught(ctx: RunContext, what: str, blocks: str) -> dict[int, int]:
-    """Per hour, the channel messages Spam Guard stopped or let through for these blocks."""
+    """Per hour, the channel messages RichGuard stopped or let through for these blocks."""
     return await _series(
         f"SELECT received_at - received_at % 3600 AS hour, {what} AS n FROM messages "
         "WHERE received_at >= ? AND type = 'CHAN' AND spam_outcome IN ('stopped', 'let_through') "

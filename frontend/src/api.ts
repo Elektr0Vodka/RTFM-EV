@@ -689,7 +689,7 @@ export const api = {
   getPerfSnapshot: () => fetchJson<PerfSnapshot>('/perf/snapshot'),
   getPerfHistory: (range: PerfRange) =>
     fetchJson<PerfHistory>(`/perf/history?range=${encodeURIComponent(range)}`),
-  // Spam Guard: settings are versioned like the host repeater's (409 when stale).
+  // RichGuard: settings are versioned like the host repeater's (409 when stale).
   getSpamGuard: () => fetchJson<SpamGuardState>('/spam-guard'),
   saveSpamGuardSettings: (version: number, settings: SpamGuardSettings) =>
     fetchJson<SpamGuardState>('/spam-guard/settings', {
@@ -704,7 +704,7 @@ export const api = {
   /** Overview numbers with the graphs for one channel. */
   getSpamGuardMetrics: (channel: string) =>
     fetchJson<SpamGuardMetrics>(`/spam-guard/metrics?channel=${encodeURIComponent(channel)}`),
-  /** Airtime Spam Guard saved in a window (all channels, kept 8 days; share card 5c). */
+  /** Airtime RichGuard saved in a window (all channels, kept 8 days; share card 5c). */
   getSpamGuardAirtime: (startTs: number, endTs: number) =>
     fetchJson<{ airtime_ms: number; from_ts: number; to_ts: number; partial: boolean }>(
       `/spam-guard/airtime?start_ts=${startTs}&end_ts=${endTs}`

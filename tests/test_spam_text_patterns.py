@@ -1,7 +1,7 @@
-"""Spam Guard pattern blocks: a regular expression on the message text (issue #709).
+"""RichGuard pattern blocks: a regular expression on the message text (issue #709).
 
 A pattern is a text block for spam without a fixed text. It stops only names
-Spam Guard does not know, lasts at most a week unless the user chose to keep
+RichGuard does not know, lasts at most a week unless the user chose to keep
 it, and is refused when it could take long or is too broad. ``matches`` on the
 host engine, ``matches_regex`` on an OpenHop node that has it.
 """

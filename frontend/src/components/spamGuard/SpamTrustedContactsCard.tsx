@@ -30,7 +30,7 @@ const OTHER_REASON: Record<OtherContact['reason'], string> = {
  * off, and Never trust moves one name to the never-trusted list. A search also
  * finds the contacts that are not on it, says why, and can make one a favorite.
  *
- * Read from the backend in pages and again whenever the Spam Guard state changes.
+ * Read from the backend in pages and again whenever the RichGuard state changes.
  */
 export function SpamTrustedContactsCard({
   state,

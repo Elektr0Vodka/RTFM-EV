@@ -1,4 +1,4 @@
-"""Spam Guard text analysis: normalising, similarity, names, shared text."""
+"""RichGuard text analysis: normalising, similarity, names, shared text."""
 
 import re
 

@@ -1,4 +1,4 @@
-"""Spam Guard enforcement on an OpenHop node.
+"""RichGuard enforcement on an OpenHop node.
 
 An OpenHop node forwards on its own, so our rules have to live in its policy
 file. This module keeps them there through the node's REST API:
@@ -21,7 +21,7 @@ detectors writing blocks into one policy would fight, so nothing of ours is
 written there and what we wrote earlier is taken out.
 
 OpenHop rules do not expire by themselves. A block only ends on the node when
-we remove its rule, so our rules are also removed when Spam Guard is switched
+we remove its rule, so our rules are also removed when RichGuard is switched
 off, when the radio is no longer the OpenHop node, and at shutdown.
 
 Facts about the API, read from openhop_repeater (``repeater/policy_engine.py``,
@@ -219,7 +219,7 @@ class OpenHopBackend:
 
         self._desired = RuleSet()
         self._desired_fp = _fingerprint(self._desired)
-        # Spam Guard is on and this node is its backend: keep verifying.
+        # RichGuard is on and this node is its backend: keep verifying.
         self._active = False
         self._dirty = False
         # Rules of ours are, or may still be, on the node.
@@ -305,7 +305,7 @@ class OpenHopBackend:
             try:
                 await self.sync_once()
             except Exception:
-                logger.exception("Spam Guard OpenHop sync failed unexpectedly")
+                logger.exception("RichGuard OpenHop sync failed unexpectedly")
 
     async def stop(self, *, remove: bool = True) -> None:
         """Stop syncing. ``remove`` takes our rules off the node first (best effort)."""
@@ -324,7 +324,7 @@ class OpenHopBackend:
         try:
             await asyncio.wait_for(self.sync_once(), STOP_TIMEOUT_SECONDS)
         except Exception:
-            logger.warning("Could not remove the Spam Guard rules from the OpenHop node")
+            logger.warning("Could not remove the RichGuard rules from the OpenHop node")
 
     # ── one read, and one write when needed ──────────────────────────────
 
@@ -337,7 +337,7 @@ class OpenHopBackend:
                 try:
                     self.on_change()
                 except Exception:
-                    logger.exception("Spam Guard OpenHop change callback failed")
+                    logger.exception("RichGuard OpenHop change callback failed")
             return outcome
 
     async def _sync(self) -> str:
@@ -355,7 +355,7 @@ class OpenHopBackend:
             self._failures += 1
             self._last_error = str(exc) or type(exc).__name__
             self._state = "failed"
-            logger.warning("Spam Guard could not sync its rules to OpenHop: %s", self._last_error)
+            logger.warning("RichGuard could not sync its rules to OpenHop: %s", self._last_error)
             return "failed"
         finally:
             await client.aclose()
@@ -421,7 +421,7 @@ class OpenHopBackend:
         if not refused and self._written_fp == fingerprint:
             # We wrote exactly this before and the node no longer had it.
             self._repairs += 1
-            logger.warning("Spam Guard rules on the OpenHop node were changed; restored them")
+            logger.warning("RichGuard rules on the OpenHop node were changed; restored them")
         self._written_fp = None if refused else fingerprint
         self._present = len(want.rules)
         self._maybe_present = self._present > 0
@@ -434,7 +434,7 @@ class OpenHopBackend:
         try:
             self.on_policy(engine)
         except Exception:
-            logger.exception("Spam Guard OpenHop policy callback failed")
+            logger.exception("RichGuard OpenHop policy callback failed")
 
     # ── reporting ────────────────────────────────────────────────────────
 

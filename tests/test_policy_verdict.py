@@ -222,7 +222,7 @@ class TestFieldsOnlyTheNodeKnows:
 
 
 class TestSpamGuardRules:
-    """The rules Spam Guard writes to a node are found again by name."""
+    """The rules RichGuard writes to a node are found again by name."""
 
     @pytest.mark.parametrize("scope", ["others", "same", "everyone"])
     def test_a_duplicate_rule_names_itself(self, scope):

@@ -16,7 +16,7 @@ export type TunableSpec =
   | { key: TunableKey; type: 'choice'; choices: string[] }
   | { key: TunableKey; type: 'patterns' };
 
-/** The Spam Guard tabs that hold settings from the shared form. */
+/** The RichGuard tabs that hold settings from the shared form. */
 export type SettingsTabName =
   'overview' | 'blocks' | 'exceptions' | 'repeater' | 'text' | 'duplicates' | 'names' | 'settings';
 

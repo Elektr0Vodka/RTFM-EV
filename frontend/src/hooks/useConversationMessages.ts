@@ -119,7 +119,7 @@ export class ConversationMessageCache {
     return undefined;
   }
 
-  /** Set or clear the Spam Guard flag on cached messages. */
+  /** Set or clear the RichGuard flag on cached messages. */
   updateSpam(messageIds: ReadonlySet<number>, spam: boolean, duplicate?: boolean): void {
     const marks = duplicate === undefined ? { spam } : { spam, duplicate };
     for (const entry of this.cache.values()) {

@@ -778,14 +778,14 @@ class ContactRepository:
                 rows = await cursor.fetchall()
         return [ContactRepository._row_to_contact(row) for row in rows]
 
-    # ── Spam Guard: contacts the user has a relationship with ────────────
+    # ── RichGuard: contacts the user has a relationship with ────────────
 
     @staticmethod
     async def related_client_names(limit: int = 2000) -> list[tuple[str, str]]:
         """``(name, public key)`` of the people the user has a relationship with:
         favourites, contacts pinned on the radio, and contacts with whom direct
         messages went both ways: one this app sent (``messages.sent_here``) and
-        one received. Spam Guard counts these names as trusted.
+        one received. RichGuard counts these names as trusted.
 
         Having heard an advert is not a relationship, and neither is a direct
         message that was never answered. Favourites and pinned contacts come
@@ -822,7 +822,7 @@ class ContactRepository:
     @staticmethod
     async def advertised_client_names(limit: int = 2000) -> list[str]:
         """Names of the stored client contacts heard by advert, most recently
-        heard first. Spam Guard counts these names as trusted."""
+        heard first. RichGuard counts these names as trusted."""
         async with db.readonly() as conn:
             async with conn.execute(
                 """

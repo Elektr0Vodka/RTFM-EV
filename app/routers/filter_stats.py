@@ -74,7 +74,7 @@ class FilterChannel(FilterCounts):
     key: str
     name: str
     public: bool = Field(description="Public channel, or a #name whose key derives from it")
-    protected: bool = Field(default=False, description="A Spam Guard protected channel")
+    protected: bool = Field(default=False, description="A RichGuard protected channel")
 
 
 class FilterSource(FilterCounts):

@@ -21,7 +21,7 @@ The server database is the system of record. A radio that stays connected builds
 | **Monitor** | My Node charts, your own dashboards, Mesh Health (adverts, relays, loops, spam, trends, route watch), node watch alerts, self-monitoring |
 | **Packet tools** | Live packet feed, stored history with pcapng export, packet analyzer, trace with antenna test and records, mesh discovery |
 | **Network and assets** | A fleet register for your devices with config files and an optional key vault, SNMP polling over your LAN, network scan |
-| **Protection** | A host repeater that judges packets like a repeater would, Spam Guard, bot lists and chat filters |
+| **Protection** | A host repeater that judges packets like a repeater would, RichGuard, bot lists and chat filters |
 | **Integrations** | MQTT, Home Assistant, webhooks, Apprise, Amazon SQS, map upload, Prometheus metrics, SNMP agent, ATAK feed, a bridge for MeshCore phone apps |
 | **Interface** | English, Dutch and German; themes including CRT and accessibility options; installable as an app; an in-app User Guide with a guided walkthrough |
 
@@ -76,5 +76,5 @@ RTFM-EV is a fork of [Remote Terminal for MeshCore](https://github.com/jkingsman
 - MIT licensed; see [LICENSE.md](LICENSE.md). Copyright 2026 Jack Kingsman, author of the upstream project.
 - Third-party licenses: [LICENSES.md](LICENSES.md).
 - The internationalization approach and portions of the Dutch and German translation strings are adapted from [kiekr-i18n](https://github.com/marcelverdult/kiekr-i18n) by Marcel Verdult ([@marcelverdult](https://github.com/marcelverdult)), licensed under CC-BY 4.0.
-- Spam Guard is modelled on [openhop-spamguard](https://github.com/flackrat/openhop-spamguard) and written from scratch for RTFM-EV.
+- RichGuard is modelled on [openhop-spamguard](https://github.com/flackrat/openhop-spamguard) and written from scratch for RTFM-EV.
 - RTFM-EV supports the [meshcomod (DMC-EV)](https://github.com/Elektr0Vodka/meshcomod) companion firmware and [OpenHop](https://github.com/openhop-dev/openhop_repeater) nodes.

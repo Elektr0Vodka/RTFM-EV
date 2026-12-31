@@ -1068,7 +1068,7 @@ class TestCapNoticeAfterMidnight:
         assert stored.state["capped_at"] == midnight + 300
 
 
-async def _own_category(client, name: str = "Spam Guard lockdown") -> int:
+async def _own_category(client, name: str = "RichGuard lockdown") -> int:
     body = {"name": name, "colour": "sky", "shape": "circle"}
     response = await client.post(f"{URL}/categories", json=body)
     assert response.status_code == 200, response.text
@@ -1094,7 +1094,7 @@ async def _category_of(client, key: str) -> int:
 
 @pytest.fixture
 def lockdowns(radio, monkeypatch):
-    """Spam Guard's lockdown spans, which the test changes."""
+    """RichGuard's lockdown spans, which the test changes."""
     detector = SimpleNamespace(lockdowns=[[NOW - 7200, NOW - 6000]], blocks={})
     monkeypatch.setattr(sources, "spam_guard", SimpleNamespace(detector=detector))
     return detector

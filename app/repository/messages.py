@@ -382,7 +382,7 @@ class MessageRepository:
 
     @staticmethod
     async def set_spam_outcomes(outcomes: list[tuple[int, str, str | None, bool]]) -> None:
-        """Store what Spam Guard made of settled messages (migration _148).
+        """Store what RichGuard made of settled messages (migration _148).
 
         Each entry is ``(message_id, outcome, block_source, enforced)``. An id
         that no longer exists is skipped.
@@ -2283,7 +2283,7 @@ class MessageRepository:
     ) -> list[tuple[str, int, int, int]]:
         """Who chatted on these channels since ``since``: ``(sender name, messages,
         first received_at, last received_at)``. Incoming messages only, without
-        those flagged as spam. Spam Guard learns its first known people from it."""
+        those flagged as spam. RichGuard learns its first known people from it."""
         keys = [key.upper() for key in channel_keys]
         if not keys:
             return []

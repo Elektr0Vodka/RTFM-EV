@@ -376,7 +376,7 @@ async def _services(app: FastAPI):
         logger.warning("Could not load host repeater settings at startup", exc_info=True)
 
     # Bot lists: load the list shipped in the repo into its read-only row. Before
-    # Spam Guard, which renders the names a list wants kept off the air.
+    # RichGuard, which renders the names a list wants kept off the air.
     from app.services.bot_lists import bot_lists as bot_list_service
 
     try:
@@ -384,13 +384,13 @@ async def _services(app: FastAPI):
     except Exception:
         logger.warning("Could not load the shipped bot list at startup", exc_info=True)
 
-    # Spam Guard (channel spam detection; off unless enabled in Settings).
+    # RichGuard (channel spam detection; off unless enabled in Settings).
     from app.services.spam_guard import spam_guard
 
     try:
         await spam_guard.load()
     except Exception:
-        logger.warning("Could not load Spam Guard at startup", exc_info=True)
+        logger.warning("Could not load RichGuard at startup", exc_info=True)
 
     # Temporary radio settings: read the stored session; reconciled on connect.
     from app.services.temp_radio import temp_radio

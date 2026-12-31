@@ -27,7 +27,7 @@ export interface RadioState {
 export type GuardState = 'on' | 'off' | 'unknown';
 
 export interface AlertState {
-  /** Spam Guard is in lockdown. */
+  /** RichGuard is in lockdown. */
   lockdown: boolean;
   /** A node watch condition is raised: for which node, and what. */
   watch: { name: string; kind: 'silent' | 'battery' | 'snr' } | null;
@@ -69,7 +69,7 @@ export interface CockpitState {
     current: boolean;
   };
   alerts: AlertState;
-  /** Whether Spam Guard is switched on; unknown until the app has said. */
+  /** Whether RichGuard is switched on; unknown until the app has said. */
   guard: GuardState;
   /** Whether the app could read the node watch state; "all quiet" is only said when it could. */
   watchKnown: boolean;

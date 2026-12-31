@@ -51,7 +51,7 @@ class ProfileUpdateRequest(BaseModel):
 class ProfileApplyRequest(BaseModel):
     confirm_protect: bool = Field(
         default=False,
-        description="The user's yes to a profile that switches Spam Guard to Protect",
+        description="The user's yes to a profile that switches RichGuard to Protect",
     )
 
 

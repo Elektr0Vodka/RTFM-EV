@@ -11,7 +11,7 @@ import type { ContactTypePill } from '../../utils/contactPillPreference';
 import type { ConversationTimes } from '../../utils/conversationState';
 
 export interface SidebarProps {
-  /** Spam Guard master switch: its tool row only exists while it is on. */
+  /** RichGuard master switch: its tool row only exists while it is on. */
   spamGuardEnabled?: boolean;
   /** Wardrive module (MESHCORE_WARDRIVE): the Wardrive map tool only exists while it is on. */
   wardriveEnabled?: boolean;

@@ -36,7 +36,7 @@ export function repeaterName(contact: Contact): string {
   return contact.name ?? contact.public_key.slice(0, 12);
 }
 
-/** How many of the messages Spam Guard read had exactly this hash in their route. */
+/** How many of the messages RichGuard read had exactly this hash in their route. */
 export function seenThrough(messages: SpamGuardMessage[], hop: string): number {
   return messages.filter((m) => m.path.includes(hop)).length;
 }

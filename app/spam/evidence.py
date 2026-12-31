@@ -1,4 +1,4 @@
-"""Spam Guard evidence log: record shapes, export and parsing (pure, no I/O).
+"""RichGuard evidence log: record shapes, export and parsing (pure, no I/O).
 
 While the evidence log is on, every analysed channel message and every "This is
 spam" / "Not spam" answer is kept as one small JSON record. The log exists to

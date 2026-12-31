@@ -5,7 +5,7 @@ that are enabled mark their senders in chat. With ``app_settings.hide_bots`` on
 those senders are also left out of unread counts, mentions, Web Push and the
 other places that skip blocked contacts. Nothing here transmits.
 
-A list with Block forwards on also hands its reviewed names to Spam Guard
+A list with Block forwards on also hands its reviewed names to RichGuard
 (``SpamGuardRuntime.set_bot_senders``), which renders them as drop rules for
 the forwarding backend. A name a refresh added waits for the user's review.
 """
@@ -96,7 +96,7 @@ class BotListService:
 
         One at a time. Two refreshes that overlap could otherwise finish in the
         wrong order, and the one that read older rows would decide what chat
-        marks and what Spam Guard keeps off the air.
+        marks and what RichGuard keeps off the air.
         """
         async with self._refresh_lock:
             # "Never a bot" holds for every way of writing the name.
@@ -123,8 +123,8 @@ class BotListService:
             await self.refresh()
 
     def _hand_over(self) -> None:
-        """Give Spam Guard the names to keep off the air (it renders the rules)."""
-        # Imported here: Spam Guard pulls in the host repeater and its backends.
+        """Give RichGuard the names to keep off the air (it renders the rules)."""
+        # Imported here: RichGuard pulls in the host repeater and its backends.
         from app.services.spam_guard import spam_guard
 
         spam_guard.set_bot_senders(self._forward)
@@ -170,7 +170,7 @@ class BotListService:
             "exceptions": await BotListRepository.exceptions(),
             "effective": {"names": sorted(self._names), "keys": sorted(self._keys)},
             "limits": {"entries_per_list": MAX_ENTRIES, "effective": MAX_EFFECTIVE},
-            # What Block forwards is doing right now (Spam Guard decides).
+            # What Block forwards is doing right now (RichGuard decides).
             "forward": spam_guard.bot_forward(),
         }
 

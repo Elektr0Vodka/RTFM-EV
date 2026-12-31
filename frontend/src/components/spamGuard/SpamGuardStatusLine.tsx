@@ -2,8 +2,8 @@ import { useSpamGuard } from '../../hooks/useSpamGuard';
 import { useT } from '../../i18n';
 
 /**
- * One line in the host repeater and OpenHop settings saying what Spam Guard is
- * doing to forwarding there. Renders nothing while Spam Guard is switched off.
+ * One line in the host repeater and OpenHop settings saying what RichGuard is
+ * doing to forwarding there. Renders nothing while RichGuard is switched off.
  */
 export function SpamGuardStatusLine() {
   const t = useT();

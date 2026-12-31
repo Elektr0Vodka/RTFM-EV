@@ -1,1 +1,1 @@
-"""Channel spam detection (Spam Guard)."""
+"""Channel spam detection (RichGuard)."""

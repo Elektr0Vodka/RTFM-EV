@@ -1,4 +1,4 @@
-"""Spam Guard replay: an evidence log run through a fresh detector (pure, no I/O).
+"""RichGuard replay: an evidence log run through a fresh detector (pure, no I/O).
 
 "What would these settings have done to that spam wave?" The ``msg`` records of
 an evidence log (``app/spam/evidence.py``) are fed, in time order, to a new

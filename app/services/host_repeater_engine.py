@@ -837,7 +837,7 @@ class ForwardingEngine:
         self._depths: dict[str, int] = {}
         self._max_depth = 0
         self._build_region_tree()
-        # Rules generated at runtime (Spam Guard), evaluated around the user's
+        # Rules generated at runtime (RichGuard), evaluated around the user's
         # policy rules. Not part of the settings, so ``configure`` leaves them.
         self._managed_before: tuple[PolicyRule, ...] = ()
         self._managed_after: tuple[PolicyRule, ...] = ()

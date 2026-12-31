@@ -1,7 +1,7 @@
 import type { SpamGuardSummary } from '../types';
 
 /**
- * Browser-local fan-out for the WS `spam_guard` event. The Spam Guard page and
+ * Browser-local fan-out for the WS `spam_guard` event. The RichGuard page and
  * the settings card listen while they are mounted, so a change made in another
  * browser (or a block the detector just created) shows without threading a
  * handler through App.

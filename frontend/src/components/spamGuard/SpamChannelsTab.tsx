@@ -13,7 +13,7 @@ import { ROW_COMPACT } from './spamRowLayout';
 /** Search results shown at once; the rest is a matter of typing more. */
 const MAX_CHANNEL_MATCHES = 8;
 
-/** The channels Spam Guard protects, edited in the page's settings form. */
+/** The channels RichGuard protects, edited in the page's settings form. */
 export function SpamChannelsTab({
   state,
   form,

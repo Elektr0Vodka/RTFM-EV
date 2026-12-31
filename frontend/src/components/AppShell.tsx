@@ -336,10 +336,10 @@ function AppShellInner({
     [closeSettingsView, leaveSettingsGuard, onNavigateMentionToMessage, showSettings]
   );
 
-  // Settings links to the Bot lists tab of the Spam Guard page.
+  // Settings links to the Bot lists tab of the RichGuard page.
   const openBotLists = useCallback(() => {
     requestSpamGuardTab('bot-lists');
-    selectLeavingSettings({ type: 'spam-guard', id: 'spam-guard', name: 'Spam Guard' });
+    selectLeavingSettings({ type: 'spam-guard', id: 'spam-guard', name: 'RichGuard' });
   }, [selectLeavingSettings]);
 
   // Settings > Node watch links to the Watches page.

@@ -74,7 +74,7 @@ const ALLOWED_IMPORTS = new Set([
  * The app's server client can send. Two cockpit files may import it, each
  * under its own name and each for the calls named here and no others:
  *
- * - `appSource.ts` reads stored state (is Spam Guard in lockdown, is a node
+ * - `appSource.ts` reads stored state (is RichGuard in lockdown, is a node
  *   watch condition open);
  * - `setup/madeCockpits.ts` keeps the saved cockpits: the cockpit's own store
  *   on this server (`/api/cockpits/made`), which holds a layout and a look.

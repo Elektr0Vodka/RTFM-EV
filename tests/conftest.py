@@ -357,7 +357,7 @@ async def test_db():
     from app.services.chat_words import chat_word_learner
 
     chat_word_learner.reset()
-    # ... and it hands names to Spam Guard, whose runtime outlives a test.
+    # ... and it hands names to RichGuard, whose runtime outlives a test.
     from app.services.spam_guard import spam_guard as spam_guard_runtime
 
     spam_guard_runtime.bot_senders = ()

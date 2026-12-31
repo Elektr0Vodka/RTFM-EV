@@ -1,4 +1,4 @@
-"""Spam Guard blocks rendered as policy rules (pure, no I/O).
+"""RichGuard blocks rendered as policy rules (pure, no I/O).
 
 The detector's blocks become ordinary policy rules in the OpenHop rule format,
 ``{id, name, enabled, if: {all: [...]}, then: {action}}``, which both backends
@@ -30,7 +30,7 @@ A bot list (``app/services/bot_lists.py``) can ask for its names to be kept off
 the air: ``render(bot_senders=...)`` then puts one drop rule per protected
 channel with ``drop_bots`` on first in ``before``, named ``bots:<channel key> (bot list)``. It is not
 a detector block, and it sits ahead of the user's rules and the known-people
-allow rules, so a listed bot is dropped even when Spam Guard knows its name.
+allow rules, so a listed bot is dropped even when RichGuard knows its name.
 
 Two dialects:
 
@@ -41,7 +41,7 @@ Two dialects:
   derives the hash and needs the secret to read sender and text), known names
   live in a policy object, and rule ids are integers. Every drop rule also
   says ``local_transmission`` is not true, so a message the node's own
-  companions send is never dropped by Spam Guard.
+  companions send is never dropped by RichGuard.
 
 A pattern block asks for a regular expression in the text: ``matches`` on the
 host, ``matches_regex`` on OpenHop. Not every OpenHop node has that operator, so
@@ -355,7 +355,7 @@ class _Renderer:
 
     def applies(self, block: Block, key: str) -> bool:
         """Whether a gated block holds messages back on this channel. A pattern
-        for every channel leaves out those Spam Guard does not read."""
+        for every channel leaves out those RichGuard does not read."""
         if block.kind == "pattern" and key not in self.detector.config.detected_channels():
             return False
         return block.channel in (None, key)

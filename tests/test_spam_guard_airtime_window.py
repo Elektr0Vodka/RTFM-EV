@@ -1,4 +1,4 @@
-"""Spam Guard airtime saved over a time window (share card 5c)."""
+"""RichGuard airtime saved over a time window (share card 5c)."""
 
 import pytest
 

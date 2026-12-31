@@ -451,14 +451,14 @@ describe('manual (User Guide) route', () => {
   });
 });
 
-describe('spam-guard (Tools > Spam Guard) route', () => {
+describe('spam-guard (Tools > RichGuard) route', () => {
   it('parses #spam-guard', () => {
     window.location.hash = '#spam-guard';
     expect(parseHashConversation()).toEqual({ type: 'spam-guard', name: 'spam-guard' });
   });
 
   it('builds #spam-guard from a spam-guard conversation', () => {
-    expect(getConversationHash({ type: 'spam-guard', id: 'spam-guard', name: 'Spam Guard' })).toBe(
+    expect(getConversationHash({ type: 'spam-guard', id: 'spam-guard', name: 'RichGuard' })).toBe(
       '#spam-guard'
     );
   });

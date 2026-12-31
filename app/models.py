@@ -1114,7 +1114,7 @@ class Message(BaseModel):
     spam: bool = Field(
         default=False,
         description=(
-            "True when Spam Guard flagged an incoming channel message as spam, at ingest "
+            "True when RichGuard flagged an incoming channel message as spam, at ingest "
             "or afterwards (earlier copies of a campaign). Hidden by the chat 'Hide spam' "
             "filter."
         ),
@@ -1130,7 +1130,7 @@ class Message(BaseModel):
     duplicate: bool = Field(
         default=False,
         description=(
-            "True when Spam Guard's duplicate suppression caught an incoming channel "
+            "True when RichGuard's duplicate suppression caught an incoming channel "
             "message (a repeat of a message seen shortly before). A marker only: it "
             "hides nothing."
         ),
@@ -4183,21 +4183,21 @@ class AppSettings(BaseModel):
     spam_guard_enabled: bool = Field(
         default=False,
         description=(
-            "Master switch for Spam Guard (channel spam detection). Off by default; "
+            "Master switch for RichGuard (channel spam detection). Off by default; "
             "while off no message is analysed and no forwarding rule is managed."
         ),
     )
     hide_spam: bool = Field(
         default=False,
         description=(
-            "Hide incoming channel messages Spam Guard flagged as spam in chat and exclude "
+            "Hide incoming channel messages RichGuard flagged as spam in chat and exclude "
             "them from unread counts, mentions and Web Push ('Hide spam')."
         ),
     )
     hide_duplicates: bool = Field(
         default=False,
         description=(
-            "Hide incoming messages Spam Guard suppressed as a duplicate in chat "
+            "Hide incoming messages RichGuard suppressed as a duplicate in chat "
             "('Hide duplicates'). Display only: unread counts are unchanged."
         ),
     )

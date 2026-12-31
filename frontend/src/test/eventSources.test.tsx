@@ -428,17 +428,17 @@ describe('the category of a source', () => {
     const put = choose();
     const make = vi
       .spyOn(api, 'createEventCategory')
-      .mockResolvedValue(category(12, 'Spam Guard lockdowns'));
+      .mockResolvedValue(category(12, 'RichGuard lockdowns'));
     page();
     fireEvent.change(await select(), { target: { value: 'new' } });
     const item = await row('spam_lockdown');
     const name = within(item).getByLabelText('Name of the new category');
-    expect(name).toHaveValue('Spam Guard lockdowns');
+    expect(name).toHaveValue('RichGuard lockdowns');
     fireEvent.click(within(item).getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith('spam_lockdown', { category_id: 12, move: true })
     );
-    expect(make).toHaveBeenCalledWith(expect.objectContaining({ name: 'Spam Guard lockdowns' }));
+    expect(make).toHaveBeenCalledWith(expect.objectContaining({ name: 'RichGuard lockdowns' }));
   });
 
   it('shares a category of the user that already has the typed name', async () => {
