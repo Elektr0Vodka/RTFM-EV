@@ -21,6 +21,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useT } from '../i18n';
 import { getRawPackets, subscribeRawPackets } from '../stores/rawPacketStore';
 import { formatDateTime } from '../utils/dateTimeFormat';
+import { hertz } from '../utils/frequencyError';
 import { formatSNR } from '../utils/traceMapUtils';
 import { type TimeWindow, relTime, StatTile } from './meshHealthShared';
 import { MeshRelayDetail } from './MeshRelayDetail';
@@ -55,6 +56,13 @@ export interface RelayPacket {
   preview: string | null;
   message_id: number | null;
 }
+/** Our own frequency minus that of the relay, in Hz. */
+export interface RelayFrequency {
+  measured: number;
+  median: number;
+  low: number;
+  high: number;
+}
 export interface RelaySummary {
   last_hop_hex: string | null;
   /** Hashes merged into this row ('' = heard from the origin); keys for the detail call. */
@@ -69,6 +77,8 @@ export interface RelaySummary {
   best_rssi: number | null;
   avg_rssi: number | null;
   last_rssi: number | null;
+  /** Null: not measured. */
+  frequency?: RelayFrequency | null;
   last_seen: number;
   resolved_pubkey: string | null;
   resolved_name: string | null;
@@ -106,6 +116,7 @@ export interface RelayRecentCopy {
   hop_count: number;
   snr: number | null;
   rssi: number | null;
+  freq_error?: number | null;
   path_hex: string | null;
   first: boolean;
   relays: number;
@@ -127,6 +138,7 @@ export interface RelayDetailResponse {
     avg_snr: number | null;
     best_rssi: number | null;
     avg_rssi: number | null;
+    frequency?: RelayFrequency | null;
     last_seen: number | null;
   };
   series: RelaySeriesPoint[];
@@ -338,7 +350,9 @@ export function MeshRelayReceptionPanel({
   const pageCount = Math.max(1, Math.ceil(data.packet_total / pageSize));
   const pageFrom = data.packet_total === 0 ? 0 : data.packet_offset + 1;
   const pageTo = data.packet_offset + data.packets.length;
-  const summaryColumns = phone ? 1 + PHONE_SUMMARY_KEYS.size : 8;
+  // Only with a radio that measures it.
+  const showFrequency = !phone && data.relays.some((r) => r.frequency);
+  const summaryColumns = phone ? 1 + PHONE_SUMMARY_KEYS.size : showFrequency ? 9 : 8;
   // On a phone each packet lists its relays under it instead of one column each.
   const pivotColumns = phone ? [] : columns;
 
@@ -553,6 +567,14 @@ export function MeshRelayReceptionPanel({
                     <>
                       <th className="py-1 px-2 text-right">{t('relay_reception_col_avg_snr')}</th>
                       <th className="py-1 px-2 text-right">{t('relay_reception_col_packets')}</th>
+                      {showFrequency && (
+                        <th
+                          className="py-1 px-2 text-right"
+                          title={t('relay_reception_col_freq_title')}
+                        >
+                          {t('freq_error')}
+                        </th>
+                      )}
                     </>
                   )}
                 </TableRow>
@@ -637,6 +659,11 @@ export function MeshRelayReceptionPanel({
                             <TableCell className="py-1 px-2 text-right tabular-nums">
                               {r.packets}
                             </TableCell>
+                            {showFrequency && (
+                              <TableCell className="py-1 px-2 text-right tabular-nums">
+                                {r.frequency ? hertz(r.frequency.median) : '-'}
+                              </TableCell>
+                            )}
                           </>
                         )}
                       </TableRow>

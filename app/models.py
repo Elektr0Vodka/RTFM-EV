@@ -2485,6 +2485,12 @@ class RawPacketBroadcast(BaseModel):
     payload_type: str = Field(description="Packet type name (e.g., GROUP_TEXT, ADVERT)")
     snr: float | None = Field(default=None, description="Signal-to-noise ratio in dB")
     rssi: int | None = Field(default=None, description="Received signal strength in dBm")
+    freq_error: int | None = Field(
+        default=None,
+        description=(
+            "Our own frequency minus that of the last transmitter, in Hz. Null: not measured"
+        ),
+    )
     decrypted: bool = False
     decrypted_info: RawPacketDecryptedInfo | None = None
     transport_code: int | None = Field(

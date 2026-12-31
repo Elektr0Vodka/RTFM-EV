@@ -34,6 +34,7 @@ class TestOnRxLogData:
                 raw_bytes=bytes.fromhex("deadbeef01020304"),
                 snr=7.5,
                 rssi=-85,
+                freq_error=None,
             )
 
     @pytest.mark.asyncio
@@ -64,6 +65,7 @@ class TestOnRxLogData:
                 raw_bytes=bytes.fromhex("ff00"),
                 snr=None,
                 rssi=None,
+                freq_error=None,
             )
 
     @pytest.mark.asyncio
@@ -81,6 +83,7 @@ class TestOnRxLogData:
                 raw_bytes=b"",
                 snr=None,
                 rssi=None,
+                freq_error=None,
             )
 
     @pytest.mark.asyncio
@@ -131,4 +134,5 @@ class TestOnRxLogData:
                 raw_bytes=bytes.fromhex(payload_hex),
                 snr=7.5,
                 rssi=-85,
+                freq_error=None,
             )

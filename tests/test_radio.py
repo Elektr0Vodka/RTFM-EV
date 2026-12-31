@@ -9,6 +9,7 @@ import pytest
 from meshcore import EventType
 from serial.serialutil import SerialException
 
+from app.rx_log_frames import ASK
 from app.services.flood_scope import FORCE_UNSCOPED_FRAME
 
 
@@ -1168,8 +1169,11 @@ class TestPostConnectSetupOrdering:
         ):
             await rm.post_connect_setup()
 
-        mock_mc.commands.send.assert_awaited_once_with(
-            FORCE_UNSCOPED_FRAME, [EventType.OK, EventType.ERROR]
+        answers = [EventType.OK, EventType.ERROR]
+        mock_mc.commands.send.assert_any_await(FORCE_UNSCOPED_FRAME, answers)
+        # And the question for the frequency error of each packet; nothing else.
+        assert sorted(call.args[0] for call in mock_mc.commands.send.await_args_list) == sorted(
+            [FORCE_UNSCOPED_FRAME, ASK]
         )
         mock_mc.commands.set_flood_scope.assert_not_awaited()
 

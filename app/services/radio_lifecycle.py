@@ -301,6 +301,16 @@ async def run_post_connect_setup(radio_manager) -> None:
 
                 companion_bridge.attach_radio(mc)
 
+                # The frequency error of each packet (DMC companion firmware). Only a
+                # question to the companion; other firmware says no and nothing changes.
+                from app.services.rx_frequency import ask_on_connect
+
+                try:
+                    if await ask_on_connect(mc):
+                        logger.info("The radio sends the frequency error of each packet")
+                except Exception as exc:
+                    logger.warning("Asking for the frequency error failed: %s", exc)
+
                 # Apply flood scope from settings (best-effort; older firmware may
                 # not support the mode-1 unscoped command). Done after the device
                 # query so radio_manager.firmware_ver_code is known and the unscoped

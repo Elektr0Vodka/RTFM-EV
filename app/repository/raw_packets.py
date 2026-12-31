@@ -55,6 +55,7 @@ class RawPacketRepository:
         timestamp: int | None = None,
         rssi: int | None = None,
         snr: float | None = None,
+        freq_error: int | None = None,
         payload_type: str | None = None,
         route_type: str | None = None,
         hop_count: int | None = None,
@@ -73,7 +74,7 @@ class RawPacketRepository:
 
         Deduplication is based on the SHA-256 hash of the packet payload
         (excluding routing/path information). Signal metadata (``rssi``/``snr``/
-        ``payload_type``) is persisted for the stored observation; on a duplicate
+        ``freq_error``/``payload_type``) is persisted for the stored observation; on a duplicate
         payload the existing row is left unchanged. The same goes for
         ``policy_action`` / ``policy_rule``, the OpenHop policy verdict worked out
         for this reception (``app/services/policy_verdict.py``; migration _141):
@@ -87,16 +88,17 @@ class RawPacketRepository:
         async with db.tx() as conn:
             async with conn.execute(
                 "INSERT OR IGNORE INTO raw_packets "
-                "(timestamp, data, payload_hash, rssi, snr, payload_type, "
+                "(timestamp, data, payload_hash, rssi, snr, freq_error, payload_type, "
                 "route_type, hop_count, hop_byte_width, path_signature, "
                 "policy_action, policy_rule, radio_freq, radio_bw, radio_sf, radio_cr) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     ts,
                     data,
                     payload_hash,
                     rssi,
                     snr,
+                    freq_error,
                     payload_type,
                     route_type,
                     hop_count,

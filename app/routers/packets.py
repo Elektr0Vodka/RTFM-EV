@@ -8,7 +8,7 @@ from typing import Annotated
 
 import aiosqlite
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Response, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.contact_location import shown_latlon
 from app.database import db
@@ -79,6 +79,7 @@ from app.services.raw_feed_stats import compute_raw_feed_stats
 from app.services.relay_reception import (
     aggregate_relay_receptions,
     merge_relay_stats,
+    relay_frequency,
     resolve_relay,
     window_relay_stats,
 )
@@ -452,7 +453,7 @@ async def get_recent_packets(
     # The linked message carries the malformed flag, so the feed's "Hide
     # malformed" toggle also holds for packets seeded from here.
     query = f"""
-        SELECT p.id, p.timestamp, p.data, p.message_id, p.rssi, p.snr, p.payload_type,
+        SELECT p.id, p.timestamp, p.data, p.message_id, p.rssi, p.snr, p.freq_error, p.payload_type,
                p.policy_action, p.policy_rule,
                p.radio_freq, p.radio_bw, p.radio_sf, p.radio_cr,
                COALESCE(m.malformed, 0) AS malformed,{_DECRYPTED_INFO_COLUMNS}
@@ -479,6 +480,7 @@ async def get_recent_packets(
                 "payload_type": row["payload_type"] or "Unknown",
                 "snr": row["snr"],
                 "rssi": row["rssi"],
+                "freq_error": row["freq_error"],
                 "decrypted": row["message_id"] is not None,
                 "decrypted_info": _stored_decrypted_info(row),
                 "malformed": bool(row["malformed"]),
@@ -656,8 +658,8 @@ async def get_packet_history(
 
     where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
     query = f"""
-        SELECT rp.id, rp.timestamp, rp.data, rp.message_id, rp.rssi, rp.snr, rp.payload_type,
-               rp.policy_action, rp.policy_rule,
+        SELECT rp.id, rp.timestamp, rp.data, rp.message_id, rp.rssi, rp.snr, rp.freq_error,
+               rp.payload_type, rp.policy_action, rp.policy_rule,
                rp.radio_freq, rp.radio_bw, rp.radio_sf, rp.radio_cr,{_DECRYPTED_INFO_COLUMNS}
         FROM raw_packets rp{joins}
         {where}
@@ -678,6 +680,7 @@ async def get_packet_history(
             "payload_type": row["payload_type"] or "Unknown",
             "snr": row["snr"],
             "rssi": row["rssi"],
+            "freq_error": row["freq_error"],
             "decrypted": row["message_id"] is not None,
             "decrypted_info": _stored_decrypted_info(row),
             "policy": _stored_policy(row),
@@ -1587,6 +1590,17 @@ class RelayPacketModel(BaseModel):
     message_id: int | None = None
 
 
+class RelayFrequencyModel(BaseModel):
+    """Our own frequency minus that of the relay, in Hz, over the stored copies that have it."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    measured: int = Field(description="Copies that have a frequency error")
+    median: float
+    low: int
+    high: int
+
+
 class RelaySummaryModel(BaseModel):
     last_hop_hex: str | None
     relay_hexes: list[str] = Field(
@@ -1605,6 +1619,7 @@ class RelaySummaryModel(BaseModel):
     best_rssi: int | None
     avg_rssi: float | None
     last_rssi: int | None
+    frequency: RelayFrequencyModel | None = Field(description="Null: not measured")
     last_seen: int
     resolved_pubkey: str | None
     resolved_name: str | None
@@ -1661,6 +1676,13 @@ async def _relay_resolver():
         return resolved[hop]
 
     return _resolve
+
+
+def _frequency_model(
+    frequencies: dict[str, list[tuple[int, int]]], relay_hexes: list[str]
+) -> RelayFrequencyModel | None:
+    found = relay_frequency(pair for hop in relay_hexes for pair in frequencies.get(hop, ()))
+    return RelayFrequencyModel.model_validate(found) if found else None
 
 
 @router.get("/relay-reception", response_model=RelayReceptionResponse)
@@ -1746,6 +1768,7 @@ async def get_relay_reception(
             )
         )
 
+    frequencies = await PacketReceptionRepository.relay_frequencies(start_ts, end_ts)
     relays: list[RelaySummaryModel] = []
     for summary in totals:
         label = summary.label_hex or None
@@ -1764,6 +1787,7 @@ async def get_relay_reception(
                 best_rssi=summary.best_rssi,
                 avg_rssi=summary.avg_rssi,
                 last_rssi=summary.last_rssi,
+                frequency=_frequency_model(frequencies, summary.relay_hexes),
                 last_seen=summary.last_seen,
                 resolved_pubkey=pk,
                 resolved_name=name,
@@ -1810,6 +1834,7 @@ class RelayDetailTotals(BaseModel):
     avg_snr: float | None
     best_rssi: int | None
     avg_rssi: float | None
+    frequency: RelayFrequencyModel | None = Field(description="Null: not measured")
     last_seen: int | None
 
 
@@ -1826,6 +1851,7 @@ class RelayRecentCopy(BaseModel):
     hop_count: int
     snr: float | None
     rssi: int | None
+    freq_error: int | None
     path_hex: str | None
     first: bool = Field(description="This copy was the first of its packet to arrive")
     relays: int = Field(description="Relays that delivered the packet in the window")
@@ -1921,6 +1947,7 @@ async def get_relay_reception_detail(
                 hop_count=row.hop_count,
                 snr=row.snr,
                 rssi=row.rssi,
+                freq_error=row.freq_error,
                 path_hex=row.path_hex,
                 first=is_first,
                 relays=n_relays,
@@ -1944,6 +1971,9 @@ async def get_relay_reception_detail(
             avg_snr=total.avg_snr if total else None,
             best_rssi=total.best_rssi if total else None,
             avg_rssi=total.avg_rssi if total else None,
+            frequency=_frequency_model(
+                await PacketReceptionRepository.relay_frequencies(start_ts, end_ts), hexes
+            ),
             last_seen=total.last_seen if total else None,
         ),
         series=series,

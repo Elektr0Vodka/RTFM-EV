@@ -1507,6 +1507,8 @@ export interface RawPacket {
   payload_type: string;
   snr: number | null; // Signal-to-noise ratio in dB
   rssi: number | null; // Received signal strength in dBm
+  /** Our own frequency minus that of the last transmitter, in Hz. Null or absent: not measured. */
+  freq_error?: number | null;
   decrypted: boolean;
   decrypted_info: {
     channel_name: string | null;

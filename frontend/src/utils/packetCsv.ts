@@ -18,6 +18,7 @@ export const PACKET_CSV_COLUMN_KEYS = [
   'policy_action',
   'policy_rule',
   'data_hex',
+  'freq_error',
 ] as const;
 
 export type PacketCsvColumnKey = (typeof PACKET_CSV_COLUMN_KEYS)[number];
@@ -69,6 +70,7 @@ export function buildPacketCsv(
       policy_action: packet.policy?.action ?? '',
       policy_rule: packet.policy?.rule ?? '',
       data_hex: packet.data.toUpperCase(),
+      freq_error: packet.freq_error == null ? '' : csvNumber(packet.freq_error),
     };
     rows.push(PACKET_CSV_COLUMN_KEYS.map((k) => escapeCsvValue(record[k])).join(','));
   }

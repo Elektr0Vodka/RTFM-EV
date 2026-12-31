@@ -182,5 +182,52 @@ describe('MeshRelayReceptionPanel paging and relay details', () => {
 
     fireEvent.click(within(summary).getByRole('button', { name: 'Hide details for Relay Bee' }));
     await waitFor(() => expect(screen.queryByTestId('relay-detail')).not.toBeInTheDocument());
+    // Nothing was measured, so nothing is said of it.
+    expect(within(summary).queryByText('Frequency error')).not.toBeInTheDocument();
+  });
+
+  it('shows how far a relay is beside the frequency when the radio measures it', async () => {
+    const list = response(0);
+    const frequency = { measured: 14, median: -50, low: -65, high: -35 };
+    list.relays = [
+      { ...list.relays[0], frequency },
+      {
+        ...list.relays[0],
+        last_hop_hex: 'cc',
+        relay_hexes: ['cc'],
+        resolved_pubkey: null,
+        resolved_name: null,
+        frequency: null,
+      },
+    ];
+    const detail: RelayDetailResponse = {
+      ...DETAIL,
+      totals: { ...DETAIL.totals, frequency },
+      recent: [
+        { ...DETAIL.recent[0], freq_error: 0 },
+        { ...DETAIL.recent[0], observed_at: 1_700_000_100, freq_error: null },
+      ],
+    };
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve(String(url).includes('/relay?') ? detail : list),
+      } as Response)
+    );
+    render(<MeshRelayReceptionPanel selectedWindow={LONG} refreshKey={0} />);
+    const summary = await screen.findByTestId('relay-reception-summary');
+    const lastCells = within(summary)
+      .getAllByRole('row')
+      .map((row) => row.lastElementChild?.textContent);
+    expect(lastCells).toEqual(['Frequency error', '-50 Hz', '-']);
+
+    fireEvent.click(within(summary).getByRole('button', { name: 'Show details for Relay Bee' }));
+    const open = await screen.findByTestId('relay-detail');
+    expect(within(open).getByText('-65 Hz to -35 Hz, 14 copies')).toBeInTheDocument();
+    const recent = within(open).getByTestId('relay-detail-recent');
+    const values = within(recent)
+      .getAllByRole('row')
+      .map((row) => row.children[5].textContent);
+    expect(values).toEqual(['Frequency error', '0 Hz', '-']);
   });
 });

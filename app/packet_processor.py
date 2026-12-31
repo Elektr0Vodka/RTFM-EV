@@ -673,6 +673,7 @@ async def process_raw_packet(
     timestamp: int | None = None,
     snr: float | None = None,
     rssi: int | None = None,
+    freq_error: int | None = None,
 ) -> dict:
     """
     Process an incoming raw packet.
@@ -746,6 +747,7 @@ async def process_raw_packet(
         ts,
         rssi=rssi,
         snr=snr,
+        freq_error=freq_error,
         payload_type=payload_type_name,
         route_type=decoded_fields["route_type"],
         hop_count=decoded_fields["hop_count"],
@@ -770,7 +772,9 @@ async def process_raw_packet(
     # Per-copy link edge log (map traffic links + link history). Never raises.
     await record_packet_edges(packet_id, ts, None if advert_left_out else packet_info, snr, rssi)
     # Per-copy relay reception (Mesh Health "Relay reception", plan 21 S1). Never raises.
-    relay_capture = await record_packet_reception(packet_id, ts, packet_info, snr, rssi, raw_bytes)
+    relay_capture = await record_packet_reception(
+        packet_id, ts, packet_info, snr, rssi, raw_bytes, freq_error
+    )
     t_stored = time.perf_counter()
     raw_hex = raw_bytes.hex()
 
@@ -946,6 +950,7 @@ async def process_raw_packet(
         payload_type=payload_type_name,
         snr=snr,
         rssi=rssi,
+        freq_error=freq_error,
         decrypted=result["decrypted"],
         decrypted_info=RawPacketDecryptedInfo(
             channel_name=result["channel_name"],

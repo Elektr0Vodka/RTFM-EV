@@ -9,7 +9,13 @@ from app.packet_processor import process_raw_packet
 from app.repository import (
     ContactRepository,
 )
-from app.services import dm_ack_tracker, kept_route, queued_channel_ingest, send_pacer
+from app.services import (
+    dm_ack_tracker,
+    kept_route,
+    queued_channel_ingest,
+    rx_frequency,
+    send_pacer,
+)
 from app.services.contact_reconciliation import (
     promote_prefix_contacts_for_contact,
     record_contact_name_and_reconcile,
@@ -162,6 +168,7 @@ async def on_rx_log_data(event: "Event") -> None:
         raw_bytes=raw_bytes,
         snr=payload.get("snr"),
         rssi=payload.get("rssi"),
+        freq_error=rx_frequency.take(raw_bytes),
     )
 
     if pre is not None:

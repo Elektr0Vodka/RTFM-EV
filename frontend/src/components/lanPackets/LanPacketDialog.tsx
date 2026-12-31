@@ -10,7 +10,7 @@ import type { LanObserverName } from '../../hooks/useLanObserverNames';
 import { useT } from '../../i18n';
 import type { Contact, LanPacket } from '../../types';
 import { formatDateTime } from '../../utils/dateTimeFormat';
-import { hertz } from '../../utils/lanObserverStats';
+import { hertz } from '../../utils/frequencyError';
 import { inspectRawPacketWithOptions } from '../../utils/rawPacketInspector';
 import { PacketBytesView } from '../RawPacketDetailModal';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
@@ -62,7 +62,7 @@ export function LanPacketDialog({
     ],
     ...(packet.freq_error === null
       ? []
-      : [[t('lan_pkt_freq_error'), hertz(packet.freq_error)] as [string, string]]),
+      : [[t('freq_error'), hertz(packet.freq_error)] as [string, string]]),
     [t('lan_pkt_col_reported'), formatDateTime(packet.received_at * 1000, TIME)],
     [
       t('lan_pkt_observer_clock'),

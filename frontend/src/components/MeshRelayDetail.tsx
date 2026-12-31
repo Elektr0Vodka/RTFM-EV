@@ -33,6 +33,7 @@ import { ResponsiveContainer } from './charts/ResponsiveContainer';
 import { api, isAbortError } from '../api';
 import { useT } from '../i18n';
 import { formatDateTime } from '../utils/dateTimeFormat';
+import { hertz } from '../utils/frequencyError';
 import { formatSNR } from '../utils/traceMapUtils';
 import { ZoomableChart } from './charts/ZoomableChart';
 import { ExpandableChart } from './charts/ChartExpand';
@@ -96,6 +97,7 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes, publicKey }: Props
   if (!data) return <div className="text-xs text-muted-foreground">{t('mesh_health_loading')}</div>;
 
   const { totals } = data;
+  const showFrequency = data.recent.some((r) => r.freq_error != null); // only when it is measured
   if (totals.receptions === 0) {
     return <div className="text-xs text-muted-foreground">{t('relay_detail_empty')}</div>;
   }
@@ -157,6 +159,17 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes, publicKey }: Props
               : t('relay_detail_tile_best', { value: `${totals.best_rssi} dBm` })
           }
         />
+        {totals.frequency && (
+          <StatTile
+            label={t('freq_error')}
+            value={hertz(totals.frequency.median)}
+            sub={t('relay_detail_freq_sub', {
+              low: hertz(totals.frequency.low),
+              high: hertz(totals.frequency.high),
+              count: totals.frequency.measured,
+            })}
+          />
+        )}
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
@@ -319,6 +332,7 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes, publicKey }: Props
                   <th className="py-1 px-2 text-right">{t('relay_detail_col_hops')}</th>
                   <th className="py-1 px-2 text-right">{t('relay_detail_col_snr')}</th>
                   <th className="py-1 px-2 text-right">{t('relay_detail_col_rssi')}</th>
+                  {showFrequency && <th className="py-1 px-2 text-right">{t('freq_error')}</th>}
                   <th className="py-1 px-2 text-right">{t('relay_detail_col_relays')}</th>
                 </TableRow>
               </TableHeader>
@@ -360,6 +374,11 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes, publicKey }: Props
                     <TableCell className="py-1 px-2 text-right tabular-nums">
                       {r.rssi === null ? '-' : r.rssi}
                     </TableCell>
+                    {showFrequency && (
+                      <TableCell className="py-1 px-2 text-right tabular-nums">
+                        {r.freq_error == null ? '-' : hertz(r.freq_error)}
+                      </TableCell>
+                    )}
                     <TableCell className="py-1 px-2 text-right tabular-nums">{r.relays}</TableCell>
                   </TableRow>
                 ))}
