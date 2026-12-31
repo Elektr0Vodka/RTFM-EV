@@ -65,6 +65,7 @@ PACKAGES = {
     "pydantic",
     "re",
     "ssl",
+    "statistics",
     "time",
     "typing",
 }

@@ -3136,6 +3136,14 @@ export interface LanFilter {
   totals: LanFilterTotals;
   /** `dm`: direct messages too, counted in `forged_dm`. Null: firmware without that option. */
   forged: { listed: number | null; run: number | null; dm: boolean | null };
+  /** How many rules there are, and fit. `cut`: messages not every pattern could be tried on. */
+  rules: {
+    senders: number | null;
+    senders_max: number | null;
+    texts: number | null;
+    texts_max: number | null;
+    cut: number | null;
+  };
   air_gate: {
     enabled: boolean | null;
     /** Percent of an hour. */
@@ -3410,7 +3418,17 @@ export interface LanRelay extends LanItem {
   best_snr: number | null;
   avg_snr: number | null;
   best_rssi: number | null;
+  /** Null when not measured, and for what came from the senders themselves. */
+  frequency: LanRelayFrequency | null;
   last_seen: number;
+}
+
+/** How far a relay was beside the observer's own frequency, in Hz; sign as in `LanPacket`. */
+export interface LanRelayFrequency extends LanItem {
+  measured: number;
+  median: number;
+  low: number;
+  high: number;
 }
 
 export interface LanRelayCopy extends LanItem {
@@ -3478,6 +3496,8 @@ export interface LanPacket extends LanItem {
   snr: number | null;
   rssi: number | null;
   score: number | null;
+  /** Hz, the observer's own frequency minus that of the transmitter; null: not measured. */
+  freq_error: number | null;
   /** When the report reached the server. */
   received_at: number;
   /** The observer's clock when it made the report; null when it had none. */

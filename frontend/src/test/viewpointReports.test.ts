@@ -134,7 +134,7 @@ describe('relays', () => {
     observer: ATTIC,
     relay_id,
     ...{ receptions: 2, packets: 2, first_arrivals: 1, only_way: 1 },
-    ...{ measured: 2, best_snr: 4, avg_snr: 3, best_rssi: -90, last_seen: 10 },
+    ...{ measured: 2, best_snr: 4, avg_snr: 3, best_rssi: -90, frequency: null, last_seen: 10 },
     ...changes,
   });
 

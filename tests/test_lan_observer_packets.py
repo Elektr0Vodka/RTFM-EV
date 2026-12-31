@@ -155,6 +155,20 @@ def test_the_fixtures(name):
     assert name.endswith(report.direction)
 
 
+@pytest.mark.parametrize("text, value", [("-112", -112), ("0", 0), ("31250", 31250), (None, None)])
+def test_the_frequency_error(text, value):
+    message = packet_message(raw_packet(), freq_error=text)
+    assert messages.read_packet(encoded(message), KEY).freq_error == value
+    assert messages.read_packet(encoded(message | {"direction": "tx"}), KEY).freq_error is None
+
+
+async def test_the_frequency_error_is_kept_and_unknown_is_not_zero(service):
+    for n, value in enumerate(["-112", "0", None]):
+        await send(service, raw_packet(n), freq_error=value)
+    await flush(service)
+    assert [packet.freq_error for packet in await stored(service)] == [None, 0, -112]
+
+
 def test_missing_signal_values_stay_unknown():
     message = packet_message(raw_packet(), SNR=None, RSSI=None, score=None)
     report = messages.read_packet(encoded(message), KEY)
@@ -191,6 +205,10 @@ def test_the_hash_is_the_one_our_own_packets_have(payload_type):
         ({"RSSI": "-9999"}, "wrong_field"),
         ({"RSSI": "-88.5"}, "wrong_field"),
         ({"RSSI": ["-88"]}, "wrong_field"),
+        ({"freq_error": -112}, "wrong_field"),
+        ({"freq_error": "-112.5"}, "wrong_field"),
+        ({"freq_error": "-2147483648"}, "wrong_field"),
+        ({"freq_error": "250001"}, "wrong_field"),
         ({"origin_id": OTHER}, "wrong_origin"),
         ({"padding": "x" * 5000}, "too_large"),
     ],

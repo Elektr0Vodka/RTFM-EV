@@ -80,6 +80,7 @@ export function lanFilter(
     boot_id: 4711,
     air_ms: 7_260_000,
     forged: { listed: 52, run: 3, dm: true },
+    rules: { senders: 3, senders_max: 64, texts: 12, texts_max: 64, cut: 0 },
     air_gate: { enabled: true, limit: 10.5, no_limit: false, over: 1 },
     ...changes,
     totals: {

@@ -11,6 +11,7 @@ import { useMarkLanOnScreen } from '../../stores/lanOnScreen';
 import type { LanPacket } from '../../types';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import { subscribeLanPacketsEvents } from '../../utils/lanObserverEvents';
+import { hertz } from '../../utils/lanObserverStats';
 import { lanPacketSummary } from '../../utils/lanPackets';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { LanObserverChip } from './LanObserverChip';
@@ -49,6 +50,7 @@ export function LanReports({ packetHex, title }: { packetHex: string; title: str
   }, [packetHex]);
 
   if (reports.length === 0) return null;
+  const measured = reports.some((report) => report.freq_error !== null);
   return (
     <div
       className="mt-3 rounded-lg border border-border/70 bg-card/70 p-3"
@@ -65,6 +67,9 @@ export function LanReports({ packetHex, title }: { packetHex: string; title: str
               <TableHead className="px-2 py-1 text-right">{t('lan_pkt_col_hops')}</TableHead>
               <TableHead className="px-2 py-1 text-right">{t('relay_detail_col_rssi')}</TableHead>
               <TableHead className="px-2 py-1 text-right">{t('relay_detail_col_snr')}</TableHead>
+              {measured && (
+                <TableHead className="px-2 py-1 text-right">{t('lan_pkt_freq_error')}</TableHead>
+              )}
               <TableHead className="px-2 py-1">{t('lan_pkt_col_reported')}</TableHead>
             </TableRow>
           </TableHeader>
@@ -86,6 +91,11 @@ export function LanReports({ packetHex, title }: { packetHex: string; title: str
                 <TableCell className="px-2 py-1 text-right font-mono text-foreground">
                   {report.snr === null ? '' : report.snr.toFixed(1)}
                 </TableCell>
+                {measured && (
+                  <TableCell className="whitespace-nowrap px-2 py-1 text-right font-mono text-foreground">
+                    {report.freq_error === null ? '' : hertz(report.freq_error)}
+                  </TableCell>
+                )}
                 <TableCell className="px-2 py-1 font-mono text-muted-foreground">
                   {formatDateTime(report.received_at * 1000, {
                     day: '2-digit',

@@ -68,6 +68,7 @@ class PacketReport:
     snr: float | None
     rssi: int | None
     score: int | None
+    freq_error: int | None  # Hz: its own frequency minus that of the transmitter
     reported_at: int | None
 
 
@@ -164,7 +165,9 @@ def read_packet(payload: bytes, key: str) -> PacketReport:
         return _number(message.get(name), low, high) if direction == "rx" else None
 
     rssi, score = signal("RSSI", -200, 50), signal("score", -100_000, 100_000)
-    if any(value is not None and value != int(value) for value in (rssi, score)):
+    # Half the widest bandwidth, 500 kHz, is as far as a radio can still hear anything.
+    freq_error = signal("freq_error", -250_000, 250_000)
+    if any(value is not None and value != int(value) for value in (rssi, score, freq_error)):
         raise Rejected("wrong_field")
     return PacketReport(
         packet_hash=packet_hash,
@@ -175,6 +178,7 @@ def read_packet(payload: bytes, key: str) -> PacketReport:
         snr=signal("SNR", -100, 100),
         rssi=None if rssi is None else int(rssi),
         score=None if score is None else int(score),
+        freq_error=None if freq_error is None else int(freq_error),
         reported_at=reported_time(message.get("timestamp")),
     )
 
