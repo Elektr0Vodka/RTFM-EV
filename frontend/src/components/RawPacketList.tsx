@@ -25,7 +25,8 @@ import {
 } from '../utils/dateTimeFormat';
 import { isDamaged } from '../utils/damagedFrames';
 import { cn } from '@/lib/utils';
-import { useT } from '../i18n';
+import { useT, type TFn } from '../i18n';
+import { hertz } from '../utils/frequencyError';
 import { MessageSfPill } from './RadioSfPill';
 import { Checkbox } from './ui/checkbox';
 
@@ -108,13 +109,16 @@ const POLICY_KEYS = {
   log_only: 'packet_policy_log_only',
 } as const;
 
-function formatSignalInfo(packet: RawPacket): string {
+function formatSignalInfo(packet: RawPacket, t: TFn): string {
   const parts: string[] = [];
   if (packet.snr !== null && packet.snr !== undefined) {
     parts.push(`SNR: ${packet.snr.toFixed(1)} dB`);
   }
   if (packet.rssi !== null && packet.rssi !== undefined) {
     parts.push(`RSSI: ${packet.rssi} dBm`);
+  }
+  if (packet.freq_error != null) {
+    parts.push(`${t('freq_error')}: ${hertz(packet.freq_error)}`);
   }
   return parts.join(' | ');
 }
@@ -265,7 +269,7 @@ const PacketCardContent = memo(function PacketCardContent({
       {/* Signal info */}
       {(packet.snr !== null || packet.rssi !== null) && (
         <div className="text-tiny text-muted-foreground mt-0.5 tabular-nums">
-          {formatSignalInfo(packet)}
+          {formatSignalInfo(packet, t)}
         </div>
       )}
 

@@ -4,6 +4,8 @@ from typing import Any
 
 from meshcore import EventType
 
+from app.services.rx_frequency import ask_after_app_start
+
 logger = logging.getLogger(__name__)
 
 
@@ -78,6 +80,7 @@ async def refresh_self_info(mc) -> None:
     result = await mc.commands.send_appstart()
     if result is None or result.type == EventType.ERROR:
         raise RadioCommandRejectedError("Failed to read the radio's current settings")
+    await ask_after_app_start(mc)
 
 
 async def apply_radio_config_update(
@@ -228,6 +231,7 @@ async def apply_radio_config_update(
     # Commands like set_name() write to flash but don't update cached self_info.
     # send_appstart() forces a fresh SELF_INFO so the response reflects changes.
     await mc.commands.send_appstart()
+    await ask_after_app_start(mc)
 
 
 async def import_private_key_and_refresh_keystore(

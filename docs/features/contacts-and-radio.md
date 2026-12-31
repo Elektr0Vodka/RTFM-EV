@@ -58,6 +58,18 @@ MeshCore companion firmware 1.18 added a command line to the companion radio. Wi
 
 Older companion firmware, meshcomod before v1.18.0.1 and OpenHop do not have this command line; the cards say so.
 
+## DMC companion firmware: frequency error
+
+Every transmitter is a little beside the exact frequency, and a repeater sends with its own radio. DMC companion firmware can tell an app how far that was for each packet, on an SX1262, SX1268, LLCC68 or SX1276 radio. RTFM-EV asks for it on every connect. There is nothing to set, and other firmware goes on as before.
+
+- A packet shows its **Frequency error** on the Packets page and in its details, and the CSV of the packet history has it as the last column.
+- **Mesh Health > Relay reception** has the middle value per relay, with the lowest and highest in its details.
+- It is the frequency of your radio minus that of the transmitter: above 0 means that the transmitter is lower. Your radio has a deviation of its own, so only compare transmitters heard by the same radio. Both drift with the temperature.
+- Radios that cannot measure it, and packets stored before, show nothing. That is not the same as 0.
+- [Community MQTT](../integrations/mqtt-and-automation.md) sends it along as `freq_error` to the DutchMeshCore collectors and meshcore-analyzer.eu only, as the DMC observer firmware does by itself.
+
+With this firmware, packets of 174 bytes and longer come in as well; a companion leaves those out otherwise. The question goes to your own radio only and nothing extra is transmitted.
+
 ## meshcomod (DMC-EV) firmware
 
 [meshcomod](https://github.com/Elektr0Vodka/meshcomod) is a multi-transport companion firmware for Heltec and Seeed LoRa devices. When the connected radio runs it, a **Meshcomod (DMC-EV)** panel appears under Settings > Radio:

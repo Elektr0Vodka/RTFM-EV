@@ -7,7 +7,7 @@ import { useCallback } from 'react';
 import { api } from '../../api';
 import { useT } from '../../i18n';
 import type { Contact, LanObserver, LanRelayFrequency } from '../../types';
-import { hertz } from '../../utils/lanObserverStats';
+import { hertz } from '../../utils/frequencyError';
 import { errorText } from '../../utils/localizedError';
 import { formatTime } from '../../utils/messageParser';
 import { resolvePathHopNames } from '../../utils/pathHopNames';

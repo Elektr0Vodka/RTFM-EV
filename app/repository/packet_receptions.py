@@ -27,6 +27,7 @@ class PacketReceptionRow:
     hash_size: int
     last_hop_hex: str | None
     path_hex: str | None
+    freq_error: int | None = None
 
 
 @dataclass(frozen=True)
@@ -42,7 +43,7 @@ class ScopeCopyRow:
 
 _COLUMNS = (
     "id, raw_packet_id, payload_hash, observed_at, snr, rssi, payload_type, "
-    "route_type, hop_count, hash_size, last_hop_hex, path_hex"
+    "route_type, hop_count, hash_size, last_hop_hex, path_hex, freq_error"
 )
 
 
@@ -170,6 +171,7 @@ def _row_to_model(row) -> PacketReceptionRow:
         hash_size=row["hash_size"],
         last_hop_hex=row["last_hop_hex"],
         path_hex=row["path_hex"],
+        freq_error=row["freq_error"],
     )
 
 
@@ -188,12 +190,13 @@ class PacketReceptionRepository:
         hash_size: int,
         last_hop_hex: str | None,
         path_hex: str | None,
+        freq_error: int | None = None,
     ) -> int:
         async with db.tx() as conn:
             async with conn.execute(
                 "INSERT INTO packet_receptions (raw_packet_id, payload_hash, observed_at, snr, "
-                "rssi, payload_type, route_type, hop_count, hash_size, last_hop_hex, path_hex) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "rssi, payload_type, route_type, hop_count, hash_size, last_hop_hex, path_hex, "
+                "freq_error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     raw_packet_id,
                     payload_hash,
@@ -206,6 +209,7 @@ class PacketReceptionRepository:
                     hash_size,
                     last_hop_hex,
                     path_hex,
+                    freq_error,
                 ),
             ) as cursor:
                 return int(cursor.lastrowid or 0)
@@ -308,6 +312,25 @@ class PacketReceptionRepository:
         async with db.readonly() as conn:
             async with conn.execute(sql, params) as cursor:
                 return [_stats_row(row) for row in await cursor.fetchall()]
+
+    @staticmethod
+    async def relay_frequencies(start_ts: int, end_ts: int) -> dict[str, list[tuple[int, int]]]:
+        """``(frequency error, copies)`` per relay hash, of the copies that have one.
+
+        Without the copies heard from the origin: those are many transmitters.
+        """
+        found: dict[str, list[tuple[int, int]]] = {}
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT last_hop_hex, freq_error, COUNT(*) AS n FROM packet_receptions "
+                "WHERE observed_at >= ? AND observed_at <= ? "
+                "AND freq_error IS NOT NULL AND last_hop_hex IS NOT NULL "
+                "GROUP BY last_hop_hex, freq_error",
+                (start_ts, end_ts),
+            ) as cursor:
+                for row in await cursor.fetchall():
+                    found.setdefault(row["last_hop_hex"], []).append((row["freq_error"], row["n"]))
+        return found
 
     @staticmethod
     async def relay_breakdowns(

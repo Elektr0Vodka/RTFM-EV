@@ -87,6 +87,8 @@ TRANSMIT_ON_A_HELD_RADIO = {
     "app/services/flood_scope.py::force_radio_unscoped": {"send"},
     "app/services/full_capture.py::enable_full_capture": {"send"},
     "app/services/meshcomod.py::apply_meshcomod_update": {"send"},
+    # Only command 56, a question about the radio itself.
+    "app/services/rx_frequency.py::_put_question": {"send"},
     "app/services/message_send.py::send_channel_message_with_effective_scope": {"send_chan_msg"},
     "app/services/neighbour_fetch.py::fetch_neighbours": {"req_neighbours_sync"},
     "app/services/sensor_push.py::_send_and_wait": {"send"},

@@ -326,6 +326,16 @@ async def _publish_node_report(
         logger.warning("Community MQTT %s broadcast error: %s", kind, e, exc_info=True)
 
 
+def _takes_freq_error(config: dict) -> bool:
+    """Whether packets for this broker say how far the transmitter was beside the frequency.
+
+    The brokers that DMC observer firmware sends it to by itself (``mqttN.freqerror auto``).
+    Others may not expect the field.
+    """
+    host = str(config.get("broker_host") or "").strip().lower()
+    return host.endswith(".dutchmeshcore.nl") or host == "mqtt.meshcore-analyzer.eu"
+
+
 def _prepare_community_packet(config: dict, data: dict[str, Any]) -> tuple[str, dict] | None:
     """Topic and payload for a raw packet, or None when it cannot be published.
 
@@ -349,6 +359,9 @@ def _prepare_community_packet(config: dict, data: dict[str, Any]) -> tuple[str, 
         packet = _format_raw_packet(data, device_name, pubkey_hex)
         if packet is None:
             return None
+        freq_error = data.get("freq_error")
+        if freq_error is not None and _takes_freq_error(config):
+            packet["freq_error"] = str(freq_error)
         iata = config.get("iata", "").upper().strip()
         if not _IATA_RE.fullmatch(iata):
             logger.debug("Community MQTT: skipping publish - no valid IATA code configured")

@@ -222,7 +222,8 @@ class CompanionBridge:
             return
         if self._push_waiter is not None:
             self._push_waiter.offer(data)
-        if data[0] in FORWARDED_PUSHES:
+        # A packet that does not fit is left out, as the firmware does; cut off it is another one.
+        if data[0] in FORWARDED_PUSHES and len(data) <= frames.MAX_FRAME_SIZE:
             for session in list(self._sessions):
                 self._spawn(self._write(session, data))
 

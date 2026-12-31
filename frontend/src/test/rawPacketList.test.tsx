@@ -32,6 +32,25 @@ describe('RawPacketList', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('shows the frequency error of a packet that has one, 0 too', () => {
+    render(
+      <RawPacketList
+        packets={[
+          createPacket({ id: 1, snr: 5, rssi: -90, freq_error: -112 }),
+          createPacket({ id: 2, snr: 5, rssi: -91, freq_error: 0 }),
+          createPacket({ id: 3, snr: 5, rssi: -92, freq_error: null }),
+        ]}
+      />
+    );
+    expect(
+      screen.getByText('SNR: 5.0 dB | RSSI: -90 dBm | Frequency error: -112 Hz')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('SNR: 5.0 dB | RSSI: -91 dBm | Frequency error: 0 Hz')
+    ).toBeInTheDocument();
+    expect(screen.getByText('SNR: 5.0 dB | RSSI: -92 dBm')).toBeInTheDocument();
+  });
+
   it('marks plaintext third-party packets as not encrypted', () => {
     const fuota = createPacket({
       id: 3,

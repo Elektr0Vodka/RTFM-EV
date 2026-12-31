@@ -74,6 +74,22 @@ describe('buildPacketCsv', () => {
   });
 });
 
+describe('buildPacketCsv frequency error', () => {
+  const last = (packet: Parameters<typeof pkt>[0]) =>
+    buildPacketCsv([pkt(packet)], HEADERS)
+      .trim()
+      .split(/\r?\n/)[1]
+      .split(',')
+      .pop();
+
+  it('is the last column, 0 when it is 0 and empty when it was not measured', () => {
+    expect(last({ freq_error: -112 })).toBe('-112');
+    expect(last({ freq_error: 0 })).toBe('0');
+    expect(last({ freq_error: null })).toBe('');
+    expect(last({})).toBe('');
+  });
+});
+
 describe('buildPacketCsv policy verdict', () => {
   const at = (csv: string, k: PacketCsvColumnKey) =>
     csv.split('\r\n')[1].split(',')[PACKET_CSV_COLUMN_KEYS.indexOf(k)];

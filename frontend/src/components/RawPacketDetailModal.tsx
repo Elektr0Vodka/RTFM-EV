@@ -6,6 +6,7 @@ import type { AnalyzerSite, Channel, Contact, RawPacket } from '../types';
 import { buildNodeLookupUrl } from '../utils/analyzerLink';
 import { resolvePathHopNames } from '../utils/pathHopNames';
 import { formatDateTime } from '../utils/dateTimeFormat';
+import { hertz } from '../utils/frequencyError';
 import { isDamaged } from '../utils/damagedFrames';
 import { cn } from '@/lib/utils';
 import {
@@ -166,6 +167,10 @@ function formatSignal(
   if (snr !== null) lines.push(`${snr.toFixed(1)} dB SNR`);
   const isOverride =
     signalOverride != null && (signalOverride.rssi != null || signalOverride.snr != null);
+  // An override is the signal of another copy than this packet's own.
+  if (!isOverride && packet.freq_error != null) {
+    lines.push(`${t('freq_error')}: ${hertz(packet.freq_error)}`);
+  }
   return {
     lines: lines.length > 0 ? lines : [t('packet_signal_none')],
     label: isOverride ? t('packet_signal_label_last_hop') : t('packet_signal_label'),

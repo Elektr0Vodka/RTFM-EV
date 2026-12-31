@@ -47,6 +47,7 @@ async def record_packet_reception(
     snr: float | None,
     rssi: int | None,
     raw_bytes: bytes,
+    freq_error: int | None = None,
 ) -> RelayCapture | None:
     """Store one reception row for a flood-routed packet copy. Never raises.
 
@@ -66,6 +67,7 @@ async def record_packet_reception(
             observed_at=ts,
             snr=snr,
             rssi=rssi,
+            freq_error=freq_error,
             payload_type=packet_info.payload_type.name,
             route_type=route_label(packet_info.route_type),
             hop_count=hops,
@@ -230,6 +232,38 @@ def resolve_relay(
         pk, name = matches[0]
         return pk, name, 1
     return None, None, len(matches)
+
+
+@dataclass(frozen=True)
+class RelayFrequency:
+    """How far one relay was beside our own frequency, in Hz."""
+
+    measured: int
+    median: float
+    low: int
+    high: int
+
+
+def relay_frequency(counts: Iterable[tuple[int, int]]) -> RelayFrequency | None:
+    """The middle and the edges of ``(frequency error, copies)`` pairs. None without any."""
+    ordered = sorted(counts)
+    total = sum(n for _error, n in ordered)
+    if not total:
+        return None
+
+    def at(place: int) -> int:
+        for error, n in ordered:
+            place -= n
+            if place < 0:
+                return error
+        return ordered[-1][0]
+
+    return RelayFrequency(
+        measured=total,
+        median=(at((total - 1) // 2) + at(total // 2)) / 2,
+        low=ordered[0][0],
+        high=ordered[-1][0],
+    )
 
 
 # ─── Window statistics: raw rows + long-term hourly history ─────────────────

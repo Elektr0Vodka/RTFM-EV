@@ -2,7 +2,7 @@ import { api } from '../api';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { RawPacketDetailModal } from '../components/RawPacketDetailModal';
+import { RawPacketDetailModal, RawPacketInspectionPanel } from '../components/RawPacketDetailModal';
 import type { Channel, RawPacket } from '../types';
 
 vi.mock('../components/ui/sonner', () => ({
@@ -54,6 +54,23 @@ const SCOPED_PACKET: RawPacket = {
 };
 
 describe('RawPacketDetailModal', () => {
+  it('shows the frequency error of the packet, but not beside the signal of another copy', () => {
+    const packet = { ...BOT_PACKET, rssi: -90, snr: 5, freq_error: 210 };
+    const { rerender } = render(
+      <RawPacketInspectionPanel packet={packet} channels={[BOT_CHANNEL]} />
+    );
+    expect(screen.getByText(/Frequency error: \+210 Hz/)).toBeInTheDocument();
+    rerender(
+      <RawPacketInspectionPanel
+        packet={packet}
+        channels={[BOT_CHANNEL]}
+        signalOverride={{ rssi: -70, snr: 9 }}
+      />
+    );
+    expect(screen.getByText(/-70 dBm RSSI/)).toBeInTheDocument();
+    expect(screen.queryByText(/Frequency error/)).not.toBeInTheDocument();
+  });
+
   it('copies the full packet hex to the clipboard', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, {
