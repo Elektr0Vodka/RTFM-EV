@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api, ApiError } from '../api';
@@ -262,19 +262,24 @@ describe('form', () => {
 });
 
 describe('settings', () => {
-  const settings = () =>
+  /** The field, once its first effect is done: that puts the stored number in it, and on a
+   * busy machine it could still do so after the test had typed. */
+  const settings = async (field: RegExp) => {
     render(
       <I18nProvider>
         <AttachmentSettings />
       </I18nProvider>
     );
+    const input = await screen.findByLabelText(field);
+    await act(async () => {});
+    return input;
+  };
 
   it('saves each one, within its range', async () => {
     const save = vi
       .spyOn(api, 'updateEventAttachmentSettings')
       .mockImplementation(async (s) => (status = { ...status, ...s }));
-    settings();
-    const size = await screen.findByLabelText(/Largest file/);
+    const size = await settings(/Largest file/);
     expect(screen.getByText(/1 uploaded file, 2.1 MB/)).toBeInTheDocument();
     fireEvent.change(size, { target: { value: '5000' } });
     fireEvent.blur(size);
@@ -292,8 +297,7 @@ describe('settings', () => {
 
   it('goes back to the stored number when saving fails', async () => {
     vi.spyOn(api, 'updateEventAttachmentSettings').mockRejectedValue(new Error('no'));
-    settings();
-    const count = await screen.findByLabelText(/Attachments on one event/);
+    const count = await settings(/Attachments on one event/);
     fireEvent.change(count, { target: { value: '50' } });
     fireEvent.keyDown(count, { key: 'Enter' });
     await waitFor(() => expect(count).toHaveValue(3));
