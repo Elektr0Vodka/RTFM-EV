@@ -16,15 +16,21 @@ import {
 } from '../../eventMarks/timeline';
 import { useMinuteNow } from '../../hooks/useMinuteNow';
 import { useT } from '../../i18n';
-import { toLocalInput } from '../../lib/dashboards/timeRange';
+import { fromLocalInput, toLocalInput } from '../../lib/dashboards/timeRange';
 import type { EventCategory, EventMark, TimelineEvent } from '../../types';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import { subscribeEventMarksChanged } from '../../utils/eventMarkEvents';
-import { ALL_TIME_RANGE, type TimeRange } from '../../utils/timeRanges';
+import {
+  loadStoredTimeRange,
+  saveStoredTimeRange,
+  type StoredTimeRange,
+} from '../../utils/timeRangePreference';
+import { ALL_TIME_RANGE, CUSTOM_RANGE_ID, type TimeRange } from '../../utils/timeRanges';
 import { AnchoredPanel } from '../charts/AnchoredPanel';
 import { MarkCardEntry } from '../charts/MarkCardEntry';
 import { useEventCategories } from '../charts/useEventMarks';
 import { useChartWidth } from '../charts/useChartSize';
+import { DateTimeField } from '../DateTimeField';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Loading } from '../ui/loading';
@@ -32,25 +38,46 @@ import { SegmentedControl } from '../ui/segmented';
 import { toast } from '../ui/sonner';
 
 const DAY = 86400;
-const PERIODS: TimeRange[] = [
+/** The last `seconds` up to now, everything (null), or with `from` and `to` that time. */
+interface Period extends TimeRange {
+  /** Unix seconds. */
+  from?: number;
+  to?: number;
+}
+const PERIODS: Period[] = [
   { id: '30d', labelKey: 'time_range_30d', seconds: 30 * DAY },
   { id: '90d', labelKey: 'time_range_90d', seconds: 90 * DAY },
   { id: '1y', labelKey: 'time_range_1y', seconds: 365 * DAY },
   ALL_TIME_RANGE,
 ];
-/** The chosen period, per browser. */
+/** The chosen period, per browser, and apart from it the custom one. */
 const PERIOD_KEY = 'rtfm-ev-event-log-period';
-const findPeriod = (id: string | null) => PERIODS.find((p) => p.id === id) ?? PERIODS[1];
-function readPeriod(): TimeRange {
+const CUSTOM_KEY = 'rtfm-ev-event-log-custom-period';
+/** Null for a custom period without a start before its end. */
+function findPeriod({ id, customStart, customEnd }: StoredTimeRange): Period | null {
+  if (id !== CUSTOM_RANGE_ID) return PERIODS.find((p) => p.id === id) ?? PERIODS[1];
+  const from = fromLocalInput(customStart);
+  const to = fromLocalInput(customEnd);
+  if (from === null || to === null || from >= to) return null;
+  return { id, labelKey: 'time_range_custom', seconds: to - from, from, to };
+}
+function readChoice(): StoredTimeRange {
+  const custom = loadStoredTimeRange(CUSTOM_KEY, CUSTOM_RANGE_ID);
+  let id: string | null = null;
   try {
-    return findPeriod(localStorage.getItem(PERIOD_KEY));
+    id = localStorage.getItem(PERIOD_KEY);
   } catch {
-    return findPeriod(null);
+    // Storage off: the default.
   }
+  const choice = { ...custom, id: id ?? '' };
+  return { ...choice, id: findPeriod(choice)?.id ?? PERIODS[1].id };
 }
 
 /** Room a date under the axis needs. */
 const TICK_ROOM = 64;
+/** Half of a date and of a time, which stay on the chart at its ends. */
+const DATE_HALF = 14;
+const TIME_HALF = 26;
 /** Room the word at the end of the axis needs. */
 const NOW_ROOM = 48;
 /** A title gets no less than this in a bar: about its first two words. */
@@ -74,6 +101,7 @@ const dayText = (seconds: number) => toLocalInput(seconds).slice(0, 10);
 function tickText({ at, unit }: TimelineTick, first: boolean): string {
   const date = new Date(at * 1000);
   if (unit === 'year') return String(date.getFullYear());
+  if (unit === 'minute') return formatDateTime(date, { hour: '2-digit', minute: '2-digit' });
   if (unit === 'day') return formatDateTime(date, { day: 'numeric', month: 'short' });
   return first || date.getMonth() === 0
     ? formatDateTime(date, { month: 'short', year: 'numeric' })
@@ -145,7 +173,7 @@ const OverviewRow = memo(function OverviewRow({
   colour: string;
   /** Pixels from the left. */
   gridLines: number[];
-  /** Null when the chart ends now. */
+  /** Null when the chart ends now, or now is not on it. */
   nowLine: number | null;
   onOpen: (event: TimelineEvent) => void;
   /** The whole row, or the time of some of its events. */
@@ -459,16 +487,19 @@ export function EventOverview({
   const markColour = useMarkColour();
   const minuteNow = useMinuteNow();
   const [plotRef, width] = useChartWidth();
-  const [period, setPeriod] = useState<TimeRange>(readPeriod);
+  const [choice, setChoice] = useState<StoredTimeRange>(readChoice);
+  /** Null while the custom fields make no period; the chart then stays as it was. */
+  const period = useMemo(() => findPeriod(choice), [choice]);
   /** The events, the period they are of and when they were read. */
   const [shown, setShown] = useState<{
-    period: TimeRange;
+    period: Period;
     events: TimelineEvent[];
     at: number;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!period) return;
     let controller = new AbortController();
     const read = async () => {
       controller.abort();
@@ -478,7 +509,10 @@ export function EventOverview({
         const { events } = await api.getEventTimeline(
           period.seconds === null
             ? {}
-            : { startTs: Math.floor(Date.now() / 1000) - period.seconds },
+            : {
+                startTs: period.from ?? Math.floor(Date.now() / 1000) - period.seconds,
+                endTs: period.to,
+              },
           signal
         );
         if (signal.aborted) return;
@@ -498,10 +532,18 @@ export function EventOverview({
     };
   }, [period]);
 
-  const choose = (id: string) => {
-    setPeriod(findPeriod(id));
+  const choose = (patch: Partial<StoredTimeRange>) => {
+    const next = { ...choice, ...patch };
+    if (next.id === CUSTOM_RANGE_ID && !next.customStart && !next.customEnd && chart) {
+      // The first time it starts as what is on screen, to change from there.
+      next.customStart = toLocalInput(chart.range.from);
+      next.customEnd = toLocalInput(chart.range.to + 59);
+    }
+    setChoice(next);
+    if (!findPeriod(next)) return;
+    if (next.id === CUSTOM_RANGE_ID) saveStoredTimeRange(CUSTOM_KEY, next);
     try {
-      localStorage.setItem(PERIOD_KEY, id);
+      localStorage.setItem(PERIOD_KEY, next.id);
     } catch {
       // Storage off: the choice holds until the page is left.
     }
@@ -511,12 +553,16 @@ export function EventOverview({
   const now = Math.max(minuteNow, shown?.at ?? 0) / 1000;
   const chart = useMemo(() => {
     if (!shown) return null;
-    const range = timelineRange(shown.events, shown.period.seconds, now);
-    const nowX = timelineX(now, range, width);
+    const { from, to, seconds } = shown.period;
+    const range =
+      from !== undefined && to !== undefined
+        ? { from, to, now }
+        : timelineRange(shown.events, seconds, now);
+    const nowX = now < range.from || now > range.to ? null : timelineX(now, range, width);
     const ticks = timelineTicks(range, Math.max(2, Math.floor(width / TICK_ROOM)))
       .map((tick) => ({ ...tick, x: timelineX(tick.at, range, width) }))
       // No date under the word "now".
-      .filter((tick) => Math.abs(tick.x - nowX) >= NOW_ROOM);
+      .filter((tick) => nowX === null || Math.abs(tick.x - nowX) >= NOW_ROOM);
     return {
       range,
       nowX,
@@ -544,7 +590,11 @@ export function EventOverview({
         : !chart || shown?.period.seconds === null
           ? ''
           : dayText(chart.range.from),
-      to: events ? dayText(events[events.length - 1].starts_at) : '',
+      to: events
+        ? dayText(events[events.length - 1].starts_at)
+        : shown?.period.to === undefined
+          ? ''
+          : dayText(shown.period.to),
     });
   // The rows get the same two functions every time.
   const actions = useRef({ open, showList });
@@ -570,31 +620,63 @@ export function EventOverview({
   });
   const quiet = categories.filter((c) => !chart.rows.has(c.id));
   const { range, nowX, ticks, gridLines } = chart;
+  const loading = period !== null && shown?.period !== period;
 
   return (
     <div className="space-y-3" data-testid="event-overview">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <SegmentedControl
           aria-label={t('event_overview_period')}
-          value={period.id}
-          onValueChange={choose}
-          options={PERIODS.map((p) => ({ value: p.id, label: t(p.labelKey) }))}
+          value={choice.id}
+          onValueChange={(id) => choose({ id })}
+          options={[
+            ...PERIODS.map((p) => ({ value: p.id, label: t(p.labelKey) })),
+            { value: CUSTOM_RANGE_ID, label: t('time_range_custom') },
+          ]}
         />
+        {choice.id === CUSTOM_RANGE_ID && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
+            {(
+              [
+                ['customStart', 'time_range_from'],
+                ['customEnd', 'time_range_to'],
+              ] as const
+            ).map(([field, label]) => (
+              <span key={field} className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="max-sm:min-w-8">
+                  {t(label)}
+                </span>
+                <DateTimeField
+                  mode="datetime"
+                  value={choice[field]}
+                  onChange={(value) => choose({ [field]: value })}
+                  aria-label={t(label)}
+                  className="h-8 w-44 px-2 pr-7 text-xs pointer-coarse:h-11"
+                />
+              </span>
+            ))}
+          </div>
+        )}
         <p className="text-xs text-muted-foreground" aria-live="polite">
           {t('event_count', { count: drawn.reduce((sum, { row }) => sum + row.count, 0) })}
         </p>
       </div>
+      {!period && (
+        <p role="alert" className="text-sm text-destructive">
+          {t('event_overview_bad_range')}
+        </p>
+      )}
       <p className="max-w-3xl text-xs text-muted-foreground">{t('event_overview_hint')}</p>
       {problem}
       {drawn.length === 0 ? (
         <div className="flex flex-wrap items-center gap-3 py-4 text-sm text-muted-foreground">
           {t('event_overview_empty')}
-          {period.seconds !== null && (
+          {shown?.period.seconds !== null && (
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => choose(ALL_TIME_RANGE.id)}
+              onClick={() => choose({ id: ALL_TIME_RANGE.id })}
             >
               {t('event_overview_all')}
             </Button>
@@ -603,10 +685,7 @@ export function EventOverview({
       ) : (
         <>
           <Legend />
-          <div
-            className={cn(shown?.period !== period && 'opacity-60')}
-            aria-busy={shown?.period !== period}
-          >
+          <div className={cn(loading && 'opacity-60')} aria-busy={loading}>
             {/* Stays in view over a long list of categories. */}
             <div
               aria-hidden="true"
@@ -622,17 +701,24 @@ export function EventOverview({
                   <span
                     key={tick.at}
                     className="absolute -translate-x-1/2 whitespace-nowrap"
-                    style={{ left: Math.max(tick.x, 14) }}
+                    style={{
+                      left:
+                        tick.unit === 'minute'
+                          ? Math.max(TIME_HALF, Math.min(tick.x, width - TIME_HALF))
+                          : Math.max(tick.x, DATE_HALF),
+                    }}
                   >
                     {tickText(tick, i === 0)}
                   </span>
                 ))}
-                <span
-                  className="absolute -translate-x-1/2 whitespace-nowrap font-medium text-foreground"
-                  style={{ left: nowX }}
-                >
-                  {t('event_overview_now')}
-                </span>
+                {nowX !== null && (
+                  <span
+                    className="absolute -translate-x-1/2 whitespace-nowrap font-medium text-foreground"
+                    style={{ left: nowX }}
+                  >
+                    {t('event_overview_now')}
+                  </span>
+                )}
               </div>
             </div>
             <ul className="border-b border-border">

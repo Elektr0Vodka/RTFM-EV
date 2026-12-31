@@ -166,15 +166,19 @@ export function layoutTimeline(
 }
 
 export interface TimelineTick {
-  /** Unix seconds: a local midnight. */
+  /** Unix seconds: a local midnight, or a round time of day. */
   at: number;
-  unit: 'day' | 'month' | 'year';
+  unit: 'minute' | 'day' | 'month' | 'year';
 }
 
+/** Minutes. */
+const TIME_STEPS = [1, 5, 15, 30, 60, 180, 360, 720];
+/** Up to this many days the dates alone say too little, so the axis has times. */
+const TIMES_UP_TO = 2;
 const DAY_STEPS = [1, 2, 7];
 const MONTH_STEPS = [1, 3, 6, 12, 24, 60, 120];
 
-/** Whole local days, Mondays, months or years, at most `max` of them. */
+/** Times of day, whole local days, Mondays, months or years, at most about `max` of them. */
 export function timelineTicks({ from, to }: TimelineRange, max: number): TimelineTick[] {
   const ticks: TimelineTick[] = [];
   const add = (date: Date, unit: TimelineTick['unit']) => {
@@ -183,6 +187,14 @@ export function timelineTicks({ from, to }: TimelineRange, max: number): Timelin
   };
   const start = new Date(from * 1000);
   const days = (to - from) / DAY;
+  const timeStep = days <= TIMES_UP_TO && TIME_STEPS.find((step) => (days * 1440) / step <= max);
+  if (timeStep) {
+    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    for (; date.getTime() / 1000 <= to; date.setMinutes(date.getMinutes() + timeStep)) {
+      add(date, date.getHours() + date.getMinutes() === 0 ? 'day' : 'minute');
+    }
+    return ticks;
+  }
   const dayStep = DAY_STEPS.find((step) => days / step <= max);
   if (dayStep) {
     const date = new Date(start.getFullYear(), start.getMonth(), start.getDate());

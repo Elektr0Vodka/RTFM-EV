@@ -154,6 +154,16 @@ describe('overview chart: dates under it', () => {
       return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()} ${d.getHours()}`;
     });
 
+  it('are times of day over a few hours, with the date at midnight', () => {
+    const ticks = timelineTicks(range('2026-04-08T20:10', '2026-04-09T05:00'), 5);
+    expect(days(ticks)).toEqual(['2026-4-8 21', '2026-4-9 0', '2026-4-9 3']);
+    expect(ticks.map((tick) => tick.unit)).toEqual(['minute', 'day', 'minute']);
+    // The night the clock changes too.
+    const night = timelineTicks(range('2026-03-28T22:00', '2026-03-29T10:00'), 6);
+    expect(days(night)).toEqual(['2026-3-29 0', '2026-3-29 3', '2026-3-29 6', '2026-3-29 9']);
+    expect(timelineTicks(range('2026-04-08T20:10', '2026-04-08T20:20'), 5)).toHaveLength(3);
+  });
+
   it('are Mondays, also over a change of the clock', () => {
     const ticks = timelineTicks(range('2026-03-10T12:00', '2026-04-09T12:00'), 8);
     expect(days(ticks)).toEqual(['2026-3-16 0', '2026-3-23 0', '2026-3-30 0', '2026-4-6 0']);

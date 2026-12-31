@@ -11266,6 +11266,7 @@
   "event_log_tab_overview": "Overview",
   "event_overview_hint": "Every event per category over time, also the ones you hide on graphs. Press a mark or bar to open the event.",
   "event_overview_period": "Period",
+  "event_overview_bad_range": "Choose a start and an end, with the start before the end. Until then the chart stays as it was.",
   "event_overview_now": "now",
   "event_overview_key_moment": "Moment",
   "event_overview_key_period": "Period",

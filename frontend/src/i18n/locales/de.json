@@ -11271,6 +11271,7 @@
   "event_log_tab_overview": "Übersicht",
   "event_overview_hint": "Alle Ereignisse je Kategorie im Zeitverlauf, auch was du in Diagrammen ausblendest. Drücke auf eine Markierung oder einen Balken, um das Ereignis zu öffnen.",
   "event_overview_period": "Zeitraum",
+  "event_overview_bad_range": "Wähle einen Anfang und ein Ende, mit dem Anfang vor dem Ende. Bis dahin bleibt das Diagramm, wie es war.",
   "event_overview_now": "jetzt",
   "event_overview_key_moment": "Zeitpunkt",
   "event_overview_key_period": "Zeitraum",
