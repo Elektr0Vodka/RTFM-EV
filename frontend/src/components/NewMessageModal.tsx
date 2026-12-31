@@ -121,6 +121,11 @@ function validateHashtagName(channelName: string, permitExtended: boolean, t: TF
   return null;
 }
 
+/** A channel name without the "#" in front, however many were typed or pasted. */
+function withoutHash(channelName: string): string {
+  return channelName.trim().replace(/^#+/, '').trim();
+}
+
 function parseBulkHashtagNames(rawText: string, permitExtended: boolean, t: TFn): BulkParseResult {
   // When extended names are permitted, whitespace can be part of a name, so split on
   // newlines, commas and semicolons only. Otherwise whitespace separates too.
@@ -192,6 +197,9 @@ export function NewMessageModal({
   const [bulkChannelText, setBulkChannelText] = useState('');
   const [tryHistorical, setTryHistorical] = useState(false);
   const [permitExtended, setPermitExtended] = useState(false);
+  // A "#" typed or pasted in the hashtag field, which already has one in front:
+  // what to do once the user has said which name they meant.
+  const [doubleHash, setDoubleHash] = useState<'create' | 'another' | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const hashtagInputRef = useRef<HTMLInputElement>(null);
@@ -213,6 +221,7 @@ export function NewMessageModal({
     setBulkChannelText('');
     setTryHistorical(tryHistoricalByDefault(nextTab));
     setPermitExtended(false);
+    setDoubleHash(null);
     setError('');
   };
 
@@ -220,6 +229,7 @@ export function NewMessageModal({
     if (!open) {
       return;
     }
+    setDoubleHash(null);
 
     if (prefillRequest) {
       setTab(prefillRequest.tab);
@@ -363,7 +373,28 @@ export function NewMessageModal({
     return { center: [0, 0] as [number, number], zoom: 1 };
   })();
 
-  const handleCreate = async () => {
+  /**
+   * The name of the hashtag channel to add, without its "#". Null when there is
+   * something to fix or to answer first. `answer` is the name the user picked.
+   */
+  const hashtagNameToCreate = (then: 'create' | 'another', answer?: string): string | null => {
+    const typed = answer ?? name.trim();
+    const bare = withoutHash(typed);
+    setDoubleHash(null);
+    if (permitExtended && answer === undefined && bare && bare !== typed) {
+      setDoubleHash(then);
+      return null;
+    }
+    const channelName = permitExtended ? typed : bare;
+    const validationError = validateHashtagName(channelName, permitExtended, t);
+    if (validationError) {
+      setError(validationError);
+      return null;
+    }
+    return permitExtended ? channelName : channelName.toLowerCase();
+  };
+
+  const handleCreate = async (hashtagAnswer?: string) => {
     setError('');
     setLoading(true);
 
@@ -433,14 +464,9 @@ export function NewMessageModal({
           await onCreateChannel(name.trim(), channelKey.trim(), tryHistorical);
         }
       } else if (tab === 'hashtag') {
-        const channelName = name.trim();
-        const validationError = validateHashtagName(channelName, permitExtended, t);
-        if (validationError) {
-          setError(validationError);
-          return;
-        }
-        const normalizedName = permitExtended ? channelName : channelName.toLowerCase();
-        await onCreateHashtagChannel(`#${normalizedName}`, tryHistorical);
+        const channelName = hashtagNameToCreate('create', hashtagAnswer);
+        if (channelName === null) return;
+        await onCreateHashtagChannel(`#${channelName}`, tryHistorical);
       } else {
         const { channelNames, invalidNames } = parseBulkHashtagNames(
           bulkChannelText,
@@ -470,19 +496,14 @@ export function NewMessageModal({
     }
   };
 
-  const handleCreateAndAddAnother = async () => {
+  const handleCreateAndAddAnother = async (hashtagAnswer?: string) => {
     setError('');
-    const channelName = name.trim();
-    const validationError = validateHashtagName(channelName, permitExtended, t);
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
+    const channelName = hashtagNameToCreate('another', hashtagAnswer);
+    if (channelName === null) return;
 
     setLoading(true);
     try {
-      const normalizedName = permitExtended ? channelName : channelName.toLowerCase();
-      await onCreateHashtagChannel(`#${normalizedName}`, tryHistorical);
+      await onCreateHashtagChannel(`#${channelName}`, tryHistorical);
       setName('');
       hashtagInputRef.current?.focus();
     } catch (err) {
@@ -494,6 +515,11 @@ export function NewMessageModal({
       setLoading(false);
     }
   };
+
+  const answerDoubleHash = (channelName: string) =>
+    void (doubleHash === 'another'
+      ? handleCreateAndAddAnother(channelName)
+      : handleCreate(channelName));
 
   const showHistoricalOption = undecryptedCount > 0 && tab !== 'contact-link';
   const tabCount = 3 + (showBulkAddChannelTab ? 1 : 0) + (onImportContactUri ? 1 : 0);
@@ -753,17 +779,53 @@ export function NewMessageModal({
                   ref={hashtagInputRef}
                   id="hashtag-name"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setDoubleHash(null);
+                  }}
                   placeholder={t('chat_placeholder_hashtag_name')}
                   className="flex-1"
                 />
               </div>
+              {doubleHash && (
+                <div
+                  role="alert"
+                  className="space-y-2 rounded-md border border-warning p-3 text-sm"
+                  data-testid="double-hash-question"
+                >
+                  <p className="break-words">
+                    {t('chat_double_hash_question', { name: `#${name.trim()}` })}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      className="h-auto min-h-9 max-w-full whitespace-normal break-all"
+                      disabled={loading}
+                      onClick={() => answerDoubleHash(withoutHash(name))}
+                    >
+                      {t('chat_double_hash_add', { name: `#${withoutHash(name)}` })}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-auto min-h-9 max-w-full whitespace-normal break-all"
+                      disabled={loading}
+                      onClick={() => answerDoubleHash(name.trim())}
+                    >
+                      {t('chat_double_hash_add', { name: `#${name.trim()}` })}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
             <div className="mt-3 space-y-1">
               <label className="flex cursor-pointer items-center gap-3">
                 <Checkbox
                   checked={permitExtended}
-                  onChange={(e) => setPermitExtended(e.target.checked)}
+                  onChange={(e) => {
+                    setPermitExtended(e.target.checked);
+                    setDoubleHash(null);
+                  }}
                 />
                 <span className="text-sm">{t('chat_permit_extended_chars')}</span>
               </label>
@@ -867,11 +929,15 @@ export function NewMessageModal({
             {t('common_cancel')}
           </Button>
           {tab === 'hashtag' && (
-            <Button variant="secondary" onClick={handleCreateAndAddAnother} disabled={loading}>
+            <Button
+              variant="secondary"
+              onClick={() => void handleCreateAndAddAnother()}
+              disabled={loading}
+            >
               {loading ? t('common_creating') : t('chat_create_and_add_another')}
             </Button>
           )}
-          <Button onClick={handleCreate} disabled={loading}>
+          <Button onClick={() => void handleCreate()} disabled={loading}>
             {loading
               ? tab === 'bulk-hashtag'
                 ? t('common_adding')

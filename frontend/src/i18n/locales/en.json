@@ -1414,6 +1414,8 @@
   "chat_permit_extended_chars": "Permit capitals, whitespace, and extended characters",
   "chat_permit_extended_help_bulk": "Off normalizes to lowercase letters, numbers, and dashes. On hashes each name exactly as typed - matches other MeshCore clients and lets you join channels with capitals, spaces, or symbols like &.",
   "chat_permit_extended_help_single": "Off normalizes to lowercase letters, numbers, and dashes. On hashes the name exactly as typed - matches other MeshCore clients and lets you join channels with capitals, spaces, or symbols like &.",
+  "chat_double_hash_question": "The # is already in front of the field, so this would add {name}. Which channel do you mean?",
+  "chat_double_hash_add": "Add {name}",
   "chat_placeholder_channel_name": "Channel name",
   "chat_placeholder_contact_name": "Contact name",
   "chat_placeholder_hashtag_name": "channel-name",

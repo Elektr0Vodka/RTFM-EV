@@ -1416,6 +1416,8 @@
   "chat_permit_extended_chars": "Großbuchstaben, Leerzeichen und erweiterte Zeichen zulassen",
   "chat_permit_extended_help_bulk": "Aus normalisiert zu Kleinbuchstaben, Zahlen und Bindestrichen. Ein hasht jeden Namen genau wie eingegeben - stimmt mit anderen MeshCore-Clients überein und erlaubt den Beitritt zu Kanälen mit Großbuchstaben, Leerzeichen oder Symbolen wie &.",
   "chat_permit_extended_help_single": "Aus normalisiert zu Kleinbuchstaben, Zahlen und Bindestrichen. Ein hasht den Namen genau wie eingegeben - stimmt mit anderen MeshCore-Clients überein und erlaubt den Beitritt zu Kanälen mit Großbuchstaben, Leerzeichen oder Symbolen wie &.",
+  "chat_double_hash_question": "Das # steht schon vor dem Feld, damit würde {name} hinzugefügt. Welchen Kanal meinst du?",
+  "chat_double_hash_add": "{name} hinzufügen",
   "chat_placeholder_channel_name": "Kanalname",
   "chat_placeholder_contact_name": "Kontaktname",
   "chat_placeholder_hashtag_name": "kanalname",
