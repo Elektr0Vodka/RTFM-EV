@@ -39,6 +39,17 @@ export function splitTextEnd(text: string): { body: string; marks: string; count
   return { body, marks: end.length > MAX_END_MARKS ? `${marks}\u2026` : marks, count: end.length };
 }
 
+// A repeated or single space (or line break, tab) right before the end of the text.
+// `*`, `?` and `{0,}` also match without one, so they are left out.
+const ENDS_IN_SPACE =
+  /(?:(?:^|[^\\])(?:\\\\)*\\[snrtfv]|\[(?:\\[snrtfv]| )+\]| )(?:(?:\+|\{[1-9]\d*(?:,\d*)?\})[?+]?)?(?:\$|\\Z)(?=$|[|)])/;
+
+/** Whether a pattern looks for spaces or line breaks at the end of a message,
+ *  which an OpenHop node cuts off before its rules see the text. */
+export function looksForSpaceAtEnd(pattern: string): boolean {
+  return ENDS_IN_SPACE.test(pattern);
+}
+
 /** What a block holds back, in words. */
 export function blockLabel(block: SpamBlock, t: TFn): string {
   switch (block.kind) {

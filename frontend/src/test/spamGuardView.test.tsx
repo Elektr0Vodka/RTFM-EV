@@ -963,6 +963,22 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
       expect(screen.getByRole('button', { name: 'Try it' })).toBeDisabled();
     });
 
+    it('says that an OpenHop node cannot see the spaces a message ends in', async () => {
+      const note = /OpenHop removes those before its rules see the text/;
+      await renderView({ ...makeState(), backend: 'openhop' });
+      openTab('Blocking by message text');
+      type('\\s{2,}$');
+      expect(screen.getByText(note)).toBeInTheDocument();
+      type('^\\S{3,8}$');
+      expect(screen.queryByText(note)).toBeNull();
+    });
+
+    it('does not say so for the host repeater, which does see them', async () => {
+      await open();
+      type('\\s{2,}$');
+      expect(screen.queryByText(/OpenHop removes those/)).toBeNull();
+    });
+
     it('shows why the server refuses a pattern', async () => {
       mocks.trySpamGuardPattern.mockRejectedValue(new Error('Too many open-ended repeats'));
       await open();

@@ -7798,6 +7798,7 @@
   "spam_pattern_too_broad": "Dit is ruim: in de laatste {days} dagen komt het overeen met berichten van {people} bekenden. Zij komen er nog door, maar gewone berichten van nieuwe namen worden dan ook tegengehouden.",
   "spam_pattern_block_anyway": "Toch blokkeren",
   "spam_pattern_spaces_note": "Spaties aan het begin of eind van het patroon tellen ook mee.",
+  "spam_pattern_openhop_end_note": "Dit zoekt naar spaties of regeleinden aan het eind van een bericht. OpenHop haalt die weg voordat zijn regels de tekst zien, dus je node houdt deze berichten niet tegen. Ze worden alleen in de chat als spam gemarkeerd.",
   "spam_pattern_known_passes": "bekend, gaat door",
   "spam_pattern_known_stopped": "bekend, zou ook worden tegengehouden",
   "spam_pattern_spares_label": "Wie het doorlaat",

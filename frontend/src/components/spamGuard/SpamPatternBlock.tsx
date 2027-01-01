@@ -8,6 +8,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Select } from '../ui/select';
 import { type BlockLasts, BlockLastsSelect, lastsArgs } from './BlockLastsSelect';
+import { looksForSpaceAtEnd } from './spamGuardText';
 
 /** Longest pattern the server takes (`app/spam/patterns.py`). */
 const MAX_PATTERN = 120;
@@ -175,6 +176,9 @@ export function SpamPatternBlock({
           </p>
           {!empty && pattern !== pattern.trim() && (
             <p className="text-xs text-warning">{t('spam_pattern_spaces_note')}</p>
+          )}
+          {state.backend === 'openhop' && looksForSpaceAtEnd(pattern) && (
+            <p className="text-compact text-warning">{t('spam_pattern_openhop_end_note')}</p>
           )}
         </div>
         <div className="space-y-1">
