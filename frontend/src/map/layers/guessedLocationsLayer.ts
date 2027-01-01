@@ -74,6 +74,7 @@ export function createGuessedLocationsLayer(map: MlMap, opts: GuessedLocationsLa
   let listenersBound = false;
   let visible = false;
   let labelMode: NodeLabelMode = 'off';
+  let steadyLabels = false;
   let lastGuesses: GuessedLocation[] = [];
   let lastContacts: Contact[] = [];
   let lastData: ReturnType<typeof buildGuessedLocationFeatures> = {
@@ -131,7 +132,7 @@ export function createGuessedLocationsLayer(map: MlMap, opts: GuessedLocationsLa
     });
     // Name/tag label, styled like the real node labels. Empty labels (mode
     // 'off') render nothing. No role sort key: guesses carry no `sortKey`.
-    const labelLayout = { ...nodeLabelLayout(), visibility };
+    const labelLayout = { ...nodeLabelLayout(steadyLabels), visibility };
     delete labelLayout['symbol-sort-key'];
     m.addLayer(
       {
@@ -178,6 +179,14 @@ export function createGuessedLocationsLayer(map: MlMap, opts: GuessedLocationsLa
     setData(lastGuesses, lastContacts);
   }
 
+  /** "Keep every label in place", as on the real node labels. */
+  function setSteadyLabels(on: boolean) {
+    steadyLabels = on;
+    if (m.getLayer(GUESSED_LOCATIONS_LABEL_LAYER_ID)) {
+      m.setLayoutProperty(GUESSED_LOCATIONS_LABEL_LAYER_ID, 'text-allow-overlap', on);
+    }
+  }
+
   function setVisible(on: boolean) {
     visible = on;
     for (const id of LAYER_IDS) {
@@ -194,5 +203,5 @@ export function createGuessedLocationsLayer(map: MlMap, opts: GuessedLocationsLa
     addSourceAndLayer();
   }
 
-  return { ensure, reattach, setData, setLabelMode, setVisible };
+  return { ensure, reattach, setData, setLabelMode, setSteadyLabels, setVisible };
 }

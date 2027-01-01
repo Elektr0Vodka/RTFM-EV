@@ -42,6 +42,7 @@ const PREFS = {
   // View and style
   layer: 'text',
   'label-mode': 'text',
+  'steady-labels': 'json',
   'tilt-3d': 'json',
   buildings: 'json',
   'node-scale': 'number',

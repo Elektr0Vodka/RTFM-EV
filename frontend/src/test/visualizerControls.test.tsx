@@ -32,6 +32,8 @@ const show = (over: Partial<Parameters<typeof VisualizerControls>[0]> = {}) =>
       setLetEmDrift={vi.fn()}
       autoOrbit
       setAutoOrbit={vi.fn()}
+      steadyNames={false}
+      setSteadyNames={vi.fn()}
       chargeStrength={-100}
       setChargeStrength={vi.fn()}
       particleSpeedMultiplier={1}
@@ -80,6 +82,16 @@ describe('VisualizerControls', () => {
     expect(screen.queryByLabelText("Let 'em drift")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('Arrange again'));
     expect(onArrangeAgain).toHaveBeenCalled();
+  });
+
+  it('keeps every name in place on request, where the layout moves', () => {
+    const setSteadyNames = vi.fn();
+    const { unmount } = show({ setSteadyNames });
+    fireEvent.click(screen.getByLabelText('Keep every name in place'));
+    expect(setSteadyNames).toHaveBeenCalledWith(true);
+    unmount();
+    show({ threeD: false, rings: true });
+    expect(screen.queryByLabelText('Keep every name in place')).not.toBeInTheDocument();
   });
 
   it('has nothing to orbit when the graph is flat', () => {

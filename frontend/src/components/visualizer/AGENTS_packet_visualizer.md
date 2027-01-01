@@ -204,7 +204,8 @@ function publishPacket(pending: PendingPacket) {
 
 - `ringLayout.ts` (no React, no chance): `planRings(nodes, links, before?)` gives every node a hop, an angle and a radius. Hops: sure links first, then guesses, then through companions. A first plan (or one for a graph with twice the nodes, or mostly others) starts from the tree of shortest routes and sweeps over the rings towards the neighbours. With `before` nobody who stays on their ring moves; the others take the nearest free angle.
 - `placesMemory.ts` keeps `RingMemory` in `localStorage` (`remoteterm-visualizer-places`), per radio. Without it other packet counts turned the picture by up to 170 degrees between visits.
-- `placeNames.ts` (no DOM) decides which names have room, in the order given; `nameLayer.ts` measures and writes them. Ring captions take part, right after your own radio.
+- `placeNames.ts` (no DOM) decides which names have room, in the order given; `nameLayer.ts` measures and writes them. Ring captions take part, right after your own radio. What was written in the last picture goes before what was not (within a rank) and tries its own side first; without that memory names swap when a count changes and jump around their node while the graph turns.
+- `steadyNames` (setting, Free and 3D only) uses `placeUnder` instead: every name under its node, the nearest on top.
 - Folding is in `useVisualizerData3D` (`fold`): only contacts of type companion with one repeater as their only drawn neighbour. They leave `nodes` and `links`, and `folded` says where they went.
 - With the rings on the simulation is empty and stopped, so `isMoving()` is false.
 - `rings`, `foldHandhelds` and `openRelays` go into effects: pass the same object when nothing changed.
@@ -456,5 +457,6 @@ types/d3-force-3d.d.ts
 - **Particle culling**: Particles removed when progress > 1
 - **Change-detected React updates**: Hover + neighbor UI state updates only when values change
 - **requestAnimationFrame**: Render loop tied to display refresh rate
+- **Orbit speed**: give `controls.update()` the seconds of the frame, and 0 for a second call in the same frame. Without an argument every call turns the camera a fixed step, so the orbit follows the refresh rate and doubles with two calls
 - **Names z-index**: 1, so UI overlays (z-10) are above the names
 - **Frames with only moving dots** redraw the dots and nothing else: lines, names and places are worked out again only when something changed or the picture moved

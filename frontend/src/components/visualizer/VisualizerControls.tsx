@@ -47,6 +47,8 @@ interface VisualizerControlsProps {
   setLetEmDrift: (value: boolean) => void;
   autoOrbit: boolean;
   setAutoOrbit: (value: boolean) => void;
+  steadyNames: boolean;
+  setSteadyNames: (value: boolean) => void;
   chargeStrength: number;
   setChargeStrength: (value: number) => void;
   particleSpeedMultiplier: number;
@@ -83,6 +85,8 @@ export function VisualizerControls({
   setLetEmDrift,
   autoOrbit,
   setAutoOrbit,
+  steadyNames,
+  setSteadyNames,
   chargeStrength,
   setChargeStrength,
   particleSpeedMultiplier,
@@ -246,6 +250,15 @@ export function VisualizerControls({
                   />
                   <span title={t('visualizer_controls_orbit_title')}>
                     {t('visualizer_controls_orbit_label')}
+                  </span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Checkbox
+                    checked={steadyNames}
+                    onCheckedChange={(c) => setSteadyNames(c === true)}
+                  />
+                  <span title={t('visualizer_controls_steady_names_title')}>
+                    {t('visualizer_controls_steady_names_label')}
                   </span>
                 </label>
                 <Button

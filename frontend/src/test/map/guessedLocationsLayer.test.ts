@@ -73,7 +73,10 @@ describe('createGuessedLocationsLayer', () => {
         layerIds.add(spec.id as string);
         added.push({ spec, beforeId });
       },
-      setLayoutProperty: () => {},
+      setLayoutProperty: (id: string, prop: string, value: unknown) => {
+        const layer = added.find((a) => a.spec.id === id);
+        if (layer) layer.spec.layout = { ...(layer.spec.layout as object), [prop]: value };
+      },
       on: () => {},
       getCanvas: () => ({ style: {} }),
     };
@@ -96,6 +99,32 @@ describe('createGuessedLocationsLayer', () => {
     const label = added.find((a) => a.spec.id === GUESSED_LOCATIONS_LABEL_LAYER_ID);
     expect(label?.spec.minzoom).toBe(LABEL_MIN_ZOOM);
     expect(label?.beforeId).toBe('rt-node-labels');
+  });
+
+  it('keeps every label in place with the node labels, before and after it is drawn', () => {
+    const overlap = (added: ReturnType<typeof fakeMap>['added']) =>
+      (
+        added.find((a) => a.spec.id === GUESSED_LOCATIONS_LABEL_LAYER_ID)?.spec.layout as Record<
+          string,
+          unknown
+        >
+      )['text-allow-overlap'];
+    const live = fakeMap();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const layer = createGuessedLocationsLayer(live.map as any);
+    layer.ensure();
+    expect(overlap(live.added)).toBe(false);
+    layer.setSteadyLabels(true);
+    expect(overlap(live.added)).toBe(true);
+    layer.setSteadyLabels(false);
+    expect(overlap(live.added)).toBe(false);
+
+    const later = fakeMap();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const early = createGuessedLocationsLayer(later.map as any);
+    early.setSteadyLabels(true);
+    early.ensure();
+    expect(overlap(later.added)).toBe(true);
   });
 
   it('re-labels the current data when the label mode changes', () => {

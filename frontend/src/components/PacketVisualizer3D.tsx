@@ -107,6 +107,7 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
   const [phoneList, setPhoneList] = useState(false);
   const listOpen = phone ? phoneList : showList;
   const [autoOrbit, setAutoOrbit] = useState(savedSettings.autoOrbit);
+  const [steadyNames, setSteadyNames] = useState(savedSettings.steadyNames);
   const [pruneStaleNodes, setPruneStaleNodes] = useState(savedSettings.pruneStaleNodes);
   const [pruneStaleMinutes, setPruneStaleMinutes] = useState(savedSettings.pruneStaleMinutes);
   const [repeaterAdvertPaths, setRepeaterAdvertPaths] = useState<ContactAdvertPathSummary[]>([]);
@@ -131,6 +132,7 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
       pruneStaleNodes,
       pruneStaleMinutes,
       autoOrbit,
+      steadyNames,
       showControls,
       showList,
     });
@@ -152,6 +154,7 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
     pruneStaleNodes,
     pruneStaleMinutes,
     autoOrbit,
+    steadyNames,
     showControls,
     showList,
   ]);
@@ -282,6 +285,8 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
     autoOrbit,
     threeD,
     reducedMotion,
+    // On the rings nothing moves by itself.
+    steadyNames: steadyNames && !rings,
     ringLabel,
   });
 
@@ -547,6 +552,8 @@ export function PacketVisualizer3D({ packets, contacts, config, routes }: Packet
               setLetEmDrift={setLetEmDrift}
               autoOrbit={autoOrbit}
               setAutoOrbit={setAutoOrbit}
+              steadyNames={steadyNames}
+              setSteadyNames={setSteadyNames}
               chargeStrength={chargeStrength}
               setChargeStrength={setChargeStrength}
               particleSpeedMultiplier={particleSpeedMultiplier}

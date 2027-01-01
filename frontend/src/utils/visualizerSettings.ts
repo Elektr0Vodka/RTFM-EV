@@ -29,6 +29,8 @@ export interface VisualizerSettings {
   pruneStaleNodes: boolean;
   pruneStaleMinutes: number;
   autoOrbit: boolean;
+  /** Free and 3D: every name stays under its node, also where it covers another. */
+  steadyNames: boolean;
   showControls: boolean;
   /** The list of nodes beside the graph. */
   showList: boolean;
@@ -53,6 +55,7 @@ const VISUALIZER_DEFAULTS: VisualizerSettings = {
   pruneStaleNodes: true,
   pruneStaleMinutes: 5,
   autoOrbit: false,
+  steadyNames: false,
   showControls: false,
   showList: false,
   hidePacketFeed: true,
@@ -128,6 +131,10 @@ export function getVisualizerSettings(): VisualizerSettings {
           : VISUALIZER_DEFAULTS.pruneStaleMinutes,
       autoOrbit:
         typeof parsed.autoOrbit === 'boolean' ? parsed.autoOrbit : VISUALIZER_DEFAULTS.autoOrbit,
+      steadyNames:
+        typeof parsed.steadyNames === 'boolean'
+          ? parsed.steadyNames
+          : VISUALIZER_DEFAULTS.steadyNames,
       showControls:
         typeof parsed.showControls === 'boolean'
           ? parsed.showControls

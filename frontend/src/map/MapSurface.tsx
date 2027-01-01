@@ -91,6 +91,8 @@ export interface MapSurfaceProps {
   onResetRoleColors?: () => void;
   labelMode?: 'off' | 'name' | 'tag';
   onLabelMode?: (mode: 'off' | 'name' | 'tag') => void;
+  steadyLabels?: boolean;
+  onToggleSteadyLabels?: (on: boolean) => void;
   arcWidthScale?: number;
   onArcWidthScale?: (v: number) => void;
   arcFadeMs?: number;
@@ -423,6 +425,8 @@ export function MapSurface(props: MapSurfaceProps) {
         onResetRoleColors={props.onResetRoleColors}
         labelMode={props.labelMode}
         onLabelMode={props.onLabelMode}
+        steadyLabels={props.steadyLabels}
+        onToggleSteadyLabels={props.onToggleSteadyLabels}
         linksOn={props.linksOn}
         onToggleLinks={props.onToggleLinks}
         linkMode={props.linkMode}
