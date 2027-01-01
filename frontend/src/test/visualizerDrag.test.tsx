@@ -1,5 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
-import type { BufferGeometry, Camera, Color, Points, Scene } from 'three';
+import {
+  Vector3,
+  type BufferGeometry,
+  type Camera,
+  type Color,
+  type Points,
+  type Scene,
+} from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { readSceneColors, type SceneColors } from '../components/visualizer/sceneColors';
@@ -47,9 +54,14 @@ vi.mock('three', async () => {
 });
 
 let frames: FrameRequestCallback[] = [];
-const frame = (count = 1) =>
+let clock = 0;
+/** `ms`: how long each frame takes, for what moves by the clock. */
+const frame = (count = 1, ms = 0) =>
   act(() => {
-    for (let i = 0; i < count; i++) for (const run of frames.splice(0)) run(0);
+    for (let i = 0; i < count; i++) {
+      clock += ms;
+      for (const run of frames.splice(0)) run(clock);
+    }
   });
 
 function send(type: string, x: number, pointerType: string, pointerId = 1, y = 350) {
@@ -70,7 +82,7 @@ const at = () => drawn.camera!.position.clone();
 
 const roleOf = () => 'repeater' as const;
 
-function openScene() {
+function openScene({ autoOrbit = false, threeD = false, steadyNames = false } = {}) {
   const container = document.createElement('div');
   document.body.append(container);
   Object.defineProperty(container, 'clientWidth', { value: 1000 });
@@ -99,8 +111,9 @@ function openScene() {
         data,
         colors,
         roleOf,
-        autoOrbit: false,
-        threeD: false,
+        autoOrbit,
+        threeD,
+        steadyNames,
         reducedMotion: false,
         ringLabel: String,
       }),
@@ -196,6 +209,48 @@ describe('moving the fitted graph', () => {
   });
 });
 
+describe('the orbit', () => {
+  beforeEach(() => {
+    frames = [];
+    clock = performance.now();
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => frames.push(run));
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+  });
+
+  const angle = () => Math.atan2(at().x, at().z);
+  const turned = (from: number) => {
+    const by = Math.abs(angle() - from);
+    return (Math.min(by, 2 * Math.PI - by) * 180) / Math.PI;
+  };
+
+  it.each([30, 60, 144])('takes two minutes for a circle, at %i frames a second', (hz) => {
+    openScene({ autoOrbit: true, threeD: true });
+    frame(hz, 1000 / hz);
+    const from = angle();
+    frame(10 * hz, 1000 / hz);
+    expect(turned(from)).toBeCloseTo(30, 0);
+  });
+
+  it('does not jump after a time in which nothing was drawn', () => {
+    openScene({ autoOrbit: true, threeD: true });
+    frame(60, 1000 / 60);
+    const from = angle();
+    frame(1, 60_000);
+    frame(60, 1000 / 60);
+    expect(turned(from)).toBeLessThan(5);
+  });
+});
+
 describe('names and pointing', () => {
   // The same stand-ins as above.
   beforeEach(() => {
@@ -269,9 +324,9 @@ describe('names and pointing', () => {
 
   it('lets a finger miss a node by more than a mouse', () => {
     const { result } = openScene();
-    const [x, y] = written().find((name) => name.text === 'b')!.at;
-    // The name is under its node: this is well above and to the side of both.
-    const [besideX, besideY] = [x + 3 + 18, y - 10];
+    // Where b is on the screen, and well to the side of it and of its name.
+    const b = new Vector3(-400, -300, 0).project(drawn.camera!);
+    const [besideX, besideY] = [((b.x + 1) * 1000) / 2 + 18, ((1 - b.y) * 700) / 2];
     click(besideX, besideY, 'mouse');
     expect(result.current.pinnedNodeId).toBeNull();
     click(besideX, besideY, 'touch');

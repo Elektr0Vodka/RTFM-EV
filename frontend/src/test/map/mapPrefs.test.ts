@@ -28,8 +28,8 @@ beforeEach(() => localStorage.clear());
 
 describe('map preference store', () => {
   it('has a name for each of the old map keys the app still reads', () => {
-    expect(MAP_PREF_NAMES).toHaveLength(60);
-    expect(new Set(MAP_PREF_NAMES).size).toBe(60);
+    expect(MAP_PREF_NAMES).toHaveLength(61);
+    expect(new Set(MAP_PREF_NAMES).size).toBe(61);
     expect(legacyMapKey('since')).toBe('remoteterm-map-since');
   });
 

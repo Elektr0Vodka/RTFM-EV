@@ -41,6 +41,8 @@ export interface UseGuessedLocationsOptions {
   nowSec: number;
   /** The map's node-label mode; guessed markers are labelled the same way. */
   labelMode: NodeLabelMode;
+  /** "Keep every label in place" is on. */
+  steadyLabels: boolean;
 }
 
 function contactName(publicKey: string, contacts: Contact[]): string {
@@ -110,7 +112,7 @@ export function useGuessedLocations(opts: UseGuessedLocationsOptions) {
   const tRef = useRef(t);
   tRef.current = t;
 
-  const { enabled, labelMode, contacts, pathSummaries, self, maxHops, nowSec } = opts;
+  const { enabled, labelMode, steadyLabels, contacts, pathSummaries, self, maxHops, nowSec } = opts;
 
   const guesses = useMemo(() => {
     if (!enabled || !pathSummaries) return [];
@@ -143,6 +145,9 @@ export function useGuessedLocations(opts: UseGuessedLocationsOptions) {
     layerRef.current?.setLabelMode(labelMode);
   }, [labelMode]);
   useEffect(() => {
+    layerRef.current?.setSteadyLabels(steadyLabels);
+  }, [steadyLabels]);
+  useEffect(() => {
     layerRef.current?.setVisible(enabled);
     if (!enabled) popupRef.current?.remove();
   }, [enabled]);
@@ -159,6 +164,7 @@ export function useGuessedLocations(opts: UseGuessedLocationsOptions) {
     (map: MlMap) => {
       mapRef.current = map;
       const layer = createGuessedLocationsLayer(map, { onClick: openPopup });
+      layer.setSteadyLabels(optsRef.current.steadyLabels);
       layer.ensure();
       layer.setLabelMode(optsRef.current.labelMode);
       layer.setData(guessesRef.current, optsRef.current.contacts);

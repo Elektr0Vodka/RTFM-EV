@@ -14,6 +14,7 @@ describe('how the visualizer opens', () => {
       threeD: false,
       letEmDrift: false,
       autoOrbit: false,
+      steadyNames: false,
       showControls: false,
       hidePacketFeed: true,
     });
@@ -48,6 +49,11 @@ describe('how the visualizer opens', () => {
     const chosen = { letEmDrift: true, showControls: true, hidePacketFeed: false };
     saveVisualizerSettings({ ...getVisualizerSettings(), ...chosen });
     expect(getVisualizerSettings()).toMatchObject(chosen);
+  });
+
+  it('keeps the choice to keep names in place', () => {
+    saveVisualizerSettings({ ...getVisualizerSettings(), steadyNames: true });
+    expect(getVisualizerSettings().steadyNames).toBe(true);
   });
 
   it('keeps the choice for 3D', () => {

@@ -383,6 +383,7 @@ export function MapView({
     [roleColors, cvdMode, basemapTone, themeColors]
   );
   const [labelMode, setLabelMode] = useState<NodeLabelMode>(getSavedLabelMode);
+  const [steadyLabels, setSteadyLabels] = usePersistedMapSetting('steady-labels', false, isBool);
   const [telemetryOn, setTelemetryOn] = useState<boolean>(
     () => urlLayer('telemetry') ?? getSavedTelemetryOn()
   );
@@ -1016,6 +1017,10 @@ export function MapView({
     }
     nodesRef.current?.setLabelMode(labelMode);
   }, [labelMode]);
+
+  useEffect(() => {
+    nodesRef.current?.setSteadyLabels(steadyLabels);
+  }, [steadyLabels]);
 
   // Telemetry: persist the overlay toggle and show/hide the layer. Latest
   // readings are fetched once on mount (so the node-click popup can show known
@@ -1800,6 +1805,7 @@ export function MapView({
     maxHops,
     nowSec,
     labelMode,
+    steadyLabels,
   });
 
   const {
@@ -1857,6 +1863,7 @@ export function MapView({
       nodes.setNodeScale(nodeScale);
       nodes.setEqualSizes(equalNodeSizes);
       nodes.setLabelMode(labelMode);
+      nodes.setSteadyLabels(steadyLabels);
       nodes.setData(mappableContacts, nowSec);
       // Neon nodes: a deck.gl halo+core overlay that replaces the flat circles
       // when enabled. The flat circle layer is hidden while neon is on; labels
@@ -2521,6 +2528,8 @@ export function MapView({
         onResetRoleColors={handleResetRoleColors}
         labelMode={labelMode}
         onLabelMode={setLabelMode}
+        steadyLabels={steadyLabels}
+        onToggleSteadyLabels={setSteadyLabels}
         linksOn={linksOn}
         onToggleLinks={(on) => setLinksOn(on)}
         linkMode={linkMode}

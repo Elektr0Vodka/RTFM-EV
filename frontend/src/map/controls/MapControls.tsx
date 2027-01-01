@@ -132,6 +132,9 @@ export interface MapControlsProps {
   onResetRoleColors?: () => void;
   labelMode?: 'off' | 'name' | 'tag';
   onLabelMode?: (mode: 'off' | 'name' | 'tag') => void;
+  /** Every label is drawn, also over another one. */
+  steadyLabels?: boolean;
+  onToggleSteadyLabels?: (on: boolean) => void;
   linksOn?: boolean;
   onToggleLinks?: (on: boolean) => void;
   linkMode?: MapLinkMode;
@@ -271,6 +274,8 @@ export function MapControls(props: MapControlsProps) {
     onResetRoleColors,
     labelMode = 'off',
     onLabelMode,
+    steadyLabels = false,
+    onToggleSteadyLabels,
     linksOn = false,
     onToggleLinks,
     linkMode = 'liveness',
@@ -421,6 +426,14 @@ export function MapControls(props: MapControlsProps) {
               { value: 'tag', label: t('map_labels_tag') },
             ]}
           />
+          {onToggleSteadyLabels && labelMode !== 'off' && (
+            <SettingRow
+              label={t('map_steady_labels_label')}
+              checked={steadyLabels}
+              onCheckedChange={onToggleSteadyLabels}
+              hint={t('map_steady_labels_hint')}
+            />
+          )}
         </div>
       )}
     </>

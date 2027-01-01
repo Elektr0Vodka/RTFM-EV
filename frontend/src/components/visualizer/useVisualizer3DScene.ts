@@ -48,6 +48,10 @@ const MOUSE_REACH = 6;
 const TOUCH_REACH = 18;
 /** On the rings a node that gets another place goes there in steps of this part. */
 const GLIDE = 0.18;
+/** Of OrbitControls, which takes a minute at 1: two minutes for a circle. */
+const ORBIT_SPEED = -0.5;
+/** After a pause, in a hidden tab for one, the orbit goes on and does not catch up. */
+const MAX_FRAME_SECONDS = 0.25;
 
 /** Where the camera has to look, and from how far, to have every point in view. */
 export function fitView(
@@ -118,6 +122,8 @@ interface UseVisualizer3DSceneArgs {
   autoOrbit: boolean;
   threeD: boolean;
   reducedMotion: boolean;
+  /** Every name under its node, also over another, so none comes and goes. */
+  steadyNames: boolean;
   /** What is written at a ring: "2 hops". */
   ringLabel: (hop: number, loose: boolean) => string;
 }
@@ -142,6 +148,7 @@ export function useVisualizer3DScene({
   autoOrbit,
   threeD,
   reducedMotion,
+  steadyNames,
   ringLabel,
 }: UseVisualizer3DSceneArgs): UseVisualizer3DSceneResult {
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -172,6 +179,7 @@ export function useVisualizer3DScene({
   const heldRef = useRef(false);
   const threeDRef = useRef(threeD);
   const reducedMotionRef = useRef(reducedMotion);
+  const steadyNamesRef = useRef(steadyNames);
   const dataRef = useRef(data);
   const ringLabelRef = useRef(ringLabel);
   // Fit the pinned node and its neighbours, not the whole graph.
@@ -203,6 +211,11 @@ export function useVisualizer3DScene({
     reducedMotionRef.current = reducedMotion;
     dirtyRef.current = true;
   }, [reducedMotion]);
+
+  useEffect(() => {
+    steadyNamesRef.current = steadyNames;
+    dirtyRef.current = true;
+  }, [steadyNames]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -363,7 +376,7 @@ export function useVisualizer3DScene({
     const controls = controlsRef.current;
     if (!controls) return;
     controls.autoRotate = autoOrbit && threeD && !reducedMotion;
-    controls.autoRotateSpeed = -0.5;
+    controls.autoRotateSpeed = ORBIT_SPEED;
     dirtyRef.current = true;
   }, [autoOrbit, threeD, reducedMotion]);
 
@@ -485,6 +498,7 @@ export function useVisualizer3DScene({
     let wasMoving = false;
     let heldSince = 0;
     let gliding = false;
+    let lastFrame = performance.now();
 
     const drawParticles = () => {
       const { particles } = dataRef.current;
@@ -568,9 +582,11 @@ export function useVisualizer3DScene({
       }
     };
 
-    const animate = () => {
+    const animate = (time = performance.now()) => {
       if (!running) return;
       requestAnimationFrame(animate);
+      const seconds = Math.min(Math.max(time - lastFrame, 0) / 1000, MAX_FRAME_SECONDS);
+      lastFrame = time;
 
       const colors = colorsRef.current;
       // Hidden by the packet feed on a phone: nothing to draw, and no dots to
@@ -584,7 +600,8 @@ export function useVisualizer3DScene({
         dataRef.current;
       const now = Date.now();
       const moving = isMoving();
-      const cameraMoved = controls.update();
+      // With the time, or the orbit takes a fixed step a frame and is faster on a faster screen.
+      const cameraMoved = controls.update(seconds);
       let changed = dirtyRef.current || moving || wasMoving || cameraMoved || gliding;
       dirtyRef.current = false;
       if (litLinks.size > 0 || moment.drawn !== moment.version) changed = true;
@@ -649,7 +666,8 @@ export function useVisualizer3DScene({
         const step = reducedMotionRef.current || off < 1 ? 1 : 0.12;
         controls.target.lerp(whole.center, step);
         camera.position.lerp(wanted, step);
-        controls.update();
+        // The time of this frame has been used above: without the 0 the orbit turns twice.
+        controls.update(0);
         if (step < 1) dirtyRef.current = true;
       }
 
@@ -787,6 +805,7 @@ export function useVisualizer3DScene({
           ...at,
           id: node.id,
           text: getSceneNodeLabel(node),
+          away: farOff.get(node.id)!,
           folded: folded.get(node.id)?.length ?? 0,
           muted: node.isAmbiguous,
           rank: rank(node),
@@ -801,7 +820,7 @@ export function useVisualizer3DScene({
           return { x: ((goal.x + 1) * width) / 2, y: ((1 - goal.y) * height) / 2 };
         },
       }));
-      names.draw(sceneNames, ringNames, { width, height });
+      names.draw(sceneNames, ringNames, { width, height }, steadyNamesRef.current);
       renderer.render(scene, camera);
     };
 

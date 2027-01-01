@@ -118,6 +118,20 @@ describe('Layers panel', () => {
     expect(onLabelMode).toHaveBeenCalledWith('name');
   });
 
+  it('offers to keep every label in place while there are labels', () => {
+    const onToggleSteadyLabels = vi.fn();
+    const props = { fabs: { layers: true, labelMode: true }, onToggleSteadyLabels };
+    const { rerender } = renderControls({ ...props, labelMode: 'off' });
+    openPanel('Layers');
+    const name = 'Keep every label in place';
+    expect(screen.queryByRole('switch', { name })).not.toBeInTheDocument();
+    rerender(ui({ ...props, labelMode: 'tag' }));
+    const toggle = screen.getByRole('switch', { name });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    expect(onToggleSteadyLabels).toHaveBeenCalledWith(true);
+  });
+
   it('draws one switch row per layer and shows its settings only while on', () => {
     const onToggleLinks = vi.fn();
     const { rerender } = renderControls({ fabs: { links: true }, linksOn: false, onToggleLinks });

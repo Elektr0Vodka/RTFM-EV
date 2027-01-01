@@ -216,6 +216,61 @@ describe('nodeLabelLayout', () => {
   });
 });
 
+describe('keep every label in place', () => {
+  function fakeMap() {
+    const layers = new Map<string, { layout: Record<string, unknown> }>();
+    const sources = new Set<string>();
+    const map = {
+      getSource: (id: string) => (sources.has(id) ? { setData: () => {} } : undefined),
+      addSource: (id: string) => sources.add(id),
+      getLayer: (id: string) => layers.get(id),
+      addLayer: (l: { id: string; layout?: Record<string, unknown> }) =>
+        layers.set(l.id, { layout: { ...(l.layout ?? {}) } }),
+      setLayoutProperty: (id: string, prop: string, value: unknown) => {
+        layers.get(id)!.layout[prop] = value;
+      },
+      on: () => {},
+      getCanvas: () => ({ style: {} }),
+    };
+    const dropStyle = () => {
+      layers.clear();
+      sources.clear();
+    };
+    return { map, dropStyle, layout: () => layers.get('rt-node-labels')!.layout };
+  }
+
+  it('draws every label, with the repeaters still on top', () => {
+    const layout = nodeLabelLayout(true);
+    expect(layout['text-allow-overlap']).toBe(true);
+    // With overlap allowed MapLibre draws the HIGHEST sort key on top, so the
+    // rank (repeater = 0) has to be turned around.
+    expect(layout['symbol-sort-key']).toEqual(['-', ['get', 'sortKey']]);
+  });
+
+  it('switches a live layer both ways', () => {
+    const { map, layout } = fakeMap();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const layer = createNodesLayer(map as any);
+    layer.ensure();
+    expect(layout()).toEqual(nodeLabelLayout());
+    layer.setSteadyLabels(true);
+    expect(layout()).toEqual(nodeLabelLayout(true));
+    layer.setSteadyLabels(false);
+    expect(layout()).toEqual(nodeLabelLayout());
+  });
+
+  it('is kept when another basemap drops the layers', () => {
+    const { map, dropStyle, layout } = fakeMap();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const layer = createNodesLayer(map as any);
+    layer.ensure();
+    layer.setSteadyLabels(true);
+    dropStyle();
+    layer.reattach();
+    expect(layout()).toEqual(nodeLabelLayout(true));
+  });
+});
+
 describe('label layer config', () => {
   it('hides labels below the density zoom threshold', () => {
     expect(LABEL_MIN_ZOOM).toBe(11);

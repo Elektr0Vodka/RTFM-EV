@@ -89,16 +89,19 @@ export function labelSortKey(type: number): number {
 // priority (symbol-sort-key) is unit-testable. `symbol-sort-key` places lower
 // values first; with `text-allow-overlap: false` the first-placed label wins,
 // so repeaters (lowest sortKey) keep their name in a cluster over companions.
-export function nodeLabelLayout(): NonNullable<SymbolLayerSpecification['layout']> {
+// `steady` ("Keep every label in place") draws every label, so none comes and
+// goes while the map moves. With overlap allowed MapLibre turns the sort key
+// around (the highest is drawn on top), hence the minus.
+export function nodeLabelLayout(steady = false): NonNullable<SymbolLayerSpecification['layout']> {
   return {
     'text-field': ['get', 'label'],
     'text-size': 11,
     'text-offset': [0, 1.1],
     'text-anchor': 'top',
-    'text-allow-overlap': false,
+    'text-allow-overlap': steady,
     'text-optional': true,
     'text-font': NODE_LABEL_FONT,
-    'symbol-sort-key': ['get', 'sortKey'],
+    'symbol-sort-key': steady ? ['-', ['get', 'sortKey']] : ['get', 'sortKey'],
   };
 }
 
@@ -167,6 +170,7 @@ export function createNodesLayer(map: MlMap, opts: NodesLayerOptions = {}) {
   let roleColors: Record<number, string> = opts.roleColors ?? NODE_TYPE_STROKE;
   let recencyColors: Record<RecencyTier, string> = opts.recencyColors ?? NODE_RECENCY_COLORS;
   let labelMode: NodeLabelMode = 'off';
+  let steadyLabels = false;
   // The flat circle layer is hidden when the neon node overlay takes over; the
   // label layer stays visible either way. Preserved across style re-attaches.
   let circlesVisible = true;
@@ -205,7 +209,7 @@ export function createNodesLayer(map: MlMap, opts: NodesLayerOptions = {}) {
         type: 'symbol',
         source: 'rt-nodes',
         minzoom: LABEL_MIN_ZOOM,
-        layout: nodeLabelLayout(),
+        layout: nodeLabelLayout(steadyLabels),
         paint: {
           // Outlined label: near-white fill with a dark halo reads on both
           // light and dark basemaps without needing theme detection. Empty
@@ -245,6 +249,15 @@ export function createNodesLayer(map: MlMap, opts: NodesLayerOptions = {}) {
     labelMode = mode;
     const src = m.getSource('rt-nodes');
     if (src) src.setData(buildNodeFeatures(lastContacts, lastNowSec, labelMode));
+  }
+
+  function setSteadyLabels(on: boolean) {
+    steadyLabels = on;
+    if (!m.getLayer('rt-node-labels')) return;
+    const layout = nodeLabelLayout(on);
+    for (const key of ['text-allow-overlap', 'symbol-sort-key'] as const) {
+      m.setLayoutProperty('rt-node-labels', key, layout[key]);
+    }
   }
 
   function setNodeScale(factor: number) {
@@ -299,6 +312,7 @@ export function createNodesLayer(map: MlMap, opts: NodesLayerOptions = {}) {
     setRoleColors,
     setRecencyColors,
     setLabelMode,
+    setSteadyLabels,
     setCirclesVisible,
   };
 }

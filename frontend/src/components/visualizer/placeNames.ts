@@ -18,6 +18,8 @@ export interface NameWish {
   shortWidth: number | null;
   /** Written over other nodes when there is no other way, never over another name. */
   must: boolean;
+  /** Where it was written last time: tried first, so a name does not jump to and fro. */
+  side?: number;
 }
 
 export interface PlacedName {
@@ -25,6 +27,8 @@ export interface PlacedName {
   top: number;
   width: number;
   short: boolean;
+  /** Which of the places around the node: 0 under it, then above, right and left. */
+  side: number;
 }
 
 export interface Dot {
@@ -61,6 +65,24 @@ class Squares {
   }
 }
 
+/** The places around a node for a name, as left and top. */
+const spotsAround = ({ x, y, r }: Dot, width: number): [number, number][] => [
+  [x - width / 2, y + r + AIR],
+  [x - width / 2, y - r - AIR - NAME_HEIGHT],
+  [x + r + AIR, y - NAME_HEIGHT / 2],
+  [x - r - AIR - width, y - NAME_HEIGHT / 2],
+];
+
+/** Every name right under its node, also over another name and over the edge. */
+export function placeUnder(wishes: NameWish[]): Map<string, PlacedName> {
+  return new Map(
+    wishes.map((wish) => {
+      const [left, top] = spotsAround(wish, wish.width)[0];
+      return [wish.id, { left, top, width: wish.width, short: false, side: 0 }];
+    })
+  );
+}
+
 /**
  * `wishes`: the most important first. A name that has no room, or that would be cut off by
  * the edge of the picture, is not in the result.
@@ -76,21 +98,16 @@ export function placeNames(
 
   const placed = new Map<string, PlacedName>();
   const tryPlace = (wish: NameWish, width: number, short: boolean, overNodes: boolean) => {
-    const { x, y, r } = wish;
-    const away = r + AIR;
-    const spots = [
-      [x - width / 2, y + away],
-      [x - width / 2, y - away - NAME_HEIGHT],
-      [x + away, y - NAME_HEIGHT / 2],
-      [x - away - width, y - NAME_HEIGHT / 2],
-    ];
-    for (const [left, top] of spots) {
+    const spots = spotsAround(wish, width);
+    const last = wish.side ?? 0;
+    for (const side of [last, ...[0, 1, 2, 3].filter((one) => one !== last)]) {
+      const [left, top] = spots[side];
       if (left < 0 || top < 0) continue;
       if (left + width > picture.width || top + NAME_HEIGHT > picture.height) continue;
       const box = [left, top, left + width, top + NAME_HEIGHT] as const;
       if (!names.isFree(...box) || !(overNodes || nodes.isFree(...box))) continue;
       names.add(left - AIR, top - AIR, left + width + AIR, top + NAME_HEIGHT + AIR);
-      placed.set(wish.id, { left, top, width, short });
+      placed.set(wish.id, { left, top, width, short, side });
       return true;
     }
     return false;

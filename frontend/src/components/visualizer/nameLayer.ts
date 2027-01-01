@@ -1,6 +1,13 @@
 // The names over the graph, as plain elements in one layer. Which ones there is room for
 // is up to placeNames; this measures and writes them.
-import { NAME_HEIGHT, placeNames, type Dot, type NameWish, type PlacedName } from './placeNames';
+import {
+  NAME_HEIGHT,
+  placeNames,
+  placeUnder,
+  type Dot,
+  type NameWish,
+  type PlacedName,
+} from './placeNames';
 
 const FONT_SIZE = '11px';
 /** A longer name is cut short, except of the node pointed at or tapped. */
@@ -14,6 +21,8 @@ const RING_ANGLES = Array.from(
 export interface SceneName extends Dot {
   id: string;
   text: string;
+  /** How far from the camera. */
+  away: number;
   /** Handhelds that are folded into this relay. */
   folded: number;
   /** A guess: written less bright. */
@@ -75,10 +84,32 @@ export class NameLayer {
     return null;
   }
 
-  draw(nodes: SceneName[], rings: RingName[], picture: { width: number; height: number }) {
+  /**
+   * `steady`: every name stays under its node, the nearest on top, and over those your radio
+   * and what is pointed at. Otherwise only the names
+   * that there is room for, and what was written last time goes before what was not: a node
+   * that gets busier, or a picture that turns a little, does not change them.
+   */
+  draw(
+    nodes: SceneName[],
+    rings: RingName[],
+    picture: { width: number; height: number },
+    steady: boolean
+  ) {
     const count = ({ folded }: SceneName) => (folded > 0 ? `+${folded}` : '');
+    const before = this.placed;
+    const isNew = ({ id }: SceneName) => (before.get(id)?.short === false ? 0 : 1);
+    // In whole units: in the flat picture all are equally far, but for the rounding.
+    const nearer = (a: SceneName, b: SceneName) =>
+      Math.min(a.rank, MUST_RANK + 1) - Math.min(b.rank, MUST_RANK + 1) ||
+      Math.round(a.away) - Math.round(b.away);
     const sorted = [...nodes].sort(
-      (a, b) => a.rank - b.rank || b.uses - a.uses || (a.id < b.id ? -1 : 1)
+      (a, b) =>
+        (steady ? nearer(a, b) : 0) ||
+        a.rank - b.rank ||
+        (steady ? 0 : isNew(a) - isNew(b)) ||
+        (steady ? 0 : b.uses - a.uses) ||
+        (a.id < b.id ? -1 : 1)
     );
     const wishes = sorted.map((node): NameWish => {
       const extra = count(node);
@@ -90,12 +121,14 @@ export class NameLayer {
           (extra ? this.width(` ${extra}`) : 0),
         shortWidth: extra ? this.width(extra) : null,
         must: node.rank <= MUST_RANK,
+        side: before.get(node.id)?.side,
       };
     });
     const first = wishes.findIndex((_, i) => sorted[i].rank > 1);
     // The rings say what the picture means, so they go right after your own radio.
     wishes.splice(first < 0 ? wishes.length : first, 0, ...this.ringWishes(rings, nodes));
-    this.placed = placeNames(wishes, nodes, picture);
+    this.placed = steady ? placeUnder(wishes) : placeNames(wishes, nodes, picture);
+    let layer = this.placed.size;
 
     const byId = new Map(nodes.map((node) => [node.id, node]));
     for (const [id, { left, top, width, short }] of this.placed) {
@@ -113,6 +146,7 @@ export class NameLayer {
       style.width = `${Math.ceil(width) + 1}px`;
       style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
       style.display = 'flex';
+      style.zIndex = steady ? String(layer--) : '';
     }
     for (const [id, element] of this.elements) {
       if (this.placed.has(id)) continue;
