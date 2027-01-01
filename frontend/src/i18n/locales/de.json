@@ -7798,6 +7798,7 @@
   "spam_pattern_too_broad": "Das ist weit gefasst: In den letzten {days} Tagen passt es auf Nachrichten von {people} bekannten Personen. Sie kommen weiterhin durch, aber auch normale Nachrichten neuer Namen würden aufgehalten.",
   "spam_pattern_block_anyway": "Trotzdem sperren",
   "spam_pattern_spaces_note": "Leerzeichen am Anfang oder Ende des Musters zählen mit.",
+  "spam_pattern_openhop_end_note": "Das sucht nach Leerzeichen oder Zeilenumbrüchen am Ende einer Nachricht. OpenHop entfernt sie, bevor seine Regeln den Text sehen, dein Knoten hält diese Nachrichten also nicht auf. Sie werden nur im Chat als Spam markiert.",
   "spam_pattern_known_passes": "bekannt, wird durchgelassen",
   "spam_pattern_known_stopped": "bekannt, würde auch gestoppt",
   "spam_pattern_spares_label": "Wen es durchlässt",

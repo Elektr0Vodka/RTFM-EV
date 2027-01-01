@@ -7796,6 +7796,7 @@
   "spam_pattern_too_broad": "It is broad: in the last {days} days it matches messages of {people} known people. They would still pass, but ordinary chat from new names would be held back too.",
   "spam_pattern_block_anyway": "Block anyway",
   "spam_pattern_spaces_note": "Spaces at the start or end of the pattern count too.",
+  "spam_pattern_openhop_end_note": "This looks for spaces or line breaks at the end of a message. OpenHop removes those before its rules see the text, so your node does not stop these messages. They are only marked as spam in chat.",
   "spam_pattern_known_passes": "known, would pass",
   "spam_pattern_known_stopped": "known, would be stopped too",
   "spam_pattern_spares_label": "Who it lets through",
