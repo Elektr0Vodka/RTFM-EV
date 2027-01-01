@@ -74,8 +74,10 @@ function BlockRow({
   const t = useT();
   const now = Date.now() / 1000;
   // Stops people the user knows and never ends: said on a line of its own. Not
-  // for a block that holds back one sender.
-  const everyoneForGood = !block.gated && !block.sender_only && hasNoEnd(block, now);
+  // for a block that holds back one sender, or a pattern that only marks.
+  const isPattern = block.kind === 'pattern';
+  const everyoneForGood =
+    !block.gated && !block.sender_only && !(isPattern && block.observe) && hasNoEnd(block, now);
   const modes: SpamGuardHopMatch[] =
     state.backend === 'host'
       ? ['contains_known', 'exact_paths', 'contains', 'starts_at']
@@ -95,7 +97,9 @@ function BlockRow({
             {t('spam_block_meta', { hits: block.hits, expiry: formatExpiry(block, now, t) })}
             {block.gated ? ` | ${t('spam_block_gated')}` : ''}
             {block.everyone && !everyoneForGood ? ` | ${t('spam_block_everyone')}` : ''}
-            {block.observe ? ` | ${t('spam_block_observing')}` : ''}
+            {block.observe
+              ? ` | ${t(isPattern ? 'spam_block_no_rule' : 'spam_block_observing')}`
+              : ''}
           </div>
           {everyoneForGood && (
             <p className="text-compact text-warning">{t('spam_block_everyone_no_end')}</p>
@@ -131,7 +135,15 @@ function BlockRow({
               void guard.action('block_action', { key: block.key, observe: !block.observe })
             }
           >
-            {t(block.observe ? 'spam_block_enforce' : 'spam_block_observe')}
+            {t(
+              isPattern
+                ? block.observe
+                  ? 'spam_block_make_rule'
+                  : 'spam_block_drop_rule'
+                : block.observe
+                  ? 'spam_block_enforce'
+                  : 'spam_block_observe'
+            )}
           </Button>
           <Button
             size="sm"

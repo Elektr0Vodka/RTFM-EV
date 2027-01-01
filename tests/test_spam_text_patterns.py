@@ -958,3 +958,85 @@ class TestForEveryoneRuntime:
         assert heard is None and not list(runtime.detector.events)
         stored = await MessageRepository.get_by_id(sent.id)
         assert stored is not None and not stored.spam
+
+
+# ── A pattern that only marks ───────────────────────────────────────────
+
+
+class TestOnlyMarked:
+    @pytest.mark.parametrize("everyone", [False, True])
+    def test_marks_as_spam_and_makes_no_rule(self, everyone):
+        det, clock = make()
+        key = det.action("block_pattern", pattern=PATTERN, everyone=everyone, observe=True)["key"]
+        event = det.ingest(
+            ts=clock.now + 1,
+            path=("27", "B1"),
+            sender="Newcomer",
+            text=RANDOM,
+            channel=PUBLIC,
+            message_id=7,
+        )
+        assert event.matched == key and 7 in det.decide().flag
+        assert det.blocks[key].hits == 1
+        for dialect in ("host", "openhop"):
+            rules = render(det, dialect)
+            assert rules.rules == [] and rules.known_senders == []
+            assert rules.without_patterns is None
+
+    def test_only_a_real_yes_counts(self):
+        det, _ = make()
+        for no in (False, None, "false", "true", 1):
+            key = det.action("block_pattern", pattern=PATTERN, observe=no)["key"]
+            assert not det.blocks[key].observe
+            assert render(det, "openhop").rules
+
+    def test_the_other_choice_replaces_it_and_it_can_change_later(self):
+        det, _ = make()
+        key = det.action("block_pattern", pattern=PATTERN, observe=True)["key"]
+        det.action("block_action", key=key, observe=False)
+        assert render(det, "openhop").rules
+        det.action("block_pattern", pattern=PATTERN, observe=True)
+        assert len(det.blocks) == 1 and not render(det, "openhop").rules
+        det.action("block_pattern", pattern=PATTERN)
+        assert render(det, "openhop").rules
+
+    def test_many_matches_make_no_automatic_block(self):
+        det, clock = make()
+        for number in range(40):  # people talked before, each about something else
+            clock.now += 30
+            say(det, clock, f"Person {number % 8}", f"today I saw {number} birds near the lake")
+        clock.now += 3600
+        det.decide()
+        before = set(det.blocks)
+        key = det.action("block_pattern", pattern="weather", everyone=True, observe=True)["key"]
+        for number, what in enumerate(("rain", "sun", "snow", "wind", "fog", "hail")):
+            clock.now += 20
+            event = say(det, clock, f"Person {number}", f"weather talk {number}: lots of {what}")
+            assert event.matched == key
+        det.decide()
+        assert det.blocks[key].hits == 6
+        assert set(det.blocks) - before == {key}
+
+    def test_survives_a_restart(self):
+        det, clock = make()
+        key = det.action("block_pattern", pattern=PATTERN, keep=True, observe=True)["key"]
+        fresh, fresh_clock = make()
+        fresh_clock.now = clock.now
+        fresh.load(json.loads(json.dumps(det.dump())))
+        assert fresh.blocks[key].observe and not render(fresh, "openhop").rules
+
+    @pytest.mark.asyncio
+    async def test_through_the_page(self, runtime):
+        await runtime.action("block_pattern", {"pattern": PATTERN, "keep": True, "observe": True})
+        (entry,) = runtime.snapshot()["block_list"]
+        assert entry["observe"] is True and entry["kept"] is True
+        verdict = await runtime.on_channel_message(
+            message_id=1,
+            channel_key=PUBLIC,
+            sender="Newcomer",
+            text=RANDOM,
+            path="27b1",
+            path_len=2,
+            received_at=int(runtime._clock()),
+        )
+        assert verdict.spam

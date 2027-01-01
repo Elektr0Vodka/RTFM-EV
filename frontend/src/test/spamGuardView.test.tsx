@@ -1085,9 +1085,9 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
         screen.getByText('Known people, trusted names and trusted contacts are stopped too.')
       ).toBeInTheDocument();
       press('Try it');
-      expect(await screen.findByText(/known, would be stopped too/)).toBeInTheDocument();
+      expect(await screen.findByText(/known, would be caught too/)).toBeInTheDocument();
       expect(
-        screen.getByText(/1 of those are from known people and would be stopped too/)
+        screen.getByText(/1 of those are from known people and would be caught too/)
       ).toBeInTheDocument();
       expect(screen.queryByText(/would pass/)).toBeNull();
       expect(mocks.trySpamGuardPattern).toHaveBeenLastCalledWith('zz9', PUBLIC, true);
@@ -1130,6 +1130,72 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
       );
     });
 
+    it('can only mark the matches, without a rule in OpenHop', async () => {
+      mocks.trySpamGuardPattern.mockResolvedValue(tried());
+      await renderView({ ...makeState(), backend: 'openhop' });
+      openTab('Blocking by message text');
+      const what = () => screen.getByLabelText('What happens to a match');
+      const still = /No rule is made, so your repeater still forwards them/;
+      type('\\s{2,}$');
+      expect(what()).toHaveDisplayValue('Mark it, and make a rule in OpenHop');
+      expect(screen.queryByText(still)).toBeNull();
+      expect(screen.getByText(/OpenHop removes those before its rules/)).toBeInTheDocument();
+      fireEvent.change(what(), { target: { value: 'none' } });
+      expect(screen.getByText(still)).toBeInTheDocument();
+      // There is no rule for OpenHop's limit to matter to.
+      expect(screen.queryByText(/OpenHop removes those before its rules/)).toBeNull();
+      nobody();
+      fireEvent.change(lasts(), { target: { value: 'keep' } });
+      expect(screen.getByText(/trusted contacts are marked too/)).toBeInTheDocument();
+      expect(screen.getByText(/keeps marking matching messages until/)).toBeInTheDocument();
+      expect(screen.queryByText(/stops messages|are stopped too|keeps stopping/)).toBeNull();
+      press('Block pattern');
+      await waitFor(() =>
+        expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+          'block_pattern',
+          { pattern: '\\s{2,}$', channel: PUBLIC, keep: true, everyone: true, observe: true },
+          undefined
+        )
+      );
+      // The next pattern makes a rule again.
+      await waitFor(() => expect(what()).toHaveValue('rule'));
+    });
+
+    it('says among the active blocks that a pattern has no rule, and can make one', async () => {
+      const never = Date.now() / 1000 + 100 * 365 * 86400;
+      const pattern = {
+        kind: 'pattern' as const,
+        reason: 'manual',
+        source: 'manual' as const,
+        expires: never,
+        kept: true,
+        everyone: true,
+        gated: false,
+      };
+      await renderView(
+        makeState({
+          block_list: [
+            block({ ...pattern, key: 'pattern:a', value: 'aaa', observe: true }),
+            block({ ...pattern, key: 'pattern:b', value: 'bbb' }),
+          ],
+        })
+      );
+      openTab(/^Active blocks/);
+      const [marks, stops] = screen.getAllByTestId('spam-block');
+      expect(marks).toHaveTextContent('counts for everyone | no rule, only marked here');
+      expect(marks).not.toHaveTextContent('it also stops people');
+      expect(stops).not.toHaveTextContent('only marked here');
+      expect(stops).toHaveTextContent('it also stops people');
+      press('Make a rule');
+      await waitFor(() =>
+        expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+          'block_action',
+          { key: 'pattern:a', observe: false },
+          undefined
+        )
+      );
+    });
+
     it('words the question about a broad pattern for everyone', async () => {
       mocks.trySpamGuardPattern.mockResolvedValue(
         tried({ known: 9, known_people: 4, refusal: 'known_people' })
@@ -1139,7 +1205,7 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
       nobody();
       press('Block pattern');
       expect(
-        await screen.findByText(/messages of 4 known people. They would be stopped too/)
+        await screen.findByText(/messages of 4 known people. They would be caught too/)
       ).toBeInTheDocument();
       expect(screen.queryByText(/They would still pass/)).toBeNull();
       press('Block anyway');

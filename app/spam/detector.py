@@ -1035,6 +1035,7 @@ class SpamDetector:
         match: HopMatch | None = None,
         kept: bool = False,
         everyone: bool = False,
+        observe: bool = False,
     ) -> bool:
         """Create the block, or renew it. True when it is new."""
         now = self._clock()
@@ -1062,6 +1063,7 @@ class SpamDetector:
                 match=match,
                 kept=kept,
                 everyone=everyone,
+                observe=observe,
             )
             self._cap(self.blocks[key])
             if source != "dedupe":  # routine, and there are many of them
@@ -2280,12 +2282,14 @@ class SpamDetector:
         ttl_seconds: int | None = None,
         keep: bool = False,
         everyone: object = False,
+        observe: object = False,
     ) -> dict[str, Any]:
         """Block messages a regular expression is found in: on one channel, or on
         every channel RichGuard reads without ``channel``. ``keep`` leaves it in
         place until it is removed; otherwise it ends within a week. ``everyone``
-        also stops known people, trusted names and trusted contacts; only ``True``
-        itself counts. The same pattern on the same channel replaces the earlier
+        also stops known people, trusted names and trusted contacts. ``observe`` makes
+        no rule of it: matches are marked as spam here and still forwarded. For both
+        only ``True`` itself counts. The same pattern on the same channel replaces the earlier
         block, whichever it was. The runtime first checks it against stored messages (``SpamGuardRuntime.try_pattern``)."""
         pattern = clean_text_pattern(pattern)
         scope = self.pattern_channel(channel)
@@ -2306,6 +2310,7 @@ class SpamDetector:
             ttl=PERMANENT_SECONDS if keep else ttl_seconds,
             kept=bool(keep),
             everyone=everyone,
+            observe=observe is True,
         )
         return {"key": key, "pattern": pattern}
 
