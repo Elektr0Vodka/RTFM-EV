@@ -6,6 +6,7 @@ import { ListOrderControl } from '../ListOrderControl';
 import { inListOrder, useListOrder } from '../../utils/listOrderPreference';
 import { activityLabel, blockLabel, formatDuration, splitTextEnd } from './spamGuardText';
 import { SpamListGroup } from './SpamListGroup';
+import { formatClockTime, SpamTimeControl, useSpamTimeStyle } from './SpamTimeControl';
 import { ROW_ACTIONS, ROW_GRID, ROW_LIST } from './spamRowLayout';
 import { useShowMore } from './useShowMore';
 
@@ -36,6 +37,7 @@ function MessageRow({
 }) {
   const t = useT();
   const now = Date.now() / 1000;
+  const clock = useSpamTimeStyle() === 'clock';
   const block = message.matched
     ? state.block_list.find((b) => b.key === message.matched)
     : undefined;
@@ -63,10 +65,10 @@ function MessageRow({
           {message.duplicate && <Signal label={t('spam_signal_duplicate')} />}
           {message.spam && <Signal label={t('chat_spam_badge')} tone="warn" />}
           <span className="text-xs text-muted-foreground">
-            {t('spam_message_meta', {
+            {t(clock ? 'spam_message_meta_at' : 'spam_message_meta', {
               score: message.name_score,
               path: message.path.join(' > ') || t('spam_path_direct'),
-              time: formatDuration(now - message.ts, t),
+              time: clock ? formatClockTime(message.ts) : formatDuration(now - message.ts, t),
             })}
           </span>
         </div>
@@ -152,6 +154,7 @@ export function SpamMessagesTab({
         actions={
           state.messages.length > 0 && (
             <>
+              <SpamTimeControl data-testid="spam-messages-time" />
               <ListOrderControl
                 value={order}
                 onChange={setOrder}

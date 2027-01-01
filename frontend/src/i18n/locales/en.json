@@ -7766,6 +7766,7 @@
   "spam_held_title": "Possibly genuine, held",
   "spam_held_desc": "Messages from normal-looking names held by a repeater, link or lockdown block. Let through trusts the name.",
   "spam_held_meta": "via {path}, {time} ago",
+  "spam_held_meta_at": "via {path}, {time}",
   "spam_path_direct": "direct",
   "spam_let_through": "Let through",
   "spam_manual_desc": "For spam it missed. Blocks are for spam content and spam repeaters, not for silencing a person.",
@@ -7816,6 +7817,10 @@
   "spam_signal_malformed": "Malformed",
   "spam_signal_duplicate": "Duplicate",
   "spam_message_meta": "name score {score} | via {path} | {time} ago",
+  "spam_message_meta_at": "name score {score} | via {path} | {time}",
+  "spam_time_label": "How the time is shown",
+  "spam_time_ago": "Time ago",
+  "spam_time_clock": "Clock time",
   "spam_message_caught": "Caught by: {block}",
   "spam_message_caught_in": "Caught by: {block} in channel {channel}",
   "spam_message_end": {
