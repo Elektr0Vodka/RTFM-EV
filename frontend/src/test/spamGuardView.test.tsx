@@ -17,6 +17,7 @@ import type {
   SpamTotals,
 } from '../types';
 import { setBotListsState } from '../utils/botLists';
+import { formatDateTime } from '../utils/dateTimeFormat';
 import { emitSpamGuardEvent } from '../utils/spamGuardEvents';
 import { requestSpamGuardTab } from '../utils/spamGuardNavigation';
 import { confirmMock } from './confirmMock';
@@ -2638,6 +2639,49 @@ describe('SpamGuardView list order', () => {
     expect(lines()[0]).toMatch(/hop:27/);
     fireEvent.click(within(screen.getByTestId('spam-activity-order')).getByText('Oldest first'));
     expect(lines()[0]).toMatch(/hop:99/);
+  });
+
+  it('shows the clock time instead of the age on request, in both lists, remembered', async () => {
+    const at = new Date();
+    at.setHours(0, 0, 7, 0); // today, whenever the test runs
+    const today = at.getTime() / 1000;
+    const earlier = today - 3 * 86400;
+    const { messages, held } = makeState();
+    const clock = (ts: number) =>
+      formatDateTime(ts * 1000, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const day = formatDateTime(earlier * 1000, { month: 'short', day: 'numeric' });
+    await renderView(
+      makeState({
+        messages: [
+          { ...messages[0], ts: today },
+          { ...messages[1], ts: earlier },
+        ],
+        held: [{ ...held[0], ts: today }],
+      })
+    );
+    openTab('Messages');
+    const rows = () => screen.getAllByTestId('spam-message').map((row) => row.textContent ?? '');
+    expect(rows()[1]).toMatch(/\d d ago/);
+    fireEvent.click(within(screen.getByTestId('spam-messages-time')).getByText('Clock time'));
+    expect(rows()[0]).toContain(`| ${clock(today)}`);
+    expect(rows()[0]).not.toContain(day);
+    expect(rows()[1]).toContain(`| ${day} ${clock(earlier)}`);
+    expect(rows().join()).not.toMatch(/ ago/);
+
+    openTab('Blocking by source repeater');
+    const section = screen.getByText('Possibly genuine, held').closest('section')!;
+    expect(section.textContent).toContain(`, ${clock(today)}`);
+    fireEvent.click(within(screen.getByTestId('spam-held-time')).getByText('Time ago'));
+    expect(section.textContent).toMatch(/ ago/);
+    openTab('Messages');
+    expect(rows()[1]).toMatch(/\d d ago/);
+  });
+
+  it('opens with the clock time when that was chosen', async () => {
+    localStorage.setItem('rtfm-spam-time-style', 'clock');
+    await renderView();
+    openTab('Messages');
+    expect(screen.getAllByTestId('spam-message')[0].textContent).not.toMatch(/ ago/);
   });
 
   it('words the lockdown limit and the trusted contacts notes in the activity log', async () => {

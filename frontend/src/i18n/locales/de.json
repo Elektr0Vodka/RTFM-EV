@@ -7768,6 +7768,7 @@
   "spam_held_title": "Möglicherweise echt, zurückgehalten",
   "spam_held_desc": "Nachrichten von normal aussehenden Namen, zurückgehalten durch eine Repeater-, Link- oder Lockdown-Sperre. Durchlassen vertraut dem Namen.",
   "spam_held_meta": "über {path}, vor {time}",
+  "spam_held_meta_at": "über {path}, {time}",
   "spam_path_direct": "direkt",
   "spam_let_through": "Durchlassen",
   "spam_manual_desc": "Für Spam, der übersehen wurde. Sperren sind für Spaminhalte und Spamrepeater, nicht um eine Person zum Schweigen zu bringen.",
@@ -7818,6 +7819,10 @@
   "spam_signal_malformed": "Fehlerhaft",
   "spam_signal_duplicate": "Duplikat",
   "spam_message_meta": "Namenswert {score} | über {path} | vor {time}",
+  "spam_message_meta_at": "Namenswert {score} | über {path} | {time}",
+  "spam_time_label": "Wie die Zeit angezeigt wird",
+  "spam_time_ago": "Vor wie lange",
+  "spam_time_clock": "Uhrzeit",
   "spam_message_caught": "Erfasst von: {block}",
   "spam_message_caught_in": "Erfasst von: {block} im Kanal {channel}",
   "spam_message_end": {

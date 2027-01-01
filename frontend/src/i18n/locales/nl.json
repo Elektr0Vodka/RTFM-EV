@@ -7768,6 +7768,7 @@
   "spam_held_title": "Mogelijk echt, tegengehouden",
   "spam_held_desc": "Berichten van normaal ogende namen, tegengehouden door een repeater-, link- of lockdownblokkade. Doorlaten vertrouwt de naam.",
   "spam_held_meta": "via {path}, {time} geleden",
+  "spam_held_meta_at": "via {path}, {time}",
   "spam_path_direct": "direct",
   "spam_let_through": "Doorlaten",
   "spam_manual_desc": "Voor spam die gemist is. Blokkades zijn voor spaminhoud en spamrepeaters, niet om iemand het zwijgen op te leggen.",
@@ -7818,6 +7819,10 @@
   "spam_signal_malformed": "Misvormd",
   "spam_signal_duplicate": "Duplicaat",
   "spam_message_meta": "naamscore {score} | via {path} | {time} geleden",
+  "spam_message_meta_at": "naamscore {score} | via {path} | {time}",
+  "spam_time_label": "Hoe de tijd wordt getoond",
+  "spam_time_ago": "Hoe lang geleden",
+  "spam_time_clock": "Kloktijd",
   "spam_message_caught": "Gevangen door: {block}",
   "spam_message_caught_in": "Gevangen door: {block} in kanaal {channel}",
   "spam_message_end": {

@@ -107,7 +107,9 @@ export function SpamListGroup({
             </span>
           </Button>
         </Heading>
-        {!collapsed && actions && <div className="flex items-center gap-2">{actions}</div>}
+        {!collapsed && actions && (
+          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        )}
       </div>
       <div id={bodyId} className="space-y-2" hidden={collapsed}>
         {!collapsed && (

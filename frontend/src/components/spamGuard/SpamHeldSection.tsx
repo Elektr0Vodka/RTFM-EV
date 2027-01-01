@@ -6,6 +6,7 @@ import { ListOrderControl } from '../ListOrderControl';
 import { inListOrder, useListOrder } from '../../utils/listOrderPreference';
 import { formatDuration } from './spamGuardText';
 import { SpamListGroup } from './SpamListGroup';
+import { formatClockTime, SpamTimeControl, useSpamTimeStyle } from './SpamTimeControl';
 import { ROW_ACTIONS, ROW_GRID, ROW_LIST } from './spamRowLayout';
 import { useShowMore } from './useShowMore';
 
@@ -27,6 +28,7 @@ export function SpamHeldSection({
   // The server sends the held list newest first.
   const { shown, remaining, showMore } = useShowMore(inListOrder(state.held, order), PAGE);
   const now = Date.now() / 1000;
+  const clock = useSpamTimeStyle() === 'clock';
   const disabled = guard.busy || !state.enabled;
   if (state.held.length === 0) return null;
 
@@ -39,6 +41,7 @@ export function SpamHeldSection({
       onShowMore={showMore}
       actions={
         <>
+          <SpamTimeControl data-testid="spam-held-time" />
           <ListOrderControl value={order} onChange={setOrder} data-testid="spam-held-order" />
           <Button
             size="sm"
@@ -64,9 +67,9 @@ export function SpamHeldSection({
               </div>
               <div className="wrap-break-word text-compact text-muted-foreground">{held.text}</div>
               <div className="text-xs text-muted-foreground">
-                {t('spam_held_meta', {
+                {t(clock ? 'spam_held_meta_at' : 'spam_held_meta', {
                   path: held.path.join(' > ') || t('spam_path_direct'),
-                  time: formatDuration(now - held.ts, t),
+                  time: clock ? formatClockTime(held.ts) : formatDuration(now - held.ts, t),
                 })}
               </div>
             </div>
