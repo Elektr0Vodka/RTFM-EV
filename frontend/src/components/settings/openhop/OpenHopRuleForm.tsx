@@ -34,6 +34,8 @@ interface Props {
   onSave: (r: OpenHopRule) => void;
   onCancel: () => void;
   vocabulary?: ConditionVocabulary;
+  /** Rule names that start with this belong to RichGuard and cannot be saved here. */
+  reservedPrefix?: string;
 }
 
 const THROTTLE_KEYS: readonly PolicyThrottleKey[] = ['rule', 'sender', 'channel', 'path_first'];
@@ -65,7 +67,14 @@ function initialGroup(c: OpenHopCondition): ConditionGroup {
   return group.items.length > 0 ? group : { ...group, items: [EMPTY_CONDITION] };
 }
 
-export function OpenHopRuleForm({ rule, objects, onSave, onCancel, vocabulary }: Props) {
+export function OpenHopRuleForm({
+  rule,
+  objects,
+  onSave,
+  onCancel,
+  vocabulary,
+  reservedPrefix,
+}: Props) {
   const t = useT();
   const [draft, setDraft] = useState<OpenHopRule>(rule);
   const [prob, setProb] = useState<string>(rule.then.prob != null ? String(rule.then.prob) : '');
@@ -77,6 +86,7 @@ export function OpenHopRuleForm({ rule, objects, onSave, onCancel, vocabulary }:
   );
   const [group, setGroup] = useState<ConditionGroup>(() => initialGroup(rule.if));
   const gates = vocabulary?.ruleGates === true;
+  const nameReserved = reservedPrefix !== undefined && draft.name.startsWith(reservedPrefix);
   const snapshot = JSON.stringify([draft, prob, throttle, throttleKey, group]);
   const [openedSnapshot] = useState(snapshot);
   useSettingsUnsaved('openhop-rule', snapshot !== openedSnapshot);
@@ -88,8 +98,15 @@ export function OpenHopRuleForm({ rule, objects, onSave, onCancel, vocabulary }:
         <Input
           id="oh-rule-name"
           value={draft.name}
+          aria-invalid={nameReserved || undefined}
+          aria-describedby={nameReserved ? 'oh-rule-name-reserved' : undefined}
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
         />
+        {nameReserved && (
+          <p id="oh-rule-name-reserved" role="alert" className="text-xs text-destructive">
+            {t('openhop_rule_name_reserved', { prefix: reservedPrefix })}
+          </p>
+        )}
       </div>
       <div className="flex items-center gap-2">
         <Checkbox
@@ -190,6 +207,7 @@ export function OpenHopRuleForm({ rule, objects, onSave, onCancel, vocabulary }:
       <div className="flex gap-2">
         <Button
           type="button"
+          disabled={nameReserved}
           onClick={() =>
             onSave({
               ...draft,

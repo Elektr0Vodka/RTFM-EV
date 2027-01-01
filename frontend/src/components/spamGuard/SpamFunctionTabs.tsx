@@ -13,7 +13,7 @@ interface TabProps {
   form: SpamSettingsForm;
 }
 
-/** Blocking by source repeater: its settings and timings, held messages, a hand-made block. */
+/** Blocking by source repeater: a hand-made block, its settings and timings, held messages. */
 export function SpamRepeaterTab({
   state,
   guard,
@@ -22,6 +22,7 @@ export function SpamRepeaterTab({
 }: TabProps & { contacts: Contact[] }) {
   return (
     <div className="space-y-5">
+      <SpamManualHopBlock state={state} guard={guard} contacts={contacts} />
       <SpamTunableList
         specs={TAB_TUNABLES.repeater}
         tab="repeater"
@@ -29,18 +30,17 @@ export function SpamRepeaterTab({
         backend={state.backend}
       />
       <SpamHeldSection state={state} guard={guard} />
-      <SpamManualHopBlock state={state} guard={guard} contacts={contacts} />
     </div>
   );
 }
 
-/** Blocking by message text: its settings and timings, then the hand-made blocks. */
+/** Blocking by message text: the hand-made blocks, then its settings and timings. */
 export function SpamTextTab({ state, guard, form }: TabProps) {
   return (
     <div className="space-y-5">
-      <SpamTunableList specs={TAB_TUNABLES.text} tab="text" form={form} backend={state.backend} />
       <SpamManualTextBlock state={state} guard={guard} />
       <SpamPatternBlock state={state} guard={guard} />
+      <SpamTunableList specs={TAB_TUNABLES.text} tab="text" form={form} backend={state.backend} />
     </div>
   );
 }

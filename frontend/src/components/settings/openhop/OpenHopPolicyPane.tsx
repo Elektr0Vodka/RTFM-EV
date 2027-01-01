@@ -9,6 +9,12 @@ import { OpenHopPolicyRules } from './OpenHopPolicyRules';
 import { savePolicy } from './savePolicy';
 import { useSettingsUnsaved } from '../settingsUnsavedGuard';
 
+/**
+ * RichGuard's own rules on the node (`OPENHOP_PREFIX` in `app/spam/rules.py`). It
+ * removes a rule with such a name that it did not write, so one made here is lost.
+ */
+const RICHGUARD_RULE_PREFIX = 'rtfm-spam:';
+
 interface Props {
   health: HealthStatus | null;
 }
@@ -75,7 +81,11 @@ export function OpenHopPolicyPane({ health }: Props) {
     <div className="space-y-6">
       <OpenHopPolicyEngineCard engine={engine} onChange={setEngine} />
       <OpenHopPolicyGroups doc={doc} onChanged={reload} setError={setError} />
-      <OpenHopPolicyRules engine={engine} onChange={setEngine} />
+      <OpenHopPolicyRules
+        engine={engine}
+        onChange={setEngine}
+        reservedPrefix={RICHGUARD_RULE_PREFIX}
+      />
       <div className="flex items-center gap-2">
         <Button type="button" onClick={() => void savePolicy(engine, { setError, onSaved, t })}>
           {t('openhop_policy_save')}

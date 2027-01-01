@@ -19,6 +19,8 @@ interface Props {
   onChange: (e: OpenHopPolicyEngine) => void;
   vocabulary?: ConditionVocabulary;
   ruleStats?: RuleStats;
+  /** See `OpenHopRuleForm`. */
+  reservedPrefix?: string;
 }
 
 function fmtSaved(ms: number): string {
@@ -51,7 +53,13 @@ function newRuleId(): string {
     : `r${Date.now()}${Math.floor(Math.random() * 1000)}`;
 }
 
-export function OpenHopPolicyRules({ engine, onChange, vocabulary, ruleStats }: Props) {
+export function OpenHopPolicyRules({
+  engine,
+  onChange,
+  vocabulary,
+  ruleStats,
+  reservedPrefix,
+}: Props) {
   const t = useT();
   const confirm = useConfirm();
   const [editing, setEditing] = useState<string | null>(null);
@@ -96,6 +104,7 @@ export function OpenHopPolicyRules({ engine, onChange, vocabulary, ruleStats }: 
                 rule={rule}
                 objects={engine.objects}
                 vocabulary={vocabulary}
+                reservedPrefix={reservedPrefix}
                 onSave={(r) => {
                   const next = [...rules];
                   next[i] = r;

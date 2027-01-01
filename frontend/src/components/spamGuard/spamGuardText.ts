@@ -23,6 +23,22 @@ export function hasNoEnd(block: SpamBlock, nowSeconds: number): boolean {
   return block.expires - nowSeconds > PERMANENT_SECONDS;
 }
 
+/** Marks shown for the spaces a text ends in; more than this becomes an ellipsis. */
+const MAX_END_MARKS = 12;
+
+/** A text without the spaces and line breaks at its end, and a visible mark for each of those. */
+export function splitTextEnd(text: string): { body: string; marks: string; count: number } {
+  const body = text.trimEnd();
+  const end = [...text.slice(body.length).replace(/\r\n/g, '\n')];
+  const marks = end
+    .slice(0, MAX_END_MARKS)
+    .map((char) =>
+      char === '\n' || char === '\r' ? '\u21b5' : char === '\t' ? '\u21e5' : '\u2423'
+    )
+    .join('');
+  return { body, marks: end.length > MAX_END_MARKS ? `${marks}\u2026` : marks, count: end.length };
+}
+
 /** What a block holds back, in words. */
 export function blockLabel(block: SpamBlock, t: TFn): string {
   switch (block.kind) {

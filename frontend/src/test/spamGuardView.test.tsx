@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider } from '../i18n/I18nProvider';
@@ -767,6 +767,37 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
     );
   });
 
+  it('puts the hand-made blocks above the settings of their tab', async () => {
+    await renderView();
+    const order = (...texts: string[]) => {
+      const all = document.body.textContent ?? '';
+      const at = texts.map((text) => all.indexOf(text));
+      expect(at).not.toContain(-1);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+    };
+    openTab('Blocking by source repeater');
+    order('Block a repeater yourself', 'How to block a repeater', 'Save settings');
+    openTab('Blocking by message text');
+    order(
+      'Block a text yourself',
+      'Block a pattern yourself',
+      'Automatic blocks last for',
+      'Save settings'
+    );
+  });
+
+  it('says a typed repeater is not blocked until Block repeater is pressed', async () => {
+    mocks.spamGuardAction.mockResolvedValue({ result: {}, state: makeState() });
+    await renderView();
+    openTab('Blocking by source repeater');
+    expect(screen.queryByText(/This block is not made yet/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Repeater hash'), { target: { value: '924F' } });
+    expect(screen.getByText(/Save settings does not do it/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Block repeater' }));
+    await waitFor(() => expect(screen.queryByText(/This block is not made yet/)).toBeNull());
+    expect(screen.getByLabelText('Repeater hash')).toHaveValue('');
+  });
+
   it('blocks a repeater chosen from the list, showing the hash and who shares it', async () => {
     await renderView();
     openTab('Blocking by source repeater');
@@ -1250,6 +1281,52 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
 });
 
 describe('SpamGuardView messages', () => {
+  it('shows what a caught message ends in and that its pattern counts for everyone', async () => {
+    const state = makeState();
+    const pattern = (everyone: boolean) => ({
+      ...state.block_list[0],
+      key: 'pattern:end',
+      kind: 'pattern' as const,
+      value: '\\s{2,}$',
+      channel: PUBLIC,
+      source: 'manual' as const,
+      everyone,
+    });
+    const message = (text: string, matched: string | null) => ({
+      ...state.messages[1],
+      message_id: 500 + text.length,
+      text,
+      matched,
+    });
+    const messages = [
+      message('HNY  ', 'pattern:end'),
+      message(`Hi${' '.repeat(20)}\n`, 'pattern:end'),
+      message('fine   ', null),
+    ];
+    await renderView({ ...state, block_list: [pattern(true)], messages });
+    openTab('Messages');
+    const rows = screen.getAllByTestId('spam-message');
+    expect(rows[0]).toHaveTextContent('HNY\u2423\u2423 (ends with 2 spaces or line breaks)');
+    expect(
+      within(rows[0]).getByText(
+        'Caught by: Pattern \\s{2,}$ (counts for everyone) in channel Public'
+      )
+    ).toBeInTheDocument();
+    // A long end is cut short; the number still says all of it.
+    expect(rows[1]).toHaveTextContent(
+      `Hi${'\u2423'.repeat(12)}\u2026 (ends with 21 spaces or line breaks)`
+    );
+    // Nothing is marked on a message that was not caught.
+    expect(rows[2].textContent).not.toMatch(/\u2423|ends with/);
+    cleanup();
+
+    await renderView({ ...state, block_list: [pattern(false)], messages });
+    openTab('Messages');
+    expect(
+      screen.getAllByText('Caught by: Pattern \\s{2,}$ in channel Public').length
+    ).toBeGreaterThan(0);
+  });
+
   it('shows the signals and feeds answers back with the message id', async () => {
     await renderView();
     openTab('Messages');
