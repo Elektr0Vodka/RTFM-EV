@@ -4,7 +4,7 @@ import type { SpamGuardMessage, SpamGuardState } from '../../types';
 import { Button } from '../ui/button';
 import { ListOrderControl } from '../ListOrderControl';
 import { inListOrder, useListOrder } from '../../utils/listOrderPreference';
-import { activityLabel, blockLabel, formatDuration } from './spamGuardText';
+import { activityLabel, blockLabel, formatDuration, splitTextEnd } from './spamGuardText';
 import { SpamListGroup } from './SpamListGroup';
 import { ROW_ACTIONS, ROW_GRID, ROW_LIST } from './spamRowLayout';
 import { useShowMore } from './useShowMore';
@@ -40,7 +40,12 @@ function MessageRow({
     ? state.block_list.find((b) => b.key === message.matched)
     : undefined;
   const disabled = guard.busy || !state.enabled;
-  const caughtBy = block ? blockLabel(block, t) : (message.matched ?? '');
+  const caughtBy = block
+    ? blockLabel(block, t) + (block.everyone ? ` (${t('spam_block_everyone')})` : '')
+    : (message.matched ?? '');
+  // A caught message can be caught for what it ends in, which nobody can see.
+  const { body, marks, count } = splitTextEnd(message.text);
+  const showEnd = Boolean(message.matched) && count > 0;
   const channel = state.settings.channels.find((c) => c.key === message.channel);
   // A channel without a stored name is shown by the start of its key.
   const channelName = channel?.name || message.channel.slice(0, 8);
@@ -65,7 +70,17 @@ function MessageRow({
             })}
           </span>
         </div>
-        <div className="wrap-break-word text-compact text-foreground">{message.text}</div>
+        <div className="wrap-break-word text-compact text-foreground">
+          {showEnd ? body : message.text}
+          {showEnd && (
+            <>
+              <span aria-hidden="true" className="break-all text-warning">
+                {marks}
+              </span>{' '}
+              <span className="text-xs text-warning">({t('spam_message_end', { count })})</span>
+            </>
+          )}
+        </div>
         {message.matched && (
           <div className="text-xs text-muted-foreground">
             {channelName

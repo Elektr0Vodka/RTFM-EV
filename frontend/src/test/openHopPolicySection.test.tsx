@@ -78,6 +78,24 @@ describe('SettingsOpenHopSection', () => {
     expect(await screen.findByText(/configure openhop management/i)).toBeInTheDocument();
   });
 
+  it("refuses a rule name that is RichGuard's own", async () => {
+    renderSection();
+    await userEvent.click(await screen.findByRole('button', { name: /add rule/i }));
+    const name = screen.getByLabelText('Rule name');
+    await userEvent.type(name, 'rtfm-spam:hop:924F (yours)');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /Names that start with rtfm-spam: belong to RichGuard.*Block a repeater yourself/
+    );
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('button', { name: /save rule/i })).toBeDisabled();
+
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Block 924F');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /save rule/i }));
+    expect(screen.getByText('Block 924F')).toBeInTheDocument();
+  });
+
   it('validates then saves the engine on Save policy', async () => {
     const validate = vi
       .spyOn(api, 'validateOpenHopPolicy')

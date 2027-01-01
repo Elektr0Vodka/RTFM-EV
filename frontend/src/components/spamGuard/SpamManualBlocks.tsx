@@ -131,14 +131,18 @@ export function SpamManualHopBlock({
         </Button>
       </form>
       {parsed ? (
-        <RepeaterHopPreview
-          hop={parsed}
-          channel={hopScope}
-          lasts={lasts}
-          state={state}
-          contacts={contacts}
-          picked={picked?.key}
-        />
+        <>
+          {/* The tab has a Save settings button too, which does not make the block. */}
+          <p className="text-compact text-warning">{t('spam_hop_not_made')}</p>
+          <RepeaterHopPreview
+            hop={parsed}
+            channel={hopScope}
+            lasts={lasts}
+            state={state}
+            contacts={contacts}
+            picked={picked?.key}
+          />
+        </>
       ) : (
         hop.trim() !== '' && <p className="text-compact text-warning">{t('spam_hop_invalid')}</p>
       )}
@@ -177,7 +181,7 @@ export function SpamManualTextBlock({
             });
         }}
       >
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-56 flex-1 space-y-1">
           <label htmlFor="spam-block-text" className="text-compact text-foreground">
             {t('spam_manual_text_label')}
           </label>

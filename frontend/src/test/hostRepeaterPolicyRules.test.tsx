@@ -137,6 +137,20 @@ describe('host repeater policy rule gates', () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ then: { action: 'drop' } }));
   });
 
+  it('takes any rule name: only the OpenHop policy has reserved ones', () => {
+    render(
+      <OpenHopRuleForm
+        rule={rule({ name: 'rtfm-spam:mine' })}
+        objects={objects}
+        vocabulary={hostVocabulary}
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: /save rule/i })).toBeEnabled();
+  });
+
   it('shows per-rule hits, passes and saved airtime next to the rule', () => {
     render(
       <OpenHopPolicyRules
