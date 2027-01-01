@@ -91,6 +91,8 @@ export function SpamPatternBlock({
   const [lasts, setLasts] = useState<BlockLasts>('default');
   // Who it lets through: known people and trusted names, or nobody.
   const [everyone, setEveryone] = useState(false);
+  // Only mark the matches here: no rule, so they are still forwarded.
+  const [noRule, setNoRule] = useState(false);
   const [trying, setTrying] = useState(false);
   const [result, setResult] = useState<{ asked: string; found: SpamPatternResult } | null>(null);
   const [error, setError] = useState<{ asked: string; message: string } | null>(null);
@@ -134,6 +136,7 @@ export function SpamPatternBlock({
       ...(channel ? { channel } : {}),
       ...lastsArgs(lasts),
       ...(everyone ? { everyone: true } : {}),
+      ...(noRule ? { observe: true } : {}),
       ...(anyway ? { anyway: true } : {}),
     });
     if (ok) {
@@ -141,6 +144,7 @@ export function SpamPatternBlock({
       setPattern((now) => (now === pattern ? '' : now));
       setLasts('default');
       setEveryone(false);
+      setNoRule(false);
     }
   };
 
@@ -177,7 +181,7 @@ export function SpamPatternBlock({
           {!empty && pattern !== pattern.trim() && (
             <p className="text-xs text-warning">{t('spam_pattern_spaces_note')}</p>
           )}
-          {state.backend === 'openhop' && looksForSpaceAtEnd(pattern) && (
+          {state.backend === 'openhop' && !noRule && looksForSpaceAtEnd(pattern) && (
             <p className="text-compact text-warning">{t('spam_pattern_openhop_end_note')}</p>
           )}
         </div>
@@ -196,7 +200,31 @@ export function SpamPatternBlock({
             <option value="nobody">{t('spam_pattern_spares_nobody')}</option>
           </Select>
           {everyone && (
-            <p className="text-compact text-warning">{t('spam_pattern_everyone_note')}</p>
+            <p className="text-compact text-warning">
+              {t(noRule ? 'spam_pattern_everyone_note_no_rule' : 'spam_pattern_everyone_note')}
+            </p>
+          )}
+        </div>
+        <div className="space-y-1">
+          <label htmlFor="spam-block-pattern-rule" className="block text-compact text-foreground">
+            {t('spam_pattern_rule_label')}
+          </label>
+          <Select
+            id="spam-block-pattern-rule"
+            fieldSize="sm"
+            className="w-auto max-w-full"
+            value={noRule ? 'none' : 'rule'}
+            onChange={(e) => setNoRule(e.target.value === 'none')}
+          >
+            <option value="rule">
+              {t(
+                state.backend === 'openhop' ? 'spam_pattern_rule_openhop' : 'spam_pattern_rule_host'
+              )}
+            </option>
+            <option value="none">{t('spam_pattern_rule_none')}</option>
+          </Select>
+          {noRule && (
+            <p className="text-compact text-muted-foreground">{t('spam_pattern_no_rule_note')}</p>
           )}
         </div>
         <div className="flex flex-wrap items-end gap-2">
@@ -239,7 +267,13 @@ export function SpamPatternBlock({
         </div>
         {lasts === 'keep' && (
           <p className="text-compact text-warning">
-            {t(everyone ? 'spam_pattern_keep_note_everyone' : 'spam_pattern_keep_note')}
+            {t(
+              noRule
+                ? 'spam_pattern_keep_note_no_rule'
+                : everyone
+                  ? 'spam_pattern_keep_note_everyone'
+                  : 'spam_pattern_keep_note'
+            )}
           </p>
         )}
       </form>
